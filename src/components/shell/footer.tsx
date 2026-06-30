@@ -5,8 +5,8 @@ import { SITE } from '@/contracts';
 export function Footer() {
   return (
     <footer className="border-t border-border">
-      <div className="mx-auto flex max-w-content flex-col gap-4 px-5 py-10 text-label text-text-muted">
-        <div className="flex flex-wrap gap-x-6 gap-y-2">
+      <div className="mx-auto flex max-w-content flex-col gap-4 px-5 py-10 text-text-muted">
+        <div className="flex flex-wrap gap-x-6 gap-y-2 text-label">
           <Link href="/courses" className="hover:text-text">
             Courses
           </Link>
@@ -32,8 +32,8 @@ export function Footer() {
             Privacy
           </Link>
         </div>
-        <p>{SITE.notAffiliatedDisclaimer}</p>
-        <p>
+        <p className="text-[14px] text-text-secondary">{SITE.notAffiliatedDisclaimer}</p>
+        <p className="text-[14px]">
           © {SITE.name} · {SITE.domain}
         </p>
       </div>

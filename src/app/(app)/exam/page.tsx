@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { Metadata } from 'next';
-import { SectionHeading } from '@/components/ui';
+import Link from 'next/link';
+import { SectionHeading, Button } from '@/components/ui';
 import type { ExamConfig } from '@/contracts';
 import { PASS_MARK, SERVE_LIMITS } from '@/contracts';
 import { toPublicQuestions } from '@/modules/practice';
@@ -57,6 +58,17 @@ export default async function ExamPage() {
               : 'Set your target class in onboarding, then your exam simulator is scoped to it.'
           }
         />
+        <div>
+          {profile?.targetClass ? (
+            <Button asChild variant="ghost">
+              <Link href="/learn">Back to your path</Link>
+            </Button>
+          ) : (
+            <Button asChild>
+              <Link href="/onboarding">Set your class</Link>
+            </Button>
+          )}
+        </div>
       </div>
     );
   }
@@ -71,6 +83,11 @@ export default async function ExamPage() {
           title="Your exam bank is being prepared"
           sub="The verified question bank for your class is not available right now. This is usually brief — please check back shortly."
         />
+        <div>
+          <Button asChild variant="ghost">
+            <Link href="/learn">Back to your path</Link>
+          </Button>
+        </div>
       </div>
     );
   }

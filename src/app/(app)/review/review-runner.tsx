@@ -216,12 +216,12 @@ export function ReviewRunner({ cards, topicTitles, isSample }: ReviewRunnerProps
           animate="enter"
           exit="exit"
         >
-          <Card as="section" padding="lg" aria-live="polite">
+          <Card as="section" padding="lg">
             <div className="mb-4 flex items-center justify-between gap-2">
               <div className="flex flex-wrap items-center gap-2">
                 <Badge tone="amber">{topicTitle}</Badge>
-                <Badge tone="neutral">reps {card.reps}</Badge>
-                {card.lapses > 0 && <Badge tone="fault">lapses {card.lapses}</Badge>}
+                {card.reps > 0 && <Badge tone="neutral">Seen {card.reps}x</Badge>}
+                {card.lapses > 0 && <Badge tone="fault">Missed {card.lapses}x</Badge>}
               </div>
               <ReportProblem kind="question" itemId={q.id} />
             </div>
@@ -262,7 +262,7 @@ export function ReviewRunner({ cards, topicTitles, isSample }: ReviewRunnerProps
                 initial="initial"
                 animate={isCorrect ? 'correct' : 'wrong'}
               >
-                <Callout tone={isCorrect ? 'live' : 'fault'}>
+                <Callout tone={isCorrect ? 'live' : 'fault'} aria-live="polite">
                   <span className="flex items-start gap-2">
                     {isCorrect && <CorrectCheck reduced={reduced} />}
                     <span>

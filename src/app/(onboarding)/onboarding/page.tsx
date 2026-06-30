@@ -6,7 +6,10 @@ import { OnboardingFlow } from '@/modules/onboarding/components/onboarding-flow'
 import { todayIso } from '@/modules/dashboard';
 import { PRICING_PLANS } from '@/modules/payments/pricing';
 
-export const metadata: Metadata = { title: 'Your path to your ticket' };
+export const metadata: Metadata = {
+  title: 'Your path to your ticket',
+  robots: { index: false, follow: true },
+};
 
 /**
  * The redesigned onboarding journey — ANONYMOUS-FIRST. The whole arc (welcome →

@@ -364,6 +364,9 @@ export function LessonFlashcards({
 
   return (
     <div className="flex flex-col gap-6">
+      {/* Stable page heading for cards mode (visually hidden; the visible
+          objective label below is unchanged) so the page keeps an h1. */}
+      <h1 className="sr-only">{objectiveTitle}</h1>
       {/* Header */}
       <div className="flex flex-col gap-1">
         <p className="text-label text-text-muted">{objectiveTitle}</p>

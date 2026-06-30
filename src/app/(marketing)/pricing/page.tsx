@@ -1,12 +1,13 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Check, Lock, RefreshCcw, ShieldCheck } from 'lucide-react';
-import { Badge, Button, Card, Container, Eyebrow, SectionHeading, Stat } from '@/components/ui';
+import { Button, Card, Container, Eyebrow, SectionHeading, Stat } from '@/components/ui';
 import { Reveal, RevealGroup } from '@/components/marketing';
 import { CONTENT_FACTS, PRICES_CAD, SITE, formatCount } from '@/contracts';
 import {
   CLASS_PASS_LEVELS,
   classPassPrice,
+  classPassPriceKey,
   paperPassPrice,
   EXTERNAL_REFERENCE_FEES,
   INCUMBENT_PRICE_PER_PAPER_CAD,
@@ -95,19 +96,29 @@ export default function PricingPage() {
             Class passes — one-time, by class
           </p>
           <div className="mx-auto grid max-w-3xl grid-cols-2 gap-px overflow-hidden rounded-xl border border-border bg-border [&>*:last-child]:col-span-2 sm:grid-cols-5 sm:[&>*:last-child]:col-span-1">
-            {CLASS_PASS_LEVELS.map((level) => (
-              <div
-                key={level}
-                className="flex min-w-0 flex-col items-center gap-0.5 bg-surface-1 p-4 text-center sm:p-5"
-              >
-                <span className="font-mono text-xl font-bold text-text">
-                  ${classPassPrice(level).toLocaleString()}
-                </span>
-                <span className="text-micro uppercase tracking-wide text-text-muted">
-                  {level} Class
-                </span>
-              </div>
-            ))}
+            {CLASS_PASS_LEVELS.map((level) => {
+              const comingSoon = classPassPriceKey(level) === null;
+              return (
+                <div
+                  key={level}
+                  className="flex min-w-0 flex-col items-center gap-0.5 bg-surface-1 p-4 text-center sm:p-5"
+                >
+                  <span className="font-mono text-xl font-bold text-text">
+                    ${classPassPrice(level).toLocaleString()}
+                  </span>
+                  <span className="text-micro uppercase tracking-wide text-text-muted">
+                    {level} Class
+                  </span>
+                  {/* Only 4th + 3rd are sold today; flag the rest so the strip has no
+                      priced-but-unbuyable dead ends (audit). */}
+                  {comingSoon && (
+                    <span className="text-micro uppercase tracking-wide text-accent">
+                      Coming soon
+                    </span>
+                  )}
+                </div>
+              );
+            })}
           </div>
         </div>
 
@@ -136,8 +147,8 @@ export default function PricingPage() {
         <Reveal standalone className="mx-auto max-w-2xl">
           <Card variant="feature" padding="lg" className="flex flex-col gap-3">
             <p className="font-serif text-card-h3 font-semibold text-text">
-              A 4th-class paper here is ${paper4th}. The textbook alone is $
-              {INCUMBENT_PRICE_PER_PAPER_CAD}+ — and it can&rsquo;t teach you.
+              A 4th-class paper here is ${paper4th}. The competing textbook and practice exam alone
+              are ${INCUMBENT_PRICE_PER_PAPER_CAD}+ — and can&rsquo;t teach you.
             </p>
             <ul className="flex flex-col gap-2 text-body text-text-secondary">
               <li className="flex items-start gap-2">
@@ -246,7 +257,9 @@ export default function PricingPage() {
             <Stat value="∞" label="Access until you pass" tone="live" />
             <Stat value="$0" label="To start — no card" tone="live" />
           </div>
-          <Badge tone="neutral">{SITE.notAffiliatedDisclaimer}</Badge>
+          <p className="max-w-prose text-center text-[14px] text-text-muted">
+            {SITE.notAffiliatedDisclaimer}
+          </p>
         </Reveal>
       </Container>
     </div>

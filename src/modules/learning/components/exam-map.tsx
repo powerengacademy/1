@@ -286,8 +286,10 @@ function GridCell({ cell, isHighlighted, onDrill, reduced }: CellProps) {
   };
 
   const baseClasses = cn(
-    // Mobile: ~31px; sm: ~44px; md: ~52px
-    'w-[31px] h-[31px] sm:w-[44px] sm:h-[44px] md:w-[52px] md:h-[52px]',
+    // Fluid square cells — the grid sizes the columns, so the row never exceeds
+    // its container (no horizontal overflow at 320/360px). Overall size is
+    // capped by the grid wrapper's max-w on larger screens.
+    'aspect-square w-full',
     'rounded-sm transition-opacity duration-fast',
     // Objective-boundary ring
     'ring-1 ring-black/10',
@@ -328,7 +330,7 @@ function GridCell({ cell, isHighlighted, onDrill, reduced }: CellProps) {
           <button
             type="button"
             onClick={handleClick}
-            className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-1 focus-visible:ring-offset-bg rounded-sm"
+            className="block w-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-1 focus-visible:ring-offset-bg rounded-sm"
             aria-label={tooltipText}
           >
             {cellContent}
@@ -458,7 +460,7 @@ function Legend() {
           role="listitem"
         >
           <span
-            className="h-3 w-3 shrink-0 rounded-sm"
+            className="h-3 w-3 shrink-0 rounded-sm border border-border"
             style={{ backgroundColor: BAND_COLOR[band] }}
             aria-hidden="true"
           />

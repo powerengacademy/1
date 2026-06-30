@@ -124,7 +124,7 @@ export function BottomNav({
                 )}
                 <AccessCue access={it.access} />
                 <Icon size={20} aria-hidden="true" />
-                <span className="max-w-full truncate font-sans text-[10px] uppercase tracking-tight leading-none">
+                <span className="max-w-full truncate font-sans text-[11px] uppercase tracking-tight leading-none">
                   {it.label}
                 </span>
               </Link>
@@ -151,7 +151,7 @@ export function BottomNav({
                 />
               )}
               <MoreIcon active={moreActive} />
-              <span className="max-w-full truncate font-sans text-[10px] uppercase tracking-tight leading-none">
+              <span className="max-w-full truncate font-sans text-[11px] uppercase tracking-tight leading-none">
                 More
               </span>
             </SheetTrigger>

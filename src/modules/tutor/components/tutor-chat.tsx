@@ -378,6 +378,7 @@ export function TutorChat({
       {!embedded && (
         <motion.div variants={reduced ? reduce(listItem) : listItem}>
           <SectionHeading
+            as="h1"
             eyebrow="Your Instructor"
             title="The Chief"
             sub="Objective-targeted coaching with plant-floor anchoring. Ask a question or answer the drill."
@@ -395,13 +396,16 @@ export function TutorChat({
         >
           Objective
         </label>
-        {initialTopicId && initialTopicTitle ? (
+        {initialTopicId ? (
           // Objective is fixed by the lesson that linked here ("Ask the Chief").
+          // Show the fixed label whenever a topic is pinned — even without a title —
+          // so the picker never appears inert (changing it would be a silent no-op,
+          // since grounding stays on the pinned objective).
           <span
             className="min-w-0 max-w-full truncate text-body font-medium text-text"
-            title={initialTopicTitle}
+            title={initialTopicTitle ?? 'this lesson'}
           >
-            {initialTopicTitle}
+            {initialTopicTitle ?? 'this lesson'}
           </span>
         ) : (
           <Select value={selectedValue} onValueChange={setSelectedValue}>
@@ -460,7 +464,7 @@ export function TutorChat({
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <span>{upgradeMsg}</span>
                 <Button asChild size="sm">
-                  <Link href="/pricing">See plans</Link>
+                  <Link href="/upgrade">See plans</Link>
                 </Button>
               </div>
             </Callout>
@@ -587,7 +591,7 @@ export function TutorChat({
       <div className="flex items-center justify-between">
         <ReportProblem kind="other" itemRef={activeTopicId ?? selectedValue} label="Report a problem" />
         {quota && (
-          <p className="font-mono text-micro text-text-muted" aria-live="polite">
+          <p className="font-mono text-[12px] text-text-muted" aria-live="polite">
             {quota.cap - quota.used} / {quota.cap} messages remaining today
           </p>
         )}

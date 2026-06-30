@@ -105,7 +105,7 @@ export function RevealStep({
           Your route to the ticket
         </span>
         <HorizontalRoute chapters={chapters} reduced={reduced} />
-        <p className="text-label text-text-secondary">
+        <p className="text-[14px] leading-normal text-text-secondary">
           {chapters.length} chapters &middot; {totalObjectives} objectives &middot; Your adaptive
           tutor at every step
         </p>

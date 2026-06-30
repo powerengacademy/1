@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { Badge, SectionHeading } from '@/components/ui';
+import { SectionHeading } from '@/components/ui';
 import { requireUser, getProfile } from '@/modules/auth';
 import { createClient } from '@/lib/supabase/server';
 import { PAPER_META, PRICES_CAD, type PaperCode } from '@/contracts';
@@ -60,11 +60,11 @@ export default async function SubscribePage() {
         }
       />
       <PracticePaperPicker defaultPaper={defaultPaper} mode={isSwitch ? 'switch' : 'subscribe'} />
-      <Badge tone="neutral">
+      <p className="text-label uppercase tracking-label text-text-muted">
         {isSwitch
           ? `$${PRICES_CAD.PRACTICE_PAPER_SWITCH} one-time · your subscription continues`
           : `$${PRICES_CAD.PRACTICE_MONTHLY}/month · cancel anytime · no guided lessons or tutor`}
-      </Badge>
+      </p>
     </div>
   );
 }

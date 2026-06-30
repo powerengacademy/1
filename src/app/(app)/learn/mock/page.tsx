@@ -45,9 +45,9 @@ export default async function MockIndexPage() {
             const owned = set ? resolveAccess(set, data.courseId, p.id).hasAccess : false;
             return (
               <Card key={p.id} padding="lg" className="flex items-center justify-between gap-3">
-                <div className="flex flex-col">
+                <div className="flex min-w-0 flex-col">
                   <span className="font-serif text-h3 font-semibold text-text">{p.code}</span>
-                  <span className="text-body text-text-secondary">{p.title} · 100 questions · timed</span>
+                  <span className="truncate text-body text-text-secondary">{p.title} · 100 questions · timed</span>
                 </div>
                 {owned ? (
                   <Button asChild>

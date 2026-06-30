@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
-import { SectionHeading, Callout } from '@/components/ui';
+import Link from 'next/link';
+import { SectionHeading, Callout, Button } from '@/components/ui';
 import { getProfile } from '@/modules/auth';
 import { getPublishedCourseByClass } from '@/modules/catalog';
 import { SERVE_LIMITS } from '@/contracts';
@@ -59,6 +60,17 @@ export default async function PracticePage({
               : 'Set your target class in onboarding to start adaptive practice scoped to it.'
           }
         />
+        <div>
+          {profile?.targetClass ? (
+            <Button asChild variant="ghost">
+              <Link href="/learn">Back to your path</Link>
+            </Button>
+          ) : (
+            <Button asChild>
+              <Link href="/onboarding">Set your class</Link>
+            </Button>
+          )}
+        </div>
       </div>
     );
   }
@@ -75,6 +87,11 @@ export default async function PracticePage({
           title="Your question bank is being prepared"
           sub="The verified practice bank for your class is not available right now. This is usually brief — please check back shortly."
         />
+        <div>
+          <Button asChild variant="ghost">
+            <Link href="/learn">Back to your path</Link>
+          </Button>
+        </div>
       </div>
     );
   }
@@ -119,7 +136,7 @@ export default async function PracticePage({
         sub="Each question is matched to your current mastery. Answer, see the rationale, and watch the gauge climb."
       />
       {requestedButEmpty && (
-        <Callout tone="neutral" className="text-label">
+        <Callout tone="neutral">
           No questions are available for that objective yet — showing all objectives instead.
         </Callout>
       )}
@@ -137,7 +154,7 @@ export default async function PracticePage({
         canAskChief={canUseTutor}
       />
       {/* Standing honest line per spec 7.5.2 */}
-      <Callout tone="neutral" className="text-label">
+      <Callout tone="neutral">
         Practice shows you where you stand. When a topic needs teaching, that&apos;s the Paper Pass.
       </Callout>
     </div>

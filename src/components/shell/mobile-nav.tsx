@@ -55,15 +55,12 @@ export function MobileNav() {
                 {it.label}
               </Link>
             ))}
+            {/* Only "Log in" here — the header keeps a visible "Start free" CTA while
+                the menu is open, so a second in-panel CTA would be a duplicate (audit). */}
             <div className="mt-2 flex flex-col gap-2">
               <Button asChild variant="ghost" fullWidth>
                 <Link href="/login" onClick={() => setOpen(false)}>
                   Log in
-                </Link>
-              </Button>
-              <Button asChild fullWidth>
-                <Link href="/onboarding" onClick={() => setOpen(false)}>
-                  Start free
                 </Link>
               </Button>
             </div>

@@ -31,17 +31,15 @@ export function WeakAreas({ topics }: { topics: TopicMastery[] }) {
         <ul className="flex flex-col gap-4">
           {topics.map((t) => (
             <li key={t.topicId} className="flex flex-col gap-1.5">
-              <div className="flex items-center justify-between gap-3">
-                <Link
-                  href={`/practice?topic=${t.topicId}`}
-                  className="text-label font-medium text-text hover:text-accent focus-visible:outline-none focus-visible:underline"
-                >
-                  {t.title}
-                </Link>
+              <Link
+                href={`/practice?topic=${t.topicId}`}
+                className="flex min-h-11 items-center justify-between gap-3 py-2 text-body font-medium text-text hover:text-accent focus-visible:outline-none focus-visible:underline"
+              >
+                <span>{t.title}</span>
                 <Badge tone={TONE_BADGE[masteryTone(t.score)]} mono>
                   {Math.round(t.score)}%
                 </Badge>
-              </div>
+              </Link>
               <ProgressBar value={t.score} label={`${t.title} mastery`} />
             </li>
           ))}

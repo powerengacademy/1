@@ -101,7 +101,7 @@ export default function SciencePage() {
           <Button asChild size="lg">
             <Link href="/onboarding">Take the first lesson free</Link>
           </Button>
-          <p className="text-label text-text-muted">{SITE.notAffiliatedDisclaimer}</p>
+          <p className="text-[14px] text-text-secondary">{SITE.notAffiliatedDisclaimer}</p>
         </Reveal>
       </Container>
     </div>

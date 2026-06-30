@@ -21,9 +21,12 @@ const CAD0 = new Intl.NumberFormat('en-CA', {
   currency: 'CAD',
   maximumFractionDigits: 0,
 });
+// AI cost is billed in USD; render the ISO code (e.g. "USD 12.34") so this tile
+// can't be misread as one of the CAD figures (both locales emit a bare "$").
 const USD2 = new Intl.NumberFormat('en-US', {
   style: 'currency',
   currency: 'USD',
+  currencyDisplay: 'code',
   maximumFractionDigits: 2,
 });
 
@@ -110,7 +113,7 @@ export default async function AdminPage() {
           <Tile
             label="AI cost (30d)"
             value={USD2.format(m.money.aiCostUsd30d)}
-            sub={`token-based estimate${m.money.aiCostCapped ? ' · capped sample' : ''}`}
+            sub={`token-based estimate (USD)${m.money.aiCostCapped ? ' · capped sample' : ''}`}
           />
         </div>
         <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
@@ -261,7 +264,7 @@ export default async function AdminPage() {
       {/* Engagement + learners. */}
       <section className="flex flex-col gap-4">
         <h2 className="font-serif text-display-2 font-semibold text-text">Engagement</h2>
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+        <div className="grid grid-cols-2 gap-4 lg:grid-cols-5">
           <Tile label="Learners" value={formatCount(m.learners.total)} />
           <Tile
             label="Onboarded"

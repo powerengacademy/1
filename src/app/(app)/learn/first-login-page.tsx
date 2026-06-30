@@ -110,8 +110,9 @@ export function FirstLoginPage({
         </section>
 
         {/* Zone C — course map (scrollable, drawn while CTA is sticky). pb clears
-            the floating CTA stack (~190px) + the bottom nav so the last node is tappable. */}
-        <section className="pb-[15rem]">
+            the floating CTA stack + the bottom nav so the last node stays tappable
+            even when the Zone B objective title wraps to two lines. */}
+        <section className="pb-[20rem]">
           <motion.div
             className="flex flex-col gap-3"
             initial={reduced ? false : { opacity: 0 }}

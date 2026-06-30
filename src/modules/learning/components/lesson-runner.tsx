@@ -1,4 +1,4 @@
-﻿﻿'use client';
+'use client';
 
 import * as React from 'react';
 import Link from 'next/link';
@@ -164,10 +164,10 @@ function QuestionCard({
 
       {scaffold && !revealed && (
         <div className="flex flex-wrap gap-3">
-          <button type="button" onClick={() => setHint(true)} className="text-label text-accent underline-offset-2 hover:underline">
+          <button type="button" onClick={() => setHint(true)} className="inline-flex min-h-[44px] items-center text-label text-accent underline-offset-2 hover:underline">
             Need a hint?
           </button>
-          <button type="button" onClick={() => setSolution(true)} className="text-label text-text-secondary underline-offset-2 hover:underline">
+          <button type="button" onClick={() => setSolution(true)} className="inline-flex min-h-[44px] items-center text-label text-text-secondary underline-offset-2 hover:underline">
             Show worked solution
           </button>
         </div>
@@ -187,7 +187,7 @@ function QuestionCard({
             <TutorSheet topicId={objectiveId}>
               <button
                 type="button"
-                className="self-start text-label text-accent underline-offset-2 hover:underline"
+                className="inline-flex min-h-[44px] items-center self-start text-label text-accent underline-offset-2 hover:underline"
               >
                 Ask the Chief about this one
               </button>
@@ -245,7 +245,7 @@ function LessonStepRail({ active, onJump }: { active: 0 | 1 | 2; onJump?: (step:
                 type="button"
                 onClick={() => onJump!(i as 0 | 1 | 2)}
                 aria-label={`Go back to ${label}`}
-                className="flex items-center gap-1.5 rounded-pill px-0.5 -mx-0.5 transition-opacity duration-fast ease-standard hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-bg"
+                className="flex min-h-[44px] items-center gap-1.5 rounded-pill px-1.5 -mx-1.5 transition-opacity duration-fast ease-standard hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-bg"
               >
                 {marker}
                 {text}
@@ -696,7 +696,7 @@ export function LessonRunner(props: LessonRunnerProps) {
                 type="button"
                 onClick={() => setConfidenceLevel(level)}
                 className={cn(
-                  'flex-1 rounded-md border px-3 py-2 font-mono text-label transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent',
+                  'flex min-h-[44px] flex-1 items-center justify-center rounded-md border px-3 py-2 font-mono text-label transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent',
                   confidenceLevel === level
                     ? 'border-accent bg-accent-soft text-accent'
                     : 'border-border text-text-muted hover:border-accent',
@@ -737,6 +737,9 @@ export function LessonRunner(props: LessonRunnerProps) {
 
   return (
     <div className="flex flex-col gap-4">
+      {/* Stable page heading: the ORIENT card renders a visible h1; every other
+          phase keeps a visually-hidden h1 so the lesson never loses its h1. */}
+      {phase !== 'orient' && <h1 className="sr-only">{objectiveTitle}</h1>}
       {sessionExpiredCallout}
 
       {/* Struggle-session intervention (spec 6.4). Shown when ≥3 consecutive misses
@@ -882,7 +885,7 @@ function CheckCard({
             <button
               type="button"
               onClick={() => setHint(true)}
-              className="text-label text-text-muted underline-offset-2 hover:text-accent hover:underline"
+              className="inline-flex min-h-[44px] items-center text-label text-text-muted underline-offset-2 hover:text-accent hover:underline"
             >
               Show a hint
             </button>

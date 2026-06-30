@@ -309,7 +309,7 @@ export function LearningExamRunner({
         <div className="mt-2 flex flex-wrap items-center justify-center gap-2">
           {locked && (
             <Button asChild className="min-h-[44px]">
-              <Link href="/pricing">See plans</Link>
+              <Link href="/upgrade">See plans</Link>
             </Button>
           )}
           <Button asChild variant="ghost" className="min-h-[44px]">

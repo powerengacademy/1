@@ -165,14 +165,14 @@ export function CalibrateStep({
                 </p>
 
                 {q.explanation && (
-                  <p className="text-label text-text-secondary">
+                  <p className="text-[14px] leading-normal text-text-secondary">
                     <span className="font-semibold text-text">Why the correct answer is right: </span>
                     {q.explanation}
                   </p>
                 )}
 
                 {distractorNote && (
-                  <p className="text-label text-text-secondary">
+                  <p className="text-[14px] leading-normal text-text-secondary">
                     <span className="font-semibold text-text">Why your choice is a common mistake: </span>
                     {distractorNote}
                   </p>

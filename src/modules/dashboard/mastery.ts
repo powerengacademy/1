@@ -118,3 +118,15 @@ export function summarizeMastery(joined: TopicMastery[]): MasterySummary {
 export function weakestFirst(joined: TopicMastery[]): TopicMastery[] {
   return [...joined].sort((a, b) => a.score - b.score || a.title.localeCompare(b.title));
 }
+
+/**
+ * Overall mastery as a single-rounded integer (0–100). The ONE canonical number
+ * for both the AnalyticsStrip readout and the ClimbSummary gauge — rounded
+ * exactly once over the raw topic scores, so the two readouts never disagree by
+ * a point (the .1-decimal rounding in `summarizeMastery` is for internal
+ * thresholds, not display).
+ */
+export function overallMastery(topics: { score: number }[]): number {
+  if (topics.length === 0) return 0;
+  return Math.round(topics.reduce((sum, t) => sum + t.score, 0) / topics.length);
+}

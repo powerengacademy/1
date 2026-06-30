@@ -1,9 +1,10 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { Card, SectionHeading } from '@/components/ui';
+import { Callout, Card, SectionHeading } from '@/components/ui';
 import { getProfile } from '@/modules/auth';
 import { loadAdminUserList } from '@/modules/admin/users';
+import { isAdminConfigured } from '@/lib/supabase/admin';
 
 export const metadata: Metadata = {
   title: 'Admin · Users',
@@ -22,6 +23,7 @@ export default async function AdminUsersPage({
   if (profile?.role !== 'admin') notFound();
 
   const q = typeof searchParams?.q === 'string' ? searchParams.q : '';
+  const configured = isAdminConfigured();
   const users = await loadAdminUserList(q);
 
   return (
@@ -38,23 +40,30 @@ export default async function AdminUsersPage({
           defaultValue={q}
           placeholder="Search email or name…"
           aria-label="Search users"
-          className="h-10 w-full max-w-sm rounded-lg border border-border bg-surface-1 px-3 text-body text-text outline-none focus-visible:ring-2 focus-visible:ring-accent"
+          className="h-11 w-full max-w-sm rounded-lg border border-border bg-surface-1 px-3 text-body text-text outline-none focus-visible:ring-2 focus-visible:ring-accent"
         />
-        <button className="h-10 rounded-lg bg-accent px-4 text-body font-medium text-white">
+        <button className="h-11 rounded-lg bg-accent px-4 text-body font-medium text-white transition-colors hover:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-bg">
           Search
         </button>
       </form>
 
+      {!configured && (
+        <Callout tone="amber" role="status">
+          The service role is not configured here, so this list reads empty (not a real zero). Set{' '}
+          <code>SUPABASE_SERVICE_ROLE_KEY</code> to load live accounts.
+        </Callout>
+      )}
+
       <Card padding="none" className="overflow-x-auto">
-        <table className="w-full text-left text-body-sm">
+        <table className="w-full min-w-[640px] text-left text-body-sm">
           <thead className="border-b border-border text-label uppercase tracking-label text-text-muted">
             <tr>
-              <th className="px-4 py-3">Email</th>
-              <th className="px-4 py-3">Name</th>
-              <th className="px-4 py-3">Plan</th>
-              <th className="px-4 py-3">Class</th>
-              <th className="px-4 py-3">Onboarded</th>
-              <th className="px-4 py-3">Joined</th>
+              <th scope="col" className="px-4 py-3">Email</th>
+              <th scope="col" className="px-4 py-3">Name</th>
+              <th scope="col" className="px-4 py-3">Plan</th>
+              <th scope="col" className="px-4 py-3">Class</th>
+              <th scope="col" className="px-4 py-3">Onboarded</th>
+              <th scope="col" className="px-4 py-3">Joined</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-border">

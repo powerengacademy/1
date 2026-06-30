@@ -122,7 +122,7 @@ export function PriceStep({ weeksToReady, targetClassName, targetClass, onSelect
         </div>
       </div>
 
-      <p className="text-center text-label text-text-muted">
+      <p className="text-center text-[14px] leading-normal text-text-muted">
         Start free — see your path and try a real lesson before you pay anything.
       </p>
     </StepShell>

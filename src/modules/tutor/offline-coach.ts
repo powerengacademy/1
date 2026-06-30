@@ -209,7 +209,7 @@ export function runOfflineCoach(input: OfflineCoachInput): TutorResponse {
   if (!posed || message.trim().length === 0) {
     const opening = pickQuestion(topicKey);
     const content = [
-      "The live tutor is briefly unreachable — I'll drill you from the verified bank meanwhile. Let's go.",
+      "The live tutor is briefly unreachable — I'll drill you from a sample question bank meanwhile. Let's go.",
       '',
       formatQuestion(opening),
     ].join('\n');

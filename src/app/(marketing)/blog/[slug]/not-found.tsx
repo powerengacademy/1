@@ -12,6 +12,9 @@ export default function BlogPostNotFound() {
   return (
     <div className="contents">
       <Container as="section" className="grid min-h-[50vh] place-items-center py-16">
+        {/* The route's h1 — EmptyState renders its title only as an h2, so add a
+            visually-hidden h1 to keep a valid heading order on this route (audit). */}
+        <h1 className="sr-only">We can&apos;t find that article</h1>
         <EmptyState
           icon={FileQuestion}
           title="We can't find that article"

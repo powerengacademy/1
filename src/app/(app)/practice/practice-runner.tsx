@@ -24,12 +24,20 @@ import { ReportProblem } from '@/components/feedback/report-problem';
 import { AnswerFeedback } from '@/modules/practice/components/answer-feedback';
 import { optionDisplayOrder } from '@/lib/option-order';
 import type { PublicQuestion } from '@/contracts';
-import { masteryTone } from '@/contracts';
+import { masteryTone, type MasteryTone } from '@/contracts';
 import { selectNextQuestion } from '@/modules/practice';
 import { checkPracticeAnswer } from '@/modules/practice/persistence';
 
 const OPTION_KEYS = ['A', 'B', 'C', 'D', 'E', 'F'];
 const INITIAL_MASTERY = 25;
+
+/** AA-safe text token per mastery band (mirrors Stat's tone mapping). */
+const MASTERY_TEXT_TONE: Record<MasteryTone, string> = {
+  good: 'text-success-text',
+  mid: 'text-accent',
+  low: 'text-warning-text',
+  empty: 'text-text-muted',
+};
 
 interface PracticeRunnerProps {
   /** Candidate question pool. May be the in-memory sample set or the verified bank. */
@@ -236,8 +244,7 @@ export function PracticeRunner({
               {topicTitle}
             </p>
             <p
-              className="font-mono text-xl font-bold tabular-nums"
-              data-tone={masteryTone(currentMastery)}
+              className={`font-mono text-xl font-bold tabular-nums ${MASTERY_TEXT_TONE[masteryTone(currentMastery)]}`}
             >
               {currentMastery}
               <span className="text-text-muted">/100</span>

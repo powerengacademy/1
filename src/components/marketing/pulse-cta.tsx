@@ -18,11 +18,15 @@ export function PulseCta({
   href,
   priceKey,
   variant = 'primary',
+  srLabel,
 }: {
   label: string;
   href?: string;
   priceKey?: PriceKey;
   variant?: 'primary' | 'ghost';
+  /** Distinct accessible name for the link when several CTAs share the same visible
+   *  label (e.g. multiple "Start now" buttons) — WCAG 2.4.4. */
+  srLabel?: string;
 }) {
   const reduced = useReducedMotionSafe();
   return (
@@ -34,7 +38,9 @@ export function PulseCta({
         <CheckoutButton priceKey={priceKey} label={label} highlighted={variant === 'primary'} />
       ) : (
         <Button asChild fullWidth variant={variant} className="shadow-accent">
-          <Link href={href ?? '#'}>{label}</Link>
+          <Link href={href ?? '#'} aria-label={srLabel}>
+            {label}
+          </Link>
         </Button>
       )}
     </motion.div>

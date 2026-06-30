@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui';
+import { Card, Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui';
 
 type StudyDayEntry = { day: string; questionsAnswered: number };
 
@@ -58,7 +58,7 @@ export function StudyLog({ days }: { days: StudyDayEntry[] }) {
 
   return (
     <TooltipProvider delayDuration={200}>
-      <div className="flex flex-col gap-3">
+      <Card as="section" aria-label="Study activity" className="flex flex-col gap-3">
         <div className="flex items-center justify-between gap-2">
           <span className="font-sans text-body font-semibold text-text">
             Your last 30 days
@@ -81,12 +81,11 @@ export function StudyLog({ days }: { days: StudyDayEntry[] }) {
                 <TooltipTrigger asChild>
                   <div
                     className={[
-                      'aspect-square rounded-sm transition-opacity hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-1',
+                      'aspect-square rounded-sm transition-opacity hover:opacity-80',
                       fillClass,
                       isToday ? 'ring-2 ring-accent ring-offset-1' : '',
                     ].join(' ')}
-                    role="gridcell"
-                    tabIndex={0}
+                    tabIndex={-1}
                     aria-label={cellLabel(day, q)}
                   />
                 </TooltipTrigger>
@@ -99,7 +98,7 @@ export function StudyLog({ days }: { days: StudyDayEntry[] }) {
         </div>
 
         <p className="text-label text-text-secondary">{momentumCopy(activeDays)}</p>
-      </div>
+      </Card>
     </TooltipProvider>
   );
 }

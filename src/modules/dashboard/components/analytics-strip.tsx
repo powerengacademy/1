@@ -1,22 +1,40 @@
 import { Card, Stat } from '@/components/ui';
+import { masteryTone } from '@/contracts';
 import type { DashboardData } from '../data';
+
+/** masteryTone band → Stat tone, so "Overall mastery" carries one consistent
+ *  meaning (green when exam-ready, amber when low) instead of a hardcoded amber. */
+const MASTERY_STAT_TONE = {
+  good: 'success',
+  mid: 'amber',
+  low: 'amber',
+  empty: 'default',
+} as const;
 
 /**
  * AnalyticsStrip — the instrument-panel readouts (CLAUDE.md §5.7, §5.14). A row
  * of key learning metrics: overall mastery, topics mastered, questions answered,
  * exam simulations + best score. Pure server component.
+ *
+ * `overallMastery` is the page-computed canonical integer (single rounding),
+ * shared with the ClimbSummary gauge so the two readouts never disagree.
  */
-export function AnalyticsStrip({ data }: { data: DashboardData }) {
-  const { learnerState, masteredCount, topics, totalQuestions, examAttemptCount, bestExamScore } =
-    data;
+export function AnalyticsStrip({
+  data,
+  overallMastery,
+}: {
+  data: DashboardData;
+  overallMastery: number;
+}) {
+  const { masteredCount, topics, totalQuestions, examAttemptCount, bestExamScore } = data;
 
   return (
     <Card as="section" aria-label="Learning analytics">
       <dl className="grid grid-cols-2 gap-5 sm:grid-cols-3 lg:grid-cols-5">
         <Stat
-          value={`${Math.round(learnerState.averageMastery)}%`}
+          value={`${overallMastery}%`}
           label="Overall mastery"
-          tone="amber"
+          tone={MASTERY_STAT_TONE[masteryTone(overallMastery)]}
         />
         <Stat
           value={`${masteredCount}/${topics.length}`}

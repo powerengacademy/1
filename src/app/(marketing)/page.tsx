@@ -121,12 +121,9 @@ export default function HomePage() {
         <div className="relative mx-auto max-w-content px-5">
           <div className="grid items-center gap-12 pb-20 pt-16 sm:pb-28 sm:pt-24 lg:grid-cols-[1.1fr_0.9fr] lg:gap-16">
             <HeroEntrance />
-            {/* The signature gauge — on phones too: compact, below the hero copy;
-                the larger one keeps its own column on desktop. */}
-            <div className="flex justify-center lg:hidden">
-              <HeroGauge />
-            </div>
-            <div className="hidden lg:block">
+            {/* The signature gauge — a SINGLE instance (one rAF loop) repositioned by
+                CSS: centered below the hero copy on phones, its own column on desktop. */}
+            <div className="flex justify-center lg:block">
               <HeroGauge />
             </div>
           </div>
@@ -307,7 +304,7 @@ export default function HomePage() {
           </span>
           {/* Framed as the guarantee (a defensible promise), not an unqualified empirical
               stat. The condition is part of the claim and stays visible with it. */}
-          <span className="max-w-sm text-label text-text-muted">
+          <span className="max-w-sm text-[14px] text-text-secondary">
             Complete the program and you pass — guaranteed, or keep training free until you do.
           </span>
         </Reveal>
@@ -390,7 +387,7 @@ export default function HomePage() {
             className="mx-auto"
           />
           <EmailCaptureForm source="landing-footer" ctaLabel="Subscribe" className="w-full" />
-          <p className="text-label text-text-muted">{SITE.notAffiliatedDisclaimer}</p>
+          <p className="text-[14px] text-text-secondary">{SITE.notAffiliatedDisclaimer}</p>
         </Reveal>
       </Container>
     </div>

@@ -172,7 +172,7 @@ export default async function LearnPage() {
                   className={
                     readiness.ready
                       ? 'mt-1 inline-block rounded-lg bg-accent px-4 py-2 text-center text-body font-medium text-white'
-                      : 'text-label text-accent underline-offset-2 hover:underline'
+                      : 'inline-flex min-h-[44px] items-center text-label text-accent underline-offset-2 hover:underline'
                   }
                 >
                   {readiness.ready

@@ -4,7 +4,7 @@ import type { Metadata } from 'next';
 import { format } from 'date-fns';
 import { MDXRemote } from 'next-mdx-remote/rsc';
 import remarkGfm from 'remark-gfm';
-import { Badge, Container } from '@/components/ui';
+import { Badge, Button, Card, Container } from '@/components/ui';
 import { SITE } from '@/contracts';
 import { getAllPostSlugs, getPostBySlug } from '@/modules/marketing/blog';
 import { JsonLd, absoluteUrl, blogPostingJsonLd } from '@/modules/marketing';
@@ -72,7 +72,10 @@ export default async function BlogPostPage({ params }: PageProps) {
 
       <Container as="article" className="pb-16 pt-10 sm:pt-14">
         <div className="mx-auto max-w-2xl">
-          <Link href="/blog" className="text-label text-text-muted transition-colors duration-fast hover:text-accent">
+          <Link
+            href="/blog"
+            className="inline-flex min-h-[44px] items-center text-[14px] text-text-muted transition-colors duration-fast hover:text-accent"
+          >
             ← Back to blog
           </Link>
 
@@ -98,6 +101,23 @@ export default async function BlogPostPage({ params }: PageProps) {
               options={{ mdxOptions: { remarkPlugins: [remarkGfm] } }}
             />
           </div>
+
+          {/* End-of-article conversion CTA — every SEO read funnels forward (audit). */}
+          <Card
+            variant="feature"
+            padding="lg"
+            className="mt-12 flex flex-col items-center gap-4 text-center"
+          >
+            <h2 className="font-serif text-card-h3 font-semibold text-text">
+              Put this into practice
+            </h2>
+            <p className="text-body text-text-secondary">
+              Take your first lesson and placement diagnostic free — no card required.
+            </p>
+            <Button asChild size="lg">
+              <Link href="/onboarding">Start free</Link>
+            </Button>
+          </Card>
         </div>
       </Container>
     </div>

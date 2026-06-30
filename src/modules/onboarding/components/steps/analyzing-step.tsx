@@ -64,7 +64,7 @@ export function AnalyzingStep({
 function WavePhase() {
   // Fix 2: focus the phase heading on mount so SR/keyboard users aren't dropped
   // to <body> when the analyzing beat appears.
-  const headingRef = useFocusOnMount<HTMLParagraphElement>();
+  const headingRef = useFocusOnMount<HTMLHeadingElement>();
   return (
     <motion.div
       key="wave-inner"
@@ -74,13 +74,13 @@ function WavePhase() {
       transition={{ duration: 0.35 }}
       className="flex w-full flex-col items-center gap-6"
     >
-      <p
+      <h1
         ref={headingRef}
         tabIndex={-1}
         className="font-serif text-2xl font-semibold text-text outline-none focus:outline-none"
       >
         Architecting your learning path…
-      </p>
+      </h1>
 
       {/* Horizontal gradient wave */}
       <div className="relative h-2 w-full max-w-xs overflow-hidden rounded-full bg-surface-2">

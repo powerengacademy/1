@@ -198,7 +198,7 @@ function ClimbNode({
         )}
         {/* Resume "Start" pip below circle */}
         {o.isResume && (
-          <span className="absolute -bottom-5 left-1/2 -translate-x-1/2 whitespace-nowrap font-mono text-[10px] font-semibold uppercase tracking-widest text-accent">
+          <span className="absolute -bottom-5 left-1/2 -translate-x-1/2 whitespace-nowrap font-mono text-[12px] font-semibold uppercase tracking-widest text-accent">
             Start
           </span>
         )}
@@ -255,7 +255,7 @@ function ClimbNode({
 function ClimbSectionBand({ title }: { title: string }) {
   return (
     <div className="sticky top-[calc(3.5rem+2.25rem)] z-[9] my-1 -mx-2 bg-bg/90 px-4 py-1.5 backdrop-blur-sm">
-      <span className="font-mono text-[10px] font-bold uppercase tracking-[0.15em] text-accent">
+      <span className="font-mono text-[12px] font-bold uppercase tracking-[0.15em] text-accent">
         {title}
       </span>
     </div>
@@ -445,7 +445,7 @@ function MapTile({
             >
               {inner}
               {o.isResume && (
-                <span className="font-mono text-[10px] font-semibold uppercase tracking-widest text-accent">
+                <span className="font-mono text-[12px] font-semibold uppercase tracking-widest text-accent">
                   Start
                 </span>
               )}
@@ -481,7 +481,7 @@ function MapTile({
               )}
             </motion.div>
             {o.isResume && (
-              <span className="font-mono text-[10px] font-semibold uppercase tracking-widest text-accent">
+              <span className="font-mono text-[12px] font-semibold uppercase tracking-widest text-accent">
                 Start
               </span>
             )}

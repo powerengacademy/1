@@ -235,8 +235,10 @@ export function ExamRunner({
   // Pre-start screen (spec 8.1) — show before the clock starts.
   if (!started) {
     const q = config.questionCount;
-    const hrs = Math.floor(config.durationSeconds / 3600);
-    const durationLabel = hrs >= 1 ? `${hrs} hour${hrs > 1 ? 's' : ''}` : `${Math.ceil(config.durationSeconds / 60)} min`;
+    const totalMin = Math.round(config.durationSeconds / 60);
+    const h = Math.floor(totalMin / 60);
+    const m = totalMin % 60;
+    const durationLabel = h >= 1 ? (m > 0 ? `${h}h ${m}m` : `${h}h`) : `${m} min`;
     return (
       <Card variant="feature" padding="lg" className="flex max-w-lg flex-col gap-5 mx-auto">
         <div className="flex flex-col gap-2">
@@ -250,7 +252,8 @@ export function ExamRunner({
           wouldn&apos;t have, no interruptions. You won&apos;t see answers until you submit.
         </p>
         <p className="text-label text-accent font-semibold">
-          Passing these at 70%+ under the clock is how you prove you&apos;re ready.
+          Aim higher than the pass mark — clearing 70%+ under the clock is how you prove
+          you&apos;re ready.
         </p>
         <div className="flex flex-wrap gap-3">
           <Button
@@ -599,7 +602,8 @@ function ExamResults({
                 : `${result.correct} of ${result.total} correct — not yet. Here's exactly where the marks went.`}
             </p>
             <p className="text-label text-text-muted">
-              Pass mark {Math.round(result.passMark * 100)}% ({Math.round(PASS_MARK * 100)}% SOPEEC)
+              Pass mark {Math.round(result.passMark * 100)}%
+              {result.passMark !== PASS_MARK ? ` (${Math.round(PASS_MARK * 100)}% SOPEEC)` : ''}
             </p>
           </div>
         </div>
@@ -708,7 +712,7 @@ function ExamResults({
             <ul className="flex flex-col gap-2">
               {weakBreakdown.slice(0, 5).map((b) => (
                 <li key={b.topicId}>
-                  <a
+                  <Link
                     href={`/practice?topic=${b.topicId}`}
                     className="flex items-center justify-between gap-3 rounded-lg border border-border bg-bg p-3 transition-colors hover:border-accent"
                   >
@@ -721,7 +725,7 @@ function ExamResults({
                       </span>
                     </span>
                     <span className="shrink-0 font-mono text-label text-accent">Fix it →</span>
-                  </a>
+                  </Link>
                 </li>
               ))}
             </ul>
@@ -734,19 +738,19 @@ function ExamResults({
 
         <div className="flex flex-wrap gap-3 border-t border-border pt-4">
           {weakBreakdown.length > 0 && (
-            <a
+            <Link
               href={`/practice?topic=${weakBreakdown[0]!.topicId}`}
               className="inline-flex min-h-[48px] items-center gap-2 rounded-md bg-accent px-5 py-2.5 text-[15px] font-medium text-text-on-accent shadow-accent transition-colors hover:bg-accent-hover"
             >
               Turn this into your next session →
-            </a>
+            </Link>
           )}
-          <a
+          <Link
             href="/learn"
             className="inline-flex min-h-[48px] items-center gap-2 rounded-md border border-border bg-surface-1 px-5 py-2.5 text-[15px] font-medium text-text shadow-card transition-colors hover:border-accent hover:text-accent"
           >
             Back to your map
-          </a>
+          </Link>
         </div>
       </section>
     </div>

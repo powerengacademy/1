@@ -31,7 +31,7 @@ export function TutorSheet({
       <SheetTrigger asChild>{children}</SheetTrigger>
       <SheetContent
         side="right"
-        className="flex h-full w-[92%] max-w-md flex-col gap-4 bg-surface-1 p-6"
+        className="flex h-full w-[92%] max-w-md flex-col gap-4 bg-surface-1 p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))]"
       >
         <div className="flex flex-col gap-1 pr-8">
           <span className="font-mono text-eyebrow uppercase tracking-eyebrow text-accent">

@@ -44,7 +44,7 @@ export async function EmergencyStop() {
             placeholder="Bypass password (optional — blank = hard maintenance for everyone)"
             className={inputClass}
           />
-          <Button type="submit" className="bg-danger hover:bg-danger/90">
+          <Button type="submit" variant="danger">
             Take the site offline
           </Button>
         </form>

@@ -1,6 +1,7 @@
 ﻿import type { Metadata } from 'next';
 import { SectionHeading, Callout } from '@/components/ui';
 import { getDashboardData } from '@/modules/dashboard';
+import { overallMastery } from '@/modules/dashboard/mastery';
 import { getLearningOverview } from '@/modules/learning/data';
 import { EXAM_WEIGHTINGS, sectionKeyFromTitle } from '@/modules/learning';
 import { climbFraming } from '@/modules/dashboard/climb';
@@ -63,9 +64,9 @@ export default async function DashboardPage() {
   // Climb-not-cliff framing (cold-user audit P1): lead with how far they've climbed.
   const total = data.topics.length;
   const practiced = data.topics.filter((t) => t.practiced).length;
-  const averageMastery = total
-    ? Math.round(data.topics.reduce((sum, t) => sum + t.score, 0) / total)
-    : 0;
+  // ONE canonical overall-mastery integer (single rounding) shared by the
+  // AnalyticsStrip readout and the ClimbSummary gauge so they never disagree.
+  const averageMastery = overallMastery(data.topics);
   const climb = climbFraming({ total, mastered: data.masteredCount, practiced, averageMastery });
 
   return (
@@ -127,7 +128,7 @@ export default async function DashboardPage() {
       </header>
 
       {/* Analytics readouts. */}
-      <AnalyticsStrip data={data} />
+      <AnalyticsStrip data={data} overallMastery={averageMastery} />
 
       {/* Study plan + weak areas side by side on wide screens. The readiness ring
           shows the ONE canonical number (computeReadiness), so it agrees with the

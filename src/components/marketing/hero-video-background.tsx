@@ -65,7 +65,7 @@ export function HeroVideoBackground({ src }: { src: string }) {
         type="button"
         onClick={toggle}
         aria-label={paused ? 'Play background video' : 'Pause background video'}
-        className="absolute bottom-4 right-4 z-10 grid h-11 w-11 place-items-center rounded-full bg-black/40 text-white/90 backdrop-blur transition-colors hover:bg-black/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
+        className="absolute right-4 top-4 z-10 grid h-11 w-11 place-items-center rounded-full bg-black/40 text-white/90 backdrop-blur transition-colors hover:bg-black/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
       >
         {paused ? <Play size={16} aria-hidden="true" /> : <Pause size={16} aria-hidden="true" />}
       </button>

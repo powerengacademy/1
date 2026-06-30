@@ -89,7 +89,7 @@ export function HeroEntrance() {
         variants={variants}
         initial="hidden"
         animate="visible"
-        className="text-label text-slate-400"
+        className="text-[14px] text-slate-400"
       >
         Free to begin · no card required.
       </motion.p>

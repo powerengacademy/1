@@ -28,7 +28,7 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(function Inp
       {label && (
         <label
           htmlFor={inputId}
-          className="font-sans text-label font-semibold uppercase tracking-wide text-text-secondary"
+          className="font-sans text-[12px] font-semibold uppercase tracking-wide text-text-secondary"
         >
           {label}
         </label>
@@ -50,12 +50,12 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(function Inp
         {...props}
       />
       {hint && !error && (
-        <p id={hintId} className="text-label text-text-secondary">
+        <p id={hintId} className="text-[14px] text-text-secondary">
           {hint}
         </p>
       )}
       {error && (
-        <p id={errorId} role="alert" className="text-label text-danger">
+        <p id={errorId} role="alert" className="text-[14px] text-danger">
           {error}
         </p>
       )}

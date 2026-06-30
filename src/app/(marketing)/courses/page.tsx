@@ -21,7 +21,7 @@ export const dynamic = 'force-dynamic';
 export const metadata: Metadata = {
   title: 'Course catalog',
   description:
-    "Every SOPEEC power-engineering class — 5th through 1st plus specialty tickets — with the real syllabus tree and exam weightings, taught with a master engineer's rigor.",
+    "4th and 3rd class now, with 2nd and 1st in production — each with the real SOPEEC syllabus tree and exam weightings, taught with a master engineer's rigor.",
   alternates: { canonical: absoluteUrl('/courses') },
   openGraph: {
     title: `Course catalog · ${SITE.name}`,
@@ -41,7 +41,7 @@ export default async function CoursesPage() {
         <SectionHeading
           eyebrow="Catalog"
           title="Power engineering, class by class"
-          sub="From a first 5th-class ticket to chief engineer. Each course maps the real SOPEEC syllabus tree with exam weightings."
+          sub="4th and 3rd class now, with 2nd and 1st in production. Each course maps the real SOPEEC syllabus tree with exam weightings."
           as="h1"
         />
       </Reveal>
@@ -124,7 +124,7 @@ export default async function CoursesPage() {
                         label="Typical study time"
                         value={studyHoursLabel(course.estStudyHours)}
                       />
-                      <PulseCta href="/onboarding" label="Start now" />
+                      <PulseCta href="/onboarding" label="Start now" srLabel={`Start the ${course.title}`} />
                     </div>
                   </Card>
                 </Reveal>
@@ -156,7 +156,7 @@ export default async function CoursesPage() {
                   </ul>
                   <div className="mt-auto flex flex-col gap-3 pt-3">
                     <Stat label="Monthly" value={`$${PRICES_CAD.PRACTICE_MONTHLY}/mo`} />
-                    <PulseCta href="/subscribe" label="Start now" />
+                    <PulseCta href="/subscribe" label="Start now" srLabel="Start the Practice-only plan" />
                   </div>
                 </Card>
               </Reveal>

@@ -4,7 +4,7 @@ import * as React from 'react';
 import { Button } from '@/components/ui';
 import { toast } from '@/components/ui';
 import { validatePromoCode, applyDiscount } from '@/lib/promotions';
-import type { PriceKey } from '../pricing';
+import { isRecurringPriceKey, type PriceKey } from '../pricing';
 import { TERMS_VERSION } from '@/contracts';
 import { TermsConsent } from './terms-consent';
 
@@ -55,7 +55,12 @@ export function CheckoutWithPromo({
       setPromoState({
         status: 'valid',
         appliedCode: promo.code,
-        message: `✓ ${promo.code} applied — your first month: $${discounted}`,
+        // "First month" only makes sense for recurring subscriptions; one-time
+        // passes/switches have no monthly cadence, so use neutral wording.
+        message:
+          priceKey !== null && isRecurringPriceKey(priceKey)
+            ? `✓ ${promo.code} applied — your first month: $${discounted}`
+            : `✓ ${promo.code} applied — your price: $${discounted}`,
       });
     } else if (val.trim().length >= 4) {
       setPromoState({ status: 'invalid' });
@@ -113,10 +118,11 @@ export function CheckoutWithPromo({
         {label}
       </Button>
       <div className="flex flex-col gap-1.5">
-        <label className="text-micro uppercase tracking-wide text-text-muted">
+        <label htmlFor={`promo-${priceKey}`} className="text-micro uppercase tracking-wide text-text-muted">
           Have a promo code?
         </label>
         <input
+          id={`promo-${priceKey}`}
           type="text"
           value={code}
           onChange={handleCodeChange}

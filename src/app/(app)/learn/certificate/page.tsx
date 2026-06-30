@@ -81,7 +81,7 @@ export default async function CertificatePage() {
           <span className="font-semibold text-text">
             {className}
             {paperSuffix}
-          </span>
+          </span>{' '}
           — clearing every objective above mastery and passing {r.qualifyingMocks} timed mock exam
           {r.qualifyingMocks === 1 ? '' : 's'} at 70% or higher.
         </p>
@@ -99,7 +99,7 @@ export default async function CertificatePage() {
       <Card padding="lg" className="flex flex-col gap-3 print:hidden">
         <h2 className="font-serif text-h4 font-semibold text-text">Now sit the real exam</h2>
         <p className="text-body text-text-secondary">
-          This certificate reflects your readiness here — it is not the official ticket. Book your
+          This certificate reflects your readiness here — it is not the official ticket. Book your{' '}
           {className} exam with your provincial regulator (e.g. ABSA in Alberta, TSSA in Ontario,
           or your jurisdiction&rsquo;s authority). Keep your reviews sharp until exam day so what you
           proved here holds.

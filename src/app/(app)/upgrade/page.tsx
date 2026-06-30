@@ -112,6 +112,18 @@ export default async function UpgradePage() {
     href: '/subscribe',
   });
 
+  // A guided plan (Paper/Class Pass) is what actually unlocks lessons + the tutor.
+  // When none can be built for this class, Practice is the lone card — which would
+  // otherwise orphan in a 3-col grid AND contradict the "your instructor" promise.
+  const hasGuidedPlan = plans.some((p) => p.key === 'paper' || p.key === 'class');
+  // Keep 1-2 cards centered instead of left-aligned in a 3-wide grid.
+  const gridCols =
+    plans.length === 1
+      ? 'md:grid-cols-1 md:mx-auto md:max-w-md'
+      : plans.length === 2
+        ? 'md:grid-cols-2 md:mx-auto md:max-w-2xl'
+        : 'md:grid-cols-3';
+
   return (
     <div className="flex flex-col gap-8">
       <SectionHeading
@@ -120,7 +132,7 @@ export default async function UpgradePage() {
         title="Get the full platform"
         sub="You’ve seen the first lesson. Unlock everything — the full question bank, the exam simulator, spaced-repetition review, and your instructor. Access until you pass, no monthly clock."
       />
-      <div className="grid items-stretch gap-5 md:grid-cols-3">
+      <div className={`grid items-stretch gap-5 ${gridCols}`}>
         {plans.map((p) => (
           <Card
             key={p.key}
@@ -149,7 +161,23 @@ export default async function UpgradePage() {
           </Card>
         ))}
       </div>
-      <Badge tone="amber">Access until you pass — no clock, no paying twice</Badge>
+      {!hasGuidedPlan && (
+        <Card padding="lg" className="flex flex-col items-start gap-3">
+          <h2 className="font-serif text-card-h3 font-semibold text-text">
+            Want guided lessons and your instructor?
+          </h2>
+          <p className="text-body text-text-secondary">
+            Those come with a Paper or Class Pass. There isn’t one for your class here yet — find the
+            pass for your ticket in the catalog.
+          </p>
+          <Button asChild variant="ghost">
+            <Link href="/courses">Browse the catalog</Link>
+          </Button>
+        </Card>
+      )}
+      <p className="text-label uppercase tracking-label text-warning-text">
+        Access until you pass — no clock, no paying twice
+      </p>
       <p className="text-label text-text-muted">
         <Link href="/learn" className="text-accent underline-offset-2 hover:underline">
           Keep studying free

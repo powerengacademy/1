@@ -6,6 +6,7 @@ import { cn } from '@/lib/utils';
 import { classPassPrice, classPassPriceKey, type ClassPassLevel } from '../pricing';
 import { TERMS_VERSION } from '@/contracts';
 import { TermsConsent } from './terms-consent';
+import { useRadioGroupKeys } from '@/lib/a11y/use-radio-group';
 
 /**
  * Class Pass CTA. The Class Pass is priced per class ($699 4th / $1,499 3rd), so
@@ -19,11 +20,14 @@ const CLASS_OPTIONS: { level: ClassPassLevel; label: string }[] = [
   { level: '4th', label: '4th Class' },
   { level: '3rd', label: '3rd Class' },
 ];
+const CLASS_LEVELS = CLASS_OPTIONS.map((o) => o.level);
 
 export function ClassPassCheckout({ highlighted = false }: { highlighted?: boolean }) {
   const [level, setLevel] = React.useState<ClassPassLevel>('4th');
   const [loading, setLoading] = React.useState(false);
   const [agreed, setAgreed] = React.useState(false);
+  // Arrow-key navigation + single tab-stop for the ARIA radiogroup (matches PracticePaperPicker).
+  const { onKeyDown, tabIndex } = useRadioGroupKeys(CLASS_LEVELS, level, setLevel);
 
   async function startCheckout() {
     const priceKey = classPassPriceKey(level);
@@ -64,9 +68,11 @@ export function ClassPassCheckout({ highlighted = false }: { highlighted?: boole
               type="button"
               role="radio"
               aria-checked={selected}
+              tabIndex={tabIndex(opt.level)}
+              onKeyDown={(e) => onKeyDown(e, opt.level)}
               onClick={() => setLevel(opt.level)}
               className={cn(
-                'rounded-lg border px-3 py-2 text-left transition-colors',
+                'flex min-h-[44px] flex-col justify-center rounded-lg border px-3 py-2 text-left transition-colors',
                 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent',
                 selected
                   ? 'border-accent bg-accent/10 text-text'
@@ -88,6 +94,7 @@ export function ClassPassCheckout({ highlighted = false }: { highlighted?: boole
         loading={loading}
         disabled={!agreed || loading}
         onClick={startCheckout}
+        className="whitespace-normal text-center"
       >
         Get the {level} Class Pass — ${classPassPrice(level).toLocaleString('en-CA')}
       </Button>

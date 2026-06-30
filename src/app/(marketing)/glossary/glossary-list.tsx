@@ -43,7 +43,7 @@ export function GlossaryList() {
       ) : (
         groups.map(({ cat, terms }) => (
           <section key={cat} className="flex flex-col gap-4">
-            <h2 className="font-mono text-label uppercase tracking-label text-accent">{cat}</h2>
+            <h2 className="font-mono text-eyebrow font-semibold uppercase tracking-label text-accent">{cat}</h2>
             <dl className="flex flex-col divide-y divide-border">
               {terms.map((t) => (
                 <div key={t.term} id={slug(t.term)} className="flex flex-col gap-1 py-4 scroll-mt-24">

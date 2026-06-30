@@ -127,7 +127,7 @@ export function EmailStep({
           hint="At least 8 characters"
           error={passwordError}
         />
-        <label className="flex items-start gap-2.5 text-label text-text-muted">
+        <label className="flex items-start gap-2.5 text-[14px] leading-normal text-text-muted">
           <input
             type="checkbox"
             checked={consent}
@@ -136,7 +136,7 @@ export function EmailStep({
           />
           <span>Email me my schedule and study tips. Value-first — unsubscribe anytime.</span>
         </label>
-        <label className="flex items-start gap-2.5 text-label text-text-secondary">
+        <label className="flex items-start gap-2.5 text-[14px] leading-normal text-text-secondary">
           <input
             type="checkbox"
             checked={agreedTerms}

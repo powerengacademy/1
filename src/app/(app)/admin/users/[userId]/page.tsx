@@ -101,13 +101,13 @@ export default async function AdminUserDetailPage({
             <span className="text-label text-text-muted">({u.activity.length} most recent)</span>
           </h2>
         </div>
-        <table className="w-full text-left text-body-sm">
+        <table className="w-full min-w-[640px] text-left text-body-sm">
           <thead className="border-b border-border text-label uppercase tracking-label text-text-muted">
             <tr>
-              <th className="px-4 py-2.5">When</th>
-              <th className="px-4 py-2.5">Event</th>
-              <th className="px-4 py-2.5">Path</th>
-              <th className="px-4 py-2.5">Details</th>
+              <th scope="col" className="px-4 py-2.5">When</th>
+              <th scope="col" className="px-4 py-2.5">Event</th>
+              <th scope="col" className="px-4 py-2.5">Path</th>
+              <th scope="col" className="px-4 py-2.5">Details</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-border">
