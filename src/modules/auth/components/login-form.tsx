@@ -39,12 +39,12 @@ export function LoginForm({ next, hadError }: { next?: string; hadError?: boolea
           We could not complete that sign-in link. Please try again.
         </Callout>
       )}
-      {state.ok === false && (
+      {!showMagic && state.ok === false && (
         <Callout tone="fault" role="alert">
           {state.error}
         </Callout>
       )}
-      {magicState.ok && magicState.message && (
+      {showMagic && magicState.ok && magicState.message && (
         <Callout tone="live" role="status">
           {magicState.message}
         </Callout>
@@ -62,7 +62,7 @@ export function LoginForm({ next, hadError }: { next?: string; hadError?: boolea
           <button
             type="button"
             onClick={() => setShowMagic(false)}
-            className="text-label text-text-secondary underline-offset-4 hover:underline"
+            className="inline-flex min-h-[44px] items-center justify-center text-[14px] text-text-secondary underline-offset-4 hover:underline"
           >
             Use a password instead
           </button>
@@ -85,17 +85,17 @@ export function LoginForm({ next, hadError }: { next?: string; hadError?: boolea
             error={errors.password?.message}
           />
           <SubmitButton fullWidth>Sign in</SubmitButton>
-          <div className="flex flex-col items-center gap-2">
+          <div className="flex flex-col items-center">
             <button
               type="button"
               onClick={() => setShowMagic(true)}
-              className="text-label text-text-secondary underline-offset-4 hover:underline"
+              className="inline-flex min-h-[44px] items-center justify-center text-[14px] text-text-secondary underline-offset-4 hover:underline"
             >
               Email me a magic link instead
             </button>
             <Link
               href="/forgot-password"
-              className="text-label text-text-secondary underline-offset-4 hover:underline"
+              className="inline-flex min-h-[44px] items-center justify-center text-[14px] text-text-secondary underline-offset-4 hover:underline"
             >
               Forgot your password?
             </Link>

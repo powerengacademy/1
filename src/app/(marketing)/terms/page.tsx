@@ -19,20 +19,35 @@ function inline(text: string): React.ReactNode {
 
 /** Block markdown: paragraphs split on blank lines; a block of "- " lines becomes a list. */
 function renderBody(body: string, key: string): React.ReactNode {
-  return body.split('\n\n').map((block, i) => {
+  const blocks = body.split('\n\n');
+  const out: React.ReactNode[] = [];
+  let items: string[] = [];
+  const flush = (idx: number) => {
+    if (items.length === 0) return;
+    const captured = items;
+    items = [];
+    out.push(
+      <ul key={`${key}-ul-${idx}`}>
+        {captured.map((l, j) => (
+          <li key={j}>{inline(l.replace(/^\s*-\s+/, ''))}</li>
+        ))}
+      </ul>,
+    );
+  };
+  blocks.forEach((block, i) => {
     const lines = block.split('\n');
     const isList = lines.length > 0 && lines.every((l) => l.trim().startsWith('- '));
     if (isList) {
-      return (
-        <ul key={`${key}-${i}`}>
-          {lines.map((l, j) => (
-            <li key={j}>{inline(l.replace(/^\s*-\s+/, ''))}</li>
-          ))}
-        </ul>
-      );
+      // Merge consecutive list blocks (Section 26 separates its bullets with blank lines)
+      // into ONE <ul>, so the clickwrap checklist isn't rendered as seven 1-item lists.
+      items.push(...lines);
+    } else {
+      flush(i);
+      out.push(<p key={`${key}-${i}`}>{inline(block)}</p>);
     }
-    return <p key={`${key}-${i}`}>{inline(block)}</p>;
   });
+  flush(blocks.length);
+  return out;
 }
 
 export default function TermsPage() {

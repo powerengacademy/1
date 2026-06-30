@@ -6,13 +6,26 @@
  * to the eventual account (the /api/analytics route + dashboard join on it).
  * Persisted in localStorage; no PII, no fingerprinting.
  */
-export const ANON_ID_KEY = 'peu_anon_id';
+export const ANON_ID_KEY = 'pep_anon_id';
+/** Retired key (the old "Power Eng Uni" / peu_ brand) — migrated forward once if present. */
+const LEGACY_ANON_ID_KEY = 'peu_anon_id';
 
 export function getOrCreateAnonId(): string | undefined {
   if (typeof window === 'undefined') return undefined;
   try {
     const existing = window.localStorage.getItem(ANON_ID_KEY);
     if (existing) return existing;
+    // Carry a pre-rebrand anon id forward so existing funnel attribution isn't orphaned.
+    const legacy = window.localStorage.getItem(LEGACY_ANON_ID_KEY);
+    if (legacy) {
+      window.localStorage.setItem(ANON_ID_KEY, legacy);
+      try {
+        window.localStorage.removeItem(LEGACY_ANON_ID_KEY);
+      } catch {
+        /* ignore */
+      }
+      return legacy;
+    }
     const id =
       typeof crypto !== 'undefined' && 'randomUUID' in crypto
         ? crypto.randomUUID()

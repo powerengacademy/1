@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useFormState } from 'react-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -44,6 +45,16 @@ export function ResetPasswordForm() {
         />
         <SubmitButton fullWidth>Update password</SubmitButton>
       </form>
+
+      <p className="text-center text-body text-text-secondary">
+        Link expired or didn&apos;t work?{' '}
+        <Link
+          href="/forgot-password"
+          className="font-semibold text-accent underline-offset-4 hover:underline"
+        >
+          Request a new one
+        </Link>
+      </p>
     </div>
   );
 }
