@@ -4,6 +4,20 @@ From the 17-agent rendered audit. **109 findings** — P0:0 · P1:6 · P2:55 · 
 
 Checkbox = fixed. Some may be intentional / won't-fix (noted inline).
 
+## Resolution (2026-06-30)
+
+Worked down in verified, committed batches (tsc / lint / build / tests green at each). **~101 of 109
+fixed.** Remaining = deliberate deferrals:
+
+- **Hero 58 MB video re-encode** (P1, founder asset task) — the video now plays on mobile per request; re-encoding to <8 MB + a poster image is a founder `ffmpeg` task (in MAINTENANCE-BACKLOG).
+- **Blog slug rename** (`…earns-in-canada` → `…does`) — needs a 301 redirect in next config to preserve SEO; deferred.
+- **Courses "Start now" → `/onboarding?class=`** (P3) — behavior change; the syllabus is already reachable via the card-title link.
+- **Card `h3`-before-`h2` on the dashboard** (P3 a11y) — fix touches the shared `CardTitle`; deferred to avoid an app-wide ripple.
+- **GaugeDial "percent mastery" on the exam-results gauge** (P3 a11y) — one-screen announce-text nuance; touches the shared gauge.
+- **Exam-map per-cell 44px** (P3) — cells were made fluid (no overflow); the coarse-pointer ObjectiveBlock rework is deferred.
+- **A few 11px uppercase-mono kicker labels** (blog meta/tags, glossary alias, science captions, bottom-nav) — kept as intentional micro-labels per the design system.
+- **Onboarding hook-step Back control** — needs onboarding-flow wiring; deferred.
+
 ## P1
 
 - [ ] **Auth (login, signup, forgot/reset password)** _(both/responsive)_ — The three standalone secondary actions on the login screen — "Use a password instead" (line 62-68), "Email me a magic link instead" (line 89-95), and the "Forgot your password?" Link (line 96-101) — are bare text controls styled only with `text-label` (11px, line-height 1) and `text-text-secondary`, with no padding or min-height. Their effective tap area is ~11-16px tall, far below the 44px minimum the brief mandates (CLAUDE.md §3, Fitts's Law), and the 11px text is below the 12px legibility floor. On mobile these are the primary alternate-path CTAs and are hard to hit; the 0.12em letter-spacing inherited from `text-label` also looks off on sentence-case link text.
