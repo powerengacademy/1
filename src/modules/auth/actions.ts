@@ -8,8 +8,10 @@ import { isSupabaseConfigured } from '@/lib/env';
 import { createClient, createAuthClient, getCachedUser } from '@/lib/supabase/server';
 import {
   classStepSchema,
+  forgotPasswordSchema,
   loginSchema,
   magicLinkSchema,
+  resetPasswordSchema,
   signupSchema,
   updateProfileSchema,
 } from './schemas';
@@ -160,6 +162,74 @@ export async function signInWithMagicLink(_prev: ActionState, form: FormData): P
   if (error) return { ok: false, error: error.message };
 
   return { ok: true, message: 'Magic link sent. Check your email to sign in.' };
+}
+
+/**
+ * "Forgot password" — email a reset link. The link lands on /auth/callback (which
+ * exchanges the recovery code into a session) and forwards to /reset-password where the
+ * learner sets a new password. Returns a NEUTRAL message either way (no account
+ * enumeration). The redirect base is siteOrigin() (prod = the configured site URL), but
+ * Supabase also validates it against the dashboard's Redirect-URLs allow-list.
+ */
+export async function requestPasswordReset(
+  _prev: ActionState,
+  form: FormData,
+): Promise<ActionState> {
+  if (!isSupabaseConfigured) return NOT_CONFIGURED;
+
+  const parsed = forgotPasswordSchema.safeParse({ email: getString(form, 'email') });
+  if (!parsed.success) {
+    return { ok: false, error: parsed.error.errors[0]?.message ?? 'Enter a valid email' };
+  }
+
+  // Abuse protection: a reset sends an email per call — cap per IP (fail-open).
+  const rl = await checkRateLimit(`pwreset:${clientIp(headers())}`, 5, 300);
+  if (!rl.allowed) {
+    return {
+      ok: false,
+      error: 'Too many requests. Please wait a few minutes before trying again.',
+    };
+  }
+
+  const supabase = createAuthClient();
+  await supabase.auth.resetPasswordForEmail(parsed.data.email, {
+    redirectTo: `${siteOrigin()}/auth/callback?next=/reset-password`,
+  });
+
+  // Neutral response regardless of whether the email exists (no enumeration).
+  return {
+    ok: true,
+    message: 'If an account exists for that email, a password-reset link is on its way.',
+  };
+}
+
+/**
+ * Set a new password. Runs under the recovery session established by the reset link
+ * (exchanged at /auth/callback). Requires an authenticated user; a stale/expired link has
+ * no session, so we point the learner back to "Forgot password" rather than failing opaquely.
+ */
+export async function updatePassword(_prev: ActionState, form: FormData): Promise<ActionState> {
+  if (!isSupabaseConfigured) return NOT_CONFIGURED;
+
+  const parsed = resetPasswordSchema.safeParse({ password: getString(form, 'password') });
+  if (!parsed.success) {
+    return { ok: false, error: parsed.error.errors[0]?.message ?? 'Choose a stronger password' };
+  }
+
+  const user = await getCachedUser();
+  if (!user) {
+    return {
+      ok: false,
+      error: 'Your reset link has expired. Request a new one from "Forgot password".',
+    };
+  }
+
+  const supabase = createClient();
+  const { error } = await supabase.auth.updateUser({ password: parsed.data.password });
+  if (error) return { ok: false, error: error.message };
+
+  revalidatePath('/', 'layout');
+  redirect('/academy');
 }
 
 /**

@@ -122,6 +122,10 @@ export default async function PracticePage({
       )}
       <TopicPicker topics={topicOptions} activeTopicId={activeTopicId} />
       <PracticeRunner
+        // Re-mount when the drilled objective changes so the runner re-initializes its
+        // question from the NEW scoped pool (its `current` is a useState initializer that
+        // otherwise only runs on first mount — the cause of "the question never changes").
+        key={activeTopicId ?? 'all'}
         questions={toPublicQuestions(pool)}
         topicTitles={topicTitles}
         isSample={isSample}

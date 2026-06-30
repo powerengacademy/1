@@ -31,6 +31,14 @@ export type SignupInput = z.infer<typeof signupSchema>;
 export const magicLinkSchema = z.object({ email: emailSchema });
 export type MagicLinkInput = z.infer<typeof magicLinkSchema>;
 
+/** "Forgot password" — request a reset link for an email. */
+export const forgotPasswordSchema = z.object({ email: emailSchema });
+export type ForgotPasswordInput = z.infer<typeof forgotPasswordSchema>;
+
+/** New-password step of the reset flow (mirrors the sign-up password rule). */
+export const resetPasswordSchema = z.object({ password: passwordSchema });
+export type ResetPasswordInput = z.infer<typeof resetPasswordSchema>;
+
 /** YYYY-MM-DD or empty (optional exam date). */
 const examDateSchema = z
   .string()

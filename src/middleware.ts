@@ -13,7 +13,7 @@ import type { Database } from '@/lib/supabase/database.types';
 // unlock endpoint; the admin recovery path (/login -> /admin); /auth (the Supabase
 // code-exchange callback, so magic-link / OAuth login still works for recovery); and
 // the Stripe webhook (server-to-server — must not be 503'd during a lockdown).
-const LOCK_EXEMPT = ['/maintenance', '/api/site', '/login', '/admin', '/auth', '/api/stripe/webhook'];
+const LOCK_EXEMPT = ['/maintenance', '/api/site', '/login', '/forgot-password', '/reset-password', '/admin', '/auth', '/api/stripe/webhook'];
 function isLockExempt(pathname: string): boolean {
   return LOCK_EXEMPT.some((p) => pathname === p || pathname.startsWith(`${p}/`));
 }
