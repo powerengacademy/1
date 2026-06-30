@@ -52,3 +52,9 @@ Verified-green baseline at filing: tsc 0 · lint clean · 541 tests · build 0 �
 - **Tutor RAG citations** — `match_kb_chunks` RPC arg mismatch (inert; `kb_chunks` empty). Fix the arg names when verified content is ingested.
 - **Terms of Service** — lawyer's final pass on the decisions in `content-verification/TERMS-LEGAL-REVIEW.md`; create the `support@` / `privacy@` inboxes.
 - **Brand drift** — `CLAUDE.md` header still says `powerenguni.ca`; live brand is `powerengineerpro.ca`.
+
+## Post-launch enhancements (from live launch-day testing, 2026-06-30)
+
+- **`/learn` whole-class organization.** When focus = whole class (Class Pass / All-Access / admin), the learn tab's objectives aren't grouped cleanly with many papers. Group by paper → section → objective. Single-paper customers are unaffected. Medium priority — affects Class Pass / All-Access buyers.
+- **"Unlock" CTA on unowned papers in the paper-focus picker.** When a learner owns one paper, render the other papers with a small "unlock" button routing to the Paper Pass / $49 paper-switch checkout. Turns the picker into an upsell; drives paper-switch revenue.
+- **`setFocusedPaper` for Paper Pass holders** — currently only Practice subs are blocked from focusing an unowned paper; a Paper Pass holder can focus a paper they don't own and see a paywalled shell. Gate on owned papers (pairs with the unlock CTA above).
