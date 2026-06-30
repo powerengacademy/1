@@ -321,7 +321,7 @@ export function ExamRunner({
           <span
             className={cn(
               'font-mono text-xl font-semibold tabular-nums sm:text-2xl',
-              nearEnd ? 'text-warning' : 'text-text-secondary',
+              nearEnd ? 'text-warning-text' : 'text-text-secondary',
             )}
           >
             {formatClock(remaining)}
@@ -447,7 +447,7 @@ export function ExamRunner({
                 aria-label={flagged.has(current.id) ? 'Unflag this question' : 'Flag for review'}
                 aria-pressed={flagged.has(current.id)}
                 className={cn(
-                  'inline-flex min-h-[36px] items-center gap-1 rounded-md border px-3 py-1 font-mono text-label transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent',
+                  'inline-flex min-h-[44px] items-center gap-1 rounded-md border px-3 py-1 font-mono text-label transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent',
                   flagged.has(current.id)
                     ? 'border-warning bg-warning/10 text-warning'
                     : 'border-border text-text-muted hover:border-accent hover:text-accent',
@@ -488,7 +488,14 @@ export function ExamRunner({
                 Next
               </Button>
             ) : (
-              <Button onClick={() => void submit()} loading={grading}>
+              <Button
+                onClick={() => {
+                  const blankCount = questions.length - Object.keys(answers).length;
+                  if (blankCount > 0) setBlankConfirmOpen(true);
+                  else void submit();
+                }}
+                loading={grading}
+              >
                 Finish &amp; submit
               </Button>
             )}

@@ -112,8 +112,8 @@ export default async function DashboardPage() {
             wall of zeroes for someone who hasn't started. */}
         {isFreshLearner && (
           <Callout tone="live">
-            New here? Your gauges read zero until you&apos;ve practiced — that&apos;s expected. Take the
-            placement diagnostic above and the academy personalizes everything to you.
+            New here? Your gauges read zero until you&apos;ve practiced — that&apos;s expected. Take your
+            placement on the Learn tab and the platform personalizes everything from there.
           </Callout>
         )}
 

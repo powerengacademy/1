@@ -48,6 +48,7 @@ export default async function ExamPage() {
     return (
       <div className="flex flex-col gap-8">
         <SectionHeading
+          as="h1"
           eyebrow="Exam Simulator"
           title={profile?.targetClass ? `${profile.targetClass} Class — coming soon` : 'Choose your class first'}
           sub={
@@ -65,6 +66,7 @@ export default async function ExamPage() {
     return (
       <div className="flex flex-col gap-8">
         <SectionHeading
+          as="h1"
           eyebrow="Exam Simulator"
           title="Your exam bank is being prepared"
           sub="The verified question bank for your class is not available right now. This is usually brief — please check back shortly."
@@ -93,6 +95,7 @@ export default async function ExamPage() {
   return (
     <div className="flex flex-col gap-8">
       <SectionHeading
+        as="h1"
         eyebrow="Exam Simulator"
         title="Timed exam"
         sub="Real format, live countdown, jump between questions freely. No feedback until you submit — then a full pass/fail, per-objective breakdown, and answer review."
