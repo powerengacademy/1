@@ -67,3 +67,6 @@ public/*.mp4
 # Large/copyrighted source assets — kept LOCAL only, never committed
 course-content/
 content/Main Page Video/
+
+# Ship the hero background video so it plays on the live site (re-encode smaller post-launch).
+!public/PEP.Mainpage.BGVideo.mp4
