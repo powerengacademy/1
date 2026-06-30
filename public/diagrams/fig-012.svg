@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 390" role="img" aria-label="Free-body diagram of a simply supported beam. A horizontal beam spans 6 metres between a pinned (triangular) support at the left giving an upward reaction R1 and a roller support at the right giving an upward reaction R2. A single downward point load of 120 newtons acts 2 metres from the left support. Dimension lines below show the 2 metre distance from R1 to the load and the full 6 metre span. A curved arrow at the left support marks it as the pivot where moments are taken so R1 drops out. Taking moments about R1: the load moment 120 times 2 equals 240 newton-metres clockwise, balanced by R2 times 6 counter-clockwise, giving R2 equals 40 newtons. Vertical balance R1 plus R2 equals 120 newtons gives R1 equals 80 newtons.">
+  <rect width="680" height="390" fill="#ffffff"/>
+  <defs>
+    <marker id="ahd" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#16181d"/></marker>
+    <marker id="ahr" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#4f46e5"/></marker>
+    <marker id="ahg" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker>
+    <marker id="ahdim" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#44495a"/></marker>
+  </defs>
+
+  <!-- extension lines for dimensions -->
+  <g stroke="#e5e8ef" stroke-width="1">
+    <line x1="110" y1="204" x2="110" y2="332"/>
+    <line x1="243" y1="160" x2="243" y2="332"/>
+    <line x1="510" y1="204" x2="510" y2="332"/>
+  </g>
+
+  <!-- the beam -->
+  <rect x="110" y="155" width="400" height="11" fill="#dfe3ec" stroke="#16181d" stroke-width="1.5"/>
+
+  <!-- left: pinned support -->
+  <polygon points="110,166 95,203 125,203" fill="#eef0f6" stroke="#16181d" stroke-width="1.5"/>
+  <line x1="89" y1="203" x2="131" y2="203" stroke="#16181d" stroke-width="1.5"/>
+  <g stroke="#16181d" stroke-width="1">
+    <line x1="92" y1="203" x2="86" y2="211"/><line x1="100" y1="203" x2="94" y2="211"/><line x1="108" y1="203" x2="102" y2="211"/><line x1="116" y1="203" x2="110" y2="211"/><line x1="124" y1="203" x2="118" y2="211"/><line x1="131" y1="203" x2="125" y2="211"/>
+  </g>
+
+  <!-- right: roller support -->
+  <polygon points="510,166 496,197 524,197" fill="#eef0f6" stroke="#16181d" stroke-width="1.5"/>
+  <circle cx="501" cy="201" r="3.4" fill="#eef0f6" stroke="#16181d" stroke-width="1.3"/>
+  <circle cx="510" cy="201" r="3.4" fill="#eef0f6" stroke="#16181d" stroke-width="1.3"/>
+  <circle cx="519" cy="201" r="3.4" fill="#eef0f6" stroke="#16181d" stroke-width="1.3"/>
+  <line x1="489" y1="206" x2="531" y2="206" stroke="#16181d" stroke-width="1.5"/>
+  <g stroke="#16181d" stroke-width="1">
+    <line x1="492" y1="206" x2="486" y2="214"/><line x1="500" y1="206" x2="494" y2="214"/><line x1="508" y1="206" x2="502" y2="214"/><line x1="516" y1="206" x2="510" y2="214"/><line x1="524" y1="206" x2="518" y2="214"/><line x1="531" y1="206" x2="525" y2="214"/>
+  </g>
+
+  <!-- applied point load 120 N -->
+  <line x1="243" y1="56" x2="243" y2="152" stroke="#16181d" stroke-width="3" marker-end="url(#ahd)"/>
+  <circle cx="243" cy="155" r="3" fill="#16181d"/>
+  <text x="243" y="44" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="13.5" font-weight="700" fill="#16181d">120 N</text>
+  <text x="243" y="58" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="11" fill="#6b7280">point load</text>
+
+  <!-- reaction R1 -->
+  <line x1="110" y1="255" x2="110" y2="210" stroke="#4f46e5" stroke-width="2.75" marker-end="url(#ahr)"/>
+  <text x="110" y="272" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="13" font-weight="600" fill="#4f46e5">R1</text>
+  <text x="110" y="286" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="10.5" fill="#6b7280">left reaction</text>
+
+  <!-- reaction R2 -->
+  <line x1="510" y1="255" x2="510" y2="210" stroke="#4f46e5" stroke-width="2.75" marker-end="url(#ahr)"/>
+  <text x="510" y="272" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="13" font-weight="600" fill="#4f46e5">R2</text>
+  <text x="510" y="286" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="10.5" fill="#6b7280">right reaction</text>
+
+  <!-- pivot: curved moment arrow about R1 -->
+  <path d="M126,150 A 18 18 0 1 1 110,132" fill="none" stroke="#6b7280" stroke-width="1.4" marker-end="url(#ahg)"/>
+  <path d="M92,128 L60,108" stroke="#6b7280" stroke-width="1" fill="none" marker-end="url(#ahg)"/>
+  <text x="56" y="100" text-anchor="start" font-family="system-ui,-apple-system,sans-serif" font-size="11.5" fill="#16181d">Pivot: take moments about R1</text>
+  <text x="56" y="114" text-anchor="start" font-family="system-ui,-apple-system,sans-serif" font-size="10.5" fill="#6b7280">(R1 drops out)</text>
+
+  <!-- dimension: 2 m -->
+  <line x1="110" y1="312" x2="243" y2="312" stroke="#44495a" stroke-width="1" marker-start="url(#ahdim)" marker-end="url(#ahdim)"/>
+  <rect x="160" y="304" width="34" height="16" fill="#ffffff"/>
+  <text x="176" y="316" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="12.5" font-weight="600" fill="#16181d">2 m</text>
+
+  <!-- dimension: 6 m span -->
+  <line x1="110" y1="332" x2="510" y2="332" stroke="#44495a" stroke-width="1" marker-start="url(#ahdim)" marker-end="url(#ahdim)"/>
+  <rect x="282" y="324" width="56" height="16" fill="#ffffff"/>
+  <text x="310" y="336" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="12.5" font-weight="600" fill="#16181d">6 m span</text>
+
+  <!-- worked balance call-out -->
+  <rect x="356" y="44" width="312" height="118" rx="6" fill="#4f46e5" opacity="0.05"/>
+  <rect x="356" y="44" width="312" height="118" rx="6" fill="none" stroke="#c7cbe6" stroke-width="1"/>
+  <g font-family="system-ui,-apple-system,sans-serif" fill="#16181d">
+    <text x="370" y="64" font-size="12" font-weight="700" fill="#44495a">EQUILIBRIUM &#183; &#931;M = 0 then &#931;F = 0</text>
+    <text x="370" y="86" font-size="12.5">Moments about R1:  120 &#215; 2 = 240 N&#183;m  (CW)</text>
+    <text x="370" y="105" font-size="12.5" font-weight="600">R2 &#215; 6 = 120 &#215; 2  &#8594;  R2 = 240 / 6 = 40 N</text>
+    <text x="370" y="127" font-size="12.5">Up = down:  R1 + R2 = 120 N</text>
+    <text x="370" y="146" font-size="12.5" font-weight="600">R1 = 120 &#8722; 40 = 80 N</text>
+  </g>
+
+  <!-- legend -->
+  <text x="340" y="372" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="11" fill="#6b7280">Pinned support (R1)  &#183;  roller support (R2)  &#183;  reactions found from &#931;M = 0 and &#931;F = 0</text>
+</svg>

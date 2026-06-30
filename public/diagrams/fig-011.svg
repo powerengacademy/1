@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 430" role="img" aria-label="Two similar right triangles drawn side by side showing that the impedance triangle and the power triangle share the same phase angle theta. Left: the impedance triangle has a horizontal base R (resistance, ohms), a vertical leg X equal to XL minus XC (net reactance, ohms), and a hypotenuse Z (impedance, ohms), with theta marked at the lower-left vertex and cos theta equal to R over Z. Worked values R equals 50, X equals 50, Z equals 70.71 ohms give theta of 45 degrees. Right: the power triangle has a horizontal base P (real power, watts), a vertical leg Q (reactive power, VAR), and a hypotenuse S (apparent power, VA), with the same theta at the lower-left vertex and power factor equal to cos theta equal to P over S. Because P equals I squared R, Q equals I squared X and S equals I squared Z, the power triangle is the impedance triangle scaled by current squared, so the two triangles are similar and share the angle theta.">
+  <rect width="760" height="430" fill="#ffffff"/>
+  <defs>
+    <marker id="ah" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/>
+    </marker>
+  </defs>
+
+  <!-- titles -->
+  <g font-family="system-ui,-apple-system,sans-serif" text-anchor="middle">
+    <text x="165" y="50" font-size="14.5" font-weight="600" fill="#16181d">Impedance triangle</text>
+    <text x="165" y="68" font-size="11.5" fill="#6b7280">ohms &#8226; combine R and X</text>
+    <text x="595" y="50" font-size="14.5" font-weight="600" fill="#16181d">Power triangle</text>
+    <text x="595" y="68" font-size="11.5" fill="#6b7280">scaled by I&#178; &#8226; same shape</text>
+  </g>
+
+  <!-- ============ LEFT: impedance triangle ============ -->
+  <!-- A(90,300) lower-left theta, B(240,300) right angle, C(240,150) top -->
+  <g stroke="#16181d" stroke-width="1.5">
+    <!-- right-angle marker at B -->
+    <path d="M228,300 L228,288 L240,288" fill="none"/>
+  </g>
+  <polygon points="90,300 240,300 240,150" fill="#4f46e5" fill-opacity="0.06"
+           stroke="#4f46e5" stroke-width="2.75" stroke-linejoin="round"/>
+  <!-- theta arc at A -->
+  <path d="M130,300 A40,40 0 0 0 118.28,271.72" fill="none" stroke="#16181d" stroke-width="1.3"/>
+  <text x="142" y="288" font-family="system-ui,-apple-system,sans-serif" font-size="14" font-weight="600" fill="#16181d">&#952;</text>
+
+  <!-- leg labels -->
+  <g font-family="system-ui,-apple-system,sans-serif" fill="#16181d" font-weight="600" font-size="12.5">
+    <text x="165" y="322" text-anchor="middle">R (resistance, &#937;)</text>
+    <text x="165" y="338" text-anchor="middle" font-weight="400" font-size="11" fill="#6b7280">R = 50 &#937;</text>
+    <text x="252" y="222" text-anchor="start">X = X&#8348; &#8722; X&#8330;</text>
+    <text x="252" y="238" text-anchor="start" font-weight="400" font-size="11" fill="#6b7280">net reactance, X = 50 &#937;</text>
+    <text x="150" y="218" text-anchor="end" fill="#4f46e5">Z (impedance, &#937;)</text>
+    <text x="150" y="234" text-anchor="end" font-weight="400" font-size="11" fill="#6b7280">Z = 70.71 &#937;</text>
+  </g>
+  <!-- cos theta = R/Z -->
+  <text x="165" y="372" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="13" font-weight="600" fill="#16181d">cos&#952; = R / Z</text>
+
+  <!-- ============ RIGHT: power triangle ============ -->
+  <!-- D(430,300) lower-left theta, E(580,300) right angle, F(580,150) top -->
+  <g stroke="#16181d" stroke-width="1.5">
+    <path d="M568,300 L568,288 L580,288" fill="none"/>
+  </g>
+  <polygon points="430,300 580,300 580,150" fill="#4f46e5" fill-opacity="0.06"
+           stroke="#4f46e5" stroke-width="2.75" stroke-linejoin="round"/>
+  <!-- theta arc at D -->
+  <path d="M470,300 A40,40 0 0 0 458.28,271.72" fill="none" stroke="#16181d" stroke-width="1.3"/>
+  <text x="482" y="288" font-family="system-ui,-apple-system,sans-serif" font-size="14" font-weight="600" fill="#16181d">&#952;</text>
+
+  <g font-family="system-ui,-apple-system,sans-serif" fill="#16181d" font-weight="600" font-size="12.5">
+    <text x="505" y="322" text-anchor="middle">P (real power, W)</text>
+    <text x="505" y="338" text-anchor="middle" font-weight="400" font-size="11" fill="#6b7280">P = EI cos&#952;</text>
+    <text x="592" y="222" text-anchor="start">Q (reactive, VAR)</text>
+    <text x="592" y="238" text-anchor="start" font-weight="400" font-size="11" fill="#6b7280">Q = EI sin&#952;</text>
+    <text x="490" y="218" text-anchor="end" fill="#4f46e5">S (apparent, VA)</text>
+    <text x="490" y="234" text-anchor="end" font-weight="400" font-size="11" fill="#6b7280">S = EI</text>
+  </g>
+  <text x="505" y="372" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="13" font-weight="600" fill="#16181d">pf = cos&#952; = P / S</text>
+
+  <!-- ============ shared-angle connector ============ -->
+  <line x1="98" y1="398" x2="422" y2="398" stroke="#6b7280" stroke-width="1" stroke-dasharray="4 3" marker-start="url(#ah)" marker-end="url(#ah)"/>
+  <rect x="288" y="386" width="118" height="22" fill="#ffffff"/>
+  <text x="347" y="402" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="12.5" font-weight="600" fill="#16181d">same angle &#952;</text>
+  <!-- scaling note -->
+  <text x="380" y="424" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="11.5" fill="#6b7280">P = I&#178;R&#160;&#160;Q = I&#178;X&#160;&#160;S = I&#178;Z&#160;&#8594;&#160;power triangle = impedance triangle &#215; I&#178; (similar, same &#952;)</text>
+</svg>

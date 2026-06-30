@@ -1,0 +1,8 @@
+-- ============================================================================
+-- Local seed (supabase db reset runs this).
+--
+-- INTENTIONALLY EMPTY of power-engineering content. Per CLAUDE.md §4.4/§13,
+-- NOTHING safety-critical ships unverified — the seed question bank + syllabus
+-- are generated and HUMAN-VERIFIED in Phase 4 through the authoring pipeline.
+-- Add only non-safety scaffolding here if needed for local dev (none yet).
+-- ============================================================================

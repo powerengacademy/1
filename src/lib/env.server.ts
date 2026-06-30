@@ -1,0 +1,46 @@
+import 'server-only';
+import { z } from 'zod';
+
+/**
+ * Server-only secrets. Importing 'server-only' makes a build fail loudly if this
+ * is ever pulled into a client bundle. Secrets are optional so the app builds
+ * without them; the service that needs one throws a clear error at use time.
+ *
+ * The tutor model + embedding model are CONFIG, never hardcoded in code
+ * (CLAUDE.md §7/§4): pick the current Claude model in Phase 3 via ANTHROPIC_MODEL.
+ */
+const serverSchema = z.object({
+  SUPABASE_SERVICE_ROLE_KEY: z.string().optional(),
+  SUPABASE_DB_URL: z.string().optional(),
+
+  ANTHROPIC_API_KEY: z.string().optional(),
+  ANTHROPIC_MODEL: z.string().default('claude-sonnet-4-6'),
+  TUTOR_MAX_TOKENS: z.coerce.number().int().positive().default(1024),
+
+  EMBEDDING_PROVIDER: z.enum(['openai', 'voyage']).default('openai'),
+  EMBEDDING_MODEL: z.string().default('text-embedding-3-small'),
+  OPENAI_API_KEY: z.string().optional(),
+  VOYAGE_API_KEY: z.string().optional(),
+
+  STRIPE_SECRET_KEY: z.string().optional(),
+  STRIPE_WEBHOOK_SECRET: z.string().optional(),
+
+  RESEND_API_KEY: z.string().optional(),
+  EMAIL_FROM: z.string().optional(),
+});
+
+export const serverEnv = serverSchema.parse({
+  SUPABASE_SERVICE_ROLE_KEY: process.env.SUPABASE_SERVICE_ROLE_KEY,
+  SUPABASE_DB_URL: process.env.SUPABASE_DB_URL,
+  ANTHROPIC_API_KEY: process.env.ANTHROPIC_API_KEY,
+  ANTHROPIC_MODEL: process.env.ANTHROPIC_MODEL,
+  TUTOR_MAX_TOKENS: process.env.TUTOR_MAX_TOKENS,
+  EMBEDDING_PROVIDER: process.env.EMBEDDING_PROVIDER,
+  EMBEDDING_MODEL: process.env.EMBEDDING_MODEL,
+  OPENAI_API_KEY: process.env.OPENAI_API_KEY,
+  VOYAGE_API_KEY: process.env.VOYAGE_API_KEY,
+  STRIPE_SECRET_KEY: process.env.STRIPE_SECRET_KEY,
+  STRIPE_WEBHOOK_SECRET: process.env.STRIPE_WEBHOOK_SECRET,
+  RESEND_API_KEY: process.env.RESEND_API_KEY,
+  EMAIL_FROM: process.env.EMAIL_FROM,
+});

@@ -1,0 +1,105 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 612" role="img" aria-label="Basic vapour-compression refrigeration cycle drawn as a closed rectangular loop with refrigerant flowing clockwise. Bottom-left is the evaporator, sitting in the cold space, where the refrigerant boils and absorbs latent heat from the cold space; the line leaving it carries low-pressure vapour up to the compressor at top-left. The compressor adds work, raising the pressure, and discharges across the top to the condenser at top-right, where the refrigerant condenses and rejects latent heat to a warmer medium; the line leaving it carries high-pressure liquid down to the expansion valve at bottom-right. The expansion valve is a restriction that drops the pressure so the boiling point falls, returning the refrigerant to the evaporator. A vertical dashed line splits the loop into a LOW side at low pressure and temperature on the left and a HIGH side at high pressure and temperature on the right. Heat is moved from the colder space to the warmer medium, never destroyed, around a closed circulating cycle.">
+  <rect width="760" height="612" fill="#ffffff"/>
+  <defs>
+    <marker id="heatin" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#059669"/>
+    </marker>
+    <marker id="heatout" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#dc2626"/>
+    </marker>
+    <marker id="work" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#16181d"/>
+    </marker>
+    <marker id="lead" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/>
+    </marker>
+  </defs>
+
+  <text x="380" y="24" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="15" font-weight="700" fill="#16181d">Vapour-compression refrigeration cycle</text>
+
+  <!-- ambient zone shades: cold space (left/bottom) and warmer medium (top/right) -->
+  <rect x="100" y="388" width="232" height="162" rx="8" fill="#2563eb" opacity="0.06"/>
+  <rect x="100" y="388" width="232" height="162" rx="8" fill="none" stroke="#94a3b8" stroke-width="1" stroke-dasharray="4 4"/>
+  <text x="112" y="544" font-family="system-ui,-apple-system,sans-serif" font-size="10" font-style="italic" fill="#2563eb">cold space</text>
+
+  <rect x="440" y="44" width="210" height="140" rx="8" fill="#d97706" opacity="0.07"/>
+  <rect x="440" y="44" width="210" height="140" rx="8" fill="none" stroke="#f0c98a" stroke-width="1" stroke-dasharray="4 4"/>
+  <text x="645" y="180" text-anchor="end" font-family="system-ui,-apple-system,sans-serif" font-size="10" font-style="italic" fill="#b45309">warmer medium</text>
+
+  <!-- LOW / HIGH side divider -->
+  <line x1="375" y1="118" x2="375" y2="452" stroke="#d1d6e0" stroke-width="1" stroke-dasharray="3 4"/>
+  <g font-family="system-ui,-apple-system,sans-serif" fill="#6b7280">
+    <text x="362" y="266" text-anchor="end" font-size="12.5" font-weight="600">LOW side</text>
+    <text x="362" y="283" text-anchor="end" font-size="10.5">(low pressure / temperature)</text>
+    <text x="388" y="266" font-size="12.5" font-weight="600">HIGH side</text>
+    <text x="388" y="283" font-size="10.5">(high pressure / temperature)</text>
+  </g>
+
+  <!-- refrigerant piping loop (clockwise) -->
+  <g fill="none" stroke="#4f46e5" stroke-width="2.75" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M210,396 L210,140 L208,140"/>
+    <path d="M292,140 L455,140"/>
+    <path d="M635,140 L685,140 L685,430 L575,430"/>
+    <path d="M545,430 L305,430"/>
+  </g>
+  <!-- flow-direction arrowheads -->
+  <g fill="#4f46e5">
+    <polygon points="210,261 205,271 215,271"/>
+    <polygon points="385,140 375,135 375,145"/>
+    <polygon points="685,295 680,285 690,285"/>
+    <polygon points="423,430 433,425 433,435"/>
+  </g>
+
+  <!-- state tags on the lines -->
+  <g font-family="system-ui,-apple-system,sans-serif" font-size="11" fill="#16181d">
+    <text x="226" y="240">low-pressure vapour</text>
+    <text x="672" y="300" text-anchor="end">high-pressure liquid</text>
+  </g>
+
+  <!-- EVAPORATOR (bottom-left, in cold space) -->
+  <rect x="125" y="396" width="180" height="80" rx="6" fill="#ffffff" stroke="#16181d" stroke-width="1.5"/>
+  <path d="M140,414 L160,406 L180,414 L200,406 L220,414 L240,406 L260,414 L280,406 L290,410" fill="none" stroke="#4f46e5" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+  <text x="215" y="445" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="13" font-weight="600" fill="#16181d">Evaporator</text>
+  <text x="215" y="462" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="10.5" fill="#44495a">(in the cold space)</text>
+  <!-- heat absorbed: arrows up into evaporator -->
+  <g stroke="#059669" stroke-width="1.8">
+    <line x1="165" y1="506" x2="165" y2="480" marker-end="url(#heatin)"/>
+    <line x1="215" y1="506" x2="215" y2="480" marker-end="url(#heatin)"/>
+    <line x1="265" y1="506" x2="265" y2="480" marker-end="url(#heatin)"/>
+  </g>
+  <text x="216" y="526" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="11" font-weight="600" fill="#16181d">Heat absorbed from cold space (latent heat)</text>
+
+  <!-- COMPRESSOR (top-left) -->
+  <circle cx="250" cy="140" r="42" fill="#ffffff" stroke="#16181d" stroke-width="1.5"/>
+  <polygon points="236,121 236,159 277,140" fill="#ffffff" stroke="#4f46e5" stroke-width="2" stroke-linejoin="round"/>
+  <text x="250" y="90" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="13" font-weight="600" fill="#16181d">Compressor</text>
+  <text x="250" y="206" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="10.5" fill="#44495a">raises pressure</text>
+  <!-- work input -->
+  <rect x="120" y="126" width="28" height="28" fill="#ffffff" stroke="#16181d" stroke-width="1.5"/>
+  <text x="134" y="145" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="11" font-weight="600" fill="#16181d">M</text>
+  <line x1="150" y1="140" x2="205" y2="140" stroke="#16181d" stroke-width="1.6" marker-end="url(#work)"/>
+  <text x="120" y="118" font-family="system-ui,-apple-system,sans-serif" font-size="10" fill="#44495a">work in</text>
+
+  <!-- CONDENSER (top-right) -->
+  <rect x="455" y="104" width="180" height="72" rx="6" fill="#ffffff" stroke="#16181d" stroke-width="1.5"/>
+  <path d="M470,122 L490,114 L510,122 L530,114 L550,122 L570,114 L590,122 L610,114 L620,118" fill="none" stroke="#4f46e5" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+  <text x="545" y="150" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="13" font-weight="600" fill="#16181d">Condenser</text>
+  <text x="545" y="166" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="10.5" fill="#44495a">(refrigerant condenses)</text>
+  <!-- heat rejected: arrows up out of condenser -->
+  <g stroke="#dc2626" stroke-width="1.8">
+    <line x1="495" y1="102" x2="495" y2="76" marker-end="url(#heatout)"/>
+    <line x1="545" y1="102" x2="545" y2="76" marker-end="url(#heatout)"/>
+    <line x1="595" y1="102" x2="595" y2="76" marker-end="url(#heatout)"/>
+  </g>
+  <text x="545" y="62" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="11" font-weight="600" fill="#16181d">Heat rejected to warmer medium (latent heat)</text>
+
+  <!-- EXPANSION / METERING VALVE (bottom-right) -->
+  <polygon points="548,418 548,442 560,430" fill="#ffffff" stroke="#16181d" stroke-width="1.5" stroke-linejoin="round"/>
+  <polygon points="572,418 572,442 560,430" fill="#ffffff" stroke="#16181d" stroke-width="1.5" stroke-linejoin="round"/>
+  <text x="560" y="470" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="12" font-weight="600" fill="#16181d">Expansion / metering valve</text>
+  <text x="560" y="486" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="10.5" fill="#44495a">drops pressure &#8594; boiling point falls</text>
+
+  <!-- banner note -->
+  <rect x="70" y="562" width="620" height="38" rx="8" fill="#f5f6fa" stroke="#d1d6e0" stroke-width="1"/>
+  <text x="380" y="586" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="12.5" font-weight="600" fill="#16181d">Heat is MOVED from colder to warmer &#8212; never destroyed. A closed, circulating cycle.</text>
+</svg>

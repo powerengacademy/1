@@ -1,0 +1,108 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 770 600" role="img" aria-label="The four thermal processes common to every plant, drawn as a closed loop with the medium (steam or heat-transfer fluid) circulating clockwise. Top box: Generation, a fired boiler with a Fuel arrow entering from the left, where the medium is raised. A bold flow arrow runs right and down to the right-hand box: Distribution, a run of pipe with a valve and a steam trap, where the medium is driven by pressure differential for steam or gas, or by a pump for a heat-transfer fluid. A flow arrow continues down and left to the bottom box: End Use, with process-heating, turbine, and reaction-vessel icons, where thermal energy is converted to useful work. A flow arrow rises to the left-hand box: Recovery and Reuse, with a deaerator and air-preheater icon, which captures leftover energy. A return arrow closes the loop from Recovery back to Generation, carrying condensate returned as feedwater and preheated combustion air. A dashed callout marks that Recovery is distinct from Generation. Energy is added, distributed, used, then recaptured.">
+  <rect width="770" height="600" fill="#ffffff"/>
+  <defs>
+    <marker id="flow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#4f46e5"/>
+    </marker>
+    <marker id="fuel" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#d97706"/>
+    </marker>
+    <marker id="lead" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/>
+    </marker>
+  </defs>
+
+  <!-- ================= FLOW ARROWS (drawn first, under boxes) ================= -->
+  <g fill="none" stroke="#4f46e5" stroke-width="3.25" stroke-linecap="round">
+    <!-- Generation -> Distribution -->
+    <path d="M490,140 C575,150 645,176 645,233" marker-end="url(#flow)"/>
+    <!-- Distribution -> End Use -->
+    <path d="M645,360 C645,442 575,490 497,490" marker-end="url(#flow)"/>
+    <!-- End Use -> Recovery -->
+    <path d="M270,497 C182,497 115,447 115,367" marker-end="url(#flow)"/>
+    <!-- Recovery -> Generation (return / closes the loop) -->
+    <path d="M115,240 C115,166 178,140 263,140" marker-end="url(#flow)"/>
+  </g>
+
+  <!-- Fuel input arrow into Generation -->
+  <line x1="192" y1="78" x2="268" y2="78" stroke="#d97706" stroke-width="2.75" stroke-linecap="round" marker-end="url(#fuel)"/>
+  <text x="188" y="71" text-anchor="end" font-family="system-ui,-apple-system,sans-serif" font-size="12.5" font-weight="600" fill="#92400e">Fuel</text>
+
+  <!-- ================= GENERATION (top) ================= -->
+  <rect x="270" y="50" width="220" height="115" rx="10" fill="#ffffff" stroke="#16181d" stroke-width="1.5"/>
+  <text x="380" y="76" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="15.5" font-weight="700" fill="#16181d">Generation</text>
+  <!-- boiler / fired heater icon -->
+  <rect x="345" y="92" width="70" height="38" rx="4" fill="#ffffff" stroke="#16181d" stroke-width="1.5"/>
+  <line x1="345" y1="104" x2="415" y2="104" stroke="#16181d" stroke-width="1"/>
+  <!-- flames under the drum -->
+  <path d="M361,132 Q354,142 358,147 Q361,150 364,147 Q368,142 361,132 Z" fill="#dc2626"/>
+  <path d="M380,131 Q372,142 377,148 Q380,151 383,148 Q388,142 380,131 Z" fill="#dc2626"/>
+  <path d="M399,132 Q392,142 396,147 Q399,150 402,147 Q406,142 399,132 Z" fill="#dc2626"/>
+  <text x="380" y="159" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="10.5" fill="#44495a">boiler / fired heater &#183; medium raised</text>
+
+  <!-- ================= DISTRIBUTION (right) ================= -->
+  <rect x="545" y="240" width="200" height="120" rx="10" fill="#ffffff" stroke="#16181d" stroke-width="1.5"/>
+  <text x="645" y="266" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="15.5" font-weight="700" fill="#16181d">Distribution</text>
+  <!-- pipe run with valve + steam trap -->
+  <line x1="560" y1="296" x2="730" y2="296" stroke="#16181d" stroke-width="2.25"/>
+  <path d="M612,288 L612,304 L628,296 Z M644,288 L644,304 L628,296 Z" fill="#ffffff" stroke="#16181d" stroke-width="1.5"/>
+  <circle cx="628" cy="282" r="3" fill="none" stroke="#16181d" stroke-width="1.5"/>
+  <line x1="628" y1="285" x2="628" y2="290" stroke="#16181d" stroke-width="1.5"/>
+  <circle cx="698" cy="296" r="9" fill="#ffffff" stroke="#16181d" stroke-width="1.5"/>
+  <path d="M693,300 L703,292" stroke="#16181d" stroke-width="1.5"/>
+  <text x="667" y="282" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="9" fill="#44495a">valve</text>
+  <text x="698" y="320" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="9" fill="#44495a">trap</text>
+  <text x="645" y="338" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="10" fill="#44495a">driven by pressure differential</text>
+  <text x="645" y="351" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="10" fill="#44495a">(steam / gas), or a pump (HTF)</text>
+
+  <!-- ================= END USE (bottom) ================= -->
+  <rect x="270" y="440" width="220" height="115" rx="10" fill="#ffffff" stroke="#16181d" stroke-width="1.5"/>
+  <text x="380" y="466" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="15.5" font-weight="700" fill="#16181d">End Use</text>
+  <!-- process heating coil -->
+  <rect x="300" y="478" width="40" height="30" rx="4" fill="#ffffff" stroke="#16181d" stroke-width="1.5"/>
+  <path d="M306,493 q5,-7 10,0 t10,0 t10,0" fill="none" stroke="#dc2626" stroke-width="1.5"/>
+  <text x="320" y="521" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="9" fill="#44495a">process heat</text>
+  <!-- turbine -->
+  <path d="M357,479 L383,486 L383,500 L357,507 Z" fill="#ffffff" stroke="#16181d" stroke-width="1.5"/>
+  <line x1="370" y1="486" x2="370" y2="500" stroke="#16181d" stroke-width="1"/>
+  <text x="372" y="521" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="9" fill="#44495a">turbine</text>
+  <!-- reaction vessel -->
+  <path d="M404,484 a14,6 0 0 1 28,0 v18 a14,6 0 0 1 -28,0 Z" fill="#ffffff" stroke="#16181d" stroke-width="1.5"/>
+  <text x="418" y="521" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="9" fill="#44495a">vessel</text>
+  <text x="380" y="542" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="10.5" fill="#44495a">thermal energy &#8594; useful work</text>
+
+  <!-- ================= RECOVERY & REUSE (left) ================= -->
+  <rect x="15" y="240" width="200" height="120" rx="10" fill="#059669" opacity="0.07"/>
+  <rect x="15" y="240" width="200" height="120" rx="10" fill="none" stroke="#16181d" stroke-width="1.5"/>
+  <text x="115" y="266" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="15.5" font-weight="700" fill="#16181d">Recovery &amp; Reuse</text>
+  <!-- deaerator / condensate-return tank -->
+  <path d="M40,284 a8,16 0 0 1 0,32 h40 a8,16 0 0 0 0,-32 Z" fill="#ffffff" stroke="#16181d" stroke-width="1.5"/>
+  <line x1="40" y1="300" x2="80" y2="300" stroke="#16181d" stroke-width="1" stroke-dasharray="3 2"/>
+  <text x="60" y="334" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="9" fill="#44495a">deaerator</text>
+  <!-- air pre-heater (cross-flow) -->
+  <rect x="128" y="284" width="42" height="32" rx="3" fill="#ffffff" stroke="#16181d" stroke-width="1.5"/>
+  <line x1="128" y1="300" x2="170" y2="300" stroke="#d97706" stroke-width="1.5" marker-end="url(#fuel)"/>
+  <line x1="149" y1="316" x2="149" y2="284" stroke="#6b7280" stroke-width="1.25" marker-end="url(#lead)"/>
+  <text x="149" y="334" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="9" fill="#44495a">air preheater</text>
+  <text x="115" y="351" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="10.5" fill="#046a4a" font-weight="600">captures leftover energy</text>
+
+  <!-- ================= RETURN-ARROW LABEL (condensate + preheated air) ================= -->
+  <g font-family="system-ui,-apple-system,sans-serif" font-size="11.5" font-weight="600" fill="#16181d">
+    <text x="150" y="196">Condensate returned</text>
+    <text x="150" y="211">as feedwater</text>
+    <text x="150" y="229" fill="#92400e">+ preheated combustion air</text>
+  </g>
+
+  <!-- ================= "RECOVERY IS DISTINCT" CALL-OUT ================= -->
+  <rect x="14" y="14" width="232" height="50" rx="8" fill="#ffffff" stroke="#6b7280" stroke-width="1.25" stroke-dasharray="5 4"/>
+  <text x="130" y="34" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="12" font-weight="700" fill="#16181d">Recovery is DISTINCT</text>
+  <text x="130" y="50" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="12" font-weight="700" fill="#16181d">from Generation</text>
+  <path d="M150,64 C150,95 160,118 175,138" stroke="#6b7280" stroke-width="1" fill="none" stroke-dasharray="4 3" marker-end="url(#lead)"/>
+
+  <!-- ================= CLOCKWISE HINT (centre) ================= -->
+  <text x="380" y="296" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="12.5" font-weight="600" fill="#6b7280">medium circulates</text>
+  <text x="380" y="313" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="12.5" font-weight="600" fill="#6b7280">clockwise &#8635;</text>
+
+  <!-- ================= BOTTOM CAPTION ================= -->
+  <text x="385" y="585" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="11.5" fill="#44495a">A closed loop: energy is added (Generation) &#183; distributed &#183; used &#183; then recaptured (Recovery) and fed back.</text>
+</svg>

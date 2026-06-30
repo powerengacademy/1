@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json.schemastore.org/eslintrc",
+  "root": true,
+  "extends": ["next/core-web-vitals", "prettier"],
+  "overrides": [
+    {
+      "files": ["src/contracts/**/*.ts"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["@/components/**", "@/app/**", "@/lib/**", "next/*"],
+                "message": "src/contracts is the dependency-free source of truth. Import only zod and sibling contracts here."
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

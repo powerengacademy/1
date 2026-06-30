@@ -1,0 +1,73 @@
+'use client';
+
+import * as React from 'react';
+import { Pause, Play } from 'lucide-react';
+import { useReducedMotionSafe } from '@/lib/motion/use-reduced-motion-safe';
+
+/**
+ * Full-bleed, muted, looping background video for the landing hero. Decorative
+ * (aria-hidden); a dark overlay in the hero keeps the white copy legible.
+ *
+ * Performance + a11y guards (the source can be heavy):
+ *  - prefers-reduced-motion → render nothing (dark hero shows through).
+ *  - DESKTOP ONLY (>=1024px) and only on a non-Save-Data, non-slow connection, so a
+ *    phone on cellular never downloads it (Core Web Vitals + data).
+ *  - a visible Pause/Play control (WCAG 2.2.2 Pause, Stop, Hide for >5s motion).
+ */
+export function HeroVideoBackground({ src }: { src: string }) {
+  const reduced = useReducedMotionSafe();
+  const [show, setShow] = React.useState(false);
+  const [paused, setPaused] = React.useState(false);
+  const videoRef = React.useRef<HTMLVideoElement>(null);
+
+  React.useEffect(() => {
+    if (reduced) return;
+    const wide = window.matchMedia('(min-width: 1024px)').matches;
+    const conn = (
+      navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }
+    ).connection;
+    const saveData = conn?.saveData === true;
+    const slow = Boolean(conn?.effectiveType && /(^|\b)(2g|slow)/.test(conn.effectiveType));
+    if (wide && !saveData && !slow) setShow(true);
+  }, [reduced]);
+
+  if (reduced || !show) return null;
+
+  const toggle = () => {
+    const v = videoRef.current;
+    if (!v) return;
+    if (v.paused) {
+      void v.play();
+      setPaused(false);
+    } else {
+      v.pause();
+      setPaused(true);
+    }
+  };
+
+  return (
+    <>
+      <video
+        ref={videoRef}
+        className="pointer-events-none absolute inset-0 h-full w-full object-cover"
+        autoPlay
+        muted
+        loop
+        playsInline
+        preload="metadata"
+        aria-hidden="true"
+        tabIndex={-1}
+      >
+        <source src={src} type="video/mp4" />
+      </video>
+      <button
+        type="button"
+        onClick={toggle}
+        aria-label={paused ? 'Play background video' : 'Pause background video'}
+        className="absolute bottom-4 right-4 z-10 grid h-11 w-11 place-items-center rounded-full bg-black/40 text-white/90 backdrop-blur transition-colors hover:bg-black/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
+      >
+        {paused ? <Play size={16} aria-hidden="true" /> : <Pause size={16} aria-hidden="true" />}
+      </button>
+    </>
+  );
+}

@@ -1,0 +1,94 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 400" role="img" aria-label="Pressure-volume diagram comparing three ways to compress a gas from a common start state 1 at low pressure and large volume in the lower right. Three curves rise up and to the left to a common discharge pressure P2 shown as a horizontal dashed line. The shallowest (least steep) curve is the isothermal process, n = 1, which does the least compression work. A middle curve is the polytropic process, n about 1.25, representing a real cooled machine. The steepest curve is the adiabatic process, n = 1.40 for air, which does the most work. The area under each curve down to the volume axis equals the compression work, so a steeper curve encloses a larger area and demands more work.">
+  <rect width="560" height="400" fill="#ffffff"/>
+  <defs>
+    <marker id="ah" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/>
+    </marker>
+  </defs>
+
+  <!-- work area under the polytropic (real machine) curve, down to the volume axis -->
+  <path d="M420,286 L352,272 L284,247 L250,225 L216,192 L196,160 L182,132 L174,110 L174,330 L420,330 Z"
+        fill="#4f46e5" opacity="0.08"/>
+
+  <!-- discharge-pressure reference line P2 -->
+  <line x1="80" y1="110" x2="448" y2="110" stroke="#16181d" stroke-width="1" stroke-dasharray="5 4"/>
+  <!-- start-pressure reference line P1 -->
+  <line x1="80" y1="286" x2="420" y2="286" stroke="#d1d6e0" stroke-width="1" stroke-dasharray="3 3"/>
+  <!-- volume droplines V1 and V2 -->
+  <line x1="420" y1="286" x2="420" y2="330" stroke="#d1d6e0" stroke-width="1" stroke-dasharray="3 3"/>
+  <line x1="174" y1="110" x2="174" y2="330" stroke="#d1d6e0" stroke-width="1" stroke-dasharray="3 3"/>
+
+  <!-- axes -->
+  <g stroke="#16181d" stroke-width="1.5" fill="none">
+    <line x1="80" y1="72" x2="80" y2="330"/>
+    <line x1="80" y1="330" x2="500" y2="330"/>
+  </g>
+  <path d="M80,66 l-4.5,9 h9 z" fill="#16181d"/>
+  <path d="M506,330 l-9,-4.5 v9 z" fill="#16181d"/>
+
+  <!-- axis titles -->
+  <text x="290" y="362" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="14" fill="#44495a">Volume  V  (m&#179;)</text>
+  <text x="30" y="200" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="14" fill="#44495a" transform="rotate(-90 30 200)">Pressure  P  (Pa)</text>
+
+  <!-- pressure ticks -->
+  <g font-family="system-ui,-apple-system,sans-serif" font-size="12.5" font-weight="600" fill="#16181d">
+    <line x1="76" y1="110" x2="80" y2="110" stroke="#16181d" stroke-width="1.5"/>
+    <line x1="76" y1="286" x2="80" y2="286" stroke="#16181d" stroke-width="1.5"/>
+    <text x="71" y="114" text-anchor="end">P&#8322;</text>
+    <text x="71" y="290" text-anchor="end">P&#8321;</text>
+  </g>
+  <!-- volume ticks -->
+  <g font-family="system-ui,-apple-system,sans-serif" font-size="12.5" font-weight="600" fill="#16181d">
+    <line x1="420" y1="330" x2="420" y2="334" stroke="#16181d" stroke-width="1.5"/>
+    <line x1="174" y1="330" x2="174" y2="334" stroke="#16181d" stroke-width="1.5"/>
+    <text x="420" y="348" text-anchor="middle">V&#8321;</text>
+    <text x="174" y="348" text-anchor="middle">V&#8322;</text>
+  </g>
+
+  <!-- isothermal n = 1 -->
+  <path d="M420,286 L352,275 L284,257 L250,242 L216,220 L182,183 L162,147 L148,110"
+        fill="none" stroke="#4f46e5" stroke-width="2.75" stroke-linejoin="round" stroke-linecap="round"/>
+  <!-- polytropic n = 1.25 -->
+  <path d="M420,286 L352,272 L284,247 L250,225 L216,192 L196,160 L182,132 L174,110"
+        fill="none" stroke="#4f46e5" stroke-width="2.75" stroke-linejoin="round" stroke-linecap="round"/>
+  <!-- adiabatic n = 1.40 -->
+  <path d="M420,286 L352,270 L284,240 L250,214 L216,171 L202,146 L192,121 L188,110"
+        fill="none" stroke="#4f46e5" stroke-width="2.75" stroke-linejoin="round" stroke-linecap="round"/>
+
+  <!-- discharge endpoints -->
+  <g fill="#4f46e5">
+    <circle cx="148" cy="110" r="3.2"/>
+    <circle cx="174" cy="110" r="3.2"/>
+    <circle cx="188" cy="110" r="3.2"/>
+  </g>
+
+  <!-- common start state 1 -->
+  <circle cx="420" cy="286" r="4.4" fill="#16181d"/>
+  <text x="430" y="298" font-family="system-ui,-apple-system,sans-serif" font-size="12.5" font-weight="600" fill="#16181d">1  (P&#8321;, V&#8321;)</text>
+
+  <!-- discharge-pressure label -->
+  <text x="446" y="106" text-anchor="end" font-family="system-ui,-apple-system,sans-serif" font-size="11.5" fill="#16181d">discharge pressure P&#8322;</text>
+
+  <!-- curve call-outs -->
+  <g stroke="#6b7280" stroke-width="1" fill="none">
+    <path d="M204,144 L296,135" marker-end="url(#ah)"/>
+    <path d="M198,158 L312,176" marker-end="url(#ah)"/>
+    <path d="M184,182 L296,214" marker-end="url(#ah)"/>
+  </g>
+  <g font-family="system-ui,-apple-system,sans-serif" font-size="12.5" font-weight="600" fill="#16181d">
+    <text x="300" y="131">adiabatic  n = 1.40  (air, most work)</text>
+    <text x="316" y="180">polytropic  n &#8776; 1.25  (real cooled machine)</text>
+    <text x="300" y="218">isothermal  n = 1  (least work)</text>
+  </g>
+
+  <!-- work = area under curve -->
+  <text x="300" y="316" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="12" font-weight="600" fill="#4338ca">work = area under the curve</text>
+
+  <!-- steeper n -> more work annotation -->
+  <path d="M150,95 C168,86 178,86 192,95" stroke="#6b7280" stroke-width="1.2" fill="none" marker-end="url(#ah)"/>
+  <text x="200" y="92" font-family="system-ui,-apple-system,sans-serif" font-size="11.5" fill="#16181d">steeper n &#8594; larger area &#8594; more work</text>
+
+  <!-- compression direction note -->
+  <path d="M392,272 L356,250" stroke="#6b7280" stroke-width="1.2" fill="none" marker-end="url(#ah)"/>
+  <text x="356" y="300" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="11" fill="#6b7280">compress: V down, P up</text>
+</svg>

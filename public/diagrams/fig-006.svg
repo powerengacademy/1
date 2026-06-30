@@ -1,0 +1,162 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 520" role="img" aria-label="Burner management system startup operating sequence, drawn left to right as elapsed time. Seven phase blocks in order: 1 Initiate / Standby with no fuel; 2 Safe Start check for a false or standing flame; 3 Pre-purge requiring at least four air changes at at least sixty percent airflow; 4 Low-fire start confirming the low-fire switch; 5 PTFI, the pilot trial for ignition, in which the pilot must prove within ten seconds; 6 MTFI, the main trial for ignition, in which the main flame must prove within ten seconds, after which the pilot is dropped; 7 RUN, monitoring permissives with a flame-failure response time of four seconds or less. From RUN a downstream tail leads to Post-purge of about fifteen seconds and back to Standby on a normal stop. A callout explains that missing the pilot or main inside its ten-second window causes a safety shutdown and lockout requiring manual reset, while a permissive opening causes an orderly shutdown that permits auto-restart. A component energization strip below shows the igniter sparking during PTFI, the pilot safety shutoff valve open from PTFI until RUN, and the main safety shutoff valve opening at MTFI and staying open through RUN.">
+  <rect width="1200" height="520" fill="#ffffff"/>
+  <defs>
+    <marker id="flow" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#44495a"/>
+    </marker>
+    <marker id="ah" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/>
+    </marker>
+  </defs>
+
+  <!-- title -->
+  <text x="24" y="28" font-family="system-ui,-apple-system,sans-serif" font-size="17" font-weight="700" fill="#16181d">Burner Management System &#8212; Startup Operating Sequence</text>
+
+  <!-- time axis -->
+  <text x="150" y="52" font-family="system-ui,-apple-system,sans-serif" font-size="12" fill="#44495a">Elapsed time</text>
+  <line x1="150" y1="64" x2="1158" y2="64" stroke="#16181d" stroke-width="1.5" marker-end="url(#flow)"/>
+  <text x="150" y="79" font-family="system-ui,-apple-system,sans-serif" font-size="10" fill="#6b7280">t = 0</text>
+
+  <!-- flow arrows between blocks -->
+  <g stroke="#44495a" stroke-width="2" fill="none">
+    <line x1="276" y1="130" x2="294" y2="130" marker-end="url(#flow)"/>
+    <line x1="422" y1="130" x2="440" y2="130" marker-end="url(#flow)"/>
+    <line x1="568" y1="130" x2="586" y2="130" marker-end="url(#flow)"/>
+    <line x1="714" y1="130" x2="732" y2="130" marker-end="url(#flow)"/>
+    <line x1="860" y1="130" x2="878" y2="130" marker-end="url(#flow)"/>
+    <line x1="1006" y1="130" x2="1024" y2="130" marker-end="url(#flow)"/>
+  </g>
+
+  <!-- ===== phase blocks ===== -->
+  <g font-family="system-ui,-apple-system,sans-serif">
+    <!-- block 1: Initiate / Standby -->
+    <rect x="150" y="84" width="126" height="92" rx="7" fill="#f1f3f7" stroke="#16181d" stroke-width="1.5"/>
+    <circle cx="163" cy="84" r="10" fill="#44495a"/><text x="163" y="88" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">1</text>
+    <text x="213" y="112" text-anchor="middle" font-size="12.5" font-weight="700" fill="#44495a">Initiate /</text>
+    <text x="213" y="128" text-anchor="middle" font-size="12.5" font-weight="700" fill="#44495a">Standby</text>
+    <text x="213" y="150" text-anchor="middle" font-size="9.5" fill="#44495a">no fuel admitted</text>
+
+    <!-- block 2: Safe Start -->
+    <rect x="296" y="84" width="126" height="92" rx="7" fill="#f1f3f7" stroke="#16181d" stroke-width="1.5"/>
+    <circle cx="309" cy="84" r="10" fill="#44495a"/><text x="309" y="88" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">2</text>
+    <text x="359" y="112" text-anchor="middle" font-size="12.5" font-weight="700" fill="#44495a">Safe Start</text>
+    <text x="359" y="131" text-anchor="middle" font-size="9.5" fill="#44495a">check for false /</text>
+    <text x="359" y="144" text-anchor="middle" font-size="9.5" fill="#44495a">standing flame</text>
+
+    <!-- block 3: Pre-purge -->
+    <rect x="442" y="84" width="126" height="92" rx="7" fill="#eef0fd" stroke="#16181d" stroke-width="1.5"/>
+    <circle cx="455" cy="84" r="10" fill="#4338ca"/><text x="455" y="88" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">3</text>
+    <text x="505" y="112" text-anchor="middle" font-size="12.5" font-weight="700" fill="#4338ca">Pre-purge</text>
+    <text x="505" y="131" text-anchor="middle" font-size="9.5" fill="#44495a">&#8805; 4 air changes</text>
+    <text x="505" y="144" text-anchor="middle" font-size="9.5" fill="#44495a">&#8805; 60% airflow</text>
+
+    <!-- block 4: Low-fire start -->
+    <rect x="588" y="84" width="126" height="92" rx="7" fill="#eef0fd" stroke="#16181d" stroke-width="1.5"/>
+    <circle cx="601" cy="84" r="10" fill="#4338ca"/><text x="601" y="88" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">4</text>
+    <text x="651" y="112" text-anchor="middle" font-size="12.5" font-weight="700" fill="#4338ca">Low-fire start</text>
+    <text x="651" y="131" text-anchor="middle" font-size="9.5" fill="#44495a">confirm low-fire</text>
+    <text x="651" y="144" text-anchor="middle" font-size="9.5" fill="#44495a">switch</text>
+
+    <!-- block 5: PTFI -->
+    <rect x="734" y="84" width="126" height="92" rx="7" fill="#fbf3e8" stroke="#16181d" stroke-width="1.5"/>
+    <circle cx="747" cy="84" r="10" fill="#b45309"/><text x="747" y="88" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">5</text>
+    <text x="797" y="110" text-anchor="middle" font-size="12.5" font-weight="700" fill="#b45309">PTFI</text>
+    <text x="797" y="126" text-anchor="middle" font-size="9.5" fill="#44495a">pilot trial for</text>
+    <text x="797" y="139" text-anchor="middle" font-size="9.5" fill="#44495a">ignition</text>
+    <text x="797" y="156" text-anchor="middle" font-size="9.5" font-weight="700" fill="#b45309">pilot proves &#8804; 10 s</text>
+
+    <!-- block 6: MTFI -->
+    <rect x="880" y="84" width="126" height="92" rx="7" fill="#fbf3e8" stroke="#16181d" stroke-width="1.5"/>
+    <circle cx="893" cy="84" r="10" fill="#b45309"/><text x="893" y="88" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">6</text>
+    <text x="943" y="110" text-anchor="middle" font-size="12.5" font-weight="700" fill="#b45309">MTFI</text>
+    <text x="943" y="126" text-anchor="middle" font-size="9.5" fill="#44495a">main trial for</text>
+    <text x="943" y="139" text-anchor="middle" font-size="9.5" fill="#44495a">ignition</text>
+    <text x="943" y="156" text-anchor="middle" font-size="9.5" font-weight="700" fill="#b45309">main &#8804; 10 s, drop pilot</text>
+
+    <!-- block 7: RUN -->
+    <rect x="1026" y="84" width="126" height="92" rx="7" fill="#eaf6f0" stroke="#16181d" stroke-width="1.5"/>
+    <circle cx="1039" cy="84" r="10" fill="#047857"/><text x="1039" y="88" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">7</text>
+    <text x="1089" y="110" text-anchor="middle" font-size="12.5" font-weight="700" fill="#047857">RUN</text>
+    <text x="1089" y="126" text-anchor="middle" font-size="9.5" fill="#44495a">monitor</text>
+    <text x="1089" y="139" text-anchor="middle" font-size="9.5" fill="#44495a">permissives</text>
+    <text x="1089" y="156" text-anchor="middle" font-size="9.5" font-weight="700" fill="#dc2626">FFRT &#8804; 4 s</text>
+  </g>
+
+  <!-- timer brackets under the timed trial blocks -->
+  <g stroke="#6b7280" stroke-width="1" fill="none">
+    <path d="M740,180 v6 h114 v-6"/>
+    <path d="M886,180 v6 h114 v-6"/>
+  </g>
+  <g font-family="system-ui,-apple-system,sans-serif" font-size="10.5" font-weight="600" fill="#16181d" text-anchor="middle">
+    <text x="797" y="200">&#8804; 10 s window</text>
+    <text x="943" y="200">&#8804; 10 s window</text>
+  </g>
+
+  <!-- ===== normal-shutdown tail from RUN ===== -->
+  <g font-family="system-ui,-apple-system,sans-serif">
+    <line x1="1089" y1="176" x2="1089" y2="196" stroke="#44495a" stroke-width="2" fill="none" marker-end="url(#flow)"/>
+    <text x="1018" y="208" text-anchor="end" font-size="9.5" fill="#6b7280">On a</text>
+    <text x="1018" y="221" text-anchor="end" font-size="9.5" fill="#6b7280">normal stop:</text>
+    <rect x="1023" y="198" width="132" height="42" rx="7" fill="#eaf6f0" stroke="#16181d" stroke-width="1.5"/>
+    <text x="1089" y="216" text-anchor="middle" font-size="11.5" font-weight="700" fill="#047857">Post-purge</text>
+    <text x="1089" y="231" text-anchor="middle" font-size="10" fill="#44495a">~15 s</text>
+    <line x1="1089" y1="240" x2="1089" y2="256" stroke="#44495a" stroke-width="2" fill="none" marker-end="url(#flow)"/>
+    <rect x="1023" y="258" width="132" height="40" rx="7" fill="#f1f3f7" stroke="#16181d" stroke-width="1.5"/>
+    <text x="1089" y="277" text-anchor="middle" font-size="11.5" font-weight="700" fill="#44495a">Standby</text>
+    <text x="1089" y="290" text-anchor="middle" font-size="9.5" fill="#44495a">ready, no fuel</text>
+  </g>
+
+  <!-- ===== how a startup can end (callout) ===== -->
+  <rect x="150" y="200" width="840" height="98" rx="8" fill="#ffffff" stroke="#16181d" stroke-width="1.5"/>
+  <text x="166" y="220" font-family="system-ui,-apple-system,sans-serif" font-size="12.5" font-weight="700" fill="#16181d">How a startup can end</text>
+  <!-- lockout row -->
+  <rect x="160" y="228" width="820" height="30" rx="5" fill="#dc2626" opacity="0.07"/>
+  <text x="174" y="247" font-family="system-ui,-apple-system,sans-serif" font-size="11.5" fill="#dc2626"><tspan font-weight="700">Miss pilot or main inside its 10 s trial window</tspan>  &#8594;  <tspan font-weight="700">SAFETY SHUTDOWN + LOCKOUT</tspan> &#8212; manual reset required.</text>
+  <!-- orderly row -->
+  <rect x="160" y="262" width="820" height="30" rx="5" fill="#d97706" opacity="0.07"/>
+  <text x="174" y="281" font-family="system-ui,-apple-system,sans-serif" font-size="11.5" fill="#92400e"><tspan font-weight="700">A permissive opens</tspan> (e.g. airflow / pressure lost)  &#8594;  <tspan font-weight="700">ORDERLY SHUTDOWN</tspan> &#8212; auto-restart permitted.</text>
+
+  <!-- ===== component energization strip ===== -->
+  <text x="150" y="324" font-family="system-ui,-apple-system,sans-serif" font-size="12.5" font-weight="600" fill="#16181d">Component energization (approximate timing)</text>
+  <rect x="150" y="332" width="1010" height="150" rx="7" fill="#fafbfd" stroke="#e5e8ef" stroke-width="1"/>
+
+  <!-- phase boundary guides + labels -->
+  <g stroke="#d1d6e0" stroke-width="1" stroke-dasharray="3 3">
+    <line x1="734" y1="344" x2="734" y2="476"/>
+    <line x1="860" y1="344" x2="860" y2="476"/>
+    <line x1="880" y1="344" x2="880" y2="476"/>
+    <line x1="1026" y1="344" x2="1026" y2="476"/>
+  </g>
+  <g font-family="system-ui,-apple-system,sans-serif" font-size="9.5" fill="#6b7280" text-anchor="middle">
+    <text x="797" y="350">PTFI</text>
+    <text x="953" y="350">MTFI</text>
+    <text x="1093" y="350">RUN</text>
+  </g>
+
+  <!-- lane labels -->
+  <g font-family="system-ui,-apple-system,sans-serif" font-size="11" font-weight="600" fill="#16181d" text-anchor="end">
+    <text x="142" y="390">Igniter (spark)</text>
+    <text x="142" y="430">Pilot SSOV</text>
+    <text x="142" y="470">Main SSOV</text>
+  </g>
+
+  <!-- energization step lines -->
+  <g fill="none" stroke="#4f46e5" stroke-width="2.75" stroke-linejoin="round" stroke-linecap="round">
+    <polyline points="150,386 734,386 734,364 860,364 860,386 1160,386"/>
+    <polyline points="150,426 734,426 734,404 1026,404 1026,426 1160,426"/>
+    <polyline points="150,466 880,466 880,444 1160,444"/>
+  </g>
+  <g font-family="system-ui,-apple-system,sans-serif" font-size="9.5" font-weight="600" fill="#4338ca" text-anchor="middle">
+    <text x="797" y="360">spark on</text>
+    <text x="880" y="400">open</text>
+    <text x="1020" y="440">open (stays open)</text>
+  </g>
+  <g font-family="system-ui,-apple-system,sans-serif" font-size="9" fill="#9aa1b1" text-anchor="middle">
+    <text x="320" y="382">de-energized</text>
+    <text x="320" y="422">de-energized</text>
+    <text x="430" y="462">de-energized</text>
+  </g>
+
+  <!-- footnote -->
+  <text x="150" y="500" font-family="system-ui,-apple-system,sans-serif" font-size="10" fill="#6b7280">Igniter cuts once the pilot is proven &#183; pilot SSOV closes when the main flame is proven (pilot dropped) &#183; main SSOV stays open through RUN.</text>
+</svg>

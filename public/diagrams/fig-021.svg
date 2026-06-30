@@ -1,0 +1,245 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 940 540" role="img" aria-label="The four-stroke spark-ignition (Otto) cycle shown as four cylinder diagrams read left to right. Each cylinder has an intake valve on the upper left, an exhaust valve on the upper right, a spark plug at top centre, a piston, a connecting rod, and a crankshaft whose throw rotates progressively across the panels. Stroke 1 Intake: intake valve open, exhaust closed, piston moving down, air and fuel drawn in. Stroke 2 Compression: both valves closed, piston moving up, charge squeezed near top, spark fires near top dead centre. Stroke 3 Power: both valves closed, burning gas expands and drives the piston down to do useful work. Stroke 4 Exhaust: exhaust valve open, intake closed, piston moving up, burned gas pushed out. Four strokes equal two crankshaft revolutions and one power stroke.">
+  <rect width="940" height="540" fill="#ffffff"/>
+  <defs>
+    <marker id="ahA" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#4f46e5"/>
+    </marker>
+    <marker id="ahO" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#d97706"/>
+    </marker>
+    <marker id="ahR" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#dc2626"/>
+    </marker>
+    <marker id="ahG" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/>
+    </marker>
+  </defs>
+
+  <!-- main title -->
+  <text x="480" y="24" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="15.5" font-weight="700" fill="#16181d">The four-stroke spark-ignition (Otto) cycle</text>
+
+  <!-- ============================== PANEL 1 : INTAKE  (cx=125) ============================== -->
+  <g>
+    <text x="125" y="46" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="13" font-weight="700" letter-spacing="0.8" fill="#16181d">1 &#183; INTAKE</text>
+
+    <!-- ports -->
+    <path d="M75,88 L30,84 L30,102 L75,108 Z" fill="#f6f7fb" stroke="#16181d" stroke-width="1.5"/>
+    <path d="M175,88 L220,84 L220,102 L175,108 Z" fill="#f6f7fb" stroke="#16181d" stroke-width="1.5"/>
+    <!-- charge tint (incoming air/fuel) -->
+    <rect x="76" y="112" width="98" height="73" fill="#4f46e5" opacity="0.12"/>
+    <!-- cylinder walls -->
+    <line x1="75" y1="112" x2="75" y2="300" stroke="#16181d" stroke-width="1.5"/>
+    <line x1="175" y1="112" x2="175" y2="300" stroke="#16181d" stroke-width="1.5"/>
+    <!-- head -->
+    <rect x="75" y="88" width="100" height="24" fill="#eef0f5" stroke="#16181d" stroke-width="1.5"/>
+    <!-- spark plug (not firing) -->
+    <rect x="122" y="64" width="6" height="6" fill="#16181d"/>
+    <rect x="120" y="70" width="10" height="26" fill="#eef0f5" stroke="#16181d" stroke-width="1.5"/>
+    <line x1="125" y1="96" x2="125" y2="110" stroke="#16181d" stroke-width="1.5"/>
+    <!-- intake valve OPEN (left) -->
+    <circle cx="99" cy="64" r="3" fill="#fff" stroke="#16181d" stroke-width="1.3"/>
+    <line x1="99" y1="66" x2="99" y2="126" stroke="#16181d" stroke-width="2.6"/>
+    <path d="M90,126 L108,126 L104,132 L94,132 Z" fill="#16181d"/>
+    <text x="88" y="146" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="9" font-weight="700" fill="#046a4a">OPEN</text>
+    <!-- exhaust valve CLOSED (right) -->
+    <circle cx="151" cy="64" r="3" fill="#fff" stroke="#16181d" stroke-width="1.3"/>
+    <line x1="151" y1="66" x2="151" y2="112" stroke="#16181d" stroke-width="2.6"/>
+    <path d="M142,112 L160,112 L156,118 L146,118 Z" fill="#16181d"/>
+    <text x="165" y="106" font-family="system-ui,-apple-system,sans-serif" font-size="9" fill="#6b7280">closed</text>
+    <!-- air/fuel inflow -->
+    <path d="M40,90 C66,96 92,112 112,150" fill="none" stroke="#4f46e5" stroke-width="2.4" marker-end="url(#ahA)"/>
+    <text x="30" y="76" font-family="system-ui,-apple-system,sans-serif" font-size="11" font-weight="600" fill="#4f46e5">Air/fuel in</text>
+    <!-- piston -->
+    <rect x="75" y="185" width="100" height="32" fill="#d8dce6" stroke="#16181d" stroke-width="1.5"/>
+    <line x1="79" y1="194" x2="171" y2="194" stroke="#16181d" stroke-width="1"/>
+    <line x1="79" y1="202" x2="171" y2="202" stroke="#16181d" stroke-width="1"/>
+    <!-- piston motion: DOWN -->
+    <line x1="163" y1="138" x2="163" y2="176" stroke="#4f46e5" stroke-width="3" marker-end="url(#ahA)"/>
+    <text x="170" y="162" font-family="system-ui,-apple-system,sans-serif" font-size="9.5" font-weight="600" fill="#4f46e5">down</text>
+    <!-- crankcase + crank -->
+    <rect x="65" y="300" width="120" height="110" rx="8" fill="#f6f7fb" stroke="#16181d" stroke-width="1.5"/>
+    <circle cx="125" cy="362" r="28" fill="none" stroke="#c2c7d4" stroke-width="1" stroke-dasharray="3 3"/>
+    <!-- connecting rod -->
+    <line x1="125" y1="217" x2="132" y2="389" stroke="#16181d" stroke-width="5" stroke-linecap="round"/>
+    <circle cx="125" cy="217" r="4" fill="#fff" stroke="#16181d" stroke-width="1.5"/>
+    <line x1="125" y1="362" x2="132" y2="389" stroke="#16181d" stroke-width="6" stroke-linecap="round"/>
+    <circle cx="125" cy="362" r="6" fill="#16181d"/>
+    <circle cx="132" cy="389" r="5" fill="#4f46e5"/>
+    <!-- rotation -->
+    <path d="M125,348 A14 14 0 1 1 112,357" fill="none" stroke="#4f46e5" stroke-width="1.4" marker-end="url(#ahA)"/>
+
+    <!-- part call-outs (labelled once, here) -->
+    <g stroke="#6b7280" stroke-width="1" fill="none">
+      <path d="M210,80 L130,75" marker-end="url(#ahG)"/>
+      <path d="M210,116 L109,124" marker-end="url(#ahG)"/>
+      <path d="M210,154 L160,115" marker-end="url(#ahG)"/>
+      <path d="M210,214 L173,201" marker-end="url(#ahG)"/>
+      <path d="M210,300 L133,304" marker-end="url(#ahG)"/>
+      <path d="M210,366 L140,362" marker-end="url(#ahG)"/>
+    </g>
+    <g font-family="system-ui,-apple-system,sans-serif" font-size="11.5" font-weight="600" fill="#16181d">
+      <text x="213" y="83">Spark plug</text>
+      <text x="213" y="119">Intake valve</text>
+      <text x="213" y="157">Exhaust valve</text>
+      <text x="213" y="217">Piston</text>
+      <text x="213" y="303">Connecting rod</text>
+      <text x="213" y="369">Crankshaft</text>
+    </g>
+  </g>
+
+  <!-- ============================== PANEL 2 : COMPRESSION  (cx=345) ============================== -->
+  <g>
+    <text x="345" y="46" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="13" font-weight="700" letter-spacing="0.8" fill="#16181d">2 &#183; COMPRESSION</text>
+
+    <path d="M295,88 L250,84 L250,102 L295,108 Z" fill="#f6f7fb" stroke="#16181d" stroke-width="1.5"/>
+    <path d="M395,88 L440,84 L440,102 L395,108 Z" fill="#f6f7fb" stroke="#16181d" stroke-width="1.5"/>
+    <!-- compressed charge (dense) -->
+    <rect x="296" y="112" width="98" height="38" fill="#4f46e5" opacity="0.24"/>
+    <line x1="295" y1="112" x2="295" y2="300" stroke="#16181d" stroke-width="1.5"/>
+    <line x1="395" y1="112" x2="395" y2="300" stroke="#16181d" stroke-width="1.5"/>
+    <rect x="295" y="88" width="100" height="24" fill="#eef0f5" stroke="#16181d" stroke-width="1.5"/>
+    <!-- spark plug FIRING -->
+    <rect x="342" y="64" width="6" height="6" fill="#16181d"/>
+    <rect x="340" y="70" width="10" height="26" fill="#eef0f5" stroke="#16181d" stroke-width="1.5"/>
+    <line x1="345" y1="96" x2="345" y2="106" stroke="#16181d" stroke-width="1.5"/>
+    <g stroke="#dc2626" stroke-width="1.6" stroke-linecap="round">
+      <line x1="338" y1="111" x2="352" y2="111"/>
+      <line x1="345" y1="104" x2="345" y2="119"/>
+      <line x1="340" y1="106" x2="350" y2="117"/>
+      <line x1="350" y1="106" x2="340" y2="117"/>
+    </g>
+    <!-- both valves CLOSED -->
+    <circle cx="319" cy="64" r="3" fill="#fff" stroke="#16181d" stroke-width="1.3"/>
+    <line x1="319" y1="66" x2="319" y2="112" stroke="#16181d" stroke-width="2.6"/>
+    <path d="M310,112 L328,112 L324,118 L314,118 Z" fill="#16181d"/>
+    <circle cx="371" cy="64" r="3" fill="#fff" stroke="#16181d" stroke-width="1.3"/>
+    <line x1="371" y1="66" x2="371" y2="112" stroke="#16181d" stroke-width="2.6"/>
+    <path d="M362,112 L380,112 L376,118 L366,118 Z" fill="#16181d"/>
+    <text x="295" y="128" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="9" fill="#6b7280">closed</text>
+    <text x="395" y="128" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="9" fill="#6b7280">closed</text>
+    <!-- piston (high) -->
+    <rect x="295" y="132" width="100" height="32" fill="#d8dce6" stroke="#16181d" stroke-width="1.5"/>
+    <line x1="299" y1="141" x2="391" y2="141" stroke="#16181d" stroke-width="1"/>
+    <line x1="299" y1="149" x2="391" y2="149" stroke="#16181d" stroke-width="1"/>
+    <!-- motion: UP -->
+    <line x1="383" y1="200" x2="383" y2="152" stroke="#4f46e5" stroke-width="3" marker-end="url(#ahA)"/>
+    <text x="389" y="180" font-family="system-ui,-apple-system,sans-serif" font-size="9.5" font-weight="600" fill="#4f46e5">up</text>
+    <!-- spark callout -->
+    <path d="M398,128 L356,112" stroke="#6b7280" stroke-width="1" fill="none" marker-end="url(#ahG)"/>
+    <text x="401" y="131" font-family="system-ui,-apple-system,sans-serif" font-size="10.5" font-weight="600" fill="#dc2626">spark fires near TDC</text>
+    <!-- crank -->
+    <rect x="285" y="300" width="120" height="110" rx="8" fill="#f6f7fb" stroke="#16181d" stroke-width="1.5"/>
+    <circle cx="345" cy="362" r="28" fill="none" stroke="#c2c7d4" stroke-width="1" stroke-dasharray="3 3"/>
+    <line x1="345" y1="164" x2="351" y2="335" stroke="#16181d" stroke-width="5" stroke-linecap="round"/>
+    <circle cx="345" cy="164" r="4" fill="#fff" stroke="#16181d" stroke-width="1.5"/>
+    <line x1="345" y1="362" x2="351" y2="335" stroke="#16181d" stroke-width="6" stroke-linecap="round"/>
+    <circle cx="345" cy="362" r="6" fill="#16181d"/>
+    <circle cx="351" cy="335" r="5" fill="#4f46e5"/>
+    <path d="M345,348 A14 14 0 1 1 332,357" fill="none" stroke="#4f46e5" stroke-width="1.4" marker-end="url(#ahA)"/>
+  </g>
+
+  <!-- ============================== PANEL 3 : POWER  (cx=565) ============================== -->
+  <g>
+    <text x="565" y="46" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="13" font-weight="700" letter-spacing="0.8" fill="#16181d">3 &#183; POWER</text>
+
+    <path d="M515,88 L470,84 L470,102 L515,108 Z" fill="#f6f7fb" stroke="#16181d" stroke-width="1.5"/>
+    <path d="M615,88 L660,84 L660,102 L615,108 Z" fill="#f6f7fb" stroke="#16181d" stroke-width="1.5"/>
+    <!-- burning gas expanding -->
+    <rect x="516" y="112" width="98" height="38" fill="#dc2626" opacity="0.18"/>
+    <line x1="515" y1="112" x2="515" y2="300" stroke="#16181d" stroke-width="1.5"/>
+    <line x1="615" y1="112" x2="615" y2="300" stroke="#16181d" stroke-width="1.5"/>
+    <rect x="515" y="88" width="100" height="24" fill="#eef0f5" stroke="#16181d" stroke-width="1.5"/>
+    <!-- spark plug (just fired) -->
+    <rect x="562" y="64" width="6" height="6" fill="#16181d"/>
+    <rect x="560" y="70" width="10" height="26" fill="#eef0f5" stroke="#16181d" stroke-width="1.5"/>
+    <line x1="565" y1="96" x2="565" y2="108" stroke="#16181d" stroke-width="1.5"/>
+    <!-- combustion burst -->
+    <g stroke="#dc2626" stroke-width="1.6" stroke-linecap="round">
+      <line x1="565" y1="113" x2="565" y2="100"/>
+      <line x1="553" y1="120" x2="546" y2="113"/>
+      <line x1="577" y1="120" x2="584" y2="113"/>
+      <line x1="558" y1="116" x2="551" y2="124"/>
+      <line x1="572" y1="116" x2="579" y2="124"/>
+    </g>
+    <!-- both valves CLOSED -->
+    <circle cx="539" cy="64" r="3" fill="#fff" stroke="#16181d" stroke-width="1.3"/>
+    <line x1="539" y1="66" x2="539" y2="112" stroke="#16181d" stroke-width="2.6"/>
+    <path d="M530,112 L548,112 L544,118 L534,118 Z" fill="#16181d"/>
+    <circle cx="591" cy="64" r="3" fill="#fff" stroke="#16181d" stroke-width="1.3"/>
+    <line x1="591" y1="66" x2="591" y2="112" stroke="#16181d" stroke-width="2.6"/>
+    <path d="M582,112 L600,112 L596,118 L586,118 Z" fill="#16181d"/>
+    <text x="515" y="128" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="9" fill="#6b7280">closed</text>
+    <text x="615" y="128" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="9" fill="#6b7280">closed</text>
+    <!-- piston driven down -->
+    <rect x="515" y="150" width="100" height="32" fill="#d8dce6" stroke="#16181d" stroke-width="1.5"/>
+    <line x1="519" y1="159" x2="611" y2="159" stroke="#16181d" stroke-width="1"/>
+    <line x1="519" y1="167" x2="611" y2="167" stroke="#16181d" stroke-width="1"/>
+    <!-- motion: DOWN (bold) -->
+    <line x1="603" y1="156" x2="603" y2="214" stroke="#dc2626" stroke-width="4.2" marker-end="url(#ahR)"/>
+    <text x="624" y="200" font-family="system-ui,-apple-system,sans-serif" font-size="11" font-weight="700" fill="#dc2626">useful work</text>
+    <!-- crank -->
+    <rect x="505" y="300" width="120" height="110" rx="8" fill="#f6f7fb" stroke="#16181d" stroke-width="1.5"/>
+    <circle cx="565" cy="362" r="28" fill="none" stroke="#c2c7d4" stroke-width="1" stroke-dasharray="3 3"/>
+    <line x1="565" y1="182" x2="584" y2="341" stroke="#16181d" stroke-width="5" stroke-linecap="round"/>
+    <circle cx="565" cy="182" r="4" fill="#fff" stroke="#16181d" stroke-width="1.5"/>
+    <line x1="565" y1="362" x2="584" y2="341" stroke="#16181d" stroke-width="6" stroke-linecap="round"/>
+    <circle cx="565" cy="362" r="6" fill="#16181d"/>
+    <circle cx="584" cy="341" r="5" fill="#4f46e5"/>
+    <path d="M565,348 A14 14 0 1 1 552,357" fill="none" stroke="#4f46e5" stroke-width="1.4" marker-end="url(#ahA)"/>
+  </g>
+
+  <!-- ============================== PANEL 4 : EXHAUST  (cx=785) ============================== -->
+  <g>
+    <text x="785" y="46" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="13" font-weight="700" letter-spacing="0.8" fill="#16181d">4 &#183; EXHAUST</text>
+
+    <path d="M735,88 L690,84 L690,102 L735,108 Z" fill="#f6f7fb" stroke="#16181d" stroke-width="1.5"/>
+    <path d="M835,88 L880,84 L880,102 L835,108 Z" fill="#f6f7fb" stroke="#16181d" stroke-width="1.5"/>
+    <!-- leftover burned gas -->
+    <rect x="736" y="112" width="98" height="20" fill="#d97706" opacity="0.18"/>
+    <line x1="735" y1="112" x2="735" y2="300" stroke="#16181d" stroke-width="1.5"/>
+    <line x1="835" y1="112" x2="835" y2="300" stroke="#16181d" stroke-width="1.5"/>
+    <rect x="735" y="88" width="100" height="24" fill="#eef0f5" stroke="#16181d" stroke-width="1.5"/>
+    <!-- spark plug (idle) -->
+    <rect x="782" y="64" width="6" height="6" fill="#16181d"/>
+    <rect x="780" y="70" width="10" height="26" fill="#eef0f5" stroke="#16181d" stroke-width="1.5"/>
+    <line x1="785" y1="96" x2="785" y2="110" stroke="#16181d" stroke-width="1.5"/>
+    <!-- intake valve CLOSED (left) -->
+    <circle cx="759" cy="64" r="3" fill="#fff" stroke="#16181d" stroke-width="1.3"/>
+    <line x1="759" y1="66" x2="759" y2="112" stroke="#16181d" stroke-width="2.6"/>
+    <path d="M750,112 L768,112 L764,118 L754,118 Z" fill="#16181d"/>
+    <text x="744" y="106" text-anchor="end" font-family="system-ui,-apple-system,sans-serif" font-size="9" fill="#6b7280">closed</text>
+    <!-- exhaust valve OPEN (right) -->
+    <circle cx="811" cy="64" r="3" fill="#fff" stroke="#16181d" stroke-width="1.3"/>
+    <line x1="811" y1="66" x2="811" y2="126" stroke="#16181d" stroke-width="2.6"/>
+    <path d="M802,126 L820,126 L816,132 L806,132 Z" fill="#16181d"/>
+    <text x="822" y="146" font-family="system-ui,-apple-system,sans-serif" font-size="9" font-weight="700" fill="#92400e">OPEN</text>
+    <!-- burned gas outflow -->
+    <path d="M800,150 C812,122 850,102 882,86" fill="none" stroke="#d97706" stroke-width="2.4" marker-end="url(#ahO)"/>
+    <text x="852" y="76" text-anchor="end" font-family="system-ui,-apple-system,sans-serif" font-size="11" font-weight="600" fill="#92400e">Burned gas out</text>
+    <!-- piston up -->
+    <rect x="735" y="132" width="100" height="32" fill="#d8dce6" stroke="#16181d" stroke-width="1.5"/>
+    <line x1="739" y1="141" x2="831" y2="141" stroke="#16181d" stroke-width="1"/>
+    <line x1="739" y1="149" x2="831" y2="149" stroke="#16181d" stroke-width="1"/>
+    <!-- motion: UP -->
+    <line x1="755" y1="206" x2="755" y2="158" stroke="#4f46e5" stroke-width="3" marker-end="url(#ahA)"/>
+    <text x="734" y="188" text-anchor="end" font-family="system-ui,-apple-system,sans-serif" font-size="9.5" font-weight="600" fill="#4f46e5">up</text>
+    <!-- crank -->
+    <rect x="725" y="300" width="120" height="110" rx="8" fill="#f6f7fb" stroke="#16181d" stroke-width="1.5"/>
+    <circle cx="785" cy="362" r="28" fill="none" stroke="#c2c7d4" stroke-width="1" stroke-dasharray="3 3"/>
+    <line x1="785" y1="164" x2="779" y2="335" stroke="#16181d" stroke-width="5" stroke-linecap="round"/>
+    <circle cx="785" cy="164" r="4" fill="#fff" stroke="#16181d" stroke-width="1.5"/>
+    <line x1="785" y1="362" x2="779" y2="335" stroke="#16181d" stroke-width="6" stroke-linecap="round"/>
+    <circle cx="785" cy="362" r="6" fill="#16181d"/>
+    <circle cx="779" cy="335" r="5" fill="#4f46e5"/>
+    <path d="M785,348 A14 14 0 1 1 772,357" fill="none" stroke="#4f46e5" stroke-width="1.4" marker-end="url(#ahA)"/>
+  </g>
+
+  <!-- progression baseline arrow -->
+  <line x1="60" y1="430" x2="880" y2="430" stroke="#c2c7d4" stroke-width="1" stroke-dasharray="2 4"/>
+  <text x="470" y="425" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="11" fill="#6b7280">crankshaft turns half a revolution each stroke &#8594;</text>
+
+  <!-- bottom note -->
+  <text x="470" y="468" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="14.5" font-weight="700" fill="#16181d">4 strokes = 2 crankshaft revolutions = 1 power stroke</text>
+  <!-- legend -->
+  <text x="470" y="492" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="11" fill="#6b7280">Intake valve = left  &#183;  exhaust valve = right  &#183;  spark plug = top centre   |   blue = air/fuel in  &#183;  orange = burned gas out  &#183;  red = combustion</text>
+</svg>

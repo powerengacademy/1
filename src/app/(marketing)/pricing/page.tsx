@@ -1,0 +1,263 @@
+import type { Metadata } from 'next';
+import Link from 'next/link';
+import { Check, Lock, RefreshCcw, ShieldCheck } from 'lucide-react';
+import { Badge, Button, Card, Container, Eyebrow, SectionHeading, Stat } from '@/components/ui';
+import { Reveal, RevealGroup } from '@/components/marketing';
+import { CONTENT_FACTS, PRICES_CAD, SITE, formatCount } from '@/contracts';
+import {
+  CLASS_PASS_LEVELS,
+  classPassPrice,
+  paperPassPrice,
+  EXTERNAL_REFERENCE_FEES,
+  INCUMBENT_PRICE_PER_PAPER_CAD,
+  INCUMBENT_THIRD_CLASS_CAD,
+  PRICING_PLANS,
+} from '@/modules/payments/pricing';
+import { PlanCard } from '@/modules/payments/components/plan-card';
+import { absoluteUrl } from '@/modules/marketing';
+
+/**
+ * Pricing page — the Paper Pass model (CLAUDE.md §2; docs/PRICING_AND_LAUNCH_STRATEGY.md).
+ * Order: own-your-ticket hook, the value anchor vs the textbook that can't teach,
+ * the plan ladder (Free / Paper Pass hero / Class Pass), the
+ * separate Practice subscription, the per-class price strip, trust reassurance,
+ * and one CTA. Honest by design: real prices from constants, no superlatives, the
+ * tutor is described by behavior (never "AI tutor"), no pass rate we have not earned.
+ */
+const paper4th = paperPassPrice('4th') ?? 0;
+const paper3rd = paperPassPrice('3rd') ?? 0;
+
+export const metadata: Metadata = {
+  title: 'Pricing',
+  description: `Own the paper you're writing. A Paper Pass is $${paper4th} (4th class) or $${paper3rd} (3rd class) — one payment, yours until you pass, no monthly clock. A single textbook alone runs $${INCUMBENT_PRICE_PER_PAPER_CAD}+ and can't teach you. Start free.`,
+  alternates: { canonical: absoluteUrl('/pricing') },
+  openGraph: {
+    title: `Pricing · ${SITE.name}`,
+    description: `One payment for the paper you're writing — yours until you pass. Paper Pass from $${paper4th}. Or the whole class, or every class. Start free, no card.`,
+    url: absoluteUrl('/pricing'),
+    type: 'website',
+  },
+};
+
+const byId = (id: string) => PRICING_PLANS.find((p) => p.id === id)!;
+
+export default function PricingPage() {
+  const fullPlatform = ['free', 'paper_pass', 'class_pass'].map(byId);
+  const practice = byId('practice_sub');
+  const teams = byId('corporate');
+
+  return (
+    <div className="contents">
+      {/* 1 — Own-your-ticket hook. */}
+      <Container as="section" className="pb-14 pt-10 sm:pb-18 sm:pt-14">
+        <Reveal standalone className="flex flex-col items-center gap-6 text-center">
+          <Eyebrow>Your ticket, fairly priced</Eyebrow>
+          <h1 className="max-w-3xl font-serif text-display-1 font-semibold leading-tight text-text">
+            Own the paper you&rsquo;re writing.{' '}
+            <span className="text-accent">Yours until you pass.</span>
+          </h1>
+          <p className="max-w-prose text-sub text-text-secondary">
+            One payment for the exact paper you&rsquo;re sitting — every lesson, the full question
+            bank, the exam simulator, and a tutor that knows your weak spots. No monthly clock. No
+            six-month meter. You keep access until you pass.
+          </p>
+          <div className="flex flex-col items-center gap-2">
+            <Button asChild size="lg">
+              <Link href="/onboarding">Start free</Link>
+            </Button>
+            <span className="text-label text-text-muted">
+              Your first lesson is free. No card required.
+            </span>
+          </div>
+        </Reveal>
+      </Container>
+
+      <Divider />
+
+      {/* 2 — The plan ladder FIRST (founder): lead with the path, then justify price. */}
+      <Container as="section" className="py-16 sm:py-20">
+        <SectionHeading
+          eyebrow="Choose your path"
+          title="Pay for the paper, the class, or the whole ladder."
+          className="mx-auto"
+        />
+        <RevealGroup className="mt-10 grid items-stretch gap-5 md:grid-cols-2 lg:grid-cols-3">
+          {fullPlatform.map((plan) => (
+            <Reveal key={plan.id} className="min-w-0">
+              <PlanCard plan={plan} />
+            </Reveal>
+          ))}
+        </RevealGroup>
+
+        {/* Per-class pass prices — transparent, no hidden numbers. */}
+        <div className="mt-10">
+          <p className="mb-3 text-center text-label uppercase tracking-label text-text-muted">
+            Class passes — one-time, by class
+          </p>
+          <div className="mx-auto grid max-w-3xl grid-cols-2 gap-px overflow-hidden rounded-xl border border-border bg-border [&>*:last-child]:col-span-2 sm:grid-cols-5 sm:[&>*:last-child]:col-span-1">
+            {CLASS_PASS_LEVELS.map((level) => (
+              <div
+                key={level}
+                className="flex min-w-0 flex-col items-center gap-0.5 bg-surface-1 p-4 text-center sm:p-5"
+              >
+                <span className="font-mono text-xl font-bold text-text">
+                  ${classPassPrice(level).toLocaleString()}
+                </span>
+                <span className="text-micro uppercase tracking-wide text-text-muted">
+                  {level} Class
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Trust reassurance — no dark patterns. */}
+        <div className="mt-10 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-label text-text-muted">
+          <span className="flex items-center gap-1.5">
+            <Lock aria-hidden className="size-4" /> Secure checkout via Stripe
+          </span>
+          <span className="flex items-center gap-1.5">
+            <Check aria-hidden className="size-4" /> Transparent total — no hidden fees
+          </span>
+          <span className="flex items-center gap-1.5">
+            <ShieldCheck aria-hidden className="size-4" /> Access until you pass
+          </span>
+          <span className="flex items-center gap-1.5">
+            <RefreshCcw aria-hidden className="size-4" /> Subscriptions cancel anytime
+          </span>
+        </div>
+      </Container>
+
+      <Divider />
+
+      {/* 3 — The value anchor: cheaper than the book that can't teach (now AFTER the
+          plans — lead with the path, then justify the price). */}
+      <Container as="section" className="py-16 sm:py-20">
+        <Reveal standalone className="mx-auto max-w-2xl">
+          <Card variant="feature" padding="lg" className="flex flex-col gap-3">
+            <p className="font-serif text-card-h3 font-semibold text-text">
+              A 4th-class paper here is ${paper4th}. The textbook alone is $
+              {INCUMBENT_PRICE_PER_PAPER_CAD}+ — and it can&rsquo;t teach you.
+            </p>
+            <ul className="flex flex-col gap-2 text-body text-text-secondary">
+              <li className="flex items-start gap-2">
+                <Check aria-hidden className="mt-0.5 size-4 shrink-0 text-accent" />
+                <span>
+                  Competing prep is ${INCUMBENT_PRICE_PER_PAPER_CAD}+ per paper for a textbook and a
+                  practice exam — with no teaching, no adaptation, no help when you stall.
+                </span>
+              </li>
+              <li className="flex items-start gap-2">
+                <Check aria-hidden className="mt-0.5 size-4 shrink-0 text-accent" />
+                <span>
+                  A full 3rd Class can run roughly $
+                  {INCUMBENT_THIRD_CLASS_CAD.toLocaleString()} in those materials. Here a Class Pass
+                  is ${classPassPrice('3rd').toLocaleString()} — guided, adaptive, until you pass.
+                </span>
+              </li>
+              <li className="flex items-start gap-2">
+                <Check aria-hidden className="mt-0.5 size-4 shrink-0 text-accent" />
+                <span>
+                  A full 4th class costs $
+                  {EXTERNAL_REFERENCE_FEES.panGlobal4thClassBooksCad.low.toLocaleString()}&ndash;$
+                  {EXTERNAL_REFERENCE_FEES.panGlobal4thClassBooksCad.high.toLocaleString()} in
+                  PanGlobal books alone — before a single hour of teaching. The ABSA re-exam fee is $
+                  {EXTERNAL_REFERENCE_FEES.absaReExamFeePerPaperCad.toFixed(2)} per paper.
+                </span>
+              </li>
+              <li className="flex items-start gap-2">
+                <Check aria-hidden className="mt-0.5 size-4 shrink-0 text-accent" />
+                <span>
+                  Passing a class is a real raise — the ticket moves you up the ladder and your pay
+                  with it. The Pass is a rounding error against what it earns.
+                </span>
+              </li>
+            </ul>
+          </Card>
+        </Reveal>
+      </Container>
+
+      <Divider />
+
+      {/* 4 — The separate Practice subscription (product #2). */}
+      <Container as="section" className="py-16 sm:py-20">
+        <div className="grid items-center gap-8 lg:grid-cols-[1fr_0.8fr] lg:gap-12">
+          <Reveal standalone className="flex flex-col gap-4">
+            <Eyebrow>Just want to drill?</Eyebrow>
+            <h2 className="font-serif text-display-2 font-semibold leading-tight text-text">
+              The Practice Subscription
+            </h2>
+            <p className="max-w-prose text-body text-text-secondary">
+              Already have your materials and just want a fully audited question bank —{' '}
+              {formatCount(CONTENT_FACTS.questionCount)} original questions with 100% verified answer
+              keys? Get the full bank, unlimited practice exams, and the{' '}
+              {CONTENT_FACTS.examSimQuestions}-question simulator for $
+              {PRICES_CAD.PRACTICE_MONTHLY}/month — with elaborated feedback that explains every
+              wrong answer. No guided lessons, no tutor. Upgrade to a Paper Pass whenever you want
+              the full platform.
+            </p>
+          </Reveal>
+          <Reveal standalone className="min-w-0">
+            <PlanCard plan={practice} />
+          </Reveal>
+        </div>
+      </Container>
+
+      <Divider />
+
+      {/* 5 — Teams. */}
+      <Container as="section" className="py-16 sm:py-20">
+        <Reveal standalone>
+          <Card
+            variant="feature"
+            padding="lg"
+            className="flex flex-col items-center gap-4 text-center"
+          >
+            <Eyebrow>For plants &amp; employers</Eyebrow>
+            <h2 className="font-serif text-display-2 font-semibold text-text">{teams.name}</h2>
+            <p className="max-w-prose text-body text-text-secondary">
+              {teams.tagline} Volume pricing, centralized billing, and team progress reporting.
+            </p>
+            <Button asChild variant="ghost">
+              <Link href="mailto:teams@powerengineerpro.ca?subject=Corporate%20seats">{teams.cta}</Link>
+            </Button>
+          </Card>
+        </Reveal>
+      </Container>
+
+      <Divider />
+
+      {/* 6 — Single strong CTA. */}
+      <Container as="section" className="py-20 sm:py-24">
+        <Reveal
+          standalone
+          className="mx-auto flex max-w-2xl flex-col items-center gap-5 text-center"
+        >
+          <h2 className="font-serif text-display-2 font-semibold text-text">Start free. Earn it.</h2>
+          <p className="max-w-prose text-sub text-text-secondary">
+            Take the first lesson and watch your readiness number appear — before you pay a cent. If
+            it doesn&rsquo;t move, you&rsquo;ve spent nothing.
+          </p>
+          <Button asChild size="lg">
+            <Link href="/onboarding">Start free</Link>
+          </Button>
+          <div className="mt-2 flex flex-wrap items-center justify-center gap-6">
+            <Stat value={`$${paper3rd}`} label="3rd-class paper · one-time" />
+            <Stat value="∞" label="Access until you pass" tone="live" />
+            <Stat value="$0" label="To start — no card" tone="live" />
+          </div>
+          <Badge tone="neutral">{SITE.notAffiliatedDisclaimer}</Badge>
+        </Reveal>
+      </Container>
+    </div>
+  );
+}
+
+/** A crisp 1px section divider — the calm structural device of the funnel. */
+function Divider() {
+  return (
+    <Container>
+      <div className="border-t border-border" />
+    </Container>
+  );
+}

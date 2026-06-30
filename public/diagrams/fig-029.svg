@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 380" role="img" aria-label="Pump characteristic curves comparing a centrifugal (dynamic) pump with a positive-displacement pump on a head-versus-capacity graph. The vertical axis is head or discharge pressure and the horizontal axis is capacity or flow rate. The centrifugal curve starts at its maximum head at zero flow, the shut-off head, and droops smoothly downward to the right, so head and flow trade off against each other. The positive-displacement curve is a near-vertical line at an essentially constant capacity, climbing steeply up the head axis, showing that a positive-displacement pump delivers a fixed volume while its pressure rises almost without limit.">
+  <rect width="560" height="380" fill="#ffffff"/>
+  <defs>
+    <marker id="ah" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/>
+    </marker>
+  </defs>
+
+  <!-- gridlines -->
+  <g stroke="#e5e8ef" stroke-width="1">
+    <line x1="70" y1="260" x2="500" y2="260"/>
+    <line x1="70" y1="210" x2="500" y2="210"/>
+    <line x1="70" y1="160" x2="500" y2="160"/>
+    <line x1="70" y1="110" x2="500" y2="110"/>
+    <line x1="70" y1="60"  x2="500" y2="60"/>
+    <line x1="155" y1="55" x2="155" y2="310"/>
+    <line x1="240" y1="55" x2="240" y2="310"/>
+    <line x1="325" y1="55" x2="325" y2="310"/>
+    <line x1="410" y1="55" x2="410" y2="310"/>
+  </g>
+
+  <!-- axes -->
+  <g stroke="#16181d" stroke-width="1.5" fill="none">
+    <line x1="70" y1="48" x2="70" y2="310"/>
+    <line x1="70" y1="310" x2="500" y2="310"/>
+  </g>
+  <path d="M70,42 l-4.5,9 h9 z" fill="#16181d"/>
+  <path d="M506,310 l-9,-4.5 v9 z" fill="#16181d"/>
+
+  <!-- axis titles -->
+  <text x="285" y="340" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="14" fill="#44495a">Capacity (flow rate)</text>
+  <text x="24" y="179" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="14" fill="#44495a" transform="rotate(-90 24 179)">Head (discharge pressure)</text>
+
+  <!-- POSITIVE DISPLACEMENT: near-vertical at constant capacity, slight slip lean at top -->
+  <path d="M312,302 L309,180 Q307,110 298,62"
+        fill="none" stroke="#4f46e5" stroke-width="2.75" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="9 5"/>
+
+  <!-- CENTRIFUGAL: max head at zero flow (shut-off), drooping to the right -->
+  <path d="M70,80 C 150,94 235,128 330,178 Q415,222 478,266"
+        fill="none" stroke="#4f46e5" stroke-width="2.75" stroke-linejoin="round" stroke-linecap="round"/>
+
+  <!-- shut-off head point + dashed reference -->
+  <line x1="70" y1="80" x2="58" y2="80" stroke="#16181d" stroke-width="1"/>
+  <circle cx="70" cy="80" r="4" fill="#4f46e5"/>
+  <line x1="70" y1="80" x2="150" y2="80" stroke="#6b7280" stroke-width="1" stroke-dasharray="3 3"/>
+  <path d="M118,108 L86,84" stroke="#6b7280" stroke-width="1" fill="none" marker-end="url(#ah)"/>
+  <text x="120" y="120" font-family="system-ui,-apple-system,sans-serif" font-size="12.5" font-weight="600" fill="#16181d">Shut-off head</text>
+  <text x="120" y="135" font-family="system-ui,-apple-system,sans-serif" font-size="11" fill="#6b7280">max head at zero flow</text>
+
+  <!-- centrifugal label on its curve -->
+  <text x="356" y="158" font-family="system-ui,-apple-system,sans-serif" font-size="13" font-weight="600" fill="#4f46e5" text-anchor="middle">Centrifugal</text>
+  <text x="356" y="173" font-family="system-ui,-apple-system,sans-serif" font-size="11" fill="#6b7280" text-anchor="middle">(dynamic)</text>
+  <path d="M356,177 L388,210" stroke="#6b7280" stroke-width="1" fill="none" marker-end="url(#ah)"/>
+
+  <!-- centrifugal trade-off note -->
+  <text x="430" y="245" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="10.5" fill="#6b7280">head &#8595; as flow &#8593;</text>
+
+  <!-- positive displacement label -->
+  <text x="300" y="50" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="13" font-weight="600" fill="#4f46e5">Positive displacement</text>
+  <path d="M380,84 L314,120" stroke="#6b7280" stroke-width="1" fill="none" marker-end="url(#ah)"/>
+  <text x="384" y="98" font-family="system-ui,-apple-system,sans-serif" font-size="11" fill="#16181d">constant capacity;</text>
+  <text x="384" y="112" font-family="system-ui,-apple-system,sans-serif" font-size="11" fill="#16181d">pressure climbs</text>
+  <text x="384" y="126" font-family="system-ui,-apple-system,sans-serif" font-size="11" fill="#16181d">almost without limit</text>
+
+  <!-- constant-capacity reference at base -->
+  <circle cx="312" cy="302" r="3.4" fill="#4f46e5"/>
+  <text x="312" y="326" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="10.5" fill="#6b7280">fixed volume per cycle</text>
+
+  <!-- legend -->
+  <text x="285" y="366" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="11" fill="#6b7280">Centrifugal: head &amp; flow trade off (drooping curve)  &#183;  Positive displacement: flow fixed, head free (near-vertical)</text>
+</svg>

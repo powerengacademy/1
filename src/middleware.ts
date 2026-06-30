@@ -1,0 +1,171 @@
+import { NextResponse, type NextRequest } from 'next/server';
+import { createServerClient, type SetAllCookies } from '@supabase/ssr';
+import { env, isSupabaseConfigured } from '@/lib/env';
+import { decodeSupabaseSession, isExpired } from '@/lib/supabase/session';
+import {
+  getSitePublicStatus,
+  expectedUnlockToken,
+  SITE_UNLOCK_COOKIE,
+} from '@/lib/site-lock';
+import type { Database } from '@/lib/supabase/database.types';
+
+// Paths that stay reachable while the site is locked down (0028): the lock page +
+// unlock endpoint; the admin recovery path (/login -> /admin); /auth (the Supabase
+// code-exchange callback, so magic-link / OAuth login still works for recovery); and
+// the Stripe webhook (server-to-server — must not be 503'd during a lockdown).
+const LOCK_EXEMPT = ['/maintenance', '/api/site', '/login', '/admin', '/auth', '/api/stripe/webhook'];
+function isLockExempt(pathname: string): boolean {
+  return LOCK_EXEMPT.some((p) => pathname === p || pathname.startsWith(`${p}/`));
+}
+
+/**
+ * Root middleware (module B). Gates protected routes and keeps the auth session
+ * fresh — without ever logging a valid user out.
+ *
+ * ROCK-SOLID SESSION (the rule): the navigation hot path makes ZERO auth-server
+ * calls. The session is decoded LOCALLY from the (signed) cookie. We call the
+ * auth server ONLY when the access token is within REFRESH_SKEW of expiry, and
+ * even then the new cookies are BUFFERED and applied only on a SUCCESSFUL
+ * refresh. A transient error (429 rate-limit, network blip) therefore never
+ * clears the cookie — the previous root cause of getting logged out mid-session.
+ * RLS validates the JWT on every DB access, so local gating is safe.
+ */
+
+// NOTE: '/onboarding' is intentionally PUBLIC — the funnel runs ANONYMOUSLY (no
+// account), creating the account at the END (peak investment). Every real app
+// route stays protected; only the funnel is open to anonymous visitors.
+const PROTECTED_PREFIXES = ['/dashboard', '/account', '/tutor', '/practice', '/exam', '/review', '/learn', '/academy', '/curriculum', '/admin'];
+const REFRESH_SKEW_MS = 60_000; // refresh when <60s of access-token life remains
+
+function isProtected(pathname: string): boolean {
+  return PROTECTED_PREFIXES.some((p) => pathname === p || pathname.startsWith(`${p}/`));
+}
+
+/**
+ * A refresh failure that is DEFINITIVE (the refresh token is dead), not transient.
+ * Only these end the session — a network blip / 429 must never log a user out.
+ */
+function isPermanentAuthError(error: { code?: string; status?: number } | null): boolean {
+  if (!error) return false;
+  return (
+    error.code === 'refresh_token_already_used' ||
+    error.code === 'refresh_token_not_found' ||
+    error.code === 'invalid_grant' ||
+    error.code === 'session_not_found'
+  );
+}
+
+/** Expire every Supabase auth-token cookie on BOTH the request (so this render
+ * sees logged-out) and the response (so the browser drops the dead cookie). */
+function clearAuthCookies(request: NextRequest, response: NextResponse): void {
+  for (const c of request.cookies.getAll()) {
+    if (c.name.includes('-auth-token') && !c.name.includes('code-verifier')) {
+      request.cookies.delete(c.name);
+      response.cookies.set(c.name, '', { maxAge: 0, path: '/' });
+    }
+  }
+}
+
+export async function middleware(request: NextRequest): Promise<NextResponse> {
+  let response = NextResponse.next({ request });
+  if (!isSupabaseConfigured) return response;
+
+  const { pathname } = request.nextUrl;
+
+  // Prefetches never do auth/lock work.
+  const isPrefetch =
+    request.headers.get('next-router-prefetch') === '1' ||
+    request.headers.get('purpose') === 'prefetch';
+
+  // --- Emergency lockdown (0028). When the admin takes the site offline, serve
+  // the maintenance/lock page to the public. Admins recover via /login -> /admin
+  // (exempt); an optional bypass password unlocks the rest. FAILS OPEN on a read
+  // error so a transient DB blip can never accidentally take the site down.
+  if (!isPrefetch && !isLockExempt(pathname)) {
+    const lock = await getSitePublicStatus();
+    if (!lock.publicAccess) {
+      const expected = await expectedUnlockToken();
+      const cookie = request.cookies.get(SITE_UNLOCK_COOKIE)?.value;
+      const bypassed = expected !== null && cookie === expected;
+      if (!bypassed) {
+        return NextResponse.rewrite(new URL('/maintenance', request.url), { status: 503 });
+      }
+    }
+  }
+
+  // API routes authenticate from the cookie + RLS; no auth work here.
+  if (pathname.startsWith('/api')) return response;
+
+  if (isPrefetch) return response;
+
+  // Decode the session locally — no network.
+  const decoded = decodeSupabaseSession(request.cookies.getAll());
+  if (!decoded) {
+    // No valid session cookie => anonymous. Gate protected pages.
+    if (isProtected(pathname)) {
+      const loginUrl = new URL('/login', request.url);
+      loginUrl.searchParams.set('next', pathname);
+      return NextResponse.redirect(loginUrl);
+    }
+    return response;
+  }
+
+  // Valid, unexpired token => do nothing (zero auth-server calls on the hot path).
+  if (!isExpired(decoded, Date.now(), REFRESH_SKEW_MS)) return response;
+
+  // Only refresh on a real top-level document navigation. Server actions and RSC
+  // fetches must not refresh — under any client/server clock skew that would churn
+  // and rotate the refresh token concurrently (refresh_token_already_used). The
+  // data client sends the cookie token as-is, which the server validates by ITS
+  // clock, so data ops stay authenticated regardless.
+  if (request.headers.get('sec-fetch-dest') !== 'document') return response;
+
+  // Near/at expiry: attempt a refresh, BUFFERED — apply new cookies only if the
+  // refresh actually succeeds, so a transient failure can never clear the session.
+  let pending: Parameters<SetAllCookies>[0] = [];
+  const supabase = createServerClient<Database>(
+    env.NEXT_PUBLIC_SUPABASE_URL!,
+    env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+    {
+      cookies: {
+        getAll() {
+          return request.cookies.getAll();
+        },
+        setAll(cookiesToSet: Parameters<SetAllCookies>[0]) {
+          pending = cookiesToSet;
+        },
+      },
+    },
+  );
+  const { data, error } = await supabase.auth.getSession();
+  if (!error && data.session && pending.length > 0) {
+    // Success: apply the rotated cookies so the browser gets the new tokens.
+    pending.forEach(({ name, value }) => request.cookies.set(name, value));
+    response = NextResponse.next({ request });
+    pending.forEach(({ name, value, options }) => response.cookies.set(name, value, options));
+    return response;
+  }
+  if (isPermanentAuthError(error)) {
+    // The refresh token is irrecoverable (already-used/rotated, revoked, etc.).
+    // End the "zombie" session — a cookie that decodes as logged-in but can never
+    // be refreshed — by clearing it, so the user re-authenticates instead of being
+    // stranded with a dead token where every write fails "JWT expired". Protected
+    // pages go to /login; public pages just render as anonymous.
+    let target: NextResponse;
+    if (isProtected(pathname)) {
+      const loginUrl = new URL('/login', request.url);
+      loginUrl.searchParams.set('next', pathname);
+      target = NextResponse.redirect(loginUrl);
+    } else {
+      target = NextResponse.next({ request });
+    }
+    clearAuthCookies(request, target);
+    return target;
+  }
+  // Transient failure (network/429): leave the existing cookie intact (never clear).
+  return response;
+}
+
+export const config = {
+  matcher: ['/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)'],
+};

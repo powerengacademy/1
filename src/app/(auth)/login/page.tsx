@@ -1,0 +1,16 @@
+import type { Metadata } from 'next';
+import { redirect } from 'next/navigation';
+import { getUser } from '@/modules/auth';
+import { LoginForm } from '@/modules/auth/components/login-form';
+
+export const metadata: Metadata = { title: 'Sign in' };
+
+export default async function LoginPage({
+  searchParams,
+}: {
+  searchParams: { next?: string; error?: string };
+}) {
+  if (await getUser()) redirect('/academy');
+  const next = searchParams.next?.startsWith('/') ? searchParams.next : undefined;
+  return <LoginForm next={next} hadError={searchParams.error === 'auth_callback'} />;
+}

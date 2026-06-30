@@ -1,0 +1,191 @@
+# Diagram plan — 187 original figures
+
+By type: {"cross_section":39,"graph":21,"schematic":77,"layout":14,"curve":13,"free_body":8,"vector":8,"cycle":7}
+
+- **Float-type low water fuel cut-off on an external water column** (cross_section) — `4b-b3-obj-3-lesson` — _Illustrates the 'Float-type LWCO - how it senses level' beat (and the water-colu_
+- **The four temperature scales aligned at common reference points** (graph) — `3a1-t3-a-lesson` — _Illustrates 'The four scales - memorise the reference points' beat._
+- **Velocity-time graph: slope is acceleration, area is displacement** (graph) — `4a-a-obj-5-lesson` — _Illustrates 'The area under the graph is the displacement' beat and the read-dis_
+- **Closed feedback control loop - the four functional blocks** (schematic) — `3a2-t11-a-lesson` — _Illustrates 'The four functional blocks' beat._
+- **Graduated external feedwater pre-treatment train (simple to complex)** (schematic) — `3b1-t15-b-lesson` — _Illustrates 'The whole train is graduated and ordered' beat._
+- **Steam generator heat-transfer stages in gas-path order** (layout) — `3b1-t13-c-lesson` — _Illustrates 'The stages in gas-path order' beat._
+- **Superheater outlet-temperature characteristics versus load** (curve) — `3b1-t13-c-lesson` — _Illustrates the 'Superheater temperature characteristic - the crown idea' beat._
+- **Free-body diagram of a block pulled at an angle on a level floor** (free_body) — `3a1-t2-b-lesson` — _Illustrates 'Resolving an angled force into parts' and the pulling-up / pushing-_
+- **Welding polarity: DCEN versus DCEP heat distribution** (schematic) — `3b1-t17-a-lesson` — _Illustrates the DCEN and DCEP polarity beats ('Polarity - where exam candidates _
+- **Direct versus indirect lighting** (schematic) — `4b-b8-obj-1-lesson` — _Illustrates 'Direct versus indirect lighting' and the 'indirect does NOT save en_
+- **Flow versus differential pressure - the square law** (curve) — `3a2-t11-b-lesson` — _Illustrates the 'Differential-pressure (head) principle' and square-law worked e_
+- **Oil-wedge formation in a fluid-film journal bearing** (cross_section) — `4b-b1-obj-2-lesson` — _Illustrates the 'Fluid film lubrication' beat (oil wedge lifting the shaft)._
+- **Construction of an antifriction (ball) bearing** (cross_section) — `4b-b1-obj-2-lesson` — _Illustrates the 'How an antifriction bearing is built' beat._
+- **Gas-turbine HRSG cogeneration (topping cycle) with diverter, duct burner and SCR** (schematic) — `3b2-t20-b-lesson` — _Illustrates the 'Diverter then duct burner' and 'Why SCR goes inside the HRSG' b_
+- **Ammonia absorption refrigeration plant - refrigerant and liquor circuits** (schematic) — `3b2-t22-c-lesson` — _Illustrates 'Recap the liquor loop before the numbers' - the whole refrigerant +_
+- **The power triangle (and its shared angle with the impedance triangle)** (vector) — `3a2-t10-d-lesson` — _Illustrates 'The power triangle ties them together' and 'Why the two triangles s_
+- **Compressor classification tree (the two families and their types)** (schematic) — `4b-b2-obj-3-lesson` — _Illustrates 'The two families' and 'The compressor family map' beats._
+- **Reciprocating compressor cylinder cross-section** (cross_section) — `4b-b2-obj-3-lesson` — _Illustrates the 'Reciprocating: piston and valves' beat._
+- **Series versus parallel resistor circuits** (schematic) — `4a-h-obj-1-lesson` — _Illustrates the 'Series circuits' and 'Parallel circuits' beats._
+- **Generic stress-strain curve for a ductile steel** (curve) — `4a-f-obj-1-lesson` — _Illustrates the 'Strength - yield versus ultimate' beat._
+- **Labelled reference plate of plane and solid figures with their dimensions** (layout) — `3a1-t1-c-lesson` — _Illustrates the 'Which figure, which formula?' router and the individual shape b_
+- **Galvanic cell at a copper-to-steel joint** (schematic) — `4b-b6-obj-5-lesson` — _Illustrates the 'Galvanic corrosion - the mechanism' and 'Worked example - galva_
+- **Saturation moisture-capacity curve (why heating collapses RH)** (graph) — `4b-b10-obj-2-lesson` — _Illustrates 'Where the saturation number comes from' and 'Worked example - why h_
+- **Air washer (spray chamber) component layout** (layout) — `4b-b10-obj-2-lesson` — _Illustrates 'Air washer - the most versatile industrial unit' and the spray-wate_
+- **p-V diagram comparing isothermal, adiabatic and polytropic expansion** (curve) — `3a1-t3-h-lesson` — _Illustrates 'The p-V diagram comparison' and 'Reading the p-V curves from heat f_
+- **Containment berm cross-section and the 110% rule** (cross_section) — `4a-e-obj-1-lesson` — _Illustrates 'Sizing a containment berm - the 110% rule' and its worked example._
+- **Natural-gas fuel train in flow order** (schematic) — `4b-b3-obj-2-lesson` — _Illustrates 'The gas fuel train, in order', the cut-off placement beats, and dou_
+- **Burner startup operating sequence timeline** (cycle) — `4b-b3-obj-2-lesson` — _Illustrates 'Reading the operating-sequence chart' and 'Worked example - the typ_
+- **AC sine wave with maximum, peak-to-peak, RMS and period** (graph) — `3a2-t10-c-lesson` — _Illustrates 'Maximum and peak-to-peak values' and 'RMS (effective) values' beats_
+- **Phase: leading and lagging current relative to voltage** (graph) — `3a2-t10-c-lesson` — _Illustrates the 'Phase' and 'ELI the ICE man' beats._
+- **Parallel-blade versus opposed-blade dampers** (schematic) — `4b-b10-obj-5-lesson` — _Illustrates the 'Dampers by blade design - parallel vs opposed' beat._
+- **Electrode boiler versus immersion boiler (the two types)** (cross_section) — `4a-k-obj-4-lesson` — _Illustrates 'The two general types', 'Submerged-electrode self-regulation', and _
+- **Shell-and-tube heat exchanger longitudinal cutaway** (cross_section) — `3b2-t23-a-lesson` — _Illustrates 'Shell-and-tube: the most common design', tube passes, and baffle be_
+- **Three shell-and-tube types and how each handles thermal expansion** (schematic) — `3b2-t23-a-lesson` — _Illustrates the U-tube, floating-head and fixed-tubesheet beats and the expansio_
+- **Basic vapour-compression refrigeration cycle** (cycle) — `4b-b9-obj-1-lesson` — _Illustrates 'Refrigeration moves heat, it does not destroy it' and 'The four pri_
+- **Single-acting plunger pump with suction and discharge ball checks** (cross_section) — `3b1-t16-b-lesson` — _Illustrates the 'Plunger pump - valve action and why it is single-acting' and 'D_
+- **The Four Thermal Processes Common to Every Plant** (cycle) — `4b-b12-obj-1-lesson` — _Illustrates the 'four processes common to every plant' section (generation, dist_
+- **Common Weld Defects in a Groove (Butt) Weld Cross-Section** (cross_section) — `3b1-t17-d-lesson` — _Illustrates the defect catalogue beats (undercut through slag inclusions) and th_
+- **Classification and Location of Weld Cracks** (schematic) — `3b1-t17-d-lesson` — _Illustrates the hot, cold, and lamellar crack classification beats._
+- **Steam Pressure Gauge with Siphon and Bourdon Tube** (cross_section) — `4b-b3-obj-4-lesson` — _Illustrates the pressure-gauge, Bourdon-tube, and steam-siphon beats and why the_
+- **The Four-Stroke Cycle** (cycle) — `3b2-t19-c-lesson` — _Illustrates the four-stroke cycle beat (intake, compression, power, exhaust) and_
+- **Ideal P-V Diagrams: Otto, Diesel, and Brayton Cycles** (graph) — `3b2-t19-c-lesson` — _Illustrates the 'which cycle formula' routing and the Otto, Diesel, and Brayton _
+- **Correct Connection of a Voltmeter and an Ammeter** (schematic) — `4a-h-obj-3-lesson` — _Illustrates the voltmeter-in-parallel (high resistance) and ammeter-in-series (l_
+- **Gauge, Atmospheric, and Absolute Pressure** (graph) — `4a-a-obj-6-lesson` — _Illustrates the gauge/atmospheric/absolute pressure conversion beat and its work_
+- **Block and Tackle: Velocity Ratio = Number of Supporting Rope Sections** (schematic) — `4a-a-obj-3-lesson` — _Illustrates the pulley / block-and-tackle velocity-ratio beat and Worked example_
+- **The Rankine Cycle Heat Engine (Closed Steam Loop)** (schematic) — `4b-b7-obj-1-lesson` — _Illustrates the beat that the whole boiler-turbine-condenser-pump assembly is th_
+- **Natural Circulation in a Two-Drum Watertube Boiler** (schematic) — `4a-k-obj-3-lesson` — _Illustrates the natural-circulation beats (downcomers, risers, and the density d_
+- **Packaged Watertube Boiler Shapes: A, D, and O Types** (cross_section) — `4a-k-obj-3-lesson` — _Illustrates the A, D, and O packaged-shape beats and why the O-type picks up the_
+- **Generic Stress-Strain Curve from a Tension Test** (curve) — `3a1-t4-b-lesson` — _Illustrates the 'read the tension test as one story' beat (elastic limit, yield,_
+- **The Electrochemical Corrosion Cell** (schematic) — `3a1-t4-b-lesson` — _Illustrates the four-part corrosion-cell mechanism (electrolyte, anode, cathode,_
+- **Runaround Heat-Recovery System** (schematic) — `4b-b11-obj-5-lesson` — _Illustrates the runaround-system heat-recovery beat and the remote-exhaust worke_
+- **Components of a two-drum watertube boiler (with firetube shell inset)** (cross_section) — `4a-k-obj-1-lesson` — _Illustrates the 'Shells, drums, and headers' and 'Heads close the ends' beats na_
+- **Reading an external micrometer (17.51 mm)** (layout) — `4b-b5-obj-1-lesson` — _Illustrates the 'Worked example - reading a micrometer' beat (17.51 mm)._
+- **Stuffing-box cross-section and packing sizing** (cross_section) — `4b-b2-obj-2-lesson` — _Illustrates the 'Picture the stuffing box first' and packing-sizing worked-examp_
+- **Shaft misalignment: angular vs offset** (schematic) — `4b-b2-obj-2-lesson` — _Illustrates the 'Alignment - angular versus offset' and 'Measuring alignment - m_
+- **Impedance triangle and power triangle share the angle theta** (vector) — `3a2-t9-c-lesson` — _Illustrates the 'Impedance - combine R and X as a right triangle' and 'The phase_
+- **AC sine wave: peak, peak-to-peak, RMS and phase lag** (graph) — `3a2-t9-c-lesson` — _Illustrates the 'Generation of the sine wave,' 'RMS and peak values,' and 'Phase_
+- **Vertical-cylindrical fired heater cross-section** (cross_section) — `3b2-t23-c-lesson` — _Illustrates the 'Vertical heater designs,' 'Updraft and process flow path,' and _
+- **Free-body diagram of a simply supported beam** (free_body) — `4a-a-obj-2-lesson` — _Illustrates the 'Worked example - beam reactions' beat._
+- **Mechanical draft arrangements: forced, induced, balanced** (schematic) — `4a-l-obj-3-lesson` — _Illustrates the 'Forced draft,' 'Induced draft,' and 'Balanced draft' beats._
+- **Blank dished-head geometry (dish radius L, OD, t)** (cross_section) — `3a2-t6-a-lesson` — _Illustrates the 'Blank dished head thickness (PG-29.1)' beat and the head-check _
+- **P&ID instrument and signal-line legend** (layout) — `3a1-t4-c-lesson` — _Illustrates the 'Decode a P&ID with its symbols and tag letters' and 'Line symbo_
+- **Lithium-bromide absorption refrigeration cycle** (schematic) — `4b-b9-obj-4-lesson` — _Illustrates the 'What replaces the compressor' beats and the 'Trace the LiBr sol_
+- **The fire tetrahedron** (schematic) — `4a-d-obj-4-lesson` — _Illustrates the 'The fire tetrahedron' and 'To extinguish, remove any one side' _
+- **Dual-supply industrial AC power system (one-line diagram)** (schematic) — `3a2-t9-e-lesson` — _Illustrates the 'Industrial AC power system,' 'voltage ladder,' and 'three level_
+- **UPS four-component block diagram** (schematic) — `3a2-t9-e-lesson` — _Illustrates the 'UPS systems' beat (four components) and 'Why the static switch _
+- **Bohr-model structure of an atom** (layout) — `3a1-t4-a-lesson` — _Illustrates the 'Atomic particles' and 'Valence electrons' beats (nucleus of pro_
+- **Heating curve: sensible heat versus latent heat** (graph) — `4a-b-obj-2-lesson` — _Illustrates the 'Sensible versus latent heat' beat (sloped sections are sensible_
+- **Single-V butt-weld groove preparation terms** (cross_section) — `3b1-t17-c-lesson` — _Illustrates the cluster of 'Groove term' beats (root opening, root face, groove _
+- **Head-to-tail addition of concurrent forces giving a resultant** (vector) — `4a-a-obj-4-lesson` — _Illustrates the 'Worked example - three concurrent coplanar forces' and the head_
+- **Spring-loaded boiler safety valve: huddling chamber and blowdown ring** (cross_section) — `4b-b3-obj-1-lesson` — _Illustrates 'The pop mechanism (huddling chamber)' and 'Blowdown and the blowdow_
+- **Open-cycle (simple) gas turbine flow schematic** (schematic) — `3b2-t19-b-lesson` — _Illustrates the opening 'open cycle' description and the 'four cycle improvement_
+- **DC machine field connections: shunt, series, compound, separately excited** (schematic) — `4a-h-obj-4-lesson` — _Illustrates the 'Which DC machine is it?' routing list and the shunt/series/comp_
+- **Sanitary drainage path and venting schematic** (schematic) — `4b-b8-obj-3-lesson` — _Illustrates 'The drainage path - trace it in order' and the 'stack vent vs vent _
+- **Correct wire-rope clip installation (saddle on the live end)** (layout) — `4b-b5-obj-2-lesson` — _Illustrates the 'Wire-rope clips and the clip eye' beat ('never saddle a dead ho_
+- **Flue-gas composition versus excess air** (graph) — `4a-l-obj-1-lesson` — _Illustrates the 'Reading the flue gas (CO2 percentage)' beat (max CO2 = stoichio_
+- **Dynamic compressor pressure-volume curve and the surge point** (curve) — `3b2-t21-c-lesson` — _Illustrates the 'pressure-volume curve - reading the surge point' and 'Picture t_
+- **Balanced-Draft Furnace Air and Flue-Gas Path** (schematic) — `3b1-t13-e-lesson` — _Illustrates the natural/forced/induced/balanced draft beats and the 'why the ID _
+- **Temperature vs Heat Added: Ice to Superheated Steam at Constant Pressure** (curve) — `4a-b-obj-4-lesson` — _Illustrates the ice-to-steam three-stage energy accounting and the saturation/dr_
+- **Vapour-Compression Refrigeration Loop with High/Low Side Division** (schematic) — `4b-b9-obj-2-lesson` — _Illustrates 'the four mandatory components', 'follow the refrigerant around the _
+- **Two-Pipe Steam Heating System with Hartford Loop** (schematic) — `4b-b11-obj-1-lesson` — _Illustrates the air-vent-vs-trap distinction, the condensate-pump return, and 'w_
+- **Compressed-Air Conditioning Train: Receiver, Filters, Dryer, FRL** (schematic) — `3b2-t21-f-lesson` — _Illustrates the receiver fittings/safety rule, 'where filters sit and the FRL', _
+- **Superheater Steam Temperature vs Boiler Load** (graph) — `3b1-t14-c-lesson` — _Illustrates the 'load shifts a convection and a radiant superheater in opposite _
+- **PLC Four-Step Scan Cycle** (cycle) — `4a-i-obj-4-lesson` — _Illustrates the 'How it runs: the scan cycle' and 'why the order matters' beats,_
+- **Pressure and Velocity Through Impulse and Reaction Stages** (graph) — `4b-b7-obj-2-lesson` — _Illustrates the impulse-vs-reaction beats - where the pressure drop occurs and w_
+- **Reciprocating Compressor Indicator (P-V) Diagram** (curve) — `3b2-t21-b-lesson` — _Illustrates the four points/processes of the cycle and the clearance / volumetri_
+- **Closed Feedback Control Loop** (schematic) — `4a-i-obj-1-lesson` — _Illustrates the four loop components, the loop vocabulary (PV/SP/error/manipulat_
+- **Bourdon Tube Pressure Gauge Mechanism** (schematic) — `4a-i-obj-2-lesson` — _Illustrates the 'Bourdon tube - the general industrial gauge' paragraph (uncurli_
+- **Differential-Pressure (DP) Cell on a Boiler Drum** (schematic) — `4a-i-obj-2-lesson` — _Illustrates 'The DP cell on a boiler drum - why boiler pressure cancels' (common_
+- **Brine Freezing Point vs Salt Concentration (Eutectic Curve)** (curve) — `3b2-t22-f-lesson` — _Illustrates the 'Eutectic point' and 'Brine data points' paragraphs (freezing po_
+- **Where Superheat and Subcooling Are Measured on the Refrigeration Loop** (schematic) — `3b2-t22-f-lesson` — _Illustrates the 'Superheat, defined' and 'Subcooling, defined' paragraphs (low-s_
+- **Four-Stage Wastewater Treatment Train** (schematic) — `3b2-t24-b-lesson` — _Illustrates the Stage 1-4 paragraphs and 'Send wastewater to the next stage...ea_
+- **Activated Sludge Process with RAS and WAS Loops** (schematic) — `3b2-t24-b-lesson` — _Illustrates 'Activated sludge - what it is', 'The RAS return loop', and 'Waste a_
+- **Oxygen-Demand Inclusion Hierarchy (COD contains BOD)** (layout) — `3b2-t24-c-lesson` — _Illustrates 'COD - the inclusion hierarchy' (COD contains total BOD, which conta_
+- **ASHRAE Standard 34 Refrigerant Safety Classification Matrix** (graph) — `3b2-t22-a-lesson` — _Illustrates the 'Safety group' beats and 'Recap - the classification grid' (toxi_
+- **Direct-Return vs Reverse-Return Hydronic Piping** (schematic) — `4b-b11-obj-2-lesson` — _Illustrates 'Direct-return piping is hard to balance' and 'Reverse-return piping_
+- **Expansion Tank on Pump Suction and the Point of No Pressure Change** (schematic) — `4b-b11-obj-2-lesson` — _Illustrates 'The point of no pressure change', 'Where the circulating pump goes'_
+- **Spray-and-Tray Deaerator Cross-Section** (cross_section) — `4b-b6-obj-1-lesson` — _Illustrates 'Deaeration theory - heat and scrub' and 'Deaerator equipment - spra_
+- **Resultant of Concurrent Forces: Head-to-Tail and Component Method** (vector) — `3a1-t2-a-lesson` — _Illustrates 'Reading the graphical resultant' and the 'Worked example - resultan_
+- **Water-Cooled Surface Condenser Cross-Section** (cross_section) — `4b-b7-obj-3-lesson` — _Illustrates the 'Surface condenser' paragraph and the vacuum / latent-heat-remov_
+- **Mechanical-Draft Cooling Towers: Forced vs Induced** (schematic) — `4b-b7-obj-3-lesson` — _Illustrates 'Mechanical-draft - forced vs induced' and the exam trap that the fo_
+- **Single expansion joint placement: middle-with-end-anchors versus anchor-base-at-end** (layout) — `3a2-t8-f-lesson` — _Illustrates the 'Anchor placement rules with joints' paragraph (single joint in _
+- **Fleming's right-hand rule applied to a conductor moving up through a field** (vector) — `3a2-t9-a-lesson` — _Illustrates the 'Worked orientation - the generator in your hand' paragraph (fie_
+- **Terminal-voltage versus load characteristic curves of DC generators** (graph) — `3a2-t9-b-lesson` — _Illustrates the 'Self-excited types - shunt, series, compound' paragraph describ_
+- **The four-stroke spark-ignition cycle** (cycle) — `4b-b7-obj-5-lesson` — _Illustrates the 'The four-stroke spark-ignition cycle' paragraph listing intake,_
+- **Heat-exchanger flow arrangements: parallel, counter, cross, and combined cross-counter** (schematic) — `4a-b-obj-3-lesson` — _Illustrates the 'Heat exchanger flow arrangements - the four families' section a_
+- **Three-element feedforward-feedback cascade boiler drum level control** (schematic) — `3b1-t14-a-lesson` — _Illustrates the 'Three-element control' paragraph describing the feedforward-fee_
+- **Pneumatic transmitter: flapper-nozzle with feedback bellows** (schematic) — `4a-i-obj-3-lesson` — _Illustrates the 'The flapper-and-nozzle is the heart of the pneumatic transmitte_
+- **Simple open-cycle single-shaft gas turbine gas path** (schematic) — `4b-b7-obj-4-lesson` — _Illustrates the 'three core parts' and 'two-thirds rule' paragraphs (compress, b_
+- **Gate valve versus globe valve internal flow path** (cross_section) — `3a2-t8-j-lesson` — _Illustrates the 'Gate valve - the isolator', 'Globe valve - the throttler', and _
+- **The three kinds of stress and single versus double shear** (free_body) — `4a-a-obj-8-lesson` — _Illustrates 'The three kinds of stress' and 'Single versus double shear' paragra_
+- **Boiler radiant and convection zones with soot-blower placement** (layout) — `4a-l-obj-6-lesson` — _Illustrates 'The two furnace zones - radiant and convection' and the retractable_
+- **Flue-gas O2 and CO2 versus excess air** (graph) — `3a2-t7-f-lesson` — _Illustrates the 'How the readings track excess air' and 'Why O2 is preferred' pa_
+- **Simply supported beam: reactions, loads, and a section cut** (free_body) — `3a1-t2-g-lesson` — _Illustrates the Equilibrium, Reaction forces, Shear force and Bending moment bea_
+- **Bending stress distribution across a beam section and the I-beam** (cross_section) — `3a1-t2-g-lesson` — _Illustrates the 'Stress profile and the I-beam' beat (tension/compression faces,_
+- **Pressure-volume diagram: isothermal, polytropic, and adiabatic compression** (curve) — `3b2-t21-a-lesson` — _Illustrates 'Why the work depends on n - the P-V diagram' and 'Reading n against_
+- **PLC ladder rung: motor start/stop seal-in latch** (schematic) — `3a2-t11-c-lesson` — _Illustrates 'The motor seal-in example' beat (self-latching: relay's own contact_
+- **Stress-strain diagram for mild steel (points A to E)** (curve) — `3a1-t2-f-lesson` — _Illustrates 'The stress-strain diagram for mild steel (points A-E)' beat._
+- **Centrifugal pump cutaway: impeller, eye, and volute** (cross_section) — `3b1-t16-c-lesson` — _Illustrates 'How a centrifugal pump makes pressure', 'Volute pump', and the wear_
+- **Weld joint types: butt (groove) versus fillet, single- and double-welded** (cross_section) — `4a-f-obj-2-lesson` — _Illustrates 'Groove welds versus fillet welds', 'The full-penetration butt weld'_
+- **Single-phase transformer: mutual induction across a laminated core** (schematic) — `4a-h-obj-5-lesson` — _Illustrates 'The core principle: mutual induction' and 'The turns ratio' beats._
+- **Temperature-enthalpy (T-h) chart with the saturation dome and critical point** (graph) — `3a1-t3-e-lesson` — _Illustrates 'The temperature-enthalpy (T-h) chart' and 'The critical point' beat_
+- **Free-body diagram of a load on a horizontal plane at the point of motion** (free_body) — `4a-a-obj-7-lesson` — _Illustrates the section 'The linchpin: at the point of motion, FA = FF' and the _
+- **Simple calorimeter — labelled cross-section** (cross_section) — `3a1-t3-c-lesson` — _Illustrates 'The simple calorimeter — what it does' and the heat-balance equatio_
+- **Plant communication and accountability structure** (schematic) — `3b2-t25-a-lesson` — _Illustrates 'The horizontal line that matters most' and the operations/maintenan_
+- **Boiler gas train — single-line trace schematic** (schematic) — `4a-j-obj-1-lesson` — _Illustrates the 'Worked example - tracing a boiler gas train' beat (order of saf_
+- **Pressure–enthalpy (PH) diagram of the vapour-compression cycle** (cycle) — `3b2-t22-b-lesson` — _Illustrates 'Read the PH diagram before you read the cycle', 'Picture the loop a_
+- **Vapour-compression refrigeration loop — five-component schematic** (schematic) — `3b2-t22-b-lesson` — _Illustrates 'The high and low sides, and the five components' and ties the PH po_
+- **Critical-path network for a small turnaround** (schematic) — `3b2-t25-d-lesson` — _Illustrates 'Reading a small network' and the 'Worked example — finding the crit_
+- **Pressure conversion through a converging–diverging duct** (schematic) — `4b-b10-obj-3-lesson` — _Illustrates 'Total pressure is conserved as the duct changes shape', the converg_
+- **Boiler steam drum — three blowoff/blowdown connections** (cross_section) — `4a-l-obj-5-lesson` — _Illustrates 'The CBD collection pipe sits where TDS is worst', surface blowoff, _
+- **Watertube boiler structural configurations: A-type, D-type, O-type** (cross_section) — `3b1-t13-a-lesson` — _Illustrates the 'Structural configurations (A, D, O)' and 'Integral furnace' bea_
+- **Weld discontinuities in a butt-weld cross-section** (cross_section) — `4a-f-obj-3-lesson` — _Illustrates the discontinuities beats (cracks, porosity, inclusions, incomplete _
+- **Three-element boiler feedwater control** (schematic) — `4a-l-obj-4-lesson` — _Illustrates 'Three-element control: hold the ratio, trim with level' and the swe_
+- **The rotating magnetic field of a three-phase stator** (vector) — `3a2-t9-d-lesson` — _Illustrates 'Start here: what a rotating magnetic field is' and the synchronous-_
+- **Electrical distribution single-line diagram: service, feeders, branch circuits** (schematic) — `4a-h-obj-6-lesson` — _Illustrates 'Service, feeders, branch circuits — trace power in that order' and _
+- **Multi-pass wet-back Scotch firetube boiler (longitudinal cross-section)** (cross_section) — `4a-k-obj-2-lesson` — _Illustrates the 'Passes and gas flow' and 'Why later passes have fewer tubes' se_
+- **Brayton-Rankine combined-cycle cogeneration plant (flow schematic)** (schematic) — `3b2-t20-a-lesson` — _Illustrates the 'Combined cycle - two cycles stacked' section._
+- **Insulated pipe cross-section showing radii for tubular R value** (cross_section) — `3a2-t8-i-lesson` — _Illustrates the 'R value - pipe (tubular) insulation' worked example._
+- **Pump characteristic curves: centrifugal versus positive displacement** (curve) — `4b-b2-obj-1-lesson` — _Illustrates the contrasting 'PD pumps vs head' and 'Centrifugals vs head' sectio_
+- **Compressed-air distribution piping and condensate drainage layout** (layout) — `3b2-t21-e-lesson` — _Illustrates 'Draining condensate - the top/bottom rule' and 'Slope all piping aw_
+- **Building pressure: mechanical exhaust (negative, back-venting) versus mechanical intake (positive)** (schematic) — `4b-b10-obj-4-lesson` — _Illustrates 'The three mechanical arrangements' and 'Negative pressure and why a_
+- **Class I lever - balancing moments about the fulcrum (free-body)** (free_body) — `3a1-t2-e-lesson` — _Illustrates the 'Moments of force' principle and the 'Lever - balance the moment_
+- **Condensate-induced water hammer: the implosion mechanism (3-stage sequence)** (schematic) — `3a2-t8-h-lesson` — _Illustrates the 'Condensate-induced water hammer - the implosion mechanism' sect_
+- **Molecular arrangement of solid, liquid and gas** (schematic) — `4a-b-obj-1-lesson` — _Illustrates 'The three states you operate' and the 'reason from molecular spacin_
+- **Refrigeration circuit showing high/low side and the locations of controls and safety devices** (schematic) — `3b2-t22-d-lesson` — _Consolidates the 'Metering devices', compressor-control and 'Pressure relief dev_
+- **Pressure vessel rigged for a hydrostatic test** (layout) — `3b1-t18-e-lesson` — _Illustrates the 'New-vessel test prep' section (vent at top, drain at low point,_
+- **Steam Pressure-Reducing Station Schematic** (schematic) — `4a-g-obj-2-lesson` — _Illustrates the 'Pressure-reducing station - what it does' and 'the support equi_
+- **4 to 20 mA Loop-Powered Signal Path** (schematic) — `4a-i-obj-5-lesson` — _Illustrates 'Signals and loop power' through 'Current back to voltage - the 250 _
+- **Air-Handling Unit Control Schematic** (schematic) — `4b-b11-obj-6-lesson` — _Anchors all four strategies, especially 'Strategy 1: ventilation - OA, RA, SA, a_
+- **Continuous-Feed Pump-Tank System with Draw-Down Column** (schematic) — `3b1-t15-d-lesson` — _Illustrates 'Continuous feed with pump tanks' and the 'Draw-down test' beats._
+- **Cyclone (Mechanical) Dust Collector Cross-Section** (cross_section) — `4a-e-obj-3-lesson` — _Illustrates 'How a mechanical collector works' (the cyclone separator paragraph)_
+- **Right-Hand (Generator) and Left-Hand (Motor) Rules** (vector) — `4a-h-obj-2-lesson` — _Illustrates 'The right-hand rule for generators' and 'The left-hand rule for mot_
+- **Instrument Bubble Symbols and Tag Anatomy** (layout) — `4a-j-obj-2-lesson` — _Illustrates 'Reading instrument tags - the letter scheme' and 'Board-mounted ver_
+- **Thermostatic Expansion Valve (TEV) Force Balance** (free_body) — `4b-b9-obj-3-lesson` — _Illustrates 'The thermostatic expansion valve (TEV)' and 'Why the TEV holds cons_
+- **Pop-Type Spring-Loaded Safety/Relief Valve Cross-Section** (cross_section) — `3b1-t13-d-lesson` — _Illustrates 'PRV construction and the pop action' and 'Blowdown - definition, mi_
+- **Right Triangle for SOH-CAH-TOA, with Oblique Inset** (vector) — `3a1-t1-b-lesson` — _Illustrates 'The Pythagorean theorem' and 'The three ratios - SOH-CAH-TOA' beats_
+- **Flammable Window (LEL/UEL) and Temperature Order** (graph) — `4a-d-obj-3-lesson` — _Illustrates 'Explosive limits - LEL and UEL', the dilution trap, and 'Order the _
+- **Fuel-Oil Train from Tank to Burner** (schematic) — `4a-l-obj-2-lesson` — _Illustrates 'Liquid fuels: the fuel train from tank to burner' and the atomizati_
+- **Static Head Terms - Suction Head vs Suction Lift** (schematic) — `3b1-t16-a-lesson` — _Illustrates 'Static suction head', 'Static suction lift', and 'Total static head_
+- **Correct Steam Trap Installation at a Drip Point** (schematic) — `3a2-t8-g-lesson` — _Illustrates the Installation beats (protect the trap; connections and routing; r_
+- **Hierarchy of Controls** (layout) — `4a-d-obj-1-lesson` — _Illustrates the beat 'The hierarchy of controls — PPE is the LAST line, not the _
+- **Basic Electric Control Loop: Sensor to Final Element** (schematic) — `4a-i-obj-6-lesson` — _Illustrates 'How a basic electric control circuit operates in sequence' and the _
+- **Oxygen Bomb Calorimeter (Cross-Section)** (cross_section) — `3a2-t7-c-lesson` — _Illustrates 'The four essential parts' and 'The bomb test procedure' beats of th_
+- **Flange Types by Attachment Method (Cross-Sections)** (cross_section) — `3a2-t8-e-lesson` — _Illustrates 'Flange types are named by how they attach', the lap-joint beat, and_
+- **Cross-Limiting Combustion Control with Select Relays** (schematic) — `3b1-t14-b-lesson` — _Illustrates the 'Cross-limiting: the safety heart of metering combustion control_
+- **The Five ASME Formed Heads and Their Geometry Rules** (cross_section) — `3b1-t18-b-lesson` — _Illustrates 'The five formed heads, learned as one set' and each head's individu_
+- **Nozzle Opening Reinforcement by Area Replacement (A1-A5)** (cross_section) — `3b1-t18-b-lesson` — _Illustrates the 'credited areas A1 through A5' and 'Summing the areas' beats of _
+- **Conduction Through a Flat Wall** (cross_section) — `3a1-t3-f-lesson` — _Illustrates the 'Conduction through a flat plate or wall' beat and its worked ex_
+- **Mechanical Draft: Forced vs Induced Draft Towers** (cross_section) — `3b2-t23-b-lesson` — _Illustrates the 'Forced draft', 'Induced draft', and 'Forced versus induced' bea_
+- **Counterflow vs Crossflow Air Paths** (schematic) — `3b2-t23-b-lesson` — _Illustrates the 'Counterflow versus crossflow' and 'Why crossflow costs less fan_
+- **Wheatstone Bridge at Balance** (schematic) — `3a2-t10-a-lesson` — _Illustrates the 'Wheatstone bridge — what it is' and 'the balance relation' beat_
+- **Boiler Pressure-Control Hierarchy and Multi-Position Firing Chart** (graph) — `4b-b3-obj-5-lesson` — _Illustrates the 'Worked example — reading a multi-position chart' and the 'Where_
+- **Open Belt Drive — Driver, Follower, and Tight/Slack Tensions** (schematic) — `4a-a-obj-9-lesson` — _Illustrates the 'Belt drives' and 'Power transmitted by a belt' paragraphs (D1N1_
+- **Forced Warm-Air Furnace — Airflow Path** (schematic) — `4b-b11-obj-3-lesson` — _Illustrates the 'Forced warm air - the airflow path' paragraph._
+- **Three Jurisdiction Zones of Boiler Piping** (schematic) — `3a2-t8-a-lesson` — _Illustrates the three 'Jurisdiction zone' paragraphs (boiler proper, boiler exte_
+- **Correct Steam-Trap Installation** (schematic) — `4a-g-obj-1-lesson` — _Illustrates the 'Correct trap installation' paragraph._
+- **Single-Phase Transformer — Turns Ratio and Power Conservation** (schematic) — `3a2-t10-f-lesson` — _Illustrates the 'A transformer transfers AC power by mutual induction' and 'turn_
+- **Heating Curve of Water — Sensible and Latent Heat Stages** (curve) — `3a1-t3-d-lesson` — _Illustrates the 'sensible heat', 'latent heat', and total-heat-method paragraphs_
+- **Steam Heating Coil — Control Valve, Vacuum Breaker, and Trap** (schematic) — `4b-b10-obj-6-lesson` — _Illustrates the 'vacuum mechanism', 'vacuum breaker cure', and 'trap selection' _
+- **Building Riser — Static Head and the Two Pressure Limits** (schematic) — `4b-b8-obj-2-lesson` — _Illustrates the 'Static head' paragraph and 'Worked example — applying 9.8 kPa p_
+- **Impulse vs Reaction Stage — Pressure and Velocity Through the Blading** (graph) — `3b2-t19-a-lesson` — _Illustrates the 'Impulse stage' and 'Reaction stage' paragraphs._
+- **Three Compounding Methods by Pressure-Velocity Diagram** (graph) — `3b2-t19-a-lesson` — _Illustrates the 'Pin the three methods by their pressure-velocity DIAGRAM' parag_
+- **Firetube End Attachment — Expanded, Flared, and Beaded into the Tubesheet** (cross_section) — `4b-b5-obj-3-lesson` — _Illustrates the 'Expanded-and-beaded is the standard firetube attachment' paragr_
+- **S-N Fatigue Curve and the Endurance Limit** (graph) — `3b1-t18-c-lesson` — _Illustrates the 'Fatigue driver 1 — the endurance (fatigue) limit' paragraph._
+- **Five rotary positive-displacement pump designs (schematic cross-sections)** (cross_section) — `3b1-t16-d-lesson` — _Illustrates the five design sections (External gear pump through Screw pump) sho_
+- **Linear pressure distribution on a submerged vertical surface** (free_body) — `3a1-t2-h-lesson` — _Illustrates the section 'On a submerged vertical surface, use the AVERAGE pressu_

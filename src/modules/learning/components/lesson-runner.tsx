@@ -1,0 +1,910 @@
+﻿﻿'use client';
+
+import * as React from 'react';
+import Link from 'next/link';
+import ReactMarkdown from 'react-markdown';
+import remarkGfm from 'remark-gfm';
+import remarkMath from 'remark-math';
+import rehypeKatex from 'rehype-katex';
+import { AnimatePresence, motion } from 'framer-motion';
+import { ArrowLeft, BookOpen, Check } from 'lucide-react';
+import {
+  Badge,
+  Button,
+  Callout,
+  Card,
+  EmptyState,
+  OptionButton,
+  OptionGroup,
+  ProgressBar,
+  Stat,
+  chunkTransition,
+  reduce,
+  useReducedMotionSafe,
+} from '@/components/ui';
+import { ReportProblem } from '@/components/feedback/report-problem';
+import { TutorSheet } from '@/modules/tutor/components/tutor-sheet';
+import { cn } from '@/lib/utils';
+import { optionDisplayOrder } from '@/lib/option-order';
+import type { Question } from '@/contracts';
+import { recordPracticeAnswer, recordMissedForReview } from '@/modules/practice/persistence';
+import { remediationFor } from '@/modules/learning';
+import type { LessonFlow, LessonStep, TeachStep } from '@/modules/learning/lesson-flow';
+import { getMoment, type MotivatorMoment, type MotivatorMomentType } from '@/lib/motivator';
+import { trackEvent } from '@/lib/analytics/track-event';
+import { MotivatorCard } from '@/components/learning/MotivatorCard';
+
+/**
+ * The lesson ENGINE (one spine, every objective): ORIENT -> TEACH IN CHUNKS with
+ * CHECK-AS-YOU-GO -> GUIDED PRACTICE -> MASTERY CHECK. Renders any conforming
+ * LessonFlow. Source content is rendered verbatim (accuracy first); checks give
+ * immediate feedback and re-teach the specific miss (remediationFor); the mastery
+ * check writes mastery (EMA) and schedules SRS on misses.
+ */
+
+const MASTERY_PASS = 0.7;
+
+interface LessonRunnerProps {
+  objectiveId: string;
+  objectiveTitle: string;
+  sectionTitle: string;
+  hasLesson: boolean;
+  flow: LessonFlow;
+  questionsById: Record<string, Question>;
+  isSample: boolean;
+  /** Approximate exam marks for this objective — used in the quantified-mastery celebration. */
+  examMarks?: number | null;
+}
+
+type Phase = 'orient' | 'teach' | 'practice' | 'mastery' | 'done';
+
+interface PersistedPhase {
+  phase: Phase;
+  stepIndex: number;
+  practiceIndex: number;
+  masteryIndex: number;
+  masteryCorrect: number;
+  lessonCorrect: number;
+  lessonAnswered: number;
+}
+
+const md = (text: string) => (
+  // Lesson reading body: sans 18px / line-height 1.7, near-black (V2 §2 — the
+  // single biggest readability win; serif stays for headings only).
+  <div className="flex flex-col gap-3 text-body-lg leading-relaxed text-text">
+    <ReactMarkdown
+      remarkPlugins={[remarkGfm, remarkMath]}
+      rehypePlugins={[rehypeKatex]}
+      components={{
+        p: ({ children }) => <p>{children}</p>,
+        strong: ({ children }) => <strong className="font-semibold text-text">{children}</strong>,
+        code: ({ children }) => <code className="rounded bg-surface-2 px-1.5 py-0.5 font-mono text-[0.9em] text-accent">{children}</code>,
+        ul: ({ children }) => <ul className="flex flex-col gap-1.5 pl-5 [&>li]:list-disc">{children}</ul>,
+        ol: ({ children }) => <ol className="flex flex-col gap-1.5 pl-5 [&>li]:list-decimal">{children}</ol>,
+        li: ({ children }) => <li className="marker:text-text-muted">{children}</li>,
+        h3: ({ children }) => <h3 className="font-serif text-h3 font-semibold text-text">{children}</h3>,
+        a: ({ children, href }) => <a href={href} className="text-accent underline-offset-2 hover:underline">{children}</a>,
+        // Compact reference tables (e.g. a calc lesson's variable cheat-sheet). GFM
+        // tables are enabled via remarkGfm; these give them a clean, scrollable look.
+        table: ({ children }) => (
+          <div className="overflow-x-auto">
+            <table className="w-full border-collapse text-body">{children}</table>
+          </div>
+        ),
+        thead: ({ children }) => <thead className="border-b border-border">{children}</thead>,
+        th: ({ children }) => <th className="px-3 py-2 text-left font-semibold text-text">{children}</th>,
+        td: ({ children }) => <td className="border-t border-border/60 px-3 py-2 align-top text-text-secondary">{children}</td>,
+      }}
+    >
+      {text}
+    </ReactMarkdown>
+  </div>
+);
+
+/** A single answerable question with instant feedback + optional scaffolding. */
+function QuestionCard({
+  question,
+  objectiveId,
+  isSample,
+  scaffold,
+  onAnswered,
+  onSessionExpired,
+  ctaLabel = 'Continue',
+}: {
+  question: Question;
+  objectiveId: string;
+  isSample: boolean;
+  scaffold?: boolean;
+  onAnswered: (correct: boolean) => void;
+  onSessionExpired?: () => void;
+  ctaLabel?: string;
+}) {
+  const [selected, setSelected] = React.useState<number | null>(null);
+  const [revealed, setRevealed] = React.useState(false);
+  const [hint, setHint] = React.useState(false);
+  const [solution, setSolution] = React.useState(false);
+  const correct = selected !== null && selected === question.answerIndex;
+  const hintText = question.explanation.split(/(?<=[.!?])\s/)[0] ?? '';
+  // Presentational option shuffle (Stage-1 #3): deterministic by question id;
+  // selection/correctness stay in ORIGINAL-index space.
+  const order = optionDisplayOrder(question.id, question.options.length);
+
+  function submit() {
+    if (selected === null || revealed) return;
+    setRevealed(true);
+    void recordPracticeAnswer({
+      questionId: question.id,
+      topicId: question.topicId,
+      selectedIndex: selected,
+      isCorrect: selected === question.answerIndex,
+      difficultyValue: question.difficultyValue,
+      isSample,
+    }).then((result) => {
+      if (result.sessionExpired) onSessionExpired?.();
+    });
+  }
+
+  return (
+    <div className="flex flex-col gap-3">
+      <p className="text-body font-semibold text-text">{question.stem}</p>
+      <OptionGroup label="Answer">
+        {order.map((origIdx, pos) => (
+          <OptionButton
+            key={origIdx}
+            optionKey={String.fromCharCode(65 + pos)}
+            selected={selected === origIdx}
+            state={revealed ? (origIdx === question.answerIndex ? 'correct' : selected === origIdx ? 'wrong' : undefined) : undefined}
+            disabled={revealed}
+            onClick={() => setSelected(origIdx)}
+          >
+            {question.options[origIdx]}
+          </OptionButton>
+        ))}
+      </OptionGroup>
+
+      {scaffold && !revealed && (
+        <div className="flex flex-wrap gap-3">
+          <button type="button" onClick={() => setHint(true)} className="text-label text-accent underline-offset-2 hover:underline">
+            Need a hint?
+          </button>
+          <button type="button" onClick={() => setSolution(true)} className="text-label text-text-secondary underline-offset-2 hover:underline">
+            Show worked solution
+          </button>
+        </div>
+      )}
+      {scaffold && hint && !revealed && <Callout tone="neutral">{hintText}</Callout>}
+      {scaffold && solution && !revealed && <Callout tone="neutral">{question.explanation}</Callout>}
+
+      {!revealed ? (
+        <Button onClick={submit} disabled={selected === null}>Check answer</Button>
+      ) : (
+        <div className="flex flex-col gap-2">
+          <Callout tone={correct ? 'live' : 'amber'} role="status">
+            {correct ? "Right." : "Not quite — here's the trap."}
+          </Callout>
+          <p className="text-body text-text-secondary">{question.explanation}</p>
+          {!correct && (
+            <TutorSheet topicId={objectiveId}>
+              <button
+                type="button"
+                className="self-start text-label text-accent underline-offset-2 hover:underline"
+              >
+                Ask the Chief about this one
+              </button>
+            </TutorSheet>
+          )}
+          <Button onClick={() => onAnswered(correct)}>{correct ? ctaLabel : `Got it — ${ctaLabel.toLowerCase()}`}</Button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/**
+ * The study-loop spine — Learn → Practice → Mastery — with the current step lit.
+ * COMPLETED steps are clickable (jump back to revisit); current/upcoming are inert.
+ */
+function LessonStepRail({ active, onJump }: { active: 0 | 1 | 2; onJump?: (step: 0 | 1 | 2) => void }) {
+  const steps = ['Learn', 'Practice', 'Mastery'] as const;
+  return (
+    <ol className="flex items-center gap-1.5" aria-label="Lesson progress">
+      {steps.map((label, i) => {
+        const done = i < active;
+        const current = i === active;
+        const clickable = done && !!onJump;
+
+        const marker = (
+          <span
+            className={cn(
+              'grid h-5 w-5 place-items-center rounded-full font-mono text-micro leading-none transition-colors duration-fast ease-standard',
+              done
+                ? 'bg-success-soft text-success-text'
+                : current
+                  ? 'bg-accent text-text-on-accent'
+                  : 'bg-surface-2 text-text-muted',
+            )}
+          >
+            {done ? <Check size={12} aria-hidden="true" /> : i + 1}
+          </span>
+        );
+        const text = (
+          <span
+            className={cn(
+              'font-mono text-micro uppercase tracking-wide transition-colors duration-fast ease-standard',
+              current ? 'text-text' : clickable ? 'text-text-secondary' : 'text-text-muted',
+            )}
+          >
+            {label}
+          </span>
+        );
+
+        return (
+          <li key={label} className="flex items-center gap-1.5">
+            {clickable ? (
+              <button
+                type="button"
+                onClick={() => onJump!(i as 0 | 1 | 2)}
+                aria-label={`Go back to ${label}`}
+                className="flex items-center gap-1.5 rounded-pill px-0.5 -mx-0.5 transition-opacity duration-fast ease-standard hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-bg"
+              >
+                {marker}
+                {text}
+              </button>
+            ) : (
+              <span className="flex items-center gap-1.5" aria-current={current ? 'step' : undefined}>
+                {marker}
+                {text}
+              </span>
+            )}
+            {i < steps.length - 1 && (
+              <span className="mx-0.5 h-px w-3 bg-border" aria-hidden="true" />
+            )}
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+export function LessonRunner(props: LessonRunnerProps) {
+  const { flow, questionsById, objectiveId, objectiveTitle, sectionTitle, isSample, examMarks } = props;
+  const storageKey = `lesson-phase-${objectiveId}`;
+
+  // Restore in-progress state from sessionStorage so progress survives a
+  // mid-lesson re-auth (session expiry → login → return to lesson).
+  const saved = React.useMemo<PersistedPhase | null>(() => {
+    try {
+      const raw = sessionStorage.getItem(storageKey);
+      return raw ? (JSON.parse(raw) as PersistedPhase) : null;
+    } catch {
+      return null;
+    }
+  }, [storageKey]);
+
+  const [phase, setPhase] = React.useState<Phase>(saved?.phase ?? 'orient');
+  const [stepIndex, setStepIndex] = React.useState(saved?.stepIndex ?? 0);
+  const [practiceIndex, setPracticeIndex] = React.useState(saved?.practiceIndex ?? 0);
+  const [masteryIndex, setMasteryIndex] = React.useState(saved?.masteryIndex ?? 0);
+  const [masteryCorrect, setMasteryCorrect] = React.useState(saved?.masteryCorrect ?? 0);
+  const [lastChunkHeading, setLastChunkHeading] = React.useState<string>('');
+  // REAL performance across EVERY graded question in the lesson (checks + practice
+  // + mastery) so the completion summary reflects what actually happened — not just
+  // the mastery-check subset, which floors to ONE question on thin banks and would
+  // otherwise let a single correct answer read as "100% / mastered".
+  const [lessonCorrect, setLessonCorrect] = React.useState(saved?.lessonCorrect ?? 0);
+  const [lessonAnswered, setLessonAnswered] = React.useState(saved?.lessonAnswered ?? 0);
+  const [sessionExpired, setSessionExpired] = React.useState(false);
+
+  // Motivator moments — per-session dedup via shownMoments set.
+  const [activeMoment, setActiveMoment] = React.useState<MotivatorMoment | null>(null);
+  const shownMomentsRef = React.useRef<Set<string>>(new Set());
+  const prevPhaseRef = React.useRef<Phase>(saved?.phase ?? 'orient');
+  const consecutiveCorrectRef = React.useRef(0);
+  const lastAnswerWasWrongRef = React.useRef(false);
+  const consecutiveMissesRef = React.useRef(0);
+  /** Confidence for the current mastery question (null = not set = treated as 'fairly_sure'). */
+  const [confidenceLevel, setConfidenceLevel] = React.useState<'guessing' | 'fairly_sure' | 'certain' | null>(null);
+  /** 0=normal · 1=reteach · 2=chief · 3=pause */
+  const [struggleLevel, setStruggleLevel] = React.useState<0 | 1 | 2 | 3>(0);
+  const [masteryFailCount, setMasteryFailCount] = React.useState(0);
+
+  const triggerMoment = React.useCallback((type: MotivatorMomentType) => {
+    const moment = getMoment(type, shownMomentsRef.current);
+    if (!moment) return;
+    shownMomentsRef.current = new Set([...shownMomentsRef.current, type]);
+    setActiveMoment(moment);
+  }, []);
+
+  const dismissMoment = React.useCallback(() => setActiveMoment(null), []);
+
+  // Persist phase state to sessionStorage on every change so a re-auth round-
+  // trip can restore exactly where the learner left off.
+  React.useEffect(() => {
+    if (phase === 'done') {
+      try { sessionStorage.removeItem(storageKey); } catch { /* noop */ }
+      return;
+    }
+    try {
+      const state: PersistedPhase = {
+        phase, stepIndex, practiceIndex, masteryIndex,
+        masteryCorrect, lessonCorrect, lessonAnswered,
+      };
+      sessionStorage.setItem(storageKey, JSON.stringify(state));
+    } catch { /* noop — storage quota exceeded or private mode */ }
+  }, [storageKey, phase, stepIndex, practiceIndex, masteryIndex, masteryCorrect, lessonCorrect, lessonAnswered]);
+
+  // Fire a motivator card on key phase transitions.
+  React.useEffect(() => {
+    const prev = prevPhaseRef.current;
+    prevPhaseRef.current = phase;
+    if (prev === phase) return;
+
+    if (prev === 'teach' && (phase === 'practice' || phase === 'mastery' || phase === 'done')) {
+      triggerMoment('lesson_teach_done');
+    } else if (prev === 'practice' && (phase === 'mastery' || phase === 'done')) {
+      triggerMoment('lesson_practice_done');
+    } else if (phase === 'done') {
+      const mastered =
+        masteryQs.length >= 2 && masteryCorrect / masteryQs.length >= MASTERY_PASS;
+      triggerMoment(mastered ? 'lesson_mastery_pass' : 'lesson_complete');
+      trackEvent(mastered ? 'mastery_passed' : 'lesson_completed');
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [phase]);
+
+  const recordResult = React.useCallback((correct: boolean) => {
+    setLessonAnswered((n) => n + 1);
+    trackEvent('practice_answered', { correct });
+    if (correct) {
+      setLessonCorrect((n) => n + 1);
+      triggerMoment('lesson_first_correct');
+      consecutiveCorrectRef.current += 1;
+      consecutiveMissesRef.current = 0;
+      if (consecutiveCorrectRef.current === 3) {
+        triggerMoment('correct_streak_3');
+      }
+      if (lastAnswerWasWrongRef.current) {
+        triggerMoment('comeback');
+      }
+      lastAnswerWasWrongRef.current = false;
+    } else {
+      consecutiveCorrectRef.current = 0;
+      lastAnswerWasWrongRef.current = true;
+      consecutiveMissesRef.current += 1;
+      if (consecutiveMissesRef.current >= 3 && struggleLevel === 0) {
+        setStruggleLevel(1);
+        consecutiveMissesRef.current = 0;
+      }
+    }
+  }, [triggerMoment, struggleLevel]);
+
+  const onSessionExpired = React.useCallback(() => setSessionExpired(true), []);
+
+  // Smooth chunk/phase swaps (V2 §4): cross-fade + rise, reduced-motion-safe.
+  const reduced = useReducedMotionSafe();
+  const variants = reduced ? reduce(chunkTransition) : chunkTransition;
+
+  const teachSteps = flow.steps.filter((s): s is TeachStep => s.type === 'teach');
+  const totalTeach = teachSteps.length;
+  const teachSeen = flow.steps.slice(0, stepIndex).filter((s) => s.type === 'teach').length;
+
+  const practiceQs = flow.practiceQuestionIds.map((id) => questionsById[id]).filter(Boolean) as Question[];
+  const masteryQs = flow.masteryQuestionIds.map((id) => questionsById[id]).filter(Boolean) as Question[];
+
+  const hasContent = totalTeach > 0 || practiceQs.length > 0 || masteryQs.length > 0;
+
+  // ---- SESSION EXPIRY callout (non-blocking — progress is persisted) ----
+  const sessionExpiredCallout = sessionExpired ? (
+    <Callout tone="fault" role="alert">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span>Your session expired — answers since then were not saved.</span>
+        <a href={`/login?next=${encodeURIComponent('/learn')}`} className="font-medium underline underline-offset-2">
+          Sign in again to keep saving progress
+        </a>
+      </div>
+    </Callout>
+  ) : null;
+
+  // ---- EMPTY (no servable teach content and no questions for this objective) ----
+  // Guards against a dead-end where "Start the lesson" routes straight to a 0%
+  // mastery screen. Keep the learner moving instead of leaving a blank page.
+  // (Terminal state — no chunk transition needed.)
+  if (!hasContent) {
+    return (
+      <Card variant="feature" padding="lg" className="flex flex-col gap-4">
+        <EmptyState
+          icon={BookOpen}
+          title="This lesson is being prepared"
+          description={`The teaching content and questions for "${objectiveTitle}" are still being written and verified. In the meantime, the Chief can teach this objective one-on-one.`}
+          action={
+            <TutorSheet topicId={objectiveId} topicTitle={objectiveTitle}>
+              <Button type="button">Ask the Chief about this</Button>
+            </TutorSheet>
+          }
+        />
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border/60 pt-4">
+          <Button asChild variant="ghost"><Link href="/learn">Back to your path</Link></Button>
+          <ReportProblem kind="lesson" itemRef={objectiveId} />
+        </div>
+      </Card>
+    );
+  }
+
+  // Jump back to a COMPLETED macro-step from the step rail (Learn / Practice).
+  // Only ever offered for steps already cleared, so this is pure review nav.
+  const jumpTo = (step: 0 | 1 | 2) => {
+    if (step === 0) { setStepIndex(0); setPhase('teach'); }
+    else if (step === 1) { setPracticeIndex(0); setPhase('practice'); }
+  };
+
+  // The single content node for the active phase. Each gets a stable `key` so
+  // <AnimatePresence mode="wait"> cross-fades on every chunk/phase swap.
+  let key: string;
+  let node: React.ReactNode;
+
+  if (phase === 'orient') {
+    key = 'orient';
+    node = (
+      <Card variant="feature" padding="lg" className="flex flex-col gap-3">
+        <Badge tone="amber">Lesson</Badge>
+        <div className="flex flex-col gap-1">
+          {sectionTitle && sectionTitle !== objectiveTitle && (
+            <span className="font-mono text-label uppercase tracking-label text-text-muted">
+              {sectionTitle}
+            </span>
+          )}
+          {/* The OBJECTIVE title is the lesson heading — not the unit/section name. */}
+          <h1 className="font-serif text-display-2 font-semibold text-text">{objectiveTitle}</h1>
+        </div>
+        {flow.orient.hook && <p className="text-body text-text-secondary">{flow.orient.hook}</p>}
+        {flow.orient.outcome && flow.orient.outcome !== objectiveTitle && (
+          <Callout tone="info" className="flex flex-col gap-1">
+            <span className="font-mono text-label uppercase tracking-label text-text-muted">
+              By the end you&apos;ll be able to
+            </span>
+            <p className="text-sub text-text">{flow.orient.outcome}</p>
+          </Callout>
+        )}
+        <div className="flex flex-wrap gap-3 pt-1">
+          <Button size="lg" onClick={() => setPhase(totalTeach > 0 ? 'teach' : practiceQs.length ? 'practice' : 'mastery')}>
+            {"Let's get into it →"}
+          </Button>
+          <TutorSheet topicId={objectiveId} topicTitle={objectiveTitle}>
+            <Button variant="ghost" type="button">Ask the Chief</Button>
+          </TutorSheet>
+        </div>
+      </Card>
+    );
+  } else if (phase === 'done') {
+    const masteryTotal = masteryQs.length;
+    // "Mastered" requires a SUBSTANTIVE check (>= 2 questions) that was passed — a
+    // lone question (thin bank) can never declare mastery on its own. Real mastery
+    // is the persisted EMA, which keeps building over practice + reviews.
+    const substantive = masteryTotal >= 2;
+    const mastered = substantive && masteryCorrect / masteryTotal >= MASTERY_PASS;
+    const overallPct = lessonAnswered ? Math.round((lessonCorrect / lessonAnswered) * 100) : 0;
+    key = 'done';
+    node = (
+      <Card variant="feature" padding="lg" className="flex flex-col gap-4">
+        <Badge tone={mastered ? 'live' : 'amber'}>
+          {mastered ? 'Objective mastered' : 'Objective complete'}
+        </Badge>
+        <h2 className={`font-serif text-h3 font-semibold ${mastered ? 'text-text' : 'text-warning'}`}>
+          {mastered ? "That's mastered." : "Not yet — and that's fine."}
+        </h2>
+        {lessonAnswered > 0 && (
+          <p className="text-body text-text-secondary">
+            You got {lessonCorrect} of {lessonAnswered} right across the whole lesson
+            {mastered ? ` — and ${objectiveTitle} is now mastered.` : '.'}
+          </p>
+        )}
+        {/* Quantified-mastery celebration (spec Part 4.6): "{objectiveTitle} is yours now — that's {marks} marks you can count on." */}
+        {mastered && (
+          <p className="text-body font-semibold text-success-text">
+            {objectiveTitle} is yours now
+            {examMarks != null
+              ? ` — that's ${examMarks} mark${examMarks === 1 ? '' : 's'} you can count on come exam day.`
+              : ' — solid marks banked for exam day.'}
+          </p>
+        )}
+        {/* Honest performance summary: what you actually did across the WHOLE lesson,
+            plus the mastery-check result — never a single-question "100%". */}
+        {lessonAnswered > 0 && (
+          <div className="flex flex-wrap gap-6">
+            <Stat
+              value={`${lessonCorrect}/${lessonAnswered}`}
+              label="Answered correctly"
+              tone={overallPct >= 70 ? 'live' : undefined}
+            />
+            {masteryTotal > 0 && (
+              <Stat
+                value={`${masteryCorrect}/${masteryTotal}`}
+                label="Mastery check"
+                tone={mastered ? 'live' : undefined}
+              />
+            )}
+          </div>
+        )}
+        <p className="text-body text-text-secondary">
+          {mastered
+            ? 'This objective is logged toward your readiness. Anything you missed will come back in your reviews.'
+            : masteryTotal < 2
+              ? "Your mastery for this objective keeps building as you practice and clear reviews — one check isn't the whole picture. Anything you missed is scheduled for review."
+              : "You missed a few — those are scheduled for review. Revisit the lesson or ask the Chief, then come back to the check."}
+        </p>
+        {/* Thin-bank honesty note (spec 3.6): when the mastery set was tiny, the pass is provisional. */}
+        {mastered && masteryTotal < 2 && (
+          <p className="text-label text-text-muted">
+            Heads up: this objective has a small question bank, so this check isn&apos;t the whole picture — your mocks will confirm it.
+          </p>
+        )}
+        {flow.sourceNote && <p className="text-label text-text-muted">{flow.sourceNote}</p>}
+        <div className="flex flex-wrap gap-3">
+          <Button asChild><Link href="/learn">Back to your path</Link></Button>
+          {!mastered && masteryTotal >= 2 && (
+            <Button
+              variant="ghost"
+              type="button"
+              onClick={() => {
+                setMasteryFailCount((n) => {
+                  const next = n + 1;
+                  if (next >= 2 && struggleLevel === 0) setStruggleLevel(1);
+                  return next;
+                });
+                // Undo this mastery run's contribution to the whole-lesson tally before
+                // re-running it, so the retry doesn't double-count (every mastery answer
+                // went through recordResult -> lessonAnswered / lessonCorrect).
+                setLessonAnswered((a) => Math.max(0, a - masteryTotal));
+                setLessonCorrect((c) => Math.max(0, c - masteryCorrect));
+                setMasteryIndex(0);
+                setMasteryCorrect(0);
+                setPhase('mastery');
+              }}
+            >
+              Try the mastery check again
+            </Button>
+          )}
+          <TutorSheet topicId={objectiveId} topicTitle={objectiveTitle}>
+            <Button variant="ghost" type="button">Ask the Chief</Button>
+          </TutorSheet>
+        </div>
+        <div className="flex justify-end border-t border-border/60 pt-3">
+          <ReportProblem kind="lesson" itemRef={objectiveId} />
+        </div>
+      </Card>
+    );
+  } else if (phase === 'teach') {
+    const step: LessonStep | undefined = flow.steps[stepIndex];
+    const advance = () => {
+      if (stepIndex + 1 < flow.steps.length) setStepIndex(stepIndex + 1);
+      else setPhase(practiceQs.length ? 'practice' : masteryQs.length ? 'mastery' : 'done');
+    };
+    // BACK: previous chunk/step, or out to ORIENT from the first step.
+    const goBack = () => {
+      if (stepIndex > 0) setStepIndex(stepIndex - 1);
+      else setPhase('orient');
+    };
+    if (!step) {
+      setPhase(practiceQs.length ? 'practice' : masteryQs.length ? 'mastery' : 'done');
+      return null;
+    }
+    key = `teach-${stepIndex}`;
+    node = (
+      <div className="flex flex-col gap-5">
+        <LessonStepRail active={0} />
+        <ProgressBar value={totalTeach ? (teachSeen / totalTeach) * 100 : 100} label="Lesson progress" gradient />
+        {step.type === 'teach' ? (
+          <Card padding="lg" className="flex flex-col gap-3">
+            {step.workedExample && <Badge tone="amber">Worked example</Badge>}
+            {step.misconceptions && <Badge tone="partial">Watch out</Badge>}
+            {step.misconceptions ? (
+              <h2 className="font-serif text-h3 font-semibold text-text">Where engineers lose this mark</h2>
+            ) : step.heading ? (
+              <h2 className="font-serif text-h3 font-semibold text-text">{step.heading}</h2>
+            ) : !step.workedExample ? (
+              <span className="font-mono text-label uppercase tracking-label text-text-muted">Key idea</span>
+            ) : null}
+            {md(step.markdown)}
+            <div className="flex flex-wrap items-center gap-3 pt-1">
+              <Button variant="ghost" size="sm" onClick={goBack} aria-label="Go back to the previous step">
+                <ArrowLeft size={16} aria-hidden="true" /> Back
+              </Button>
+              <Button onClick={() => { setLastChunkHeading(step.heading); advance(); }}>
+                {step.misconceptions
+                  ? "I'm ready to prove it →"
+                  : step.workedExample
+                    ? 'Makes sense — continue →'
+                    : 'Continue →'}
+              </Button>
+              <TutorSheet topicId={objectiveId} topicTitle={objectiveTitle}>
+                <button type="button" className="text-label text-text-secondary underline-offset-2 hover:underline">
+                  Confused? Ask the Chief
+                </button>
+              </TutorSheet>
+            </div>
+          </Card>
+        ) : (
+          <Card padding="lg" className="flex flex-col gap-3">
+            <span className="font-mono text-label uppercase tracking-label text-text-muted">Quick check</span>
+            <CheckCard
+              question={questionsById[step.questionId]}
+              objectiveId={objectiveId}
+              objectiveTitle={objectiveTitle}
+              sectionTitle={sectionTitle}
+              hasLesson={props.hasLesson}
+              reteachHeading={step.reteachHeading || lastChunkHeading}
+              isSample={isSample}
+              onBack={goBack}
+              onDone={advance}
+              onResult={recordResult}
+              onSessionExpired={onSessionExpired}
+            />
+          </Card>
+        )}
+      </div>
+    );
+  } else if (phase === 'practice') {
+    const q = practiceQs[practiceIndex];
+    if (!q) { setPhase(masteryQs.length ? 'mastery' : 'done'); return null; }
+    key = `practice-${practiceIndex}`;
+    node = (
+      <Card padding="lg" className="flex flex-col gap-3">
+        <LessonStepRail active={1} onJump={totalTeach > 0 ? jumpTo : undefined} />
+        <div className="flex items-center justify-between">
+          <span className="font-mono text-label uppercase tracking-label text-text-muted">Guided practice</span>
+          <span className="font-mono text-micro text-text-muted">{practiceIndex + 1}/{practiceQs.length}</span>
+        </div>
+        <p className="text-label text-text-secondary">Now you try — same ideas, less hand-holding.</p>
+        <QuestionCard
+          key={q.id}
+          question={q}
+          objectiveId={objectiveId}
+          isSample={isSample}
+          scaffold
+          ctaLabel={practiceIndex + 1 < practiceQs.length ? 'Next' : 'To the mastery check'}
+          onSessionExpired={onSessionExpired}
+          onAnswered={(correct) => {
+            recordResult(correct);
+            if (practiceIndex + 1 < practiceQs.length) setPracticeIndex(practiceIndex + 1);
+            else setPhase(masteryQs.length ? 'mastery' : 'done');
+          }}
+        />
+      </Card>
+    );
+  } else {
+    // ---- MASTERY CHECK ----
+    const q = masteryQs[masteryIndex];
+    if (!q) { setPhase('done'); return null; }
+    const masteryJump = (s: 0 | 1 | 2) => jumpTo(s);
+    key = `mastery-${masteryIndex}`;
+    node = (
+      <Card padding="lg" className="flex flex-col gap-3">
+        <LessonStepRail active={2} onJump={totalTeach > 0 || practiceQs.length > 0 ? masteryJump : undefined} />
+        <div className="flex items-center justify-between">
+          <span className="font-mono text-label uppercase tracking-label text-text-muted">Mastery check</span>
+          <span className="font-mono text-micro text-text-muted">{masteryIndex + 1}/{masteryQs.length}</span>
+        </div>
+        <p className="text-label text-text-secondary">Mastery check — no hints this time. Show it&apos;s yours.</p>
+
+        {/* Confidence calibration (Part 6.2) — optional, never on routine practice. */}
+        <div className="flex flex-col gap-1">
+          <span className="font-mono text-micro uppercase tracking-label text-text-muted">How sure?</span>
+          <div className="flex gap-2">
+            {(['guessing', 'fairly_sure', 'certain'] as const).map((level) => (
+              <button
+                key={level}
+                type="button"
+                onClick={() => setConfidenceLevel(level)}
+                className={cn(
+                  'flex-1 rounded-md border px-3 py-2 font-mono text-label transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent',
+                  confidenceLevel === level
+                    ? 'border-accent bg-accent-soft text-accent'
+                    : 'border-border text-text-muted hover:border-accent',
+                )}
+              >
+                {level === 'guessing' ? 'Guessing' : level === 'fairly_sure' ? 'Fairly sure' : 'Certain'}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <QuestionCard
+          key={q.id}
+          question={q}
+          objectiveId={objectiveId}
+          isSample={isSample}
+          ctaLabel={masteryIndex + 1 < masteryQs.length ? 'Next' : 'See result'}
+          onSessionExpired={onSessionExpired}
+          onAnswered={(correct) => {
+            const wasCertain = confidenceLevel === 'certain';
+            setConfidenceLevel(null); // reset for next question
+            recordResult(correct);
+            if (correct) {
+              setMasteryCorrect((c) => c + 1);
+            } else {
+              void recordMissedForReview({ questionId: q.id, topicId: q.topicId, isSample });
+              if (wasCertain && struggleLevel === 0) {
+                setStruggleLevel(1); // Certain+Wrong is a dangerous misconception — flag immediately
+              }
+            }
+            if (masteryIndex + 1 < masteryQs.length) setMasteryIndex(masteryIndex + 1);
+            else setPhase('done');
+          }}
+        />
+      </Card>
+    );
+  }
+
+  return (
+    <div className="flex flex-col gap-4">
+      {sessionExpiredCallout}
+
+      {/* Struggle-session intervention (spec 6.4). Shown when ≥3 consecutive misses
+          or mastery check failed twice. The learner can dismiss to continue, escalate
+          to the Chief, or take a break. */}
+      {struggleLevel > 0 && (
+        <Callout tone="info">
+          <div className="flex flex-col gap-3">
+            {struggleLevel === 1 && (
+              <>
+                <p className="font-semibold text-text">
+                  Let&apos;s try this a different way.
+                </p>
+                <p className="text-body text-text-secondary">
+                  This concept trips up a lot of people the way it&apos;s usually taught.
+                  Re-read the beat that covers it, then try again.
+                </p>
+              </>
+            )}
+            {struggleLevel >= 2 && (
+              <>
+                <p className="font-semibold text-text">
+                  Still fighting you? Let&apos;s get the Chief on it.
+                </p>
+                <p className="text-body text-text-secondary">
+                  This one&apos;s genuinely tough — even chiefs took a few runs at it.
+                  Ask the Chief or come back after a break.
+                </p>
+              </>
+            )}
+            <div className="flex flex-wrap gap-2">
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={() => setStruggleLevel(0)}
+              >
+                Try again →
+              </Button>
+              <TutorSheet topicId={objectiveId} topicTitle={objectiveTitle}>
+                <Button size="sm" variant="ghost" type="button">
+                  Ask the Chief
+                </Button>
+              </TutorSheet>
+              <Button asChild size="sm" variant="ghost">
+                <Link href="/learn">Come back later</Link>
+              </Button>
+            </div>
+          </div>
+        </Callout>
+      )}
+
+      <AnimatePresence mode="wait" initial={false}>
+        <motion.div key={key} variants={variants} initial="initial" animate="enter" exit="exit">
+          {node}
+        </motion.div>
+      </AnimatePresence>
+      <MotivatorCard moment={activeMoment} onDismiss={dismissMoment} />
+    </div>
+  );
+}
+
+/** A check-as-you-go question that re-teaches the specific miss (remediationFor). */
+function CheckCard({
+  question,
+  objectiveId,
+  objectiveTitle,
+  sectionTitle,
+  hasLesson,
+  reteachHeading,
+  isSample,
+  onBack,
+  onDone,
+  onResult,
+  onSessionExpired,
+}: {
+  question: Question | undefined;
+  objectiveId: string;
+  objectiveTitle: string;
+  sectionTitle: string;
+  hasLesson: boolean;
+  reteachHeading: string;
+  isSample: boolean;
+  onBack?: () => void;
+  onDone: () => void;
+  onResult?: (correct: boolean) => void;
+  onSessionExpired?: () => void;
+}) {
+  const [selected, setSelected] = React.useState<number | null>(null);
+  const [revealed, setRevealed] = React.useState(false);
+  const [hint, setHint] = React.useState(false);
+  if (!question) {
+    return <Button onClick={onDone}>Continue</Button>;
+  }
+  const correct = selected !== null && selected === question.answerIndex;
+  const remediation = remediationFor({ objectiveId, title: objectiveTitle, sectionTitle, hasLesson });
+  const order = optionDisplayOrder(question.id, question.options.length);
+  const hintText = question.explanation.split(/(?<=[.!?])\s/)[0] ?? '';
+
+  function submit() {
+    if (selected === null || revealed) return;
+    setRevealed(true);
+    onResult?.(selected === question!.answerIndex);
+    void recordPracticeAnswer({
+      questionId: question!.id,
+      topicId: question!.topicId,
+      selectedIndex: selected,
+      isCorrect: selected === question!.answerIndex,
+      difficultyValue: question!.difficultyValue,
+      isSample,
+    }).then((result) => {
+      if (result.sessionExpired) onSessionExpired?.();
+    });
+  }
+
+  return (
+    <div className="flex flex-col gap-3">
+      <p className="text-body font-semibold text-text">{question.stem}</p>
+      <OptionGroup label="Answer">
+        {order.map((origIdx, pos) => (
+          <OptionButton
+            key={origIdx}
+            optionKey={String.fromCharCode(65 + pos)}
+            selected={selected === origIdx}
+            state={revealed ? (origIdx === question.answerIndex ? 'correct' : selected === origIdx ? 'wrong' : undefined) : undefined}
+            disabled={revealed}
+            onClick={() => setSelected(origIdx)}
+          >
+            {question.options[origIdx]}
+          </OptionButton>
+        ))}
+      </OptionGroup>
+      {!revealed && hint && (
+        <Callout tone="neutral">{hintText}</Callout>
+      )}
+      {!revealed ? (
+        <div className="flex flex-wrap items-center gap-3">
+          {onBack && (
+            <Button variant="ghost" size="sm" onClick={onBack} aria-label="Go back to the previous step">
+              <ArrowLeft size={16} aria-hidden="true" /> Back
+            </Button>
+          )}
+          {!hint && (
+            <button
+              type="button"
+              onClick={() => setHint(true)}
+              className="text-label text-text-muted underline-offset-2 hover:text-accent hover:underline"
+            >
+              Show a hint
+            </button>
+          )}
+          <Button onClick={submit} disabled={selected === null}>Check answer</Button>
+        </div>
+      ) : correct ? (
+        <div className="flex flex-col gap-2">
+          <Callout tone="live" role="status">Right. {question.explanation}</Callout>
+          <Button onClick={onDone}>Next →</Button>
+        </div>
+      ) : (
+        <div className="flex flex-col gap-2">
+          <Callout tone="amber" role="status">Not quite — here&apos;s the trap.</Callout>
+          <p className="text-body text-text-secondary">{question.explanation}</p>
+          <p className="text-label text-text-muted">
+            Re-read &ldquo;{reteachHeading}&rdquo; above, or{' '}
+            <Link href={remediation.reteachHref} className="text-accent underline-offset-2 hover:underline">ask the Chief about this one</Link>.
+          </p>
+          <Button onClick={onDone}>Got it — next →</Button>
+        </div>
+      )}
+    </div>
+  );
+}

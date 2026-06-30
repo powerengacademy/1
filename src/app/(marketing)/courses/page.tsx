@@ -1,0 +1,200 @@
+﻿import type { Metadata } from 'next';
+import Link from 'next/link';
+import { Library } from 'lucide-react';
+import { Container, SectionHeading, Card, Badge, Stat, Button } from '@/components/ui';
+import { Reveal, RevealGroup } from '@/components/marketing';
+import { PulseCta } from '@/components/marketing/pulse-cta';
+import { CONTENT_FACTS, PRICES_CAD, PRICE_KEYS, SITE, formatCount } from '@/contracts';
+import {
+  listPublishedCourses,
+  classLevelLabel,
+  classLevelShort,
+  studyHoursLabel,
+  catalogJsonLd,
+} from '@/modules/catalog';
+import { absoluteUrl } from '@/modules/marketing';
+import { EmptyState } from '@/modules/catalog/components/empty-state';
+
+// Catalog reads request-bound, RLS-scoped Supabase data; render per request.
+export const dynamic = 'force-dynamic';
+
+export const metadata: Metadata = {
+  title: 'Course catalog',
+  description:
+    "Every SOPEEC power-engineering class — 5th through 1st plus specialty tickets — with the real syllabus tree and exam weightings, taught with a master engineer's rigor.",
+  alternates: { canonical: absoluteUrl('/courses') },
+  openGraph: {
+    title: `Course catalog · ${SITE.name}`,
+    description:
+      'SOPEEC power-engineering classes with the real syllabus tree and exam weightings.',
+    url: absoluteUrl('/courses'),
+    type: 'website',
+  },
+};
+
+export default async function CoursesPage() {
+  const courses = await listPublishedCourses();
+
+  return (
+    <Container as="div" className="pb-16 pt-10 md:pt-14">
+      <Reveal standalone>
+        <SectionHeading
+          eyebrow="Catalog"
+          title="Power engineering, class by class"
+          sub="From a first 5th-class ticket to chief engineer. Each course maps the real SOPEEC syllabus tree with exam weightings."
+          as="h1"
+        />
+      </Reveal>
+
+      {/* Real, verified counts (#25) — sourced from CONTENT_FACTS, never hardcoded. */}
+      <Reveal standalone>
+        <div className="mx-auto mt-8 grid max-w-2xl grid-cols-2 gap-4 sm:grid-cols-4">
+          <Stat value={formatCount(CONTENT_FACTS.lessonCount)} label="Guided lessons" align="center" />
+          <Stat
+            value={formatCount(CONTENT_FACTS.questionCount)}
+            label="Questions, audited"
+            align="center"
+          />
+          <Stat
+            value="100%"
+            label="Verified answer keys"
+            tone="success"
+            align="center"
+          />
+          <Stat
+            value={`${CONTENT_FACTS.examSimQuestions}-Q`}
+            label="Exam simulator"
+            align="center"
+          />
+        </div>
+      </Reveal>
+
+      <div className="mt-12">
+        {courses.length === 0 ? (
+          <EmptyState
+            icon={<Library size={32} aria-hidden="true" />}
+            title="Catalog coming soon"
+            message="We are building each SOPEEC class with its full syllabus tree and exam weightings. Check back shortly — the catalog goes live as content is verified."
+          >
+            <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
+              <Button asChild>
+                <Link href="/pricing">See plans &amp; pricing</Link>
+              </Button>
+              <Button asChild variant="ghost">
+                <Link href="/onboarding">Start studying free</Link>
+              </Button>
+            </div>
+          </EmptyState>
+        ) : (
+          <>
+            <RevealGroup
+              role="list"
+              className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3"
+            >
+              {courses.map((course) => (
+                <Reveal key={course.id} role="listitem" className="h-full">
+                  <Card padding="lg" className="flex h-full flex-col gap-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <Badge tone="live" mono>
+                        {classLevelShort(course.classLevel)}
+                      </Badge>
+                      <span className="font-mono text-xs text-text-muted">
+                        {classLevelLabel(course.classLevel)}
+                      </span>
+                    </div>
+                    <h2 className="font-serif text-card-h3 font-semibold text-text">
+                      <Link
+                        href={`/courses/${course.slug}`}
+                        className="rounded transition-colors hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                      >
+                        {course.title}
+                      </Link>
+                    </h2>
+                    {course.subtitle && (
+                      <p className="text-body text-text-secondary">{course.subtitle}</p>
+                    )}
+                    <ul className="flex flex-col gap-1.5 pt-1 text-body-sm text-text-secondary">
+                      <li>The full SOPEEC syllabus, taught objective by objective</li>
+                      <li>Adaptive lessons + practice that target your weak spots</li>
+                      <li>Timed exam simulator at the real exam weightings</li>
+                      <li>Your tutor, the Chief, on call until you pass</li>
+                    </ul>
+                    <div className="mt-auto flex flex-col gap-3 pt-3">
+                      <Stat
+                        label="Typical study time"
+                        value={studyHoursLabel(course.estStudyHours)}
+                      />
+                      <PulseCta href="/onboarding" label="Start now" />
+                    </div>
+                  </Card>
+                </Reveal>
+              ))}
+
+              {/* Practice-only subscription — a real way into the catalog. */}
+              <Reveal role="listitem" className="h-full">
+                <Card padding="lg" className="flex h-full flex-col gap-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <Badge tone="neutral" mono>
+                      PRACTICE
+                    </Badge>
+                    <span className="font-mono text-xs text-text-muted">Subscription</span>
+                  </div>
+                  <h2 className="font-serif text-card-h3 font-semibold text-text">Practice-only</h2>
+                  <p className="text-body text-text-secondary">
+                    Already have your materials? Drill the full audited bank for the paper you are
+                    writing, plus the timed simulator — billed monthly,{' '}
+                    {`$${PRICES_CAD.PRACTICE_PAPER_SWITCH} to switch papers.`}
+                  </p>
+                  <ul className="flex flex-col gap-1.5 pt-1 text-body-sm text-text-secondary">
+                    <li>
+                      {formatCount(CONTENT_FACTS.questionCount)} audited questions, 100% verified keys
+                    </li>
+                    <li>
+                      Unlimited practice + the {CONTENT_FACTS.examSimQuestions}-question simulator
+                    </li>
+                    <li>Elaborated feedback on every wrong answer</li>
+                  </ul>
+                  <div className="mt-auto flex flex-col gap-3 pt-3">
+                    <Stat label="Monthly" value={`$${PRICES_CAD.PRACTICE_MONTHLY}/mo`} />
+                    <PulseCta href="/subscribe" label="Start now" />
+                  </div>
+                </Card>
+              </Reveal>
+
+              {/* 2nd + 1st class — in production. */}
+              {(['2nd', '1st'] as const).map((cl) => (
+                <Reveal key={cl} role="listitem" className="h-full">
+                  <Card variant="dashed" padding="lg" className="flex h-full flex-col gap-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <Badge tone="neutral" mono>
+                        {cl}
+                      </Badge>
+                      <span className="font-mono text-xs text-text-muted">{cl} Class</span>
+                    </div>
+                    <h2 className="font-serif text-card-h3 font-semibold text-text-secondary">
+                      {cl} Class
+                    </h2>
+                    <p className="text-body text-text-secondary">
+                      In production now — the full syllabus tree, adaptive lessons, and the timed
+                      simulator, built to the same bar as the classes above.
+                    </p>
+                    <div className="mt-auto pt-3">
+                      <Badge tone="amber">Coming soon</Badge>
+                    </div>
+                  </Card>
+                </Reveal>
+              ))}
+            </RevealGroup>
+            <script
+              type="application/ld+json"
+              // eslint-disable-next-line react/no-danger -- static, server-generated JSON-LD
+              dangerouslySetInnerHTML={{ __html: JSON.stringify(catalogJsonLd(courses)) }}
+            />
+          </>
+        )}
+      </div>
+
+      <p className="mt-10 text-xs text-text-muted">{SITE.notAffiliatedDisclaimer}</p>
+    </Container>
+  );
+}

@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 420" role="img" aria-label="Free-body diagram of a Class I lever balancing moments about the fulcrum. A horizontal rigid beam rests on a triangular fulcrum placed between its two ends. A downward load force acts at the left end; a downward effort force acts at the right end. The horizontal distance from the fulcrum to the load is the load arm and from the fulcrum to the effort is the effort arm, each dimensioned. The load turns the beam counter-clockwise about the pivot and the effort turns it clockwise; at balance these moments are equal, so load times load arm equals effort times effort arm. Because the effort arm is longer than the load arm, the velocity ratio VR equals effort arm divided by load arm and the lever gives a mechanical advantage.">
+  <rect width="640" height="420" fill="#ffffff"/>
+  <defs>
+    <marker id="ah" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/>
+    </marker>
+    <marker id="ahb" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#4f46e5"/>
+    </marker>
+  </defs>
+
+  <!-- force labels -->
+  <g font-family="system-ui,-apple-system,sans-serif" font-size="12.5" font-weight="600" fill="#16181d" text-anchor="middle">
+    <text x="110" y="80">Load (downward)</text>
+    <text x="580" y="80">Effort (downward)</text>
+  </g>
+
+  <!-- applied force arrows (downward) -->
+  <g stroke="#4f46e5" stroke-width="2.75" fill="none" stroke-linecap="round">
+    <line x1="110" y1="92" x2="110" y2="154" marker-end="url(#ahb)"/>
+    <line x1="580" y1="92" x2="580" y2="154" marker-end="url(#ahb)"/>
+  </g>
+
+  <!-- moment arrows about the fulcrum -->
+  <g stroke="#6b7280" stroke-width="1.6" fill="none">
+    <path d="M246,96 A22,22 0 1 0 254,126" marker-end="url(#ah)"/>
+    <path d="M354,96 A22,22 0 1 1 346,126" marker-end="url(#ah)"/>
+  </g>
+  <g font-family="system-ui,-apple-system,sans-serif" font-size="11" fill="#16181d" text-anchor="middle">
+    <text x="235" y="151">Counter-clockwise moment</text>
+    <text x="365" y="151">Clockwise moment</text>
+  </g>
+
+  <!-- rigid lever beam -->
+  <rect x="90" y="160" width="500" height="16" rx="3" fill="#eef0f5" stroke="#16181d" stroke-width="1.5"/>
+  <!-- application points -->
+  <circle cx="110" cy="160" r="3.4" fill="#4f46e5"/>
+  <circle cx="580" cy="160" r="3.4" fill="#4f46e5"/>
+
+  <!-- triangular fulcrum -->
+  <path d="M300,177 L277,213 L323,213 Z" fill="#dfe3ec" stroke="#16181d" stroke-width="1.5" stroke-linejoin="round"/>
+  <!-- hatched ground under fulcrum -->
+  <g stroke="#16181d" stroke-width="1">
+    <line x1="268" y1="213" x2="332" y2="213"/>
+    <line x1="272" y1="213" x2="266" y2="221"/>
+    <line x1="282" y1="213" x2="276" y2="221"/>
+    <line x1="292" y1="213" x2="286" y2="221"/>
+    <line x1="302" y1="213" x2="296" y2="221"/>
+    <line x1="312" y1="213" x2="306" y2="221"/>
+    <line x1="322" y1="213" x2="316" y2="221"/>
+    <line x1="332" y1="213" x2="326" y2="221"/>
+  </g>
+  <text x="300" y="238" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="12.5" font-weight="600" fill="#16181d">Fulcrum (pivot)</text>
+
+  <!-- extension lines for arm dimensions -->
+  <g stroke="#cbd2dd" stroke-width="1" stroke-dasharray="3 3">
+    <line x1="110" y1="164" x2="110" y2="270"/>
+    <line x1="300" y1="246" x2="300" y2="270"/>
+    <line x1="580" y1="164" x2="580" y2="270"/>
+  </g>
+
+  <!-- arm dimension lines -->
+  <g stroke="#6b7280" stroke-width="1" marker-start="url(#ah)" marker-end="url(#ah)">
+    <line x1="110" y1="262" x2="300" y2="262"/>
+    <line x1="300" y1="262" x2="580" y2="262"/>
+  </g>
+  <g font-family="system-ui,-apple-system,sans-serif" font-size="12.5" font-weight="600" fill="#16181d" text-anchor="middle">
+    <text x="205" y="283">Load arm</text>
+    <text x="440" y="283">Effort arm</text>
+  </g>
+
+  <!-- equilibrium relations -->
+  <rect x="150" y="312" width="340" height="58" rx="6" fill="#f3f4f8" stroke="#d1d6e0" stroke-width="1"/>
+  <text x="320" y="337" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="14" font-weight="600" fill="#16181d">load &#215; load arm = effort &#215; effort arm</text>
+  <text x="320" y="360" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="13" fill="#44495a">VR = effort arm / load arm</text>
+
+  <!-- teaching call-out -->
+  <text x="320" y="396" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="12" fill="#059669" font-weight="600">Class I lever: fulcrum between load and effort &#183; longer effort arm gives mechanical advantage</text>
+</svg>

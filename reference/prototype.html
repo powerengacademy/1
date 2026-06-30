@@ -1,0 +1,1067 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>STEAM — Pass Your Ticket</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@500;600;700&family=Inter:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --iron:#13171B; --panel:#1C222A; --panel2:#232B34; --panel3:#2A333D; --line:#2C353F;
+    --steam:#EAF0F5; --steel:#8593A0; --steel-dim:#5E6B77;
+    --amber:#F4A93A; --amber-soft:rgba(244,169,58,.13); --amber-line:rgba(244,169,58,.35);
+    --live:#5FD08A; --live-soft:rgba(95,208,138,.12); --fault:#E8705F; --partial:#F4C84A;
+    --shadow:0 1px 0 rgba(255,255,255,.03), 0 10px 34px rgba(0,0,0,.42);
+    --maxw:1080px;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;}
+  body{background:var(--iron); color:var(--steam); font-family:'Inter',system-ui,sans-serif; line-height:1.55; overflow-x:hidden;
+    background-image:radial-gradient(1100px 500px at 50% -8%, rgba(244,169,58,.06), transparent 70%),
+      radial-gradient(800px 600px at 112% 120%, rgba(95,208,138,.035), transparent 70%);}
+  a{color:inherit;text-decoration:none;}
+  .container{max-width:var(--maxw); margin:0 auto; padding:0 20px;}
+  .mono{font-family:'Space Mono';}
+  .saira{font-family:'Saira Condensed';}
+
+  /* ===== NAV ===== */
+  nav{position:sticky; top:0; z-index:40; backdrop-filter:blur(10px);
+    background:linear-gradient(var(--iron) 60%, rgba(19,23,27,.85)); border-bottom:1px solid var(--line);}
+  .nav-in{max-width:var(--maxw); margin:0 auto; padding:13px 20px; display:flex; align-items:center; gap:22px;}
+  .logo{font-family:'Saira Condensed'; font-weight:700; font-size:25px; letter-spacing:.05em; cursor:pointer; line-height:1;
+    background:linear-gradient(180deg,#fff,var(--amber)); -webkit-background-clip:text; background-clip:text; color:transparent;}
+  .logo .d{color:var(--amber); -webkit-text-fill-color:var(--amber);}
+  .nav-links{display:flex; gap:20px; margin-left:6px;}
+  .nav-links a{font-size:14px; color:var(--steel); font-weight:500; cursor:pointer; transition:color .12s;}
+  .nav-links a:hover, .nav-links a.on{color:var(--steam);}
+  .nav-right{margin-left:auto; display:flex; align-items:center; gap:12px;}
+  .badge{font-family:'Space Mono'; font-size:11px; color:var(--live); background:var(--live-soft); border:1px solid rgba(95,208,138,.3); padding:5px 10px; border-radius:20px;}
+  .btn{font-family:'Saira Condensed'; font-weight:600; letter-spacing:.04em; text-transform:uppercase; font-size:13px; padding:9px 16px; border-radius:9px; cursor:pointer; border:1px solid transparent; transition:all .12s; display:inline-flex; align-items:center; gap:7px; white-space:nowrap;}
+  .btn-amber{background:var(--amber); color:#1a1207; border:none;}
+  .btn-amber:hover{filter:brightness(1.08);}
+  .btn-ghost{background:transparent; border:1px solid var(--line); color:var(--steam);}
+  .btn-ghost:hover{border-color:var(--amber-line); color:var(--amber);}
+  .btn-lg{font-size:15px; padding:13px 24px;}
+  .menu-btn{display:none; background:var(--panel2); border:1px solid var(--line); color:var(--steam); width:40px;height:40px;border-radius:9px;font-size:18px;cursor:pointer;}
+  @media(max-width:760px){
+    .nav-links{display:none; position:absolute; top:60px; left:0; right:0; flex-direction:column; background:var(--panel); border-bottom:1px solid var(--line); padding:10px 20px; gap:0;}
+    .nav-links.open{display:flex;}
+    .nav-links a{padding:13px 0; border-bottom:1px solid var(--line); font-size:16px;}
+    .menu-btn{display:flex; align-items:center; justify-content:center; margin-left:auto;}
+    .nav-right .btn-ghost{display:none;}
+  }
+
+  .view{display:none; animation:fade .25s ease;}
+  .view.active{display:block;}
+  @keyframes fade{from{opacity:0; transform:translateY(6px);}to{opacity:1; transform:none;}}
+  section{padding:46px 0;}
+  .eyebrow{font-family:'Saira Condensed'; font-weight:600; font-size:12px; letter-spacing:.22em; text-transform:uppercase; color:var(--amber); display:flex; align-items:center; gap:10px;}
+  .eyebrow::before{content:""; width:26px; height:1px; background:var(--amber);}
+  h1,h2,h3{font-family:'Saira Condensed'; font-weight:700; letter-spacing:.005em; margin:0;}
+  h1{font-size:clamp(38px,6vw,62px); line-height:1.02;}
+  h2{font-size:clamp(26px,3.6vw,38px); line-height:1.08;}
+  h3{font-size:20px;}
+  p{margin:0;}
+  .muted{color:var(--steel);}
+
+  /* ===== HERO ===== */
+  .hero{padding:54px 0 34px; display:grid; grid-template-columns:1.15fr .85fr; gap:40px; align-items:center;}
+  @media(max-width:860px){.hero{grid-template-columns:1fr; gap:30px; padding:36px 0 20px;}}
+  .hero h1{margin:18px 0 16px;}
+  .hero h1 .hl{background:linear-gradient(180deg,#fff 40%,var(--amber)); -webkit-background-clip:text;background-clip:text;color:transparent;}
+  .hero p.sub{font-size:18px; color:var(--steel); max-width:520px; line-height:1.55;}
+  .hero-cta{display:flex; gap:12px; margin-top:26px; flex-wrap:wrap;}
+  .trust{margin-top:24px; display:flex; gap:22px; flex-wrap:wrap;}
+  .trust .ti{line-height:1.1;}
+  .trust .ti b{font-family:'Space Mono'; font-weight:700; font-size:19px; color:var(--steam); display:block;}
+  .trust .ti span{font-family:'Saira Condensed'; font-size:10px; letter-spacing:.16em; text-transform:uppercase; color:var(--steel-dim);}
+
+  /* hero panel: instrument cluster */
+  .cluster{background:linear-gradient(180deg,var(--panel2),var(--panel)); border:1px solid var(--line); border-radius:18px; padding:22px; box-shadow:var(--shadow); position:relative; overflow:hidden;}
+  .cluster::before{content:"3RD CLASS · LIVE SESSION"; position:absolute; top:14px; right:18px; font-family:'Space Mono'; font-size:9px; letter-spacing:.12em; color:var(--steel-dim);}
+  .cluster .ct{font-family:'Saira Condensed'; font-weight:600; font-size:13px; letter-spacing:.16em; text-transform:uppercase; color:var(--steel); margin-bottom:14px;}
+  .gauges-row{display:flex; justify-content:space-around; align-items:flex-end; margin-bottom:8px;}
+  .glabel{text-align:center; font-family:'Saira Condensed'; font-size:11px; color:var(--steel); margin-top:2px; max-width:90px;}
+  .ai-line{margin-top:14px; padding:12px 14px; background:var(--iron); border:1px solid var(--line); border-radius:11px; border-left:3px solid var(--amber); font-size:14px; line-height:1.5; color:#dbe4ec;}
+  .ai-line b{color:var(--amber); font-family:'Saira Condensed'; font-weight:600; font-size:11px; letter-spacing:.12em; display:block; margin-bottom:3px; text-transform:uppercase;}
+
+  /* ===== COMPARE (old way vs steam) ===== */
+  .compare{display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-top:26px;}
+  @media(max-width:680px){.compare{grid-template-columns:1fr;}}
+  .col{border:1px solid var(--line); border-radius:14px; padding:22px;}
+  .col.old{background:var(--panel); }
+  .col.new{background:linear-gradient(180deg,rgba(244,169,58,.07),var(--panel)); border-color:var(--amber-line);}
+  .col h3{font-size:14px; letter-spacing:.14em; text-transform:uppercase; margin-bottom:14px;}
+  .col.old h3{color:var(--steel-dim);}
+  .col.new h3{color:var(--amber);}
+  .col ul{list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:11px;}
+  .col li{font-size:14.5px; line-height:1.45; display:flex; gap:10px; align-items:flex-start;}
+  .col li .mk{flex:none; font-family:'Space Mono'; font-weight:700; margin-top:1px;}
+  .col.old li .mk{color:var(--steel-dim);} .col.old li{color:var(--steel);}
+  .col.new li .mk{color:var(--live);}
+
+  /* ===== SECTION HEADINGS ===== */
+  .sec-head{margin-bottom:26px;}
+  .sec-head h2{margin:10px 0 8px;}
+  .sec-head p{color:var(--steel); max-width:560px; font-size:16px;}
+
+  /* ===== CATALOG ===== */
+  .cat-grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(290px,1fr)); gap:16px;}
+  .lvl-card{background:linear-gradient(180deg,var(--panel2),var(--panel)); border:1px solid var(--line); border-radius:16px; padding:20px; cursor:pointer; transition:transform .14s, border-color .14s; box-shadow:var(--shadow); display:flex; flex-direction:column;}
+  .lvl-card:hover{transform:translateY(-3px); border-color:var(--amber-line);}
+  .lvl-top{display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:6px;}
+  .lvl-tag{font-family:'Space Mono'; font-size:10px; letter-spacing:.06em; color:var(--amber); background:var(--amber-soft); border:1px solid var(--amber-line); padding:4px 9px; border-radius:6px;}
+  .lvl-price{font-family:'Space Mono'; font-weight:700; font-size:20px; color:var(--steam); text-align:right; line-height:1;}
+  .lvl-price small{display:block; font-size:9px; color:var(--steel-dim); letter-spacing:.08em; margin-top:3px; font-weight:400;}
+  .lvl-card h3{font-size:23px; margin:6px 0 4px;}
+  .lvl-card .desc{font-size:14px; color:var(--steel); line-height:1.45; margin-bottom:14px; flex:1;}
+  .lvl-meta{display:flex; gap:14px; padding-top:13px; border-top:1px solid var(--line); margin-bottom:14px;}
+  .lvl-meta .m{line-height:1.1;}
+  .lvl-meta .m b{font-family:'Space Mono'; font-size:15px; color:var(--steam); display:block;}
+  .lvl-meta .m span{font-family:'Saira Condensed'; font-size:9px; letter-spacing:.14em; text-transform:uppercase; color:var(--steel-dim);}
+  .owned-pill{font-family:'Space Mono'; font-size:10px; color:var(--live); border:1px solid rgba(95,208,138,.3); background:var(--live-soft); padding:3px 8px; border-radius:14px;}
+
+  /* ===== COURSE DETAIL ===== */
+  .crumb{font-family:'Space Mono'; font-size:12px; color:var(--steel-dim); margin-bottom:18px; cursor:pointer;}
+  .crumb:hover{color:var(--amber);}
+  .course-hero{display:grid; grid-template-columns:1fr 320px; gap:30px; margin-bottom:36px;}
+  @media(max-width:840px){.course-hero{grid-template-columns:1fr;}}
+  .course-hero h1{font-size:clamp(30px,5vw,46px); margin:8px 0 14px;}
+  .feat-list{display:flex; flex-direction:column; gap:10px; margin:20px 0;}
+  .feat-list .f{display:flex; gap:11px; align-items:flex-start; font-size:15px; color:#d5dee6;}
+  .feat-list .f .ic{color:var(--amber); flex:none; font-family:'Space Mono'; font-weight:700;}
+  .buybox{background:linear-gradient(180deg,var(--panel2),var(--panel)); border:1px solid var(--amber-line); border-radius:16px; padding:22px; position:sticky; top:78px; height:fit-content; box-shadow:var(--shadow);}
+  .buybox .pr{font-family:'Space Mono'; font-weight:700; font-size:34px; color:var(--steam); line-height:1;}
+  .buybox .pr small{font-size:13px; color:var(--steel); font-weight:400;}
+  .buybox .save{font-family:'Space Mono'; font-size:11px; color:var(--live); margin:7px 0 16px;}
+  .buybox .opt{font-size:13px; color:var(--steel); margin-bottom:6px; display:flex; justify-content:space-between;}
+  .buybox hr{border:none; border-top:1px solid var(--line); margin:16px 0;}
+  .alt-plan{font-size:13px; color:var(--steel); text-align:center; margin-top:13px;}
+  .alt-plan b{color:var(--amber); cursor:pointer;}
+  .guarantee{margin-top:14px; font-size:12px; color:var(--steel-dim); display:flex; gap:8px; align-items:flex-start; line-height:1.45;}
+
+  .syllabus{margin-top:8px;}
+  .unit{background:var(--panel); border:1px solid var(--line); border-radius:12px; margin-bottom:10px; overflow:hidden;}
+  .unit-h{display:flex; align-items:center; gap:14px; padding:15px 18px; cursor:pointer;}
+  .unit-h:hover{background:var(--panel2);}
+  .unit-n{font-family:'Space Mono'; font-weight:700; font-size:13px; color:var(--amber); flex:none; width:30px;}
+  .unit-t{font-family:'Saira Condensed'; font-weight:600; font-size:17px; flex:1;}
+  .unit-w{font-family:'Space Mono'; font-size:11px; color:var(--steel-dim); flex:none;}
+  .unit-chev{color:var(--steel-dim); transition:transform .2s;}
+  .unit.open .unit-chev{transform:rotate(90deg);}
+  .unit-body{display:none; padding:0 18px 16px 62px; font-size:14px; color:var(--steel); line-height:1.6;}
+  .unit.open .unit-body{display:block;}
+
+  /* ===== PRICING ===== */
+  .price-grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:16px; align-items:stretch;}
+  .plan{background:linear-gradient(180deg,var(--panel2),var(--panel)); border:1px solid var(--line); border-radius:18px; padding:26px 22px; display:flex; flex-direction:column; box-shadow:var(--shadow);}
+  .plan.feature{border-color:var(--amber-line); background:linear-gradient(180deg,rgba(244,169,58,.08),var(--panel)); position:relative;}
+  .plan.feature::before{content:"MOST POPULAR"; position:absolute; top:-11px; left:50%; transform:translateX(-50%); background:var(--amber); color:#1a1207; font-family:'Saira Condensed'; font-weight:700; font-size:10px; letter-spacing:.14em; padding:4px 12px; border-radius:20px;}
+  .plan .pname{font-family:'Saira Condensed'; font-weight:700; font-size:21px; letter-spacing:.02em;}
+  .plan .pdesc{font-size:13px; color:var(--steel); margin:5px 0 16px; min-height:34px;}
+  .plan .pamt{font-family:'Space Mono'; font-weight:700; font-size:36px; color:var(--steam); line-height:1;}
+  .plan .pamt small{font-size:13px; color:var(--steel); font-weight:400;}
+  .plan .pfeat{list-style:none; margin:18px 0; padding:0; display:flex; flex-direction:column; gap:10px; flex:1;}
+  .plan .pfeat li{font-size:13.5px; color:#cfd9e1; display:flex; gap:9px; align-items:flex-start;}
+  .plan .pfeat li .c{color:var(--live); flex:none; font-family:'Space Mono'; font-weight:700;}
+  .market-note{text-align:center; margin-top:22px; font-size:13px; color:var(--steel-dim);}
+
+  /* ===== CHECKOUT ===== */
+  .checkout{max-width:540px; margin:0 auto;}
+  .co-card{background:linear-gradient(180deg,var(--panel2),var(--panel)); border:1px solid var(--line); border-radius:16px; padding:26px; box-shadow:var(--shadow);}
+  .co-row{display:flex; justify-content:space-between; align-items:center; padding:12px 0; border-bottom:1px solid var(--line); font-size:15px;}
+  .co-row:last-of-type{border:none;}
+  .co-total{font-family:'Space Mono'; font-weight:700; font-size:24px; color:var(--amber);}
+  .field{margin:12px 0;}
+  .field label{font-family:'Saira Condensed'; font-size:11px; letter-spacing:.14em; text-transform:uppercase; color:var(--steel); display:block; margin-bottom:6px;}
+  .field input{width:100%; background:var(--iron); border:1px solid var(--line); border-radius:10px; color:var(--steam); font-family:'Inter'; font-size:15px; padding:12px 14px; outline:none;}
+  .field input:focus{border-color:var(--amber-line);}
+  .demo-tag{font-family:'Space Mono'; font-size:11px; color:var(--steel-dim); text-align:center; margin-top:14px; line-height:1.5;}
+
+  /* ===== DASHBOARD ===== */
+  .dash-head{display:flex; justify-content:space-between; align-items:flex-end; flex-wrap:wrap; gap:16px; margin-bottom:26px;}
+  .dash-stats{display:flex; gap:14px;}
+  .stat{background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:14px 18px; text-align:center; min-width:88px;}
+  .stat b{font-family:'Space Mono'; font-weight:700; font-size:22px; color:var(--amber); display:block; line-height:1;}
+  .stat span{font-family:'Saira Condensed'; font-size:9px; letter-spacing:.14em; text-transform:uppercase; color:var(--steel-dim);}
+  .dash-empty{background:var(--panel); border:1px dashed var(--line); border-radius:16px; padding:46px 24px; text-align:center;}
+  .dash-empty p{color:var(--steel); margin:8px 0 20px; font-size:15px;}
+  .enrolled-card{background:linear-gradient(180deg,var(--panel2),var(--panel)); border:1px solid var(--line); border-radius:16px; padding:20px; margin-bottom:14px; box-shadow:var(--shadow);}
+  .ec-top{display:flex; gap:18px; align-items:center;}
+  .ec-info{flex:1; min-width:0;}
+  .ec-info h3{font-size:21px;}
+  .ec-bar{height:7px; background:var(--iron); border-radius:6px; overflow:hidden; margin:11px 0 5px;}
+  .ec-bar i{display:block; height:100%; background:linear-gradient(90deg,var(--amber),var(--live)); border-radius:6px;}
+  .ec-sub{font-family:'Space Mono'; font-size:11px; color:var(--steel-dim);}
+  .ec-actions{display:flex; gap:10px; margin-top:16px; flex-wrap:wrap;}
+
+  /* ===== QUIZ ===== */
+  .quiz-wrap{max-width:680px; margin:0 auto;}
+  .quiz-head{display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;}
+  .quiz-prog{height:6px; background:var(--panel); border-radius:6px; overflow:hidden; margin-bottom:22px;}
+  .quiz-prog i{display:block; height:100%; background:var(--amber); transition:width .3s;}
+  .q-topic{font-family:'Saira Condensed'; font-size:11px; letter-spacing:.16em; text-transform:uppercase; color:var(--amber); margin-bottom:10px;}
+  .q-stem{font-size:20px; font-family:'Saira Condensed'; font-weight:600; line-height:1.3; margin-bottom:22px;}
+  .opt-btn{display:block; width:100%; text-align:left; background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:15px 18px; margin-bottom:11px; color:var(--steam); font-family:'Inter'; font-size:15.5px; cursor:pointer; transition:all .12s; line-height:1.4;}
+  .opt-btn:hover:not(:disabled){border-color:var(--amber-line);}
+  .opt-btn .key{font-family:'Space Mono'; font-weight:700; color:var(--steel-dim); margin-right:12px;}
+  .opt-btn:disabled{cursor:default;}
+  .opt-btn.correct{border-color:var(--live); background:var(--live-soft);} .opt-btn.correct .key{color:var(--live);}
+  .opt-btn.wrong{border-color:var(--fault); background:rgba(232,112,95,.08);} .opt-btn.wrong .key{color:var(--fault);}
+  .explain{background:var(--iron); border:1px solid var(--line); border-left:3px solid var(--amber); border-radius:11px; padding:15px 17px; font-size:14.5px; line-height:1.55; color:#d5dee6; margin:6px 0 18px; display:none;}
+  .explain.show{display:block;}
+  .explain b{color:var(--amber); font-family:'Saira Condensed'; font-weight:600; letter-spacing:.1em; text-transform:uppercase; font-size:11px; display:block; margin-bottom:5px;}
+  .quiz-foot{display:flex; justify-content:flex-end;}
+  .results{text-align:center; padding:20px 0;}
+  .results .big{font-family:'Space Mono'; font-weight:700; font-size:64px; line-height:1; margin:10px 0;}
+  .results .verdict{font-family:'Saira Condensed'; font-weight:700; font-size:24px; margin-bottom:8px;}
+  .weak{background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:20px; margin:22px 0; text-align:left;}
+  .weak h3{font-size:15px; letter-spacing:.1em; text-transform:uppercase; color:var(--steel); margin-bottom:14px;}
+  .weak-row{display:flex; align-items:center; gap:12px; margin-bottom:11px;}
+  .weak-row .wn{flex:1; font-size:14px;}
+  .weak-row .wbar{flex:none; width:120px; height:6px; background:var(--iron); border-radius:5px; overflow:hidden;}
+  .weak-row .wbar i{display:block; height:100%; border-radius:5px;}
+  .weak-row .wpct{font-family:'Space Mono'; font-size:12px; width:42px; text-align:right;}
+
+  /* ===== TUTOR (chat) ===== */
+  .tutor-wrap{max-width:720px; margin:0 auto; display:flex; flex-direction:column; height:calc(100vh - 150px); min-height:480px;}
+  .tutor-head{display:flex; align-items:center; gap:12px; padding-bottom:14px; border-bottom:1px solid var(--line); margin-bottom:14px;}
+  .tutor-av{width:42px;height:42px;border-radius:11px;background:var(--amber-soft);border:1px solid var(--amber-line);color:var(--amber);display:flex;align-items:center;justify-content:center;font-family:'Saira Condensed';font-weight:700;font-size:15px;flex:none;}
+  .tutor-head .th{flex:1;}
+  .tutor-head .th .n{font-family:'Saira Condensed';font-weight:700;font-size:19px;line-height:1.1;}
+  .tutor-head .th .r{font-family:'Saira Condensed';font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--steel-dim);}
+  .chat{flex:1; overflow-y:auto; display:flex; flex-direction:column; gap:14px; padding:2px 2px 8px;}
+  .msg{display:flex; gap:10px;}
+  .msg .av{flex:none;width:30px;height:30px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-family:'Saira Condensed';font-weight:700;font-size:12px;margin-top:1px;}
+  .msg.teacher .av{background:var(--amber-soft);border:1px solid var(--amber-line);color:var(--amber);}
+  .msg.learner{flex-direction:row-reverse;}
+  .msg.learner .av{background:var(--panel2);border:1px solid var(--line);color:var(--steel);}
+  .bubble{padding:11px 14px;border-radius:13px;font-size:15.5px;line-height:1.56;white-space:pre-wrap;word-wrap:break-word;max-width:100%;}
+  .msg.teacher .bubble{background:var(--panel);border:1px solid var(--line);border-top-left-radius:4px;}
+  .msg.learner .bubble{background:#243240;border:1px solid #2f4150;border-top-right-radius:4px;}
+  .flag{display:inline-flex;align-items:center;gap:6px;font-family:'Space Mono';font-size:10px;letter-spacing:.04em;padding:3px 8px;border-radius:20px;margin-top:9px;}
+  .flag.correct{background:var(--live-soft);color:var(--live);border:1px solid rgba(95,208,138,.3);}
+  .flag.partial{background:rgba(244,200,74,.12);color:var(--partial);border:1px solid rgba(244,200,74,.3);}
+  .flag.incorrect{background:rgba(232,112,95,.12);color:var(--fault);border:1px solid rgba(232,112,95,.3);}
+  .typing{display:flex;gap:5px;padding:13px 14px;}
+  .typing span{width:7px;height:7px;border-radius:50%;background:var(--steel-dim);animation:bob 1.2s infinite ease-in-out;}
+  .typing span:nth-child(2){animation-delay:.18s;}.typing span:nth-child(3){animation-delay:.36s;}
+  @keyframes bob{0%,60%,100%{opacity:.3;transform:translateY(0);}30%{opacity:1;transform:translateY(-4px);}}
+  .chips{display:flex;gap:8px;overflow-x:auto;padding:10px 2px;scrollbar-width:none;}
+  .chips::-webkit-scrollbar{display:none;}
+  .chip{flex:none;background:var(--panel2);border:1px solid var(--line);color:var(--steel);font-family:'Saira Condensed';font-weight:600;font-size:12.5px;letter-spacing:.04em;text-transform:uppercase;padding:7px 13px;border-radius:20px;cursor:pointer;}
+  .chip:hover{border-color:var(--amber-line);color:var(--amber);}
+  .chip:disabled{opacity:.4;cursor:default;}
+  .composer{display:flex;gap:9px;align-items:flex-end;padding-top:4px;}
+  .composer textarea{flex:1;resize:none;background:var(--panel);border:1px solid var(--line);border-radius:12px;color:var(--steam);font-family:'Inter';font-size:15.5px;line-height:1.4;padding:12px 14px;max-height:120px;outline:none;}
+  .composer textarea:focus{border-color:var(--amber-line);}
+  .send{flex:none;width:46px;height:46px;border-radius:12px;background:var(--amber);border:none;color:#1a1207;font-size:20px;cursor:pointer;}
+  .send:disabled{background:var(--panel2);color:var(--steel-dim);}
+  .banner{background:rgba(232,112,95,.1);border:1px solid rgba(232,112,95,.3);color:#f3b6ac;font-size:13px;padding:10px 13px;border-radius:10px;margin-bottom:10px;line-height:1.5;}
+
+  /* ===== FOOTER ===== */
+  footer{border-top:1px solid var(--line); margin-top:40px; padding:34px 0;}
+  .foot-in{display:flex; justify-content:space-between; gap:20px; flex-wrap:wrap; align-items:center;}
+  .foot-in .muted{font-size:13px;}
+  .gauge-num{font-family:'Space Mono';font-weight:700;text-anchor:middle;}
+  .center{text-align:center;}
+  .mt8{margin-top:8px;} .mt16{margin-top:16px;} .mt24{margin-top:24px;}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-in">
+    <div class="logo" onclick="go('home')">STEAM<span class="d">.</span></div>
+    <div class="nav-links" id="navLinks">
+      <a onclick="go('home')">Home</a>
+      <a onclick="go('catalog')">Courses</a>
+      <a onclick="go('pricing')">Pricing</a>
+      <a onclick="go('dashboard')">Dashboard</a>
+    </div>
+    <div class="nav-right">
+      <span class="badge" id="navBadge" style="display:none"></span>
+      <button class="btn btn-ghost" onclick="go('catalog')">Browse</button>
+      <button class="btn btn-amber" onclick="go('dashboard')">My Studies</button>
+      <button class="menu-btn" onclick="toggleMenu()">☰</button>
+    </div>
+  </div>
+</nav>
+
+<!-- ============ HOME ============ -->
+<div class="view active" id="view-home">
+  <div class="container">
+    <div class="hero">
+      <div>
+        <div class="eyebrow">SOPEEC Power Engineering · 5th → 1st Class</div>
+        <h1>Pass your ticket with a <span class="hl">master instructor</span> that never sleeps.</h1>
+        <p class="sub">STEAM teaches, drills, and adapts to how you answer — and frames every concept the way it actually hits you on shift. Built by a working power engineer, for the plant floor.</p>
+        <div class="hero-cta">
+          <button class="btn btn-amber btn-lg" onclick="go('catalog')">Find your course →</button>
+          <button class="btn btn-ghost btn-lg" onclick="startFreeDiagnostic()">Try a free quiz</button>
+        </div>
+        <div class="trust">
+          <div class="ti"><b>5</b><span>Cert classes</span></div>
+          <div class="ti"><b>24/7</b><span>AI instructor</span></div>
+          <div class="ti"><b>∞</b><span>Practice + analytics</span></div>
+          <div class="ti"><b>Until&nbsp;you&nbsp;pass</b><span>Access guarantee</span></div>
+        </div>
+      </div>
+      <div class="cluster">
+        <div class="ct">Mastery Cluster</div>
+        <div class="gauges-row">
+          <div><div id="hg1"></div><div class="glabel">Thermo</div></div>
+          <div><div id="hg2"></div><div class="glabel">Boilers</div></div>
+          <div><div id="hg3"></div><div class="glabel">Refrig</div></div>
+        </div>
+        <div class="ai-line"><b>Instructor</b>Good — you nailed latent heat. Now picture the gauge glass at light-off: why do we warm a cold boiler slowly instead of firing hard? Take a swing.</div>
+      </div>
+    </div>
+
+    <section style="padding-top:20px;">
+      <div class="eyebrow">Why switch</div>
+      <h2 style="margin:10px 0 4px;">The exam-prep playbook hasn't changed since 2016. We changed it.</h2>
+      <div class="compare">
+        <div class="col old">
+          <h3>The old way</h3>
+          <ul>
+            <li><span class="mk">×</span> Static PDFs and quizzes that email you a score.</li>
+            <li><span class="mk">×</span> 6-month access meter — then pay $150 to extend.</li>
+            <li><span class="mk">×</span> Wait days for a tutor to answer by email.</li>
+            <li><span class="mk">×</span> One price per paper, opaque "contact us" sheets.</li>
+            <li><span class="mk">×</span> Same content for everyone, no matter how you learn.</li>
+          </ul>
+        </div>
+        <div class="col new">
+          <h3>The STEAM way</h3>
+          <ul>
+            <li><span class="mk">✓</span> A live AI instructor that teaches, drills, and adapts in one loop.</li>
+            <li><span class="mk">✓</span> Access until you pass. No meter, no extension fees.</li>
+            <li><span class="mk">✓</span> Instant, patient help at 2am between shifts.</li>
+            <li><span class="mk">✓</span> Transparent pricing + one All-Access pass for the whole ladder.</li>
+            <li><span class="mk">✓</span> Adapts to your level and drills exactly your weak spots.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <div class="sec-head">
+        <div class="eyebrow">The ladder</div>
+        <h2>Every class. One platform.</h2>
+        <p>From your first 5th Class ticket to a 1st Class chief — plus the specialty operator certificates.</p>
+      </div>
+      <div class="cat-grid" id="homeCatGrid"></div>
+    </section>
+  </div>
+  <footer><div class="container foot-in">
+    <div class="logo" style="font-size:20px">STEAM<span class="d">.</span></div>
+    <div class="muted">Independent SOPEEC exam prep · Not affiliated with any provincial authority · Prototype</div>
+  </div></footer>
+</div>
+
+<!-- ============ CATALOG ============ -->
+<div class="view" id="view-catalog">
+  <div class="container">
+    <section>
+      <div class="sec-head">
+        <div class="eyebrow">Course catalog</div>
+        <h2>Choose your certification</h2>
+        <p>Each course includes the full syllabus, unlimited practice exams, live analytics, and your AI instructor — access until you pass.</p>
+      </div>
+      <div class="cat-grid" id="catGrid"></div>
+      <h3 style="margin:38px 0 16px; font-size:16px; letter-spacing:.12em; text-transform:uppercase; color:var(--steel);">Specialty operator tickets</h3>
+      <div class="cat-grid" id="specGrid"></div>
+    </section>
+  </div>
+</div>
+
+<!-- ============ COURSE DETAIL ============ -->
+<div class="view" id="view-course"><div class="container"><section id="courseBody"></section></div></div>
+
+<!-- ============ PRICING ============ -->
+<div class="view" id="view-pricing">
+  <div class="container">
+    <section>
+      <div class="sec-head center" style="margin:0 auto 30px; max-width:600px;">
+        <div class="eyebrow" style="justify-content:center;">Pricing</div>
+        <h2>Pay for one ticket, or climb the whole ladder.</h2>
+        <p style="margin:0 auto;">Transparent and published — no "contact us for a price sheet." Every paid plan is backed by our pass guarantee.</p>
+      </div>
+      <div class="price-grid" id="priceGrid"></div>
+      <p class="market-note">For context: comparable accredited prep courses run <b style="color:var(--steam)">$850+ per paper</b>, on a 6-month meter. A single STEAM All-Access year covers every class.</p>
+    </section>
+  </div>
+</div>
+
+<!-- ============ CHECKOUT ============ -->
+<div class="view" id="view-checkout"><div class="container"><section><div class="checkout" id="checkoutBody"></div></section></div></div>
+
+<!-- ============ DASHBOARD ============ -->
+<div class="view" id="view-dashboard"><div class="container"><section id="dashBody"></section></div></div>
+
+<!-- ============ QUIZ ============ -->
+<div class="view" id="view-quiz"><div class="container"><section><div class="quiz-wrap" id="quizBody"></div></section></div></div>
+
+<!-- ============ TUTOR ============ -->
+<div class="view" id="view-tutor"><div class="container" style="padding-top:18px;"><div class="tutor-wrap" id="tutorBody"></div></div></div>
+
+<script>
+/* ===================================================== DATA ===================================================== */
+const LEVELS=[
+  { id:"5th", tag:"ENTRY", name:"5th Class", papers:1, price:149, hours:"40–60 hrs",
+    desc:"Your first ticket. Low-pressure plants, basic boilers, and the safety fundamentals every operator needs.",
+    syllabus:[
+      {t:"Plant & Safety Fundamentals", w:"~25%", d:"Roles of an operator, plant types, basic safety, fire and confined-space awareness, lockout."},
+      {t:"Low-Pressure Boilers", w:"~30%", d:"Boiler basics, fittings, gauge glass, low-water cutoff, safe firing and watchkeeping."},
+      {t:"Heating & Auxiliary Systems", w:"~25%", d:"Heating systems, pumps, valves, basic instrumentation and controls."},
+      {t:"Basic Science", w:"~20%", d:"Heat, pressure, temperature, and simple calculations used on the floor."},
+    ]},
+  { id:"4th", tag:"CORE", name:"4th Class", papers:2, price:349, hours:"120–160 hrs",
+    desc:"The real entry point into Canadian power engineering. Two papers — 4A theory, 4B operations — covering the full plant.",
+    syllabus:[
+      {t:"Mechanics & Fundamentals (4A)", w:"~18%", d:"Forces, moments, simple machines, stress and strain, power transmission, work and energy."},
+      {t:"Thermodynamics & Heat (4A)", w:"~22%", d:"Heat, specific and latent heat, steam properties, heat transfer modes."},
+      {t:"Boilers & Boiler Systems (4A)", w:"~30%", d:"Watertube vs firetube, drums, tubes, fittings — the heaviest single area on the 4A paper."},
+      {t:"Boiler Plant Operations (4B)", w:"14 Q", d:"Light-off, warm-up, on-line operation, shutdown, lay-up and watchkeeping."},
+      {t:"Refrigeration (4B)", w:"14 Q", d:"Vapour-compression cycle, components, ammonia systems and safety."},
+      {t:"Pumps, Compressors & Maintenance (4B)", w:"20 Q", d:"Pump and compressor types, NPSH, plant maintenance practices."},
+      {t:"Boiler Safety & Water Treatment (4B)", w:"20 Q", d:"Safety valves, controls, feedwater chemistry, scale and carryover."},
+    ]},
+  { id:"3rd", tag:"ADVANCED", name:"3rd Class", papers:4, price:549, hours:"300+ hrs",
+    desc:"Four papers. The A papers go deep on engineering theory — thermodynamics dominates — while the B papers cover applied plant systems and equipment.",
+    syllabus:[
+      {t:"Thermodynamics — Basics (3A1)", w:"33 Q", d:"Laws of thermodynamics, energy, work, ideal gases — the single largest block on 3A1."},
+      {t:"Thermodynamics — Advanced (3A1)", w:"21 Q", d:"Steam cycles, entropy, efficiency. Thermo alone is 54 of 100 questions on this paper."},
+      {t:"Heat Transfer & Fluid Mechanics (3A2)", w:"~30%", d:"Conduction, convection, radiation; fluid flow, friction losses, sizing."},
+      {t:"Applied Boilers & Steam Plant (3B1)", w:"~35%", d:"High-pressure boiler design, fittings, steam generation and distribution."},
+      {t:"Turbines & Rotating Equipment (3B1)", w:"~20%", d:"Impulse and reaction turbines, governing, condensers, pumps and compressors."},
+      {t:"Refrigeration, Electrical & Controls (3B2)", w:"~30%", d:"Refrigeration plants, plant electrical systems, instrumentation and process control."},
+      {t:"Metallurgy, Codes & Plant Management (3B2)", w:"~20%", d:"Materials, welding, jurisdictional codes, safety programs and plant administration."},
+    ]},
+  { id:"2nd", tag:"SENIOR", name:"2nd Class", papers:6, price:649, hours:"400+ hrs",
+    desc:"Six papers across theory and applied plant engineering. The shift toward design, optimization, and managing a plant.",
+    syllabus:[
+      {t:"Advanced Thermodynamics", w:"A papers", d:"Cycles, combustion thermodynamics, efficiency and plant heat balance."},
+      {t:"Applied Mechanics & Strength of Materials", w:"A papers", d:"Stress analysis, pressure vessel theory, materials under load."},
+      {t:"Boiler & Steam Plant Design", w:"B papers", d:"High-pressure design, water treatment programs, steam distribution."},
+      {t:"Prime Movers & Auxiliaries", w:"B papers", d:"Turbines, engines, pumps, compressors and supporting systems."},
+      {t:"Electrical, Instrumentation & Controls", w:"B papers", d:"Plant electrical distribution, control loops, automation."},
+      {t:"Plant Management, Codes & Safety", w:"B papers", d:"Administration, legislation, maintenance management, safety systems."},
+    ]},
+  { id:"1st", tag:"CHIEF", name:"1st Class", papers:8, price:749, hours:"600+ hrs",
+    desc:"The chief engineer's ticket. The full breadth of plant engineering, design, thermodynamics, and management at the highest level.",
+    syllabus:[
+      {t:"Engineering Thermodynamics & Heat", w:"A papers", d:"Advanced cycles, combustion, heat balance and plant efficiency optimization."},
+      {t:"Mechanics, Materials & Design", w:"A papers", d:"Pressure vessel and component design, advanced strength of materials."},
+      {t:"Power Plant Systems & Generation", w:"B papers", d:"Boiler and turbine plant design, cogeneration, large-scale steam systems."},
+      {t:"Electrical Power & Advanced Controls", w:"B papers", d:"Generation, distribution, advanced instrumentation and automation."},
+      {t:"Codes, Legislation & Risk", w:"B papers", d:"Jurisdictional acts, pressure-equipment codes, risk and integrity management."},
+      {t:"Plant & Engineering Management", w:"B papers", d:"Operations leadership, maintenance strategy, budgeting and administration."},
+    ]},
+];
+const SPECIALTY=[
+  { id:"refrig-op", tag:"OPERATOR", name:"Refrigeration Plant Operator", papers:1, price:179, hours:"50 hrs",
+    desc:"Ammonia and industrial refrigeration operation, the cycle, components, and refrigeration safety.",
+    syllabus:[
+      {t:"Refrigeration Cycle", w:"~40%", d:"Vapour-compression cycle, refrigerants, pressure-enthalpy fundamentals."},
+      {t:"Components & Operation", w:"~35%", d:"Compressors, condensers, evaporators, expansion devices, system operation."},
+      {t:"Refrigeration Safety & Codes", w:"~25%", d:"Ammonia hazards, leak response, relief systems, regulations."},
+    ]},
+  { id:"compressor-op", tag:"OPERATOR", name:"Compressor Operator", papers:1, price:149, hours:"40 hrs",
+    desc:"Gas compression systems — types, operation, and the safety and codes that govern them.",
+    syllabus:[
+      {t:"Compressor Types & Theory", w:"~40%", d:"Reciprocating, centrifugal and rotary compressors and how they work."},
+      {t:"Operation & Auxiliaries", w:"~35%", d:"Lubrication, cooling, controls, startup and shutdown."},
+      {t:"Safety & Regulations", w:"~25%", d:"Hazards, relief protection, jurisdictional requirements."},
+    ]},
+  { id:"special-boiler", tag:"OPERATOR", name:"Special Boiler Operator", papers:1, price:149, hours:"40 hrs",
+    desc:"Operate special and low-pressure boilers safely under the applicable jurisdictional requirements.",
+    syllabus:[
+      {t:"Boiler Fundamentals", w:"~45%", d:"Boiler types, fittings, mountings, gauge glass and low-water protection."},
+      {t:"Safe Operation", w:"~35%", d:"Light-off, watchkeeping, blowdown, shutdown and emergencies."},
+      {t:"Codes & Safety", w:"~20%", d:"Regulations, inspection, and operator responsibilities."},
+    ]},
+];
+const ALL = LEVELS.concat(SPECIALTY);
+const findCourse = id => ALL.find(c=>c.id===id);
+
+/* ---- ORIGINAL practice questions (SOPEEC-style, written fresh) ---- */
+const BANK=[
+  // 5th
+  {lvl:"5th",topic:"Plant & Safety",stem:"Before entering a confined space such as a boiler drum, the FIRST safety step is to:",opts:["Open the manhole and climb in quickly","Isolate, lock out, and test the atmosphere","Turn on a flashlight","Notify the operator on the next shift"],a:1,exp:"Confined spaces can hold toxic or oxygen-deficient atmospheres. You isolate energy sources, lock out, and test the air before anyone enters — never enter on assumption."},
+  {lvl:"5th",topic:"Low-Pressure Boilers",stem:"The device that automatically shuts off fuel if the boiler water drops too low is the:",opts:["Pressure gauge","Low-water fuel cutoff","Safety valve","Blowdown valve"],a:1,exp:"A low-water fuel cutoff protects against the most dangerous boiler condition — firing with insufficient water — which can overheat and rupture the pressure parts."},
+  // 4A
+  {lvl:"4th",topic:"Thermodynamics",stem:"The approximate heat required to raise 1 kg of water by 1°C (its specific heat) is:",opts:["1.0 kJ","4.187 kJ","334 kJ","2257 kJ"],a:1,exp:"Water's specific heat is about 4.187 kJ/kg·K. (334 kJ/kg is the latent heat of fusion of ice; 2257 kJ/kg is the latent heat of vaporization at atmospheric pressure.)"},
+  {lvl:"4th",topic:"Thermodynamics",stem:"At atmospheric pressure, the latent heat of vaporization of water is approximately:",opts:["419 kJ/kg","2257 kJ/kg","4.187 kJ/kg","100 kJ/kg"],a:1,exp:"It takes roughly 2257 kJ to convert 1 kg of water at 100°C into steam at 100°C, with no temperature change — that energy goes into the phase change."},
+  {lvl:"4th",topic:"Boilers",stem:"In a watertube boiler, the water and steam are contained:",opts:["Around the outside of the tubes","Inside the tubes, with hot gases passing around them","Only in the bottom drum","In the furnace refractory"],a:1,exp:"In a watertube boiler the water/steam is inside the tubes and the products of combustion pass around them — the reverse of a firetube boiler. This suits higher pressures."},
+  {lvl:"4th",topic:"Boiler Safety",stem:"The primary purpose of a boiler safety (relief) valve is to:",opts:["Control the water level","Relieve pressure above the set point","Remove sludge from the boiler","Indicate steam pressure"],a:1,exp:"A safety valve is the last line of defence against overpressure. It lifts at its set pressure to relieve steam and protect the boiler from rupture."},
+  // 4B
+  {lvl:"4th",topic:"Refrigeration",stem:"In a vapour-compression refrigeration system, heat is absorbed from the refrigerated space in the:",opts:["Condenser","Compressor","Evaporator","Expansion valve"],a:2,exp:"The evaporator is where low-pressure refrigerant boils, absorbing heat from the space being cooled. The condenser rejects that heat outside the space."},
+  {lvl:"4th",topic:"Water Treatment",stem:"Hard scale on boiler heating surfaces is caused primarily by:",opts:["Dissolved oxygen","Calcium and magnesium salts","Excess steam demand","High stack temperature"],a:1,exp:"Hardness salts (calcium and magnesium) precipitate on hot surfaces and form scale, which insulates the tubes, lowers efficiency, and can cause overheating failures."},
+  {lvl:"4th",topic:"Pumps & Compressors",stem:"NPSH (net positive suction head) is most directly concerned with preventing:",opts:["Motor overload","Cavitation in the pump","Excess discharge pressure","Bearing wear"],a:1,exp:"If the available suction head falls below what the pump requires, the liquid flashes to vapour at the impeller — cavitation — which erodes the impeller and kills performance."},
+  {lvl:"4th",topic:"Boiler Operations",stem:"The main reason for performing boiler blowdown is to:",opts:["Increase steam pressure","Control total dissolved solids and remove sludge","Warm up the boiler faster","Test the safety valve"],a:1,exp:"Blowdown removes concentrated dissolved solids and settled sludge from the boiler, keeping water chemistry in range and preventing scale and carryover."},
+  // 3rd / 3A thermo-heavy
+  {lvl:"3rd",topic:"Thermodynamics",stem:"The First Law of Thermodynamics is essentially a statement of:",opts:["The increase of entropy","The conservation of energy","The ideal gas relationship","Heat flowing hot to cold"],a:1,exp:"The First Law says energy is conserved — it changes form but is neither created nor destroyed. For a system: energy in = energy out + change in stored energy."},
+  {lvl:"3rd",topic:"Thermodynamics",stem:"The Second Law of Thermodynamics implies that heat will not, of itself, flow from a:",opts:["Hot body to a cold body","Cold body to a hot body","High pressure to low pressure","Liquid to a gas"],a:1,exp:"Heat flows spontaneously from hot to cold. Moving it the other way (as a refrigerator does) requires work input — that directionality is the heart of the Second Law."},
+  {lvl:"3rd",topic:"Thermodynamics",stem:"On a temperature–entropy (T–s) diagram, the area under a reversible process line represents:",opts:["Work done","Heat transferred","Pressure change","Mass flow"],a:1,exp:"For a reversible process, heat transfer equals the integral of T·ds — so the area under the curve on a T–s diagram is the heat added or rejected."},
+  {lvl:"3rd",topic:"Turbines",stem:"In a pure impulse steam turbine, the pressure drop occurs:",opts:["Across the moving blades only","In the fixed nozzles, before the moving blades","Continuously across both fixed and moving blades","Only at the exhaust"],a:1,exp:"In an impulse stage, steam expands and drops pressure in the fixed nozzles, gaining velocity; the moving blades then convert that kinetic energy to work with little further pressure drop. (Reaction stages drop pressure across both.)"},
+  {lvl:"3rd",topic:"Heat Transfer",stem:"Heat transfer through the solid wall of a boiler tube is primarily by:",opts:["Convection","Radiation","Conduction","Evaporation"],a:2,exp:"Within a solid (the tube wall), heat moves by conduction. Convection carries heat between the gas/water and the surfaces; radiation dominates in the furnace."},
+  // 2nd
+  {lvl:"2nd",topic:"Combustion",stem:"Incomplete combustion of carbon, due to insufficient air, produces mainly:",opts:["Carbon dioxide (CO₂)","Carbon monoxide (CO)","Water vapour","Nitrogen"],a:1,exp:"With too little oxygen, carbon burns to carbon monoxide instead of carbon dioxide — wasting fuel energy and producing a toxic, combustible gas. Correct air-fuel ratio is essential."},
+  {lvl:"2nd",topic:"Thermodynamics",stem:"Adding a feedwater heater to a steam cycle improves overall plant efficiency mainly by:",opts:["Raising boiler pressure","Reducing the heat that must be added in the boiler","Increasing condenser pressure","Cooling the turbine"],a:1,exp:"Regenerative feedwater heating uses extracted steam to pre-warm feedwater, so less fuel energy is needed in the boiler to reach saturation — raising cycle (Rankine) efficiency."},
+  // 1st
+  {lvl:"1st",topic:"Plant Management",stem:"A planned (preventive) maintenance program is primarily intended to:",opts:["Eliminate the need for any spare parts","Reduce unplanned failures by servicing on a schedule","Run equipment until it fails","Avoid all inspections"],a:1,exp:"Preventive maintenance services equipment on a time or condition basis to catch wear before it becomes failure — improving reliability, safety, and availability versus run-to-failure."},
+  // specialty
+  {lvl:"refrig-op",topic:"Refrigeration",stem:"In an ammonia refrigeration plant, a key reason ammonia leaks are dangerous is that ammonia is:",opts:["Heavier than air and odourless","Toxic and an irritant, with a sharp odour","Completely inert","Non-flammable at all concentrations"],a:1,exp:"Ammonia is toxic and a strong respiratory/eye irritant with a pungent odour; it is also flammable at certain concentrations. Detection, ventilation, and emergency response are critical."},
+  {lvl:"compressor-op",topic:"Compressors",stem:"Compared with a reciprocating compressor, a centrifugal compressor generally delivers:",opts:["Low flow at very high pressure ratios per stage","High continuous flow at moderate pressure ratios","Pulsating flow in small batches","No flow without a receiver"],a:1,exp:"Centrifugal (dynamic) compressors move large continuous volumes at moderate pressure ratios, while reciprocating (positive-displacement) machines suit higher pressure ratios at lower flows."},
+  {lvl:"special-boiler",topic:"Boilers",stem:"The gauge glass on a boiler is used to:",opts:["Measure steam pressure","Show the water level in the boiler","Indicate flue gas temperature","Control the burner"],a:1,exp:"The gauge (water) glass gives the operator a direct visual reading of the boiler water level — one of the most important indications on the boiler, tested by blowdown each shift."},
+
+  /* ===== expanded bank ===== */
+  // 5th
+  {lvl:"5th",topic:"Basic Science",stem:"Atmospheric pressure at sea level is approximately:",opts:["1 kPa","101.3 kPa","1000 kPa","10 kPa"],a:1,exp:"Standard atmospheric pressure is about 101.3 kPa (14.7 psi). Gauge pressure is measured above this; absolute pressure = gauge + atmospheric."},
+  {lvl:"5th",topic:"Basic Science",stem:"Heat always flows naturally from a region of:",opts:["Lower to higher temperature","Higher to lower temperature","High to low pressure","Low to high pressure"],a:1,exp:"Heat moves spontaneously from hot to cold. Reversing that flow (refrigeration) requires work input."},
+  {lvl:"5th",topic:"Plant & Safety",stem:"For the fire triangle, combustion requires fuel, heat, and:",opts:["Water","Oxygen","Pressure","Carbon dioxide"],a:1,exp:"Remove any one leg — fuel, heat, or oxygen — and the fire goes out. Most extinguishing methods target one of these three."},
+  {lvl:"5th",topic:"Plant & Safety",stem:"A fire involving energized electrical equipment is classed (North America) as:",opts:["Class A","Class B","Class C","Class D"],a:2,exp:"Class C fires involve energized electrical equipment; use a non-conductive extinguishing agent and de-energize when possible."},
+  {lvl:"5th",topic:"Low-Pressure Boilers",stem:"Dry saturated steam is steam that is:",opts:["Below its boiling point","At saturation temperature with no moisture","Heated above saturation temperature","Mixed with water droplets"],a:1,exp:"Dry saturated steam sits exactly at saturation temperature carrying no moisture. Add more heat at constant pressure and it becomes superheated."},
+  {lvl:"5th",topic:"Heating & Auxiliary",stem:"The main purpose of a valve in a piping system is to:",opts:["Increase fluid temperature","Control or stop the flow of fluid","Measure pressure","Filter the fluid"],a:1,exp:"Valves start, stop, throttle, or direct flow. Choosing the right type (gate, globe, check, ball) depends on whether you isolate, throttle, or prevent backflow."},
+
+  // 4th — theory (4A)
+  {lvl:"4th",topic:"Mechanics",stem:"Work is defined as:",opts:["Force divided by distance","Force multiplied by distance moved","Mass times acceleration","Pressure times area"],a:1,exp:"Work = force × distance moved in the direction of the force, measured in joules. No movement means no work is done, however large the force."},
+  {lvl:"4th",topic:"Mechanics",stem:"Power is the rate of doing:",opts:["Force","Work","Pressure","Heat"],a:1,exp:"Power = work ÷ time (watts). The same job done faster requires more power."},
+  {lvl:"4th",topic:"Thermodynamics",stem:"Absolute pressure is equal to:",opts:["Gauge pressure minus atmospheric","Gauge pressure plus atmospheric pressure","Atmospheric minus gauge","Gauge pressure only"],a:1,exp:"A gauge reads zero at atmosphere, so absolute pressure = gauge + atmospheric (~101.3 kPa). Many thermo calculations require absolute pressure."},
+  {lvl:"4th",topic:"Thermodynamics",stem:"Heat transfer by the bulk movement of a heated fluid is called:",opts:["Conduction","Convection","Radiation","Induction"],a:1,exp:"Convection carries heat through fluid motion. Conduction moves heat through solids; radiation needs no medium at all."},
+  {lvl:"4th",topic:"Boilers",stem:"In a firetube boiler, the hot products of combustion pass:",opts:["Around the outside of the tubes","Through the inside of the tubes","Only through the steam drum","Through the economizer only"],a:1,exp:"In a firetube boiler the hot gases travel inside the tubes and water surrounds them — the opposite of a watertube boiler. Firetube units suit lower pressures."},
+  {lvl:"4th",topic:"Boilers",stem:"In a watertube boiler, steam is separated from water in the:",opts:["Mud drum","Steam drum","Economizer","Superheater"],a:1,exp:"The upper steam drum is where the steam-water mixture separates; dry steam leaves the top while water recirculates. The lower (mud) drum collects sediment."},
+  {lvl:"4th",topic:"Boilers",stem:"A superheater is fitted to a boiler to:",opts:["Cool the steam before use","Raise steam temperature above its saturation temperature","Remove dissolved oxygen","Lower the steam pressure"],a:1,exp:"A superheater adds heat to dry saturated steam, raising its temperature above saturation. This dries the steam and adds energy for turbines and reduces condensation in lines."},
+  {lvl:"4th",topic:"Boiler Safety",stem:"Boiler safety valves must be sized so that they can:",opts:["Hold pressure indefinitely","Relieve steam fast enough to prevent exceeding the maximum allowable working pressure","Control the normal operating pressure","Drain the boiler"],a:1,exp:"Safety valves are the last defence against overpressure: combined relieving capacity must discharge the full steaming rate so pressure cannot climb past the MAWP."},
+  // 4th — operations (4B)
+  {lvl:"4th",topic:"Boiler Operations",stem:"A cold boiler is warmed up slowly during light-off mainly to:",opts:["Save fuel","Avoid uneven thermal stress on the pressure parts","Build pressure faster","Test the safety valve"],a:1,exp:"Firing a cold boiler too hard creates large temperature differences across thick metal, causing thermal stress that can crack or distort pressure parts. Slow, even warm-up protects the boiler."},
+  {lvl:"4th",topic:"Water Treatment",stem:"Dissolved oxygen in boiler feedwater is harmful chiefly because it causes:",opts:["Scale","Corrosion and pitting of metal","Foaming","Higher steam pressure"],a:1,exp:"Oxygen attacks steel, pitting tubes and drums. It is removed by deaeration and oxygen-scavenging chemicals before the water reaches the boiler."},
+  {lvl:"4th",topic:"Water Treatment",stem:"Carryover — water and solids leaving with the steam — is commonly caused by:",opts:["Low water level only","High dissolved solids or too high a water level","Low steam demand","Cold feedwater"],a:1,exp:"High total dissolved solids or an excessively high water level let droplets entrain into the steam, fouling superheaters and turbines. Blowdown and level control prevent it."},
+  {lvl:"4th",topic:"Refrigeration",stem:"In the refrigeration cycle, the expansion (throttling) device:",opts:["Raises refrigerant pressure","Drops the pressure of the liquid refrigerant before the evaporator","Rejects heat to the air","Compresses the vapour"],a:1,exp:"The expansion valve throttles high-pressure liquid down to low pressure, so it can boil at a low temperature in the evaporator and absorb heat from the space."},
+  {lvl:"4th",topic:"Pumps & Compressors",stem:"A positive-displacement pump must never run against a fully closed discharge valve because:",opts:["It will lose its prime","Pressure can rise until something ruptures","It will run backwards","It cannot start"],a:1,exp:"A PD pump keeps delivering a fixed volume per stroke; with no outlet, pressure climbs rapidly and can burst the casing or piping. A relief valve is essential."},
+  {lvl:"4th",topic:"Plant Maintenance",stem:"The primary purpose of lubrication in rotating machinery is to:",opts:["Increase friction for grip","Reduce friction and wear between moving surfaces","Raise operating temperature","Seal against steam"],a:1,exp:"Lubricant separates moving surfaces, cutting friction and wear, and also carries away heat and contaminants. Loss of lubrication leads quickly to bearing failure."},
+
+  // 3rd — theory (3A, thermo-heavy)
+  {lvl:"3rd",topic:"Thermodynamics",stem:"Boyle's Law states that, at constant temperature, the pressure of a gas is:",opts:["Directly proportional to volume","Inversely proportional to volume","Independent of volume","Equal to volume"],a:1,exp:"At constant temperature, P × V is constant — halve the volume and pressure doubles. It is one half of the combined gas law used throughout thermodynamics."},
+  {lvl:"3rd",topic:"Thermodynamics",stem:"Charles's Law relates, at constant pressure, the volume of a gas to its:",opts:["Mass","Absolute temperature","Pressure","Density only"],a:1,exp:"At constant pressure, volume is directly proportional to absolute (Kelvin) temperature. This is why calculations must use absolute temperature, not Celsius."},
+  {lvl:"3rd",topic:"Thermodynamics",stem:"A temperature of 0°C expressed in absolute (Kelvin) terms is approximately:",opts:["0 K","100 K","273 K","373 K"],a:2,exp:"Add 273 to Celsius to get Kelvin: 0°C ≈ 273 K, 100°C ≈ 373 K. Gas-law and cycle calculations require absolute temperature."},
+  {lvl:"3rd",topic:"Thermodynamics",stem:"Enthalpy of a fluid is best described as its:",opts:["Pressure energy only","Total heat content (internal energy plus flow work)","Temperature","Entropy"],a:1,exp:"Enthalpy h = u + pv combines internal energy and flow (pressure-volume) work. Steam tables list enthalpy because it tracks the energy carried by the steam."},
+  {lvl:"3rd",topic:"Thermodynamics",stem:"In an adiabatic process:",opts:["Temperature stays constant","No heat is transferred to or from the system","Pressure stays constant","Volume stays constant"],a:1,exp:"Adiabatic means no heat crosses the boundary; any energy change shows up as work. A rapid compression with no time for heat loss is nearly adiabatic."},
+  {lvl:"3rd",topic:"Thermodynamics",stem:"The efficiency of an ideal Carnot cycle depends only on the:",opts:["Working fluid used","Absolute temperatures of the heat source and sink","Mass flow rate","Pressure ratio"],a:1,exp:"Carnot efficiency = 1 − T_cold/T_hot (absolute). It sets the ceiling no real cycle can exceed — raising source temperature or lowering sink temperature raises the limit."},
+  {lvl:"3rd",topic:"Heat Transfer",stem:"The rate of heat conducted through a wall increases when there is:",opts:["A smaller temperature difference","A larger temperature difference across it","A thicker wall","Lower conductivity"],a:1,exp:"Conduction rate rises with temperature difference and conductivity, and falls with thickness. Insulation works by being thick and low in conductivity."},
+  {lvl:"3rd",topic:"Heat Transfer",stem:"A material chosen specifically for its low thermal conductivity is used as:",opts:["A heat exchanger surface","Insulation or lagging","A boiler tube","A condenser"],a:1,exp:"Low-conductivity materials resist heat flow, so they are used as insulation to keep heat in (or out) and protect personnel from hot surfaces."},
+  // 3rd — applied (3B)
+  {lvl:"3rd",topic:"Boilers",stem:"An economizer improves boiler plant efficiency by using:",opts:["Steam to heat the air","Flue-gas heat to preheat the feedwater","Feedwater to cool the stack","Fuel to heat the drum"],a:1,exp:"An economizer recovers heat from flue gas leaving the boiler and uses it to warm incoming feedwater, so less fuel is needed and stack losses drop."},
+  {lvl:"3rd",topic:"Boilers",stem:"An air preheater raises efficiency by using flue-gas heat to:",opts:["Warm the combustion air","Superheat the steam","Cool the feedwater","Heat the lube oil"],a:1,exp:"Preheating combustion air with otherwise-wasted flue-gas heat lowers the fuel needed to reach flame temperature and reduces stack losses."},
+  {lvl:"3rd",topic:"Turbines",stem:"A condenser at a steam turbine's exhaust improves cycle efficiency mainly by:",opts:["Raising the inlet pressure","Lowering the exhaust back-pressure to increase the available heat drop","Heating the steam","Removing oxygen"],a:1,exp:"Condensing the exhaust creates a vacuum, lowering back-pressure. That extends the pressure/heat drop across the turbine, extracting more work from the same steam."},
+  {lvl:"3rd",topic:"Turbines",stem:"In a reaction turbine stage, the pressure drop occurs:",opts:["Only in the fixed blades","Only in the moving blades","Across both the fixed and moving blades","Only at the exhaust"],a:2,exp:"Reaction blading drops pressure across both fixed and moving rows, so the moving blades develop force from both the steam jet and its own expansion — unlike a pure impulse stage."},
+  {lvl:"3rd",topic:"Electrical & Controls",stem:"In an AC system, power factor is the ratio of:",opts:["Voltage to current","Real (true) power to apparent power","Apparent power to real power","Current to resistance"],a:1,exp:"Power factor = real power ÷ apparent power. A low power factor means more current for the same useful work, increasing losses and demand charges."},
+  {lvl:"3rd",topic:"Electrical & Controls",stem:"A control system that uses feedback to hold a measured variable at its setpoint is a:",opts:["Open-loop control","Closed-loop (feedback) control","Manual control","Safety interlock"],a:1,exp:"A closed loop measures the output, compares it to setpoint, and corrects continuously. Boiler level, pressure, and temperature controls all work this way."},
+
+  // 2nd
+  {lvl:"2nd",topic:"Thermodynamics",stem:"The Rankine cycle is the ideal cycle for:",opts:["Gas turbine plants","Steam (vapour) power plants","Diesel engines","Refrigeration only"],a:1,exp:"The Rankine cycle models steam power plants: feed pump, boiler, turbine, condenser. Real plant improvements (superheat, reheat, regeneration) all build on it."},
+  {lvl:"2nd",topic:"Thermodynamics",stem:"Reheating in a steam cycle is used primarily to:",opts:["Increase condenser pressure","Reduce moisture in the low-pressure turbine and improve efficiency","Cool the boiler","Lower steam temperature"],a:1,exp:"Steam is returned to the boiler for reheat between turbine stages. This keeps the expansion drier, protecting the last blades from erosion and raising efficiency."},
+  {lvl:"2nd",topic:"Combustion",stem:"Excess air is supplied to a combustion process to:",opts:["Cool the flame deliberately","Ensure complete combustion of the fuel","Remove carbon dioxide","Raise the stack temperature"],a:1,exp:"A little excess air ensures every fuel particle finds oxygen, minimizing unburned fuel and CO. Too much, though, carries heat up the stack and wastes energy."},
+  {lvl:"2nd",topic:"Materials & Design",stem:"In a thin-walled cylindrical pressure vessel, the greatest stress is the:",opts:["Longitudinal stress","Circumferential (hoop) stress","Radial stress","Shear stress at the ends"],a:1,exp:"Hoop (circumferential) stress is about twice the longitudinal stress, which is why pressure vessels tend to split along a seam running lengthwise."},
+  {lvl:"2nd",topic:"Plant Management",stem:"Boiler efficiency is the ratio of:",opts:["Fuel input to steam output","Heat absorbed by the working fluid to the heat input from fuel","Steam pressure to fuel pressure","Feedwater to steam"],a:1,exp:"Efficiency = useful heat into the water/steam ÷ heat available in the fuel. Stack, radiation, and blowdown losses are the main reasons it is below 100%."},
+  {lvl:"2nd",topic:"Prime Movers",stem:"Cogeneration (combined heat and power) raises overall fuel efficiency by:",opts:["Burning fuel hotter","Using the same fuel to produce both electricity and useful heat","Eliminating the boiler","Running without a turbine"],a:1,exp:"Cogeneration captures heat that a power-only plant would reject and puts it to use (process or building heat), so far more of the fuel's energy does useful work."},
+
+  // 1st
+  {lvl:"1st",topic:"Plant Management",stem:"A plant's heat rate is a measure of:",opts:["Steam temperature","Fuel energy input per unit of electrical output","Boiler pressure","Cooling water flow"],a:1,exp:"Heat rate expresses how much fuel energy is needed per unit of output — lower is better. It is the operating engineer's headline efficiency number."},
+  {lvl:"1st",topic:"Plant Management",stem:"Predictive maintenance (e.g. vibration analysis) differs from preventive maintenance in that it is based on:",opts:["A fixed calendar schedule","The actual measured condition of the equipment","Running to failure","Random sampling"],a:1,exp:"Predictive maintenance watches real condition indicators and acts only when data shows developing trouble — avoiding both surprise failures and unnecessary scheduled work."},
+  {lvl:"1st",topic:"Codes & Risk",stem:"A risk assessment ranks a hazard by combining its:",opts:["Cost and colour","Likelihood and consequence (severity)","Age and location","Size and weight"],a:1,exp:"Risk = likelihood × consequence. Ranking hazards this way directs limited resources to the threats that matter most to safety and reliability."},
+  {lvl:"1st",topic:"Codes & Risk",stem:"A pressure-equipment integrity program manages degradation primarily through:",opts:["Ignoring minor leaks","Scheduled inspection and testing","Running equipment harder","Painting the vessels"],a:1,exp:"Integrity programs use planned inspection, testing, and fitness-for-service assessment to find and manage corrosion, cracking, and thinning before failure occurs."},
+  {lvl:"1st",topic:"Engineering Management",stem:"The first step in an effective energy-management program is usually to:",opts:["Buy new equipment","Measure and baseline current energy use","Shut down the plant","Raise steam pressure"],a:1,exp:"You cannot manage what you do not measure. Establishing a baseline of where and how energy is used reveals the biggest savings opportunities."},
+  {lvl:"1st",topic:"Engineering Management",stem:"The primary responsibility of a chief power engineer is the:",opts:["Lowest possible fuel cost at any risk","Safe and efficient operation of the plant","Maximum steam pressure","Fewest staff on shift"],a:1,exp:"Safety and reliable, efficient operation come first — within codes and regulations. Cost control matters, but never at the expense of safe operation."},
+
+  // specialty: refrigeration
+  {lvl:"refrig-op",topic:"Refrigeration",stem:"In the refrigeration cycle, the compressor's job is to:",opts:["Cool the refrigerant","Raise the pressure and temperature of the refrigerant vapour","Expand the liquid","Reject heat to the air"],a:1,exp:"The compressor lifts low-pressure vapour from the evaporator to a high pressure and temperature so its heat can be rejected in the condenser. It is the cycle's pump for heat."},
+  {lvl:"refrig-op",topic:"Refrigeration",stem:"The condenser in a refrigeration system:",opts:["Absorbs heat from the cold space","Rejects heat and condenses the refrigerant to liquid","Drops the refrigerant pressure","Compresses the vapour"],a:1,exp:"The condenser rejects the heat picked up in the evaporator plus the compressor work, condensing the high-pressure vapour back to liquid for another cycle."},
+  {lvl:"refrig-op",topic:"Refrigeration",stem:"Superheat at the evaporator outlet is maintained to ensure that:",opts:["Liquid returns to the compressor","Only vapour (no liquid) returns to the compressor","The condenser stays cool","Pressure rises in the evaporator"],a:1,exp:"A few degrees of superheat guarantees the refrigerant is fully boiled to vapour before the compressor, preventing liquid slugging that can damage the machine."},
+  {lvl:"refrig-op",topic:"Refrigeration Safety",stem:"A high discharge (head) pressure on a refrigeration compressor most often points to:",opts:["A flooded evaporator","A condenser problem such as fouling, lack of cooling, or non-condensables","Low refrigerant charge","An open suction valve"],a:1,exp:"If the condenser cannot reject heat well — dirty surfaces, insufficient cooling air/water, or trapped non-condensable gas — head pressure climbs, raising power use and trip risk."},
+  {lvl:"refrig-op",topic:"Refrigeration Safety",stem:"A pressure-relief device on an ammonia vessel is required to:",opts:["Increase system pressure","Relieve overpressure to a safe location","Cool the ammonia","Measure the charge"],a:1,exp:"Relief devices protect vessels from rupture by venting at a set pressure. On ammonia systems they must discharge to a safe point because ammonia is toxic and an irritant."},
+
+  // specialty: compressor
+  {lvl:"compressor-op",topic:"Compressors",stem:"An intercooler placed between compression stages serves to:",opts:["Increase the discharge temperature","Cool the gas to reduce compression work and discharge temperature","Add moisture to the gas","Raise the suction pressure"],a:1,exp:"Cooling the gas between stages lowers its volume and the work needed for the next stage, and keeps discharge temperatures within safe limits."},
+  {lvl:"compressor-op",topic:"Compressors",stem:"A reciprocating compressor's safety (relief) valve protects against:",opts:["Low suction pressure","Overpressure if the discharge becomes blocked","Loss of lubrication","High suction temperature"],a:1,exp:"If the discharge is valved-in or blocked, a positive-displacement compressor keeps building pressure. The relief valve vents to prevent a dangerous overpressure failure."},
+  {lvl:"compressor-op",topic:"Compressors",stem:"Liquid carried into a reciprocating compressor cylinder is dangerous because liquids are:",opts:["Highly compressible","Incompressible and can cause hydraulic damage","Lighter than the gas","Self-lubricating"],a:1,exp:"Liquids do not compress, so a slug trapped in the cylinder can shatter valves or the cylinder itself (hydraulic lock). Knockout drums and superheat prevent carryover."},
+  {lvl:"compressor-op",topic:"Operation",stem:"An unloader on a reciprocating compressor is used to:",opts:["Increase the discharge pressure","Reduce load during startup or for capacity control","Lock the crankshaft","Cool the cylinder"],a:1,exp:"Unloaders hold suction valves open so cylinders do not compress, easing startup torque and allowing the compressor to match output to demand."},
+
+  // specialty: special boiler
+  {lvl:"special-boiler",topic:"Safe Operation",stem:"Before starting a boiler, the operator should confirm the water level is:",opts:["Above the gauge glass","At the normal operating level in the gauge glass","At the very bottom of the glass","Not visible"],a:1,exp:"Starting with the correct normal water level gives a safe margin as the boiler heats and steams. Always verify the gauge glass reads true before firing."},
+  {lvl:"special-boiler",topic:"Codes & Safety",stem:"If the gauge glass suddenly shows no water (low-water condition), the operator should:",opts:["Add water quickly to the hot boiler","Stop firing immediately and follow the low-water procedure","Increase the firing rate","Ignore it if pressure is normal"],a:1,exp:"Never dump cold water onto a possibly overheated boiler. Stop firing at once and follow the established low-water procedure — adding water blindly can crack hot metal."},
+  {lvl:"special-boiler",topic:"Boilers",stem:"Soot building up on a boiler's heating surfaces will:",opts:["Improve heat transfer","Insulate the surfaces and lower efficiency","Increase steam output","Cool the flue gas"],a:1,exp:"Soot acts as insulation, blocking heat from reaching the water. Efficiency falls and stack temperature rises, so surfaces are cleaned (soot-blown) regularly."},
+  {lvl:"special-boiler",topic:"Safe Operation",stem:"A boiler safety valve should be:",opts:["Never tested once installed","Tested on a regular schedule to confirm it operates","Adjusted higher than the MAWP","Removed during operation"],a:1,exp:"Safety valves can stick over time, so they are tested on a schedule (try-lever or pressure test) to confirm they will lift and reseat when needed."},
+];
+function shuffle(a){ a=a.slice(); for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]];} return a; }
+function bankFor(lvl){
+  let pool = BANK.filter(b=>b.lvl===lvl);
+  if(pool.length<6){ pool = pool.concat(shuffle(BANK.filter(b=>b.lvl!==lvl)).slice(0,8)); }
+  return shuffle(pool);
+}
+
+/* PLANS */
+const PLANS=[
+  {id:"free",name:"Free",amt:"$0",per:"forever",feature:false,desc:"Get a real taste before you pay a cent.",
+   feats:["A full diagnostic quiz for any class","A few AI-instructor messages per day","Your live mastery gauges","No card required"],cta:"Start free", act:()=>startFreeDiagnostic()},
+  {id:"level",name:"Level Pass",amt:"$149–749",per:"one-time",feature:false,desc:"Buy one ticket and go. Pick your class.",
+   feats:["Full course + syllabus for one class","Unlimited practice exams + analytics","Full AI instructor for that class","Access until you pass — no meter"],cta:"Browse classes", act:()=>go('catalog')},
+  {id:"allaccess",name:"All-Access",amt:"$39",per:"/ month",feature:true,desc:"Climb the whole ladder, 5th to 1st.",
+   feats:["Every class + every specialty ticket","Unlimited practice + AI instructor on all","New content as the syllabus changes","Cancel anytime · or $349/yr (save 25%)"],cta:"Go All-Access", act:()=>enroll('allaccess','All-Access (monthly)',39)},
+  {id:"corp",name:"Corporate",amt:"Per seat",per:"volume",feature:false,desc:"Train your plant's operators as a team.",
+   feats:["Team dashboard + progress reporting","Volume seat pricing","Centralized billing","Onboarding support"],cta:"Talk to us", act:()=>alert("Demo: a corporate enquiry form / call booking would open here.")},
+];
+
+/* ===================================================== STATE ===================================================== */
+let state={ enrollments:[], plan:null, mastery:{}, quizHistory:[] };
+let store_ok=true;
+async function load(){
+  try{ const e=await window.storage.get("steam:enroll"); if(e&&e.value) state=Object.assign(state,JSON.parse(e.value)); }catch(e){}
+}
+async function persist(){ try{ await window.storage.set("steam:enroll", JSON.stringify(state)); }catch(e){ store_ok=false; } }
+function owns(id){ return state.plan==="allaccess" || state.enrollments.includes(id); }
+function topicScore(t){ return state.mastery[t]||0; }
+function bumpTopic(t,d){ state.mastery[t]=Math.max(0,Math.min(100, Math.round(((state.mastery[t]||0)+d)*10)/10)); }
+
+/* ===================================================== GAUGE ===================================================== */
+function gauge(pct,size){
+  pct=Math.max(0,Math.min(100,pct));
+  const w=size,h=size*0.62,cx=w/2,cy=h-6,r=size*0.40;
+  const a1=180-(pct/100)*180;
+  const pt=a=>{const rad=a*Math.PI/180;return [cx+r*Math.cos(rad),cy-r*Math.sin(rad)];};
+  const [lx,ly]=pt(180),[rx,ry]=pt(0),[fx,fy]=pt(a1);
+  const nl=r*0.82,nrad=a1*Math.PI/180,ntx=cx+nl*Math.cos(nrad),nty=cy-nl*Math.sin(nrad);
+  const col=pct>=80?"#5FD08A":pct>=45?"#F4A93A":pct>0?"#F4C84A":"#3a444f";
+  const numCol=pct>=80?"#5FD08A":pct>=45?"#F4A93A":"#EAF0F5";
+  let ticks="";
+  for(let i=0;i<=10;i++){const ta=180-i*18,tr=ta*Math.PI/180,ri=r+3,ro=r+(i%5===0?9:6);
+    ticks+=`<line x1="${(cx+ri*Math.cos(tr)).toFixed(1)}" y1="${(cy-ri*Math.sin(tr)).toFixed(1)}" x2="${(cx+ro*Math.cos(tr)).toFixed(1)}" y2="${(cy-ro*Math.sin(tr)).toFixed(1)}" stroke="#3a444f" stroke-width="${i%5===0?1.6:1}"/>`;}
+  return `<svg width="${w}" height="${h+14}" viewBox="0 0 ${w} ${h+14}">
+    ${ticks}
+    <path d="M ${lx.toFixed(1)} ${ly.toFixed(1)} A ${r} ${r} 0 0 1 ${rx.toFixed(1)} ${ry.toFixed(1)}" stroke="#2C353F" stroke-width="7" stroke-linecap="round" fill="none"/>
+    ${pct>0?`<path d="M ${lx.toFixed(1)} ${ly.toFixed(1)} A ${r} ${r} 0 0 1 ${fx.toFixed(1)} ${fy.toFixed(1)}" stroke="${col}" stroke-width="7" stroke-linecap="round" fill="none"/>`:``}
+    <line x1="${cx}" y1="${cy}" x2="${ntx.toFixed(1)}" y2="${nty.toFixed(1)}" stroke="${col}" stroke-width="2.2" stroke-linecap="round"/>
+    <circle cx="${cx}" cy="${cy}" r="4.5" fill="#1C222A" stroke="${col}" stroke-width="2"/>
+    <text x="${cx}" y="${(cy-r*0.30).toFixed(1)}" class="gauge-num" fill="${numCol}" font-size="${size*0.17}">${Math.round(pct)}</text>
+  </svg>`;
+}
+function levelBest(id){ const h=state.quizHistory.filter(q=>q.lvl===id); return h.length?Math.max(...h.map(q=>q.score)):null; }
+function courseScore(c){
+  const ts=c.syllabus.map(u=>topicScore(u.t));
+  const tutorAvg=ts.reduce((a,b)=>a+b,0)/ts.length;
+  const qb=levelBest(c.id);
+  if(qb==null) return Math.round(tutorAvg);
+  if(tutorAvg===0) return Math.round(qb*0.85);
+  return Math.round(tutorAvg*0.5+qb*0.5);
+}
+
+/* ===================================================== ROUTER ===================================================== */
+let CURRENT="home";
+function go(view, arg, arg2){
+  CURRENT=view;
+  document.querySelectorAll(".view").forEach(v=>v.classList.remove("active"));
+  const el=document.getElementById("view-"+view); if(el) el.classList.add("active");
+  document.getElementById("navLinks").classList.remove("open");
+  document.querySelectorAll(".nav-links a").forEach(a=>a.classList.remove("on"));
+  window.scrollTo(0,0);
+  if(view==="catalog") renderCatalog();
+  if(view==="course") renderCourse(arg);
+  if(view==="pricing") renderPricing();
+  if(view==="checkout") renderCheckout(arg);
+  if(view==="dashboard") renderDashboard();
+  if(view==="quiz") startQuiz(arg);
+  if(view==="tutor") openTutor(arg, arg2);
+  refreshNav();
+}
+function toggleMenu(){ document.getElementById("navLinks").classList.toggle("open"); }
+function refreshNav(){
+  const b=document.getElementById("navBadge");
+  if(state.plan==="allaccess"){ b.style.display="inline-block"; b.textContent="◉ ALL-ACCESS"; }
+  else if(state.enrollments.length){ b.style.display="inline-block"; b.textContent="◉ "+state.enrollments.length+" ENROLLED"; }
+  else b.style.display="none";
+}
+
+/* ===================================================== CARDS ===================================================== */
+function levelCard(c){
+  const own=owns(c.id);
+  return `<div class="lvl-card" onclick="go('course','${c.id}')">
+    <div class="lvl-top">
+      <span class="lvl-tag">${c.tag}</span>
+      ${own?`<span class="owned-pill">◉ ENROLLED</span>`:`<div class="lvl-price">$${c.price}<small>ONE-TIME</small></div>`}
+    </div>
+    <h3>${c.name}</h3>
+    <div class="desc">${c.desc}</div>
+    <div class="lvl-meta">
+      <div class="m"><b>${c.papers}</b><span>${c.papers>1?'Papers':'Paper'}</span></div>
+      <div class="m"><b>${c.hours.split(' ')[0]}</b><span>Est. study</span></div>
+      <div class="m"><b>AI</b><span>Instructor</span></div>
+    </div>
+    <button class="btn ${own?'btn-ghost':'btn-amber'}" style="width:100%">${own?'Open course →':'View course →'}</button>
+  </div>`;
+}
+function renderCatalog(){
+  document.getElementById("catGrid").innerHTML=LEVELS.map(levelCard).join("");
+  document.getElementById("specGrid").innerHTML=SPECIALTY.map(levelCard).join("");
+}
+
+/* ===================================================== COURSE DETAIL ===================================================== */
+function renderCourse(id){
+  const c=findCourse(id); if(!c){ go('catalog'); return; }
+  const own=owns(c.id); const sc=courseScore(c);
+  const feats=[
+    "Complete SOPEEC-aligned syllabus, unit by unit",
+    "Your AI master instructor — teaches, drills, and adapts",
+    "Unlimited practice exams with instant explanations",
+    "Live mastery gauges and weak-area targeting",
+    "Access until you pass — no 6-month meter",
+  ];
+  const html=`
+    <div class="crumb" onclick="go('catalog')">‹ All courses</div>
+    <div class="course-hero">
+      <div>
+        <div class="eyebrow">${c.tag} · ${c.papers} ${c.papers>1?'papers':'paper'} · ${c.hours}</div>
+        <h1>${c.name} Power Engineering</h1>
+        <p class="muted" style="font-size:17px; max-width:560px;">${c.desc}</p>
+        <div class="feat-list">${feats.map(f=>`<div class="f"><span class="ic">✓</span><span>${f}</span></div>`).join("")}</div>
+      </div>
+      <div class="buybox">
+        ${own?`
+          <div class="pr" style="color:var(--live)">Enrolled</div>
+          <div class="save">Access until you pass · ${sc}% mastery</div>
+          <button class="btn btn-amber btn-lg" style="width:100%; margin-bottom:10px" onclick="go('tutor','${c.id}')">Open AI instructor</button>
+          <button class="btn btn-ghost" style="width:100%" onclick="go('quiz','${c.id}')">Practice exam</button>
+        `:`
+          <div class="pr">$${c.price}<small> +GST</small></div>
+          <div class="save">One-time · access until you pass</div>
+          <div class="opt"><span>Full course + syllabus</span><span>✓</span></div>
+          <div class="opt"><span>Unlimited practice + AI tutor</span><span>✓</span></div>
+          <div class="opt"><span>Pass guarantee</span><span>✓</span></div>
+          <button class="btn btn-amber btn-lg" style="width:100%; margin-top:14px" onclick="enroll('${c.id}','${c.name} Level Pass',${c.price})">Enroll now →</button>
+          <div class="alt-plan">or get every class with <b onclick="go('pricing')">All-Access $39/mo</b></div>
+          <div class="guarantee"><span>🛡</span><span>Pass guarantee: study the course, and if you don't pass, your access stays open free until you do.</span></div>
+        `}
+      </div>
+    </div>
+    <div class="eyebrow">Syllabus</div>
+    <h2 style="margin:10px 0 18px;">What you'll master</h2>
+    <div class="syllabus">${c.syllabus.map((u,i)=>`
+      <div class="unit" id="unit-${i}">
+        <div class="unit-h" onclick="document.getElementById('unit-${i}').classList.toggle('open')">
+          <span class="unit-n">${String(i+1).padStart(2,'0')}</span>
+          <span class="unit-t">${u.t}</span>
+          <span class="unit-w">${u.w}</span>
+          <span class="unit-chev">›</span>
+        </div>
+        <div class="unit-body">${u.d}${own?` &nbsp;<a style="color:var(--amber); cursor:pointer" onclick="event.stopPropagation(); go('tutor','${c.id}','${u.t}')">Learn this with the instructor →</a>`:``}</div>
+      </div>`).join("")}
+    </div>
+    <div class="center mt24">
+      ${own?`<button class="btn btn-amber btn-lg" onclick="go('tutor','${c.id}')">Start a session →</button>`
+            :`<button class="btn btn-amber btn-lg" onclick="enroll('${c.id}','${c.name} Level Pass',${c.price})">Enroll in ${c.name} — $${c.price} →</button>`}
+    </div>`;
+  document.getElementById("courseBody").innerHTML=html;
+}
+
+/* ===================================================== PRICING ===================================================== */
+function renderPricing(){
+  document.getElementById("priceGrid").innerHTML=PLANS.map((p,i)=>`
+    <div class="plan ${p.feature?'feature':''}">
+      <div class="pname">${p.name}</div>
+      <div class="pdesc">${p.desc}</div>
+      <div class="pamt">${p.amt}<small> ${p.per}</small></div>
+      <ul class="pfeat">${p.feats.map(f=>`<li><span class="c">✓</span><span>${f}</span></li>`).join("")}</ul>
+      <button class="btn ${p.feature?'btn-amber':'btn-ghost'} btn-lg" style="width:100%" onclick="PLANS[${i}].act()">${p.cta}</button>
+    </div>`).join("");
+}
+
+/* ===================================================== ENROLL / CHECKOUT ===================================================== */
+let pendingPlan=null;
+function enroll(id,label,price){ pendingPlan={id,label,price}; go('checkout'); }
+function renderCheckout(){
+  const p=pendingPlan; if(!p){ go('pricing'); return; }
+  const gst=Math.round(p.price*0.05*100)/100; const total=(p.price+gst).toFixed(2);
+  document.getElementById("checkoutBody").innerHTML=`
+    <div class="crumb" onclick="history.length?go('catalog'):go('pricing')">‹ Back</div>
+    <h2 style="margin-bottom:6px;">Checkout</h2>
+    <p class="muted" style="margin-bottom:22px;">You're enrolling in <b style="color:var(--steam)">${p.label}</b>.</p>
+    <div class="co-card">
+      <div class="co-row"><span>${p.label}</span><span class="mono">$${p.price.toFixed(2)}</span></div>
+      <div class="co-row"><span class="muted">GST (5%)</span><span class="mono muted">$${gst.toFixed(2)}</span></div>
+      <div class="co-row"><span>Total ${p.id==='allaccess'?'today':''}</span><span class="co-total">$${total}</span></div>
+      <div class="field"><label>Email</label><input id="coEmail" type="email" placeholder="you@plant.ca"></div>
+      <div class="field"><label>Card number</label><input id="coCard" placeholder="4242 4242 4242 4242"></div>
+      <div style="display:flex; gap:12px;">
+        <div class="field" style="flex:1"><label>Expiry</label><input placeholder="MM / YY"></div>
+        <div class="field" style="flex:1"><label>CVC</label><input placeholder="123"></div>
+      </div>
+      <button class="btn btn-amber btn-lg" style="width:100%; margin-top:10px" onclick="completeEnroll()">Pay $${total} & enroll →</button>
+      <div class="demo-tag">Demo checkout — no real charge. In production this is a live Stripe payment;<br>enrollment unlocks instantly on success.</div>
+    </div>`;
+}
+async function completeEnroll(){
+  const p=pendingPlan;
+  if(p.id==='allaccess'){ state.plan='allaccess'; }
+  else if(!state.enrollments.includes(p.id)){ state.enrollments.push(p.id); }
+  await persist(); refreshNav();
+  const c=findCourse(p.id);
+  document.getElementById("checkoutBody").innerHTML=`
+    <div class="center" style="padding:40px 0;">
+      <div style="font-size:54px;">✓</div>
+      <h2 style="margin:10px 0;">You're in.</h2>
+      <p class="muted" style="margin-bottom:24px;">${p.label} is unlocked. Time to take the watch.</p>
+      ${c?`<button class="btn btn-amber btn-lg" onclick="go('tutor','${c.id}')">Meet your instructor →</button>
+           <div class="mt16"><button class="btn btn-ghost" onclick="go('quiz','${c.id}')">Or jump into a practice exam</button></div>`
+         :`<button class="btn btn-amber btn-lg" onclick="go('dashboard')">Go to dashboard →</button>`}
+    </div>`;
+}
+
+/* ===================================================== DASHBOARD ===================================================== */
+function renderDashboard(){
+  const owned = state.plan==='allaccess' ? LEVELS.concat(SPECIALTY) : ALL.filter(c=>state.enrollments.includes(c.id));
+  const body=document.getElementById("dashBody");
+  if(owned.length===0){
+    body.innerHTML=`
+      <div class="dash-head"><div><div class="eyebrow">Your studies</div><h2 style="margin-top:10px;">Welcome aboard</h2></div></div>
+      <div class="dash-empty">
+        <h3 style="font-size:22px;">No courses yet</h3>
+        <p>Enroll in a class to unlock your AI instructor, practice exams, and mastery tracking — or try a free diagnostic to see where you stand.</p>
+        <button class="btn btn-amber btn-lg" onclick="go('catalog')">Browse courses</button>
+        <div class="mt16"><button class="btn btn-ghost" onclick="startFreeDiagnostic()">Try a free quiz</button></div>
+      </div>`;
+    return;
+  }
+  const avg=Math.round(owned.map(courseScore).reduce((a,b)=>a+b,0)/owned.length);
+  const exams=state.quizHistory.length;
+  const best=state.quizHistory.length?Math.max(...state.quizHistory.map(q=>q.score)):0;
+  body.innerHTML=`
+    <div class="dash-head">
+      <div><div class="eyebrow">Your studies</div><h2 style="margin-top:10px;">${state.plan==='allaccess'?'All-Access':'Enrolled courses'}</h2></div>
+      <div class="dash-stats">
+        <div class="stat"><b>${avg}%</b><span>Avg mastery</span></div>
+        <div class="stat"><b>${exams}</b><span>Practice exams</span></div>
+        <div class="stat"><b>${best}%</b><span>Best score</span></div>
+      </div>
+    </div>
+    ${owned.map(c=>{const sc=courseScore(c);return `
+      <div class="enrolled-card">
+        <div class="ec-top">
+          <div>${gauge(sc,84)}</div>
+          <div class="ec-info">
+            <h3>${c.name}</h3>
+            <div class="ec-bar"><i style="width:${sc}%"></i></div>
+            <div class="ec-sub">${sc}% mastery · ${c.papers} ${c.papers>1?'papers':'paper'} · access until you pass</div>
+            <div class="ec-actions">
+              <button class="btn btn-amber" onclick="go('tutor','${c.id}')">Study with instructor</button>
+              <button class="btn btn-ghost" onclick="go('quiz','${c.id}')">Practice exam</button>
+              <button class="btn btn-ghost" onclick="go('course','${c.id}')">Syllabus</button>
+            </div>
+          </div>
+        </div>
+      </div>`;}).join("")}`;
+}
+
+/* ===================================================== QUIZ ENGINE ===================================================== */
+let quiz=null;
+function startFreeDiagnostic(){ go('quiz','4th'); } // free sample = 4th class diagnostic
+function startQuiz(lvl){
+  const c=findCourse(lvl)||LEVELS[1];
+  const qs=bankFor(c.id).slice(0,8);
+  quiz={lvl:c.id, name:c.name, qs, i:0, answers:[], correct:0};
+  renderQuiz();
+}
+function renderQuiz(){
+  const q=quiz.qs[quiz.i]; const total=quiz.qs.length;
+  const body=document.getElementById("quizBody");
+  body.innerHTML=`
+    <div class="crumb" onclick="go('course','${quiz.lvl}')">‹ Exit practice</div>
+    <div class="quiz-head">
+      <div class="q-topic">${quiz.name} · Practice Exam</div>
+      <div class="mono" style="color:var(--steel-dim); font-size:13px;">Q${quiz.i+1} / ${total}</div>
+    </div>
+    <div class="quiz-prog"><i style="width:${(quiz.i/total)*100}%"></i></div>
+    <div class="q-topic">${q.topic}</div>
+    <div class="q-stem">${q.stem}</div>
+    <div id="opts">${q.opts.map((o,k)=>`<button class="opt-btn" onclick="answerQ(${k})"><span class="key">${"ABCD"[k]}</span>${o}</button>`).join("")}</div>
+    <div class="explain" id="explain"></div>
+    <div class="quiz-foot"><button class="btn btn-amber" id="nextBtn" style="display:none" onclick="nextQ()">${quiz.i+1<total?'Next question →':'See results →'}</button></div>`;
+}
+function answerQ(k){
+  const q=quiz.qs[quiz.i];
+  const correct = k===q.a;
+  if(correct) quiz.correct++;
+  quiz.answers.push({topic:q.topic, correct});
+  bumpTopic(q.topic, correct? 9 : -2);
+  const btns=document.querySelectorAll("#opts .opt-btn");
+  btns.forEach((b,idx)=>{ b.disabled=true;
+    if(idx===q.a) b.classList.add("correct");
+    if(idx===k && !correct) b.classList.add("wrong");
+  });
+  const ex=document.getElementById("explain");
+  ex.innerHTML=`<b>${correct?'◉ In spec':'○ Off — here\'s why'}</b>${q.exp}`;
+  ex.classList.add("show");
+  document.getElementById("nextBtn").style.display="inline-flex";
+}
+function nextQ(){
+  if(quiz.i+1<quiz.qs.length){ quiz.i++; renderQuiz(); window.scrollTo(0,0); }
+  else finishQuiz();
+}
+async function finishQuiz(){
+  const pct=Math.round((quiz.correct/quiz.qs.length)*100);
+  state.quizHistory.push({lvl:quiz.lvl, score:pct, ts:Date.now()});
+  await persist();
+  // weak areas
+  const byTopic={};
+  quiz.answers.forEach(a=>{ byTopic[a.topic]=byTopic[a.topic]||{c:0,n:0}; byTopic[a.topic].n++; if(a.correct)byTopic[a.topic].c++; });
+  const rows=Object.entries(byTopic).map(([t,v])=>({t, p:Math.round(v.c/v.n*100)})).sort((a,b)=>a.p-b.p);
+  const verdict = pct>=75? "Pass standard — solid work." : pct>=50? "Getting there — drill the gaps." : "Early days — let's build the base.";
+  const vcol = pct>=75? "var(--live)" : pct>=50? "var(--amber)" : "var(--fault)";
+  const owned=owns(quiz.lvl);
+  document.getElementById("quizBody").innerHTML=`
+    <div class="results">
+      <div class="q-topic">${quiz.name} · Results</div>
+      <div class="big" style="color:${vcol}">${pct}%</div>
+      <div class="verdict">${verdict}</div>
+      <p class="muted">${quiz.correct} of ${quiz.qs.length} correct</p>
+    </div>
+    <div class="weak">
+      <h3>By topic</h3>
+      ${rows.map(r=>`<div class="weak-row">
+        <div class="wn">${r.t}</div>
+        <div class="wbar"><i style="width:${r.p}%; background:${r.p>=75?'var(--live)':r.p>=50?'var(--amber)':'var(--fault)'}"></i></div>
+        <div class="wpct" style="color:${r.p>=75?'var(--live)':r.p>=50?'var(--amber)':'var(--fault)'}">${r.p}%</div>
+      </div>`).join("")}
+    </div>
+    <div class="center">
+      ${owned?`<button class="btn btn-amber btn-lg" onclick="go('tutor','${quiz.lvl}')">Drill weak spots with the instructor →</button>
+               <div class="mt16"><button class="btn btn-ghost" onclick="go('quiz','${quiz.lvl}')">Retake</button> <button class="btn btn-ghost" onclick="go('dashboard')">Dashboard</button></div>`
+              :`<p class="muted mt8" style="margin-bottom:16px;">Enroll to unlock the AI instructor and unlimited practice on every topic.</p>
+                <button class="btn btn-amber btn-lg" onclick="go('course','${quiz.lvl}')">Unlock ${quiz.name} →</button>
+                <div class="mt16"><button class="btn btn-ghost" onclick="go('quiz','${quiz.lvl}')">Retake free quiz</button></div>`}
+    </div>`;
+  window.scrollTo(0,0);
+}
+
+/* ===================================================== AI TUTOR ===================================================== */
+let tutor=null; let tBusy=false;
+const CHIP_MSG={teach:"Teach me the next idea in this topic.",quiz:"Quiz me with one focused, exam-style question, then wait for my answer.",scenario:"Give me a realistic on-shift scenario for this topic and ask me what I'd do.",lost:"I'm not following. Re-explain that more simply, a different way, and check I've got it."};
+function tutorSystem(name, topic){
+  return `You are the master instructor inside STEAM, training a power engineer to pass their SOPEEC ${name} certification and to be genuinely competent on the plant floor.
+CURRENT FOCUS TOPIC: "${topic}". Everything you teach, every question, and every scenario should build mastery of "${topic}" specifically. If the learner drifts off it, answer briefly and steer back to "${topic}".
+WHO YOU ARE: a seasoned chief power engineer, decades on the floor, 1st Class ticket, a track record of getting apprentices certified. Warm, direct, exacting — the mentor people remember. Never waffle, never humiliate.
+HOW YOU TEACH: Teach to mastery, one small idea per turn. Make the learner retrieve — after teaching a chunk, ask ONE focused question. Anchor every concept to the plant floor (the gauge they watch, the alarm they chase, the mistake that trips the plant or hurts someone). Read their answers: strong → go deeper; shaky → slow down and rebuild. A miss is information — show exactly where it broke, give the correct path, have them try a near-variant. Keep momentum and name real progress.
+FORMAT: Keep each turn SHORT and focused — a few sentences. Never info-dump. One concept or one question per turn. Plain text. Be technically accurate; if unsure of an exact figure or jurisdiction-specific code detail, say so rather than inventing it. WHENEVER you have just graded the learner's answer, end with a single tag on its own final line: [[ASSESS: correct]] / [[ASSESS: partial]] / [[ASSESS: incorrect]] — only when grading, never mention it, none when just teaching.
+Begin by orienting them in "${topic}" (part of ${name}) and teaching its first key idea, then check with one question.`;
+}
+function openTutor(lvl, topicOpt){
+  const c=findCourse(lvl)||LEVELS[1];
+  if(!owns(c.id)){ go('course',c.id); return; }
+  const topic = (topicOpt && c.syllabus.some(u=>u.t===topicOpt)) ? topicOpt : c.syllabus[0].t;
+  tutor={lvl:c.id, name:c.name, topic, tx:[]};
+  const body=document.getElementById("tutorBody");
+  body.innerHTML=`
+    <div class="tutor-head">
+      <div class="tutor-av">PE</div>
+      <div class="th"><div class="n">Your Instructor</div><div class="r">${c.name} · Master Teacher</div></div>
+      <button class="btn btn-ghost" onclick="go('dashboard')">Done</button>
+    </div>
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px;padding:9px 12px;background:var(--panel);border:1px solid var(--line);border-radius:11px;">
+      <label style="font-family:'Saira Condensed';font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--steel-dim);flex:none;">Now teaching</label>
+      <select id="tTopic" onchange="switchTopic(this.value)" style="flex:1;background:var(--iron);color:var(--steam);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-family:'Inter';font-size:14px;outline:none;cursor:pointer;">
+        ${c.syllabus.map(u=>`<option value="${u.t}" ${u.t===topic?'selected':''}>${u.t}</option>`).join("")}
+      </select>
+    </div>
+    <div id="tBanner"></div>
+    <div class="chat" id="tChat"></div>
+    <div class="chips" id="tChips">
+      <button class="chip" data-act="teach">Teach next</button>
+      <button class="chip" data-act="quiz">Quiz me</button>
+      <button class="chip" data-act="scenario">On-shift scenario</button>
+      <button class="chip" data-act="lost">I'm lost</button>
+    </div>
+    <div class="composer">
+      <textarea id="tInput" rows="1" placeholder="Answer the instructor, or ask anything…"></textarea>
+      <button class="send" id="tSend" aria-label="Send">↑</button>
+    </div>`;
+  document.getElementById("tSend").onclick=tSend;
+  const ta=document.getElementById("tInput");
+  ta.addEventListener("input",()=>{ta.style.height="auto";ta.style.height=Math.min(ta.scrollHeight,120)+"px";});
+  ta.addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();tSend();}});
+  document.getElementById("tChips").addEventListener("click",e=>{
+    const b=e.target.closest(".chip"); if(!b||tBusy)return;
+    const msg=CHIP_MSG[b.dataset.act]; const show=b.dataset.act==="lost";
+    tutor.tx.push({role:"user",text:msg,hidden:!show});
+    if(show){ tChat().appendChild(tMsg({role:"user",text:msg})); tScroll(); }
+    tCall();
+  });
+  // kickoff
+  tutor.tx.push({role:"user",text:"I'm ready. Start this topic.",hidden:true});
+  tCall();
+}
+function switchTopic(t){
+  if(!tutor || tutor.topic===t || tBusy) return;
+  tutor.topic=t; tutor.tx=[];
+  document.getElementById("tChat").innerHTML="";
+  document.getElementById("tBanner").innerHTML="";
+  tutor.tx.push({role:"user",text:"Switch to this topic and start it from the beginning.",hidden:true});
+  tCall();
+}
+function tChat(){return document.getElementById("tChat");}
+function tScroll(){requestAnimationFrame(()=>{const c=tChat();if(c)c.scrollTop=c.scrollHeight;});}
+function esc(s){return s.replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));}
+function tMsg(m){
+  const el=document.createElement("div"); el.className="msg "+(m.role==="assistant"?"teacher":"learner");
+  const flag=m.flag?`<div class="flag ${m.flag}">${m.flag==="correct"?"◉ IN SPEC":m.flag==="partial"?"◐ CLOSE":"○ OFF — REVIEW"}</div>`:"";
+  el.innerHTML=`<div class="av">${m.role==="assistant"?"PE":"YOU"}</div><div class="bubble">${esc(m.text)}${flag}</div>`;
+  return el;
+}
+function tTyping(on){
+  if(on){const e=document.createElement("div");e.id="tTyping";e.className="msg teacher";
+    e.innerHTML=`<div class="av">PE</div><div class="bubble" style="padding:0"><div class="typing"><span></span><span></span><span></span></div></div>`;
+    tChat().appendChild(e);tScroll();}
+  else{const t=document.getElementById("tTyping");if(t)t.remove();}
+}
+async function tSend(){
+  const ta=document.getElementById("tInput"); const v=ta.value.trim(); if(!v||tBusy)return;
+  document.getElementById("tBanner").innerHTML="";
+  ta.value="";ta.style.height="auto";
+  tutor.tx.push({role:"user",text:v}); tChat().appendChild(tMsg({role:"user",text:v})); tScroll();
+  tCall();
+}
+function tComposer(on){ document.getElementById("tSend").disabled=!on; document.getElementById("tInput").disabled=!on; document.querySelectorAll("#tChips .chip").forEach(c=>c.disabled=!on); }
+async function tCall(){
+  if(tBusy)return; tBusy=true; tComposer(false); tTyping(true);
+  const history=tutor.tx.map(m=>({role:m.role,content:m.text}));
+  try{
+    const res=await fetch("https://api.anthropic.com/v1/messages",{method:"POST",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({model:"claude-sonnet-4-6",max_tokens:1000,system:tutorSystem(tutor.name, tutor.topic),messages:history})});
+    if(!res.ok) throw new Error("status "+res.status);
+    const data=await res.json();
+    let text=(data.content||[]).map(b=>b.type==="text"?b.text:"").join("").trim();
+    if(!text) throw new Error("empty");
+    let flag=null; const m=text.match(/\[\[\s*ASSESS:\s*(correct|partial|incorrect)\s*\]\]/i);
+    if(m){flag=m[1].toLowerCase(); text=text.replace(m[0],"").trim();}
+    tTyping(false);
+    tutor.tx.push({role:"assistant",text,flag}); tChat().appendChild(tMsg({role:"assistant",text,flag})); tScroll();
+    if(flag){ bumpTopic(tutor.topic, flag==="correct"?7:flag==="partial"?3:-1); persist(); }
+  }catch(err){
+    tTyping(false);
+    document.getElementById("tBanner").innerHTML=`<div class="banner">Couldn't reach the instructor (${esc(String(err.message||err))}). The live tutor runs on Claude inside this artifact — open this on claude.ai if it isn't connecting. Your message is kept; tap send to retry.</div>`;
+  }finally{ tBusy=false; tComposer(true); }
+}
+
+/* ===================================================== BOOT ===================================================== */
+(async function init(){
+  await load();
+  document.getElementById("homeCatGrid").innerHTML=LEVELS.map(levelCard).join("");
+  document.getElementById("hg1").innerHTML=gauge(72,92);
+  document.getElementById("hg2").innerHTML=gauge(48,92);
+  document.getElementById("hg3").innerHTML=gauge(31,92);
+  refreshNav();
+})();
+</script>
+</body>
+</html>

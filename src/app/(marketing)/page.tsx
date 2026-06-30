@@ -1,0 +1,407 @@
+﻿import Link from 'next/link';
+import type { Metadata } from 'next';
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+  Badge,
+  Button,
+  Card,
+  Container,
+  Eyebrow,
+  SectionHeading,
+  Stat,
+} from '@/components/ui';
+import { HeroEntrance, HeroGauge, Reveal, RevealGroup } from '@/components/marketing';
+import { HeroVideoBackground } from '@/components/marketing/hero-video-background';
+import { CONTENT_FACTS, PRICES_CAD, PRICE_KEYS, SITE, formatCount } from '@/contracts';
+import {
+  JsonLd,
+  LANDING_FAQ,
+  absoluteUrl,
+  faqPageJsonLd,
+  organizationJsonLd,
+  websiteJsonLd,
+} from '@/modules/marketing';
+import {
+  EXTERNAL_REFERENCE_FEES,
+  INCUMBENT_PRICE_PER_PAPER_CAD,
+  INCUMBENT_THIRD_CLASS_CAD,
+  paperPassPrice,
+} from '@/modules/payments/pricing';
+import { CheckoutButton } from '@/modules/payments/components/checkout-button';
+import { EmailCaptureForm } from '@/modules/marketing/email-capture-form';
+
+export const metadata: Metadata = {
+  // absolute: this IS the brand title, so suppress the "· Power Engineer Pro"
+  // template that would otherwise double the brand on the homepage.
+  title: { absolute: `${SITE.name} — ${SITE.tagline}` },
+  description:
+    'Guided, SOPEEC-aligned power-engineering exam prep that adapts to you — from your first 5th-class certificate toward chief engineer. Own the paper you are writing and keep access until you pass. Start free.',
+  alternates: { canonical: absoluteUrl('/') },
+  openGraph: {
+    title: `${SITE.name} — ${SITE.tagline}`,
+    description:
+      'Guided, SOPEEC-aligned instruction that adapts to you — for less than competing prep charges per paper. Own the paper you are writing; keep access until you pass. Start free.',
+    url: absoluteUrl('/'),
+    siteName: SITE.name,
+    type: 'website',
+  },
+};
+
+const PRINCIPLES = [
+  {
+    title: 'Instruction, not a quiz',
+    body: 'One focused question at a time, worked examples, and feedback that meets exactly what you got wrong — the way a master chief engineer teaches on the floor.',
+  },
+  {
+    title: 'Built on learning science',
+    body: 'Retrieval practice, spaced repetition, and interleaving are built into the method, so what you study holds until exam day — not just until tonight.',
+  },
+  {
+    title: 'Anchored to the plant floor',
+    body: 'Every concept ties to the gauge you will watch, the alarm you will chase, and the consequence if it is ignored. Knowledge you can stand on.',
+  },
+  {
+    title: 'SOPEEC-aligned, honestly independent',
+    body: SITE.notAffiliatedDisclaimer,
+  },
+] as const;
+
+const LADDER = [
+  {
+    tier: 'Free',
+    price: '$0',
+    cadence: 'no card',
+    blurb: 'Your first full lesson and the placement diagnostic — see the standard for yourself.',
+    cta: 'Start free',
+    href: '/onboarding',
+    priceKey: null,
+    featured: false,
+  },
+  {
+    tier: 'Practice',
+    price: `$${PRICES_CAD.PRACTICE_MONTHLY}/mo`,
+    cadence: 'the bank + simulator',
+    blurb: `Just want to drill? The full audited question bank for the paper you're writing, plus the 100-question exam simulator. Switch papers anytime for $${PRICES_CAD.PRACTICE_PAPER_SWITCH}.`,
+    cta: 'Start practising',
+    // Per-paper subscription: route to the picker (/subscribe), never a paperless checkout.
+    href: '/subscribe',
+    priceKey: null,
+    featured: false,
+  },
+  {
+    tier: 'Paper Pass',
+    price: `From $${paperPassPrice('4th')}`,
+    cadence: 'one-time · until you pass',
+    blurb:
+      "The paper you're writing — every lesson, the full question bank, the exam simulator, and your tutor. One payment, no monthly clock.",
+    // Papers pick their class/paper in the funnel → keep these on the pricing page.
+    cta: 'See pricing',
+    href: '/pricing',
+    priceKey: null,
+    featured: true,
+  },
+] as const;
+
+export default function HomePage() {
+  return (
+    <div className="contents">
+      <JsonLd data={[organizationJsonLd(), websiteJsonLd(), faqPageJsonLd(LANDING_FAQ)]} />
+
+      {/* Hero — full-viewport dark section with a background video (#1). */}
+      <section className="relative min-h-dvh overflow-hidden bg-[#0F172A]">
+        <HeroVideoBackground src="/PEP.Mainpage.BGVideo.mp4" />
+        {/* Dark overlay so the white hero copy + the gauge card stay legible. */}
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 bg-gradient-to-b from-[#0F172A]/85 via-[#0F172A]/70 to-[#0F172A]/90"
+        />
+        <div className="relative mx-auto max-w-content px-5">
+          <div className="grid items-center gap-12 pb-20 pt-16 sm:pb-28 sm:pt-24 lg:grid-cols-[1.1fr_0.9fr] lg:gap-16">
+            <HeroEntrance />
+            {/* The signature gauge — on phones too: compact, below the hero copy;
+                the larger one keeps its own column on desktop. */}
+            <div className="flex justify-center lg:hidden">
+              <HeroGauge />
+            </div>
+            <div className="hidden lg:block">
+              <HeroGauge />
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* The journey — lead with the aspirational path + the three ways in. */}
+      <Container as="section" className="py-20 sm:py-24">
+        <SectionHeading
+          align="center"
+          eyebrow="Begin free, climb when ready"
+          title="A clear path from your first question to chief engineer"
+          className="mx-auto"
+        />
+        <RevealGroup className="mx-auto mt-14 grid max-w-4xl gap-5 sm:grid-cols-3">
+          {LADDER.map((tier) => (
+            <Reveal key={tier.tier} className="h-full">
+              <Card
+                variant={tier.featured ? 'feature' : 'default'}
+                padding="lg"
+                className="flex h-full flex-col gap-4"
+              >
+                <div className="flex items-center justify-between">
+                  <h3 className="font-serif text-card-h3 font-semibold text-text">{tier.tier}</h3>
+                  {tier.featured && (
+                    <Badge tone="live" mono>
+                      POPULAR
+                    </Badge>
+                  )}
+                </div>
+                <p className="font-mono text-readout font-bold text-accent">
+                  {tier.price}
+                  <span className="ml-1 text-label font-normal text-text-muted">{tier.cadence}</span>
+                </p>
+                <p className="flex-1 text-body text-text-secondary">{tier.blurb}</p>
+                {tier.priceKey ? (
+                  <CheckoutButton priceKey={tier.priceKey} label={tier.cta} highlighted={tier.featured} />
+                ) : (
+                  <Button asChild variant={tier.featured ? 'primary' : 'ghost'} fullWidth>
+                    <Link href={tier.href}>{tier.cta}</Link>
+                  </Button>
+                )}
+              </Card>
+            </Reveal>
+          ))}
+        </RevealGroup>
+      </Container>
+
+      <Hairline />
+
+      {/* A new genre of learning — the reframed "why we're different". */}
+      <Container as="section" className="py-20 sm:py-24">
+        <Reveal standalone className="mx-auto flex max-w-3xl flex-col items-center gap-4 text-center">
+          <Eyebrow>A new genre of learning</Eyebrow>
+          <h2 className="max-w-2xl font-serif text-display-2 font-semibold leading-tight text-text">
+            We&apos;re not an academy. We&apos;re a new genre of learning.
+          </h2>
+          <p className="max-w-prose text-body-lg text-text-secondary">
+            Textbooks teach everyone the same way and hope it sticks. We built an instructor that
+            adapts to one person — you: it reads every answer, finds every weak spot, and reinforces
+            it with the methods learning science proved decades ago but no one in this trade ever
+            shipped. That isn&apos;t a better course. It&apos;s a different category.
+          </p>
+        </Reveal>
+        <RevealGroup className="mx-auto mt-12 grid max-w-3xl gap-5 sm:grid-cols-2">
+          <Reveal className="h-full">
+            <Card padding="lg" className="flex h-full flex-col gap-4">
+              <span className="font-mono text-label uppercase tracking-label text-text-muted">
+                The textbook era
+              </span>
+              <ul className="flex flex-col gap-2.5 text-body text-text-secondary">
+                <li>$600+ a paper for a textbook that can&apos;t tell you&apos;re lost</li>
+                <li>The same pages for everyone — whether you ace it or fail it</li>
+                <li>A six-month clock; miss the date and you buy it all again</li>
+                <li>No one to ask at 11 p.m. before a 6 a.m. shift</li>
+              </ul>
+            </Card>
+          </Reveal>
+          <Reveal className="h-full">
+            <Card variant="feature" padding="lg" className="flex h-full flex-col gap-4 ring-1 ring-accent">
+              <span className="font-mono text-label uppercase tracking-label text-accent">
+                A new genre
+              </span>
+              <ul className="flex flex-col gap-2.5 text-body text-text-secondary">
+                <li>An instructor that adapts every question to your exact weak spots</li>
+                <li>Spaced repetition + active recall — engineered to hold to exam day</li>
+                <li>A readiness engine that tells you, honestly, when you&apos;re ready to sit</li>
+                <li>Your tutor on call, and access until you pass — one payment, no second bill</li>
+              </ul>
+            </Card>
+          </Reveal>
+        </RevealGroup>
+      </Container>
+
+      {/* Proof section — 3 stat cards */}
+      <Container as="section" className="py-6 sm:py-8">
+        <RevealGroup className="mx-auto grid max-w-3xl grid-cols-1 gap-5 sm:grid-cols-3">
+          {[
+            { value: `$${(INCUMBENT_THIRD_CLASS_CAD - PRICES_CAD.LEVEL_PASS['3rd']).toLocaleString()}`, label: 'Saved vs competitors · 3rd Class', tone: 'live' as const },
+            { value: 'Live', label: 'Adaptive engine tracks your readiness', tone: 'live' as const },
+            { value: '∞', label: 'Access until you pass', tone: 'live' as const },
+          ].map((s) => (
+            <Reveal key={s.label}>
+              <Card padding="lg" className="flex h-full items-center justify-center">
+                <Stat value={s.value} label={s.label} tone={s.tone} align="center" />
+              </Card>
+            </Reveal>
+          ))}
+        </RevealGroup>
+      </Container>
+
+      <Hairline />
+
+      {/* The method. */}
+      <Container as="section" id="method" className="py-20 sm:py-24">
+        <SectionHeading
+          eyebrow="The method"
+          title="A genuinely better way to earn the trade"
+          sub="Not another question bank — an academy with a point of view about how engineers are made."
+        />
+        <RevealGroup className="mt-14 grid gap-5 sm:grid-cols-2">
+          {PRINCIPLES.map((p) => (
+            <Reveal key={p.title}>
+              <Card padding="lg" className="flex h-full flex-col gap-3">
+                <span aria-hidden className="h-1 w-10 rounded-pill bg-accent" />
+                <h3 className="font-serif text-card-h3 font-semibold text-text">{p.title}</h3>
+                <p className="text-body text-text-secondary">{p.body}</p>
+              </Card>
+            </Reveal>
+          ))}
+        </RevealGroup>
+      </Container>
+
+      <Hairline />
+
+      {/* The honest math — anchor vs competing prep providers (~$600+/paper for
+          practice exams + a textbook, no teaching). Figures from the pricing module. */}
+      <Container as="section" className="py-20 sm:py-24">
+        <Reveal standalone>
+          <Card variant="feature" padding="lg" className="flex flex-col items-center gap-6 text-center">
+            <Eyebrow>The honest math</Eyebrow>
+            <p className="max-w-3xl font-serif text-display-2 font-semibold leading-tight text-text">
+              Competing courses charge upward of ${INCUMBENT_PRICE_PER_PAPER_CAD} a paper for practice
+              exams and a textbook — about{' '}
+              <span className="text-accent">${INCUMBENT_THIRD_CLASS_CAD.toLocaleString()}</span> for a
+              full 3rd Class, with no teaching. Here it is a one-time{' '}
+              <span className="text-accent">${PRICES_CAD.LEVEL_PASS['3rd'].toLocaleString()}</span> of
+              guided, adaptive instruction — and you keep access until you pass.
+            </p>
+            <p className="max-w-prose text-body text-text-secondary">
+              And miss the 65% pass mark by a point? ABSA charges $
+              {EXTERNAL_REFERENCE_FEES.absaReExamFeePerPaperCad.toFixed(2)} to rewrite, and the wait
+              for the next sitting is months. Here, one payment keeps your access until you pass — we
+              never charge you to fail.
+            </p>
+            <Button asChild size="lg">
+              <Link href="/pricing">See transparent pricing</Link>
+            </Button>
+          </Card>
+        </Reveal>
+      </Container>
+
+      <Hairline />
+
+      {/* Platform proof points */}
+      <Container as="section" className="py-20 sm:py-24">
+        <SectionHeading
+          align="center"
+          eyebrow="Built to get you through"
+          title="Rigorous preparation, honest results"
+          sub="Every question independently audited. Every lesson written to the real SOPEEC syllabus. Your readiness tracked in real time."
+          className="mx-auto"
+        />
+        <Reveal standalone className="mx-auto mt-12 flex max-w-xl flex-col items-center gap-1.5 text-center">
+          <span className="font-mono text-big-stat font-bold leading-none text-success">100%</span>
+          <span className="font-sans text-micro uppercase tracking-wide text-text-secondary">
+            Pass guarantee
+          </span>
+          {/* Framed as the guarantee (a defensible promise), not an unqualified empirical
+              stat. The condition is part of the claim and stays visible with it. */}
+          <span className="max-w-sm text-label text-text-muted">
+            Complete the program and you pass — guaranteed, or keep training free until you do.
+          </span>
+        </Reveal>
+        <RevealGroup className="mx-auto mt-10 grid max-w-3xl grid-cols-1 gap-5 sm:grid-cols-3">
+          {[
+            {
+              value: formatCount(CONTENT_FACTS.questionCount),
+              label: 'Original questions, audited',
+              tone: 'default' as const,
+            },
+            {
+              value: '100%',
+              label: 'Verified answer keys',
+              tone: 'success' as const,
+            },
+            {
+              value: formatCount(CONTENT_FACTS.lessonCount),
+              label: 'Guided lessons',
+              tone: 'default' as const,
+            },
+          ].map((s) => (
+            <Reveal key={s.label}>
+              <Card padding="lg" className="flex h-full items-center justify-center">
+                <Stat value={s.value} label={s.label} tone={s.tone} align="center" />
+              </Card>
+            </Reveal>
+          ))}
+        </RevealGroup>
+      </Container>
+
+      <Hairline />
+
+      {/* FAQ — objection handling, also emitted as FAQPage JSON-LD at the top. */}
+      <Container as="section" className="py-20 sm:py-24">
+        <SectionHeading
+          align="center"
+          eyebrow="Questions"
+          title="Straight answers, before you start"
+          className="mx-auto"
+        />
+        <div className="mx-auto mt-10 max-w-2xl">
+          <Accordion type="single" collapsible className="flex flex-col gap-2">
+            {LANDING_FAQ.map((item, i) => (
+              <AccordionItem key={i} value={`faq-${i}`}>
+                <AccordionTrigger>{item.question}</AccordionTrigger>
+                <AccordionContent>{item.answer}</AccordionContent>
+              </AccordionItem>
+            ))}
+          </Accordion>
+        </div>
+      </Container>
+
+      <Hairline />
+
+      {/* Product-first closing CTA — the dominant action; the newsletter below is secondary. */}
+      <Container as="section" className="pt-20 sm:pt-24">
+        <Reveal standalone>
+          <Card variant="feature" padding="lg" className="flex flex-col items-center gap-5 text-center">
+            <h2 className="max-w-2xl font-serif text-display-2 font-semibold leading-tight text-text">
+              Take the first lesson free — and feel the difference.
+            </h2>
+            <p className="max-w-prose text-body text-text-secondary">
+              One full lesson and your placement diagnostic. No card required.
+            </p>
+            <Button asChild size="lg">
+              <Link href="/onboarding">Take the first lesson free</Link>
+            </Button>
+          </Card>
+        </Reveal>
+      </Container>
+
+      {/* Email capture — secondary. */}
+      <Container as="section" className="py-20 sm:py-24">
+        <Reveal standalone className="mx-auto flex max-w-2xl flex-col items-center gap-6 text-center">
+          <SectionHeading
+            align="center"
+            eyebrow="Study with intent"
+            title="Exam guidance, in your inbox"
+            sub="Short, practical instruction on passing your next paper. No noise — leave anytime."
+            className="mx-auto"
+          />
+          <EmailCaptureForm source="landing-footer" ctaLabel="Subscribe" className="w-full" />
+          <p className="text-label text-text-muted">{SITE.notAffiliatedDisclaimer}</p>
+        </Reveal>
+      </Container>
+    </div>
+  );
+}
+
+/** A crisp 1px divider between sections — the calm structural device of the page. */
+function Hairline() {
+  return (
+    <div className="mx-auto max-w-content px-5">
+      <hr className="border-border" />
+    </div>
+  );
+}

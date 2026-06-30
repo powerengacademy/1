@@ -1,0 +1,223 @@
+'use client';
+
+import * as React from 'react';
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+import { motion } from 'framer-motion';
+import { Lock } from 'lucide-react';
+import { cn } from '@/lib/utils';
+import {
+  Sheet,
+  SheetClose,
+  SheetContent,
+  SheetTrigger,
+  DialogTitle,
+  DialogDescription,
+  useReducedMotionSafe,
+  navIndicator,
+} from '@/components/ui';
+import { BOTTOM_NAV_MORE, BOTTOM_NAV_PRIMARY, type NavItem } from './nav-config';
+import { NAV_ICONS } from './nav-icons';
+
+/** Accessible name suffix for a plan-aware nav item (locked / capped). */
+function accessLabel(it: NavItem): string | undefined {
+  if (it.access === 'locked') return `${it.label} — upgrade to unlock`;
+  if (it.access === 'upgrade') return `${it.label} — limited on your plan`;
+  return undefined;
+}
+
+/** The corner cue marking a primary tile as a locked / capped upgrade entry. */
+function AccessCue({ access }: { access: NavItem['access'] }) {
+  if (access === 'locked') {
+    return <Lock size={11} className="absolute right-2 top-1.5 text-text-muted" aria-hidden="true" />;
+  }
+  if (access === 'upgrade') {
+    return (
+      <span
+        className="absolute right-2.5 top-2 h-1.5 w-1.5 rounded-full bg-accent"
+        aria-hidden="true"
+      />
+    );
+  }
+  return null;
+}
+
+/** Shared layoutId for the mobile bar's sliding active indicator (its own id, kept
+ *  separate from the desktop NavBar indicator so the two never try to share one box). */
+const MOBILE_NAV_INDICATOR_LAYOUT_ID = 'bottom-nav-active-indicator';
+
+/** True when the current path matches (or is nested under) a destination. */
+function isActive(pathname: string, href: string): boolean {
+  return pathname === href || (href !== '/' && pathname.startsWith(href));
+}
+
+/** Shared thumb-zone tile sizing — every target clears the 44px (here 56px) minimum. */
+const tileClass =
+  'relative flex min-h-[56px] flex-col items-center justify-center gap-1 px-2 py-2 text-micro ' +
+  'transition-colors duration-fast ease-standard ' +
+  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent';
+
+/**
+ * Mobile bottom navigation — thumb-zone primary destinations (hidden on desktop).
+ *
+ * Five fixed targets: four primaries + a "More" sheet that surfaces the remaining
+ * authed destinations (Courses / Exam Sim / Progress / Account). The bar never
+ * overflows; the Sheet (Radix-backed) supplies a focus trap, Escape-to-close, and
+ * return-focus for free, and slides up on open.
+ *
+ * V2: the active primary carries a smooth indigo indicator bar that SLIDES between
+ * tiles via a shared Framer `layoutId` spring (reduced-motion → it simply appears
+ * over the active tile, no slide), matching the desktop NavBar's animated indicator.
+ */
+export function BottomNav({
+  primary = BOTTOM_NAV_PRIMARY,
+  more = BOTTOM_NAV_MORE,
+}: {
+  /** The four thumb-zone primaries (tier-filtered by AppShell). */
+  primary?: NavItem[];
+  /** The "More" overflow destinations (tier-filtered by AppShell). */
+  more?: NavItem[];
+} = {}) {
+  const pathname = usePathname();
+  const reduced = useReducedMotionSafe();
+  const [moreOpen, setMoreOpen] = React.useState(false);
+
+  // Reflect an active overflow page on the More control so users aren't "lost".
+  const moreActive = more.some((it) => isActive(pathname, it.href));
+
+  // Close the sheet whenever navigation lands on a new route.
+  React.useEffect(() => {
+    setMoreOpen(false);
+  }, [pathname]);
+
+  return (
+    <nav
+      aria-label="Primary mobile"
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-[rgba(247,248,251,0.92)] pb-[env(safe-area-inset-bottom)] backdrop-blur-nav md:hidden"
+    >
+      <ul className="mx-auto flex max-w-content items-stretch justify-around">
+        {primary.map((it) => {
+          const Icon = NAV_ICONS[it.iconKey];
+          const active = isActive(pathname, it.href);
+          return (
+            <li key={it.href} className="flex-1">
+              <Link
+                href={it.href}
+                aria-current={active ? 'page' : undefined}
+                aria-label={accessLabel(it)}
+                className={cn(
+                  tileClass,
+                  active
+                    ? 'text-accent'
+                    : it.access === 'locked'
+                      ? 'text-text-muted'
+                      : 'text-text-secondary',
+                )}
+              >
+                {active && (
+                  <motion.span
+                    layoutId={reduced ? undefined : MOBILE_NAV_INDICATOR_LAYOUT_ID}
+                    className="absolute inset-x-3 top-0 h-0.5 rounded-pill bg-accent"
+                    transition={navIndicator}
+                    aria-hidden="true"
+                  />
+                )}
+                <AccessCue access={it.access} />
+                <Icon size={20} aria-hidden="true" />
+                <span className="max-w-full truncate font-sans text-[10px] uppercase tracking-tight leading-none">
+                  {it.label}
+                </span>
+              </Link>
+            </li>
+          );
+        })}
+
+        <li className="flex-1">
+          <Sheet open={moreOpen} onOpenChange={setMoreOpen}>
+            <SheetTrigger
+              className={cn(
+                tileClass,
+                'w-full',
+                moreActive || moreOpen ? 'text-accent' : 'text-text-secondary',
+              )}
+              aria-current={moreActive ? 'page' : undefined}
+            >
+              {moreActive && (
+                <motion.span
+                  layoutId={reduced ? undefined : MOBILE_NAV_INDICATOR_LAYOUT_ID}
+                  className="absolute inset-x-3 top-0 h-0.5 rounded-pill bg-accent"
+                  transition={navIndicator}
+                  aria-hidden="true"
+                />
+              )}
+              <MoreIcon active={moreActive} />
+              <span className="max-w-full truncate font-sans text-[10px] uppercase tracking-tight leading-none">
+                More
+              </span>
+            </SheetTrigger>
+            <MoreSheetContent pathname={pathname} items={more} />
+          </Sheet>
+        </li>
+      </ul>
+    </nav>
+  );
+}
+
+function MoreIcon({ active }: { active: boolean }) {
+  const Icon = NAV_ICONS.more;
+  return <Icon size={20} aria-hidden="true" data-active={active || undefined} />;
+}
+
+/** The overflow destinations, rendered in a bottom Sheet with large tap rows. */
+function MoreSheetContent({ pathname, items }: { pathname: string; items: NavItem[] }) {
+  return (
+    <SheetContent
+      side="bottom"
+      aria-label="More destinations"
+      className="pb-[calc(1.5rem+env(safe-area-inset-bottom))]"
+    >
+      <DialogTitle>More</DialogTitle>
+      <DialogDescription className="sr-only">
+        Additional navigation destinations.
+      </DialogDescription>
+      <ul className="mt-4 flex flex-col gap-1">
+        {items.map((it) => (
+          <li key={it.href}>
+            <MoreSheetLink item={it} active={isActive(pathname, it.href)} />
+          </li>
+        ))}
+      </ul>
+    </SheetContent>
+  );
+}
+
+function MoreSheetLink({ item, active }: { item: NavItem; active: boolean }) {
+  const Icon = NAV_ICONS[item.iconKey];
+  return (
+    <SheetClose asChild>
+      <Link
+        href={item.href}
+        aria-current={active ? 'page' : undefined}
+        aria-label={accessLabel(item)}
+        className={cn(
+          'flex min-h-[52px] items-center gap-3 rounded-md px-3 py-3 text-body transition-colors duration-fast',
+          'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-bg',
+          active
+            ? 'bg-accent-soft text-accent'
+            : item.access === 'locked'
+              ? 'text-text-muted hover:bg-surface-1'
+              : 'text-text hover:bg-surface-1',
+        )}
+      >
+        <Icon size={20} aria-hidden="true" />
+        <span className="font-sans">{item.label}</span>
+        {item.access === 'locked' && (
+          <Lock size={14} className="ml-auto text-text-muted" aria-hidden="true" />
+        )}
+        {item.access === 'upgrade' && (
+          <span className="ml-auto h-1.5 w-1.5 rounded-full bg-accent" aria-hidden="true" />
+        )}
+      </Link>
+    </SheetClose>
+  );
+}

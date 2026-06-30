@@ -1,0 +1,106 @@
+'use client';
+
+import * as React from 'react';
+import { useFormState } from 'react-dom';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import Link from 'next/link';
+import { Callout, Input } from '@/components/ui';
+import { signInWithMagicLink, signInWithPassword, type ActionState } from '../actions';
+import { loginSchema, type LoginInput } from '../schemas';
+import { SubmitButton } from './submit-button';
+
+const initial: ActionState = { ok: true };
+
+/**
+ * Email + password login with an optional magic-link fallback. Client-side
+ * validation via react-hook-form + zod; the server action re-validates and
+ * performs the Supabase sign-in.
+ */
+export function LoginForm({ next, hadError }: { next?: string; hadError?: boolean }) {
+  const [state, action] = useFormState(signInWithPassword, initial);
+  const [magicState, magicAction] = useFormState(signInWithMagicLink, initial);
+  const [showMagic, setShowMagic] = React.useState(false);
+
+  const {
+    register,
+    formState: { errors },
+  } = useForm<LoginInput>({ resolver: zodResolver(loginSchema), mode: 'onBlur' });
+
+  return (
+    <div className="flex flex-col gap-6">
+      <header className="flex flex-col gap-1 text-center">
+        <h1 className="font-saira text-2xl font-bold text-text">Welcome back</h1>
+        <p className="text-body text-text-secondary">Sign in to continue your studies.</p>
+      </header>
+
+      {hadError && (
+        <Callout tone="fault" role="alert">
+          We could not complete that sign-in link. Please try again.
+        </Callout>
+      )}
+      {state.ok === false && (
+        <Callout tone="fault" role="alert">
+          {state.error}
+        </Callout>
+      )}
+      {magicState.ok && magicState.message && (
+        <Callout tone="live" role="status">
+          {magicState.message}
+        </Callout>
+      )}
+
+      {showMagic ? (
+        <form action={magicAction} className="flex flex-col gap-4" noValidate>
+          <Input label="Email" type="email" autoComplete="email" {...register('email')} error={errors.email?.message} />
+          {magicState.ok === false && (
+            <Callout tone="fault" role="alert">
+              {magicState.error}
+            </Callout>
+          )}
+          <SubmitButton fullWidth>Send magic link</SubmitButton>
+          <button
+            type="button"
+            onClick={() => setShowMagic(false)}
+            className="text-label text-text-secondary underline-offset-4 hover:underline"
+          >
+            Use a password instead
+          </button>
+        </form>
+      ) : (
+        <form action={action} className="flex flex-col gap-4" noValidate>
+          {next && <input type="hidden" name="next" value={next} />}
+          <Input
+            label="Email"
+            type="email"
+            autoComplete="email"
+            {...register('email')}
+            error={errors.email?.message}
+          />
+          <Input
+            label="Password"
+            type="password"
+            autoComplete="current-password"
+            {...register('password')}
+            error={errors.password?.message}
+          />
+          <SubmitButton fullWidth>Sign in</SubmitButton>
+          <button
+            type="button"
+            onClick={() => setShowMagic(true)}
+            className="text-label text-text-secondary underline-offset-4 hover:underline"
+          >
+            Email me a magic link instead
+          </button>
+        </form>
+      )}
+
+      <p className="text-center text-body text-text-secondary">
+        New here?{' '}
+        <Link href="/signup" className="font-semibold text-accent underline-offset-4 hover:underline">
+          Create an account
+        </Link>
+      </p>
+    </div>
+  );
+}

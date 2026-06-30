@@ -1,0 +1,105 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 470" role="img" aria-label="Fleming's right-hand (generator) rule. A north pole on the left and a south pole on the right create a magnetic field whose lines run straight across from left to right (N to S). A round conductor cross-section sits in the centre of the field and is driven straight up by a bold Motion arrow. By Fleming's right-hand rule the induced current flows into the page, shown as a cross (circle-X) at the conductor. The conductor's own circular field is denser above the wire and weaker below, so the resultant Force on the conductor acts downward, opposing the motion (Lenz's law). A right-hand triad on the right is the focal element: the forefinger points right for Field, the thuMb points up for Motion, and the seCond (middle) finger points into the page for Current/EMF, the three at mutual right angles.">
+  <rect width="720" height="470" fill="#ffffff"/>
+  <defs>
+    <marker id="ah" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/>
+    </marker>
+    <marker id="ahd" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#16181d"/>
+    </marker>
+    <marker id="ahi" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#4f46e5"/>
+    </marker>
+    <marker id="ahr" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#dc2626"/>
+    </marker>
+  </defs>
+
+  <!-- title -->
+  <text x="20" y="34" font-family="system-ui,-apple-system,sans-serif" font-size="15.5" font-weight="700" fill="#16181d">Fleming's right-hand rule &#8212; generator action</text>
+  <text x="20" y="52" font-family="system-ui,-apple-system,sans-serif" font-size="12.5" fill="#6b7280">conductor driven UP through a field running N &#8594; S induces current INTO the page</text>
+
+  <!-- ================= LEFT: physical scene ================= -->
+  <!-- magnet pole blocks -->
+  <g stroke="#16181d" stroke-width="1.5">
+    <rect x="55" y="120" width="52" height="190" fill="#eef0f5"/>
+    <rect x="409" y="120" width="52" height="190" fill="#eef0f5"/>
+  </g>
+  <text x="81" y="222" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="34" font-weight="700" fill="#16181d">N</text>
+  <text x="435" y="222" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="34" font-weight="700" fill="#16181d">S</text>
+
+  <!-- main magnet field lines: straight, left to right (behind conductor) -->
+  <g stroke="#16181d" stroke-width="1.5">
+    <line x1="112" y1="140" x2="400" y2="140" marker-end="url(#ahd)"/>
+    <line x1="112" y1="170" x2="400" y2="170" marker-end="url(#ahd)"/>
+    <line x1="112" y1="200" x2="400" y2="200" marker-end="url(#ahd)"/>
+    <line x1="112" y1="230" x2="400" y2="230" marker-end="url(#ahd)"/>
+    <line x1="112" y1="260" x2="400" y2="260" marker-end="url(#ahd)"/>
+    <line x1="112" y1="290" x2="400" y2="290" marker-end="url(#ahd)"/>
+  </g>
+  <rect x="118" y="297" width="148" height="15" fill="#ffffff"/>
+  <text x="120" y="309" font-family="system-ui,-apple-system,sans-serif" font-size="12.5" fill="#44495a">Field (left to right)</text>
+
+  <!-- conductor's OWN circular field: dense above, sparse below -->
+  <g stroke="#aab0bd" stroke-width="1" fill="none">
+    <path d="M228,215 A30 30 0 0 0 288,215"/>
+    <path d="M221,215 A37 37 0 0 0 295,215"/>
+    <path d="M213,215 A45 45 0 0 0 303,215"/>
+    <path d="M225,215 A33 33 0 0 1 291,215"/>
+  </g>
+
+  <!-- Motion arrow (up) -->
+  <line x1="258" y1="188" x2="258" y2="100" stroke="#4f46e5" stroke-width="4" marker-end="url(#ahi)"/>
+  <rect x="216" y="78" width="84" height="16" fill="#ffffff"/>
+  <text x="258" y="91" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="13" font-weight="600" fill="#4f46e5">Motion (up)</text>
+
+  <!-- Lenz reaction force (down) -->
+  <line x1="258" y1="242" x2="258" y2="324" stroke="#dc2626" stroke-width="3" marker-end="url(#ahr)"/>
+  <text x="258" y="344" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="12.5" font-weight="600" fill="#dc2626">Force opposes motion (Lenz's law)</text>
+
+  <!-- conductor cross-section with current-into-page cross -->
+  <circle cx="258" cy="215" r="22" fill="#ffffff" stroke="#16181d" stroke-width="1.5"/>
+  <g stroke="#059669" stroke-width="2.4" stroke-linecap="round">
+    <line x1="244.4" y1="201.4" x2="271.6" y2="228.6"/>
+    <line x1="271.6" y1="201.4" x2="244.4" y2="228.6"/>
+  </g>
+
+  <!-- induced-current call-out -->
+  <path d="M352,182 L286,209" stroke="#6b7280" stroke-width="1" fill="none" marker-end="url(#ah)"/>
+  <rect x="318" y="160" width="138" height="32" fill="#ffffff"/>
+  <text x="320" y="171" font-family="system-ui,-apple-system,sans-serif" font-size="12.5" font-weight="600" fill="#16181d">Induced current</text>
+  <text x="320" y="187" font-family="system-ui,-apple-system,sans-serif" font-size="12.5" fill="#059669">(into the page)</text>
+
+  <!-- ================= divider ================= -->
+  <line x1="492" y1="96" x2="492" y2="372" stroke="#d1d6e0" stroke-width="1" stroke-dasharray="4 4"/>
+
+  <!-- ================= RIGHT: right-hand triad (focal) ================= -->
+  <text x="600" y="118" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="13" font-weight="700" fill="#16181d">The right-hand rule</text>
+  <text x="600" y="135" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="11.5" fill="#6b7280">three fingers at mutual right angles</text>
+
+  <!-- origin and right-angle mark -->
+  <circle cx="565" cy="262" r="3" fill="#16181d"/>
+  <path d="M565,247 L580,247 L580,262" fill="none" stroke="#16181d" stroke-width="1"/>
+
+  <!-- Motion (thuMb, up) -->
+  <line x1="565" y1="258" x2="565" y2="158" stroke="#4f46e5" stroke-width="3.5" marker-end="url(#ahi)"/>
+  <text x="565" y="150" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="12.5" font-weight="600" fill="#4f46e5">thu<tspan font-weight="800">M</tspan>b = Motion</text>
+
+  <!-- Field (forefinger, right) -->
+  <line x1="569" y1="262" x2="688" y2="262" stroke="#16181d" stroke-width="3.5" marker-end="url(#ahd)"/>
+  <text x="636" y="252" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="12.5" font-weight="600" fill="#16181d">Forefinger = Field</text>
+
+  <!-- Current/EMF (seCond finger, into page) -->
+  <line x1="561" y1="266" x2="512" y2="312" stroke="#059669" stroke-width="3.5"/>
+  <circle cx="508" cy="316" r="9" fill="#ffffff" stroke="#059669" stroke-width="2"/>
+  <g stroke="#059669" stroke-width="2" stroke-linecap="round">
+    <line x1="502.4" y1="310.4" x2="513.6" y2="321.6"/>
+    <line x1="513.6" y1="310.4" x2="502.4" y2="321.6"/>
+  </g>
+  <text x="600" y="340" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="12.5" font-weight="600" fill="#059669">se<tspan font-weight="800">C</tspan>ond finger = Current / EMF</text>
+  <text x="600" y="356" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="11.5" fill="#6b7280">(circle-X = into the page)</text>
+
+  <!-- bottom legend -->
+  <text x="360" y="404" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="12" fill="#44495a">Field &#8594; right (N to S)  &#183;  Motion &#8594; up  &#183;  Current &#8594; into the page  &#8212; each at 90&#176; to the others</text>
+  <text x="360" y="424" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="11.5" fill="#6b7280">Right hand = generator (induced current)  &#183;  the induced current's field reacts to push the conductor back down (Lenz)</text>
+</svg>

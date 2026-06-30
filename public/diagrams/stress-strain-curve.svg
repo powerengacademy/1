@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 360" role="img" aria-label="Stress-strain curve for mild steel. A straight elastic line runs to the proportional limit P, with the elastic limit E at essentially the same point (end of the linear, recoverable region). Just past E the curve reaches the upper yield point, then drops to the lower yield point (the yield drop). The curve then strain-hardens up to the ultimate strength U and necks down to rupture R. The elastic region is the normal operating range; the plastic region is permanent deformation.">
+  <rect width="520" height="360" fill="#ffffff"/>
+  <defs>
+    <marker id="ah" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/>
+    </marker>
+  </defs>
+  <!-- zone bands: Elastic (safe) | Plastic (damage), split at the elastic limit E -->
+  <rect x="70" y="40" width="143" height="260" fill="#059669" opacity="0.07"/>
+  <rect x="213" y="40" width="267" height="260" fill="#d97706" opacity="0.07"/>
+  <line x1="213" y1="40" x2="213" y2="300" stroke="#d1d6e0" stroke-width="1" stroke-dasharray="3 3"/>
+  <g font-family="system-ui,-apple-system,sans-serif">
+    <text x="141" y="58" text-anchor="middle" font-size="11" font-weight="700" letter-spacing="0.6" fill="#046a4a">ELASTIC</text>
+    <text x="141" y="72" text-anchor="middle" font-size="10" fill="#046a4a">normal operating range</text>
+    <text x="350" y="58" text-anchor="middle" font-size="11" font-weight="700" letter-spacing="0.6" fill="#92400e">PLASTIC</text>
+    <text x="350" y="72" text-anchor="middle" font-size="10" fill="#92400e">permanent deformation &#183; retirement</text>
+  </g>
+  <!-- axes -->
+  <g stroke="#16181d" stroke-width="1.5" fill="none">
+    <line x1="70" y1="34" x2="70" y2="300"/>
+    <line x1="70" y1="300" x2="480" y2="300"/>
+  </g>
+  <path d="M70,28 l-4.5,9 h9 z" fill="#16181d"/>
+  <path d="M486,300 l-9,-4.5 v9 z" fill="#16181d"/>
+  <text x="275" y="326" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="14" fill="#44495a">Strain  (&#949;)</text>
+  <text x="26" y="170" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="14" fill="#44495a" transform="rotate(-90 26 170)">Stress  (&#963;)</text>
+  <!-- curve: linear elastic -> P/E -> upper yield -> drop to lower yield -> plateau -> strain hardening -> U -> necking -> R -->
+  <path d="M70,300 L202,156 L213,150 L226,143 L248,169 L292,167 Q346,160 374,116 Q386,95 394,89 Q426,93 460,148"
+        fill="none" stroke="#4f46e5" stroke-width="2.75" stroke-linejoin="round" stroke-linecap="round"/>
+  <!-- marked points -->
+  <g font-family="system-ui,-apple-system,sans-serif" font-size="12.5" font-weight="600" fill="#16181d">
+    <circle cx="202" cy="156" r="3.4" fill="#4f46e5"/>
+    <circle cx="213" cy="150" r="3.4" fill="#4f46e5"/>
+    <circle cx="226" cy="143" r="3.6" fill="#4f46e5"/>
+    <circle cx="248" cy="169" r="3.6" fill="#4f46e5"/>
+    <circle cx="394" cy="89" r="3.4" fill="#4f46e5"/>
+    <circle cx="460" cy="148" r="4" fill="#dc2626"/>
+    <text x="196" y="172" text-anchor="end">P</text>
+    <text x="206" y="139">E</text>
+    <text x="394" y="77" text-anchor="middle">U</text>
+    <text x="460" y="166" text-anchor="middle" fill="#dc2626">R</text>
+  </g>
+  <!-- yield-point call-outs (leader lines) -->
+  <g stroke="#6b7280" stroke-width="1" fill="none">
+    <path d="M226,143 L268,112"/>
+    <path d="M248,169 L300,196"/>
+  </g>
+  <g font-family="system-ui,-apple-system,sans-serif" font-size="11.5" fill="#16181d">
+    <text x="272" y="109">Upper yield point</text>
+    <text x="304" y="200">Lower yield point</text>
+  </g>
+  <!-- necking call-out: explains why stress falls from U to R -->
+  <path d="M430,72 L414,99" stroke="#6b7280" stroke-width="1.2" fill="none" marker-end="url(#ah)"/>
+  <text x="478" y="68" text-anchor="end" font-family="system-ui,-apple-system,sans-serif" font-size="11.5" fill="#16181d">Onset of necking</text>
+  <!-- legend -->
+  <text x="275" y="346" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="11" fill="#6b7280">P proportional limit  &#183;  E elastic limit  &#183;  U ultimate strength  &#183;  R rupture</text>
+</svg>

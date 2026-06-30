@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 380" role="img" aria-label="Stress-strain diagram for mild steel, a ductile metal, plotting Stress in megapascals on the vertical axis against dimensionless Strain on the horizontal axis. From the origin the curve rises as a straight line whose slope equals E, Young's modulus, up to point A, the proportional limit at the end of the straight region. Just above it is point B, the elastic limit. The curve then reaches point C, the yield point, where strain increases with little or no rise in stress, marking the onset of plastic deformation. It then work-hardens along a rising arc to point D, the ultimate strength, the highest stress on the curve. Beyond D the specimen necks down and the stress falls to point E, the breaking or rupture point, marked with an X. E occurs after D, at lower stress and greater strain. The straight initial region is elastic and recoverable; everything past the elastic limit is permanent plastic deformation.">
+  <rect width="560" height="380" fill="#ffffff"/>
+  <defs>
+    <marker id="ah" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/>
+    </marker>
+  </defs>
+  <!-- zone bands: elastic (recoverable) up to the elastic limit B, then plastic (permanent) -->
+  <rect x="70" y="40" width="100" height="280" fill="#059669" opacity="0.07"/>
+  <rect x="170" y="40" width="340" height="280" fill="#d97706" opacity="0.07"/>
+  <line x1="170" y1="40" x2="170" y2="320" stroke="#d1d6e0" stroke-width="1" stroke-dasharray="3 3"/>
+  <g font-family="system-ui,-apple-system,sans-serif">
+    <text x="120" y="58" text-anchor="middle" font-size="11" font-weight="700" letter-spacing="0.6" fill="#046a4a">ELASTIC</text>
+    <text x="120" y="72" text-anchor="middle" font-size="10" fill="#046a4a">springs back</text>
+    <text x="340" y="58" text-anchor="middle" font-size="11" font-weight="700" letter-spacing="0.6" fill="#92400e">PLASTIC</text>
+    <text x="340" y="72" text-anchor="middle" font-size="10" fill="#92400e">permanent deformation</text>
+  </g>
+  <!-- light gridlines -->
+  <g stroke="#e5e8ef" stroke-width="1">
+    <line x1="70" y1="260" x2="510" y2="260"/>
+    <line x1="70" y1="200" x2="510" y2="200"/>
+    <line x1="70" y1="140" x2="510" y2="140"/>
+    <line x1="70" y1="92"  x2="510" y2="92"/>
+  </g>
+  <!-- axes -->
+  <g stroke="#16181d" stroke-width="1.5" fill="none">
+    <line x1="70" y1="34" x2="70" y2="320"/>
+    <line x1="70" y1="320" x2="510" y2="320"/>
+  </g>
+  <path d="M70,28 l-4.5,9 h9 z" fill="#16181d"/>
+  <path d="M516,320 l-9,-4.5 v9 z" fill="#16181d"/>
+  <text x="290" y="352" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="14" fill="#44495a">Strain  (dimensionless)</text>
+  <text x="24" y="180" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="14" fill="#44495a" transform="rotate(-90 24 180)">Stress  (MPa)</text>
+  <!-- the curve: straight elastic line (slope=E) -> A -> B -> yield C -> work-hardening arc -> peak D -> necking fall -> rupture E -->
+  <path d="M70,320 L158,168 L170,160 L186,172 L232,169 Q300,150 372,92 Q420,82 452,156"
+        fill="none" stroke="#4f46e5" stroke-width="2.75" stroke-linejoin="round" stroke-linecap="round"/>
+  <!-- dashed dropline showing D (ultimate) is the peak and E lies to its right (after D) -->
+  <line x1="372" y1="92" x2="372" y2="320" stroke="#d1d6e0" stroke-width="1" stroke-dasharray="4 3"/>
+  <line x1="452" y1="156" x2="452" y2="320" stroke="#d1d6e0" stroke-width="1" stroke-dasharray="4 3"/>
+  <!-- marked points A B C D and rupture E -->
+  <g font-family="system-ui,-apple-system,sans-serif" font-size="12.5" font-weight="600" fill="#16181d">
+    <circle cx="158" cy="168" r="3.4" fill="#4f46e5"/>
+    <circle cx="170" cy="160" r="3.4" fill="#4f46e5"/>
+    <circle cx="232" cy="169" r="3.6" fill="#4f46e5"/>
+    <circle cx="372" cy="92"  r="3.8" fill="#4f46e5"/>
+    <text x="151" y="160" text-anchor="end">A</text>
+    <text x="176" y="150">B</text>
+    <text x="232" y="187" text-anchor="middle">C</text>
+    <text x="372" y="80" text-anchor="middle">D</text>
+    <text x="466" y="151" fill="#dc2626">E</text>
+  </g>
+  <!-- rupture mark at E -->
+  <g stroke="#dc2626" stroke-width="2.4" stroke-linecap="round">
+    <line x1="447" y1="151" x2="457" y2="161"/>
+    <line x1="457" y1="151" x2="447" y2="161"/>
+  </g>
+  <!-- call-out: slope = E (Young's modulus) on the straight elastic portion -->
+  <path d="M150,250 L108,228" stroke="#6b7280" stroke-width="1" fill="none" marker-end="url(#ah)"/>
+  <text x="152" y="256" font-family="system-ui,-apple-system,sans-serif" font-size="11.5" fill="#16181d">slope = E (Young's modulus)</text>
+  <!-- call-out: yield region note -->
+  <path d="M232,169 L286,206" stroke="#6b7280" stroke-width="1" fill="none" marker-end="url(#ah)"/>
+  <text x="290" y="210" font-family="system-ui,-apple-system,sans-serif" font-size="11.5" fill="#16181d">yield: strain grows, stress barely rises</text>
+  <!-- call-out: necking on the descending final part -->
+  <path d="M462,108 L432,124" stroke="#6b7280" stroke-width="1" fill="none" marker-end="url(#ah)"/>
+  <text x="506" y="104" text-anchor="end" font-family="system-ui,-apple-system,sans-serif" font-size="11.5" fill="#16181d">necking (E is after D)</text>
+  <!-- legend -->
+  <text x="290" y="372" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="11" fill="#6b7280">A proportional limit  &#183;  B elastic limit  &#183;  C yield point  &#183;  D ultimate strength  &#183;  E breaking / rupture</text>
+</svg>

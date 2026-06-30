@@ -1,0 +1,281 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* =========================================================================
+   Power Engineer Pro — design tokens. V2 "Indigo / Bright / Animated" theme:
+   bright faint-cool near-white surfaces, dark near-black ink, a single VIVID
+   INDIGO accent used with discipline, soft cool-tinted shadows, smooth motion.
+   Token NAMES are unchanged from V1 (so components don't rewire) — only the
+   VALUES changed. Components reference the semantic --color-* vars only, so the
+   palette stays the single source of truth.
+   ========================================================================= */
+:root {
+  /* ---- raw palette (V2: indigo / bright) ---- */
+  --bg-page: #f7f8fb; /* page — near-white, a hair cool (clean, low strain) */
+  --surface-raised: #ffffff; /* cards / raised — pure white pops on the faint-grey page */
+  --surface-sunk: #eef1f6; /* wells / inputs / tracks — cool light grey */
+  --surface-sunk-2: #e4e8f0; /* deeper insets */
+  --hairline: #e5e8ef; /* 1px dividers / borders */
+  --hairline-strong: #d1d6e0; /* emphasized edges */
+  --ink: #16181d; /* primary — near-black, cool (high contrast on white) */
+  --ink-2: #44495a; /* secondary text */
+  --ink-3: #5e6573; /* muted text / captions — AA on white AND on the sunk surface */
+  --indigo: #4f46e5; /* the one accent — vivid indigo */
+  --indigo-hover: #4338ca; /* hover / pressed */
+  --indigo-bright: #6366f1; /* highlights, glows, focus */
+  --indigo-soft: rgba(79, 70, 229, 0.1); /* soft fills / selected backgrounds */
+  --indigo-line: rgba(79, 70, 229, 0.3); /* emphasized accent edges */
+  --emerald: #059669; /* success / mastery / correct (vivid, distinct from indigo) */
+  --emerald-soft: rgba(5, 150, 105, 0.1);
+  --emerald-line: rgba(5, 150, 105, 0.28);
+  --amber: #d97706; /* attention / below-the-line / needs work */
+  --amber-soft: rgba(217, 119, 6, 0.1);
+  --amber-line: rgba(217, 119, 6, 0.28);
+  --red: #dc2626; /* danger / wrong / failed — clear, calm (not alarm-flash) */
+  --red-soft: rgba(220, 38, 38, 0.08);
+  --red-line: rgba(220, 38, 38, 0.25);
+
+  /* ---- semantic tokens (consumed by Tailwind) ---- */
+  --color-bg: var(--bg-page);
+  --color-surface-1: var(--surface-raised);
+  --color-surface-2: var(--surface-sunk);
+  --color-surface-3: var(--surface-sunk-2);
+  --color-border: var(--hairline);
+  --color-border-strong: var(--hairline-strong);
+  --color-border-accent: var(--indigo-line);
+  --color-text: var(--ink);
+  --color-text-secondary: var(--ink-2);
+  --color-text-muted: var(--ink-3);
+  --color-text-on-accent: #ffffff;
+  --color-accent: var(--indigo);
+  --color-accent-hover: var(--indigo-hover);
+  --color-accent-bright: var(--indigo-bright);
+  --color-accent-soft: var(--indigo-soft);
+  --color-success: var(--emerald);
+  --color-success-soft: var(--emerald-soft);
+  --color-success-border: var(--emerald-line);
+  --color-warning: var(--amber);
+  --color-warning-soft: var(--amber-soft);
+  --color-warning-border: var(--amber-line);
+  --color-danger: var(--red);
+  --color-danger-soft: var(--red-soft);
+  --color-danger-border: var(--red-line);
+  /* AA-safe TEXT on white / on the soft fills (the bright success/warning are for
+     borders + fills; small text needs these darker shades to clear WCAG AA 4.5:1). */
+  --color-success-text: #046a4a;
+  --color-warning-text: #92400e;
+
+  /* ---- gauge zones (consumed by the GaugeDial SVG) — re-tuned to V2 ---- */
+  --gauge-good: #059669; /* emerald */
+  --gauge-mid: #6366f1; /* indigo-bright */
+  --gauge-low: #d97706; /* amber */
+  --gauge-empty: #e5e8ef;
+  --gauge-track: #eef1f6;
+  --gauge-num: #16181d;
+  --gauge-hub: #ffffff;
+
+  /* ---- elevation (soft, cool-tinted — not heavy drop shadows) ---- */
+  --shadow-card: 0 1px 2px rgba(22, 24, 29, 0.04), 0 4px 12px rgba(22, 24, 29, 0.06);
+  --shadow-raised: 0 2px 4px rgba(22, 24, 29, 0.05), 0 12px 28px rgba(22, 24, 29, 0.1);
+  --shadow-accent: 0 4px 14px rgba(79, 70, 229, 0.25); /* indigo glow — primary CTA only */
+  /* Legacy alias kept so any --shadow consumer still resolves. */
+  --shadow: var(--shadow-card);
+
+  /* ---- motion (V2: more, smoother, purposeful) ---- */
+  --motion-fast: 140ms; /* tap / hover feedback */
+  --motion: 220ms; /* state changes, selections, reveals */
+  --motion-slow: 420ms; /* page / section transitions, big reveals */
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1); /* confident, settles clean */
+  /* Legacy aliases (keep old token names resolving to the new feel). */
+  --dur-fast: var(--motion-fast);
+  --dur: var(--motion);
+  --dur-med: var(--motion);
+  --dur-slow: var(--motion-slow);
+  --ease-standard: var(--ease);
+
+  --maxw: 1080px;
+
+  /* Font CSS vars are injected by next/font in src/app/layout.tsx; these
+     fallbacks keep type sane before hydration / in tests. Body (all reading) is
+     sans (Inter); the serif is reserved for HEADLINES only. */
+  --font-serif: 'Crimson Pro', Georgia, 'Times New Roman', serif;
+  --font-saira: var(--font-serif); /* legacy alias: display headings are serif */
+  --font-inter: 'Inter', system-ui, sans-serif;
+  --font-mono: 'Space Mono', ui-monospace, monospace;
+
+  color-scheme: light;
+}
+
+@layer base {
+  * {
+    border-color: var(--color-border);
+  }
+
+  html {
+    background: var(--color-bg);
+    color: var(--color-text);
+    -webkit-text-size-adjust: 100%;
+    /* Keyboard focus / in-page anchors must clear the sticky NavBar (h-14) plus any
+       sticky sub-bar (e.g. the exam timer), so a focused control is never parked
+       behind the sticky chrome (WCAG 2.4.11 Focus Not Obscured). */
+    scroll-padding-top: 7.5rem;
+  }
+
+  body {
+    font-family: var(--font-inter);
+    line-height: 1.6;
+    min-height: 100dvh;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  /* Display / headings — the serif carries the gravitas (HEADLINES ONLY). Body
+     reading is sans; components opt into serif explicitly for titles. */
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    font-family: var(--font-serif);
+    color: var(--color-text);
+    letter-spacing: -0.01em;
+    font-weight: 600;
+  }
+
+  /* Tabular figures for mono readouts so data aligns like an instrument. */
+  .font-mono {
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: 'tnum' 1;
+  }
+
+  /* Accessible focus ring (WCAG AA). */
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+    border-radius: 2px;
+  }
+
+  ::selection {
+    background: var(--color-accent-soft);
+    color: var(--color-text);
+  }
+}
+
+@keyframes fade {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes bob {
+  0%,
+  60%,
+  100% {
+    opacity: 0.3;
+    transform: translateY(0);
+  }
+  30% {
+    opacity: 1;
+    transform: translateY(-3px);
+  }
+}
+
+/* Soft shimmer for skeletons (a calm sweep, not a spinner). */
+@keyframes shimmer {
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+/* ── KaTeX display math overflow (spec Part 0.9): never overflow horizontally.
+   Horizontally scroll with momentum on touch; right-edge fade signals scrollability. */
+.katex-display {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  /* Fade the right edge to signal scrollability. */
+  mask-image: linear-gradient(to right, black calc(100% - 16px), transparent);
+  -webkit-mask-image: linear-gradient(to right, black calc(100% - 16px), transparent);
+  padding-bottom: 4px; /* room for scrollbar on desktop */
+}
+
+/* Remove the mask when content doesn't overflow (can't detect without JS, so we
+   apply it universally — it's invisible when there's nothing to scroll). */
+
+/* ── Accent range slider (onboarding pace control). The bare native range input
+   ships a ~16px thumb that's a poor touch target (Fitts's, §3). Enlarge the thumb
+   to 26px sitting in a 44px hit area, with a taller pill track and the indigo
+   accent token. Targets the one accent range input (input.accent-accent) so it
+   doesn't restyle other controls. Kept un-layered so it beats Tailwind utilities. */
+input[type='range'].accent-accent {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 44px; /* 44px hit area; the visible track is painted in the middle */
+  background: transparent; /* the track is drawn by the ::-*-track pseudos below */
+  cursor: pointer;
+}
+input[type='range'].accent-accent:focus-visible {
+  outline: none; /* focus is shown as a ring on the thumb instead of a big box */
+}
+
+/* WebKit / Blink */
+input[type='range'].accent-accent::-webkit-slider-runnable-track {
+  height: 8px;
+  border-radius: 9999px;
+  background: var(--color-surface-2);
+}
+input[type='range'].accent-accent::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 26px;
+  width: 26px;
+  margin-top: -9px; /* centre the 26px thumb on the 8px track */
+  border-radius: 9999px;
+  background: var(--color-accent);
+  border: 3px solid var(--color-surface-1);
+  box-shadow: var(--shadow-card);
+}
+input[type='range'].accent-accent:focus-visible::-webkit-slider-thumb {
+  box-shadow: 0 0 0 3px var(--color-accent), var(--shadow-card);
+}
+
+/* Firefox */
+input[type='range'].accent-accent::-moz-range-track {
+  height: 8px;
+  border-radius: 9999px;
+  background: var(--color-surface-2);
+}
+input[type='range'].accent-accent::-moz-range-progress {
+  height: 8px;
+  border-radius: 9999px;
+  background: var(--color-accent);
+}
+input[type='range'].accent-accent::-moz-range-thumb {
+  height: 26px;
+  width: 26px;
+  border: 3px solid var(--color-surface-1);
+  border-radius: 9999px;
+  background: var(--color-accent);
+  box-shadow: var(--shadow-card);
+}
+input[type='range'].accent-accent:focus-visible::-moz-range-thumb {
+  box-shadow: 0 0 0 3px var(--color-accent), var(--shadow-card);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}

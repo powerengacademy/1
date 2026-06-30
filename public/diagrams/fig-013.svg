@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 400" role="img" aria-label="Graphical head-to-tail addition of three concurrent coplanar forces, drawn to scale at 1 millimetre equals 3 newtons with north pointing up. From a common start point a 120 newton force (40 mm) is drawn 30 degrees east of north; from its head a 90 newton force (30 mm) points due east; from that head a 60 newton force (20 mm) points 20 degrees south of east. The resultant is drawn as a single heavier accent arrow from the tail of the first force to the head of the last, measuring about 74 mm, which equals roughly 222 newtons acting 22 degrees north of east (bearing 068 degrees, measured clockwise from north). A protractor arc at the origin shows the 30 degree direction of the first force and the 68 degree bearing of the resultant. The order of the chain does not change the resultant.">
+  <rect width="600" height="400" fill="#ffffff"/>
+  <defs>
+    <marker id="vh" markerUnits="userSpaceOnUse" viewBox="0 0 12 12" refX="10.5" refY="6" markerWidth="12" markerHeight="12" orient="auto">
+      <path d="M0,0 L12,6 L0,12 L3,6 z" fill="#16181d"/>
+    </marker>
+    <marker id="rh" markerUnits="userSpaceOnUse" viewBox="0 0 14 14" refX="12" refY="7" markerWidth="14" markerHeight="14" orient="auto">
+      <path d="M0,0 L14,7 L0,14 L3.5,7 z" fill="#4f46e5"/>
+    </marker>
+    <marker id="lh" markerUnits="userSpaceOnUse" viewBox="0 0 9 9" refX="7.5" refY="4.5" markerWidth="9" markerHeight="9" orient="auto">
+      <path d="M0,0 L9,4.5 L0,9 z" fill="#6b7280"/>
+    </marker>
+  </defs>
+
+  <!-- North compass (top-left corner) -->
+  <g font-family="system-ui,-apple-system,sans-serif">
+    <line x1="55" y1="114" x2="55" y2="62" stroke="#16181d" stroke-width="1.5" marker-end="url(#vh)"/>
+    <text x="55" y="52" text-anchor="middle" font-size="14" font-weight="700" fill="#16181d">N</text>
+    <text x="55" y="132" text-anchor="middle" font-size="11" fill="#6b7280">north</text>
+  </g>
+
+  <!-- Scale note (top-right) -->
+  <text x="566" y="54" text-anchor="end" font-family="system-ui,-apple-system,sans-serif" font-size="13" fill="#44495a">Scale:  1 mm = 3 N</text>
+
+  <!-- North reference line at the origin + protractor arcs -->
+  <line x1="140" y1="300" x2="140" y2="210" stroke="#6b7280" stroke-width="1" stroke-dasharray="4 3"/>
+  <text x="140" y="203" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="10.5" fill="#6b7280">N</text>
+  <g fill="none" stroke="#6b7280" stroke-width="1">
+    <path d="M140,260 A40,40 0 0 1 160,265.36"/>
+    <path d="M140,236 A64,64 0 0 1 199.3,276.03"/>
+  </g>
+  <g font-family="system-ui,-apple-system,sans-serif" font-size="12" fill="#16181d">
+    <text x="153" y="251" text-anchor="middle">30&#176;</text>
+    <text x="183" y="235" text-anchor="middle">68&#176;</text>
+  </g>
+
+  <!-- Force chain (head-to-tail), structure colour -->
+  <g stroke="#16181d" stroke-width="2.4" fill="none" stroke-linecap="round">
+    <line x1="140" y1="300" x2="199" y2="198" marker-end="url(#vh)"/>
+    <line x1="200" y1="196.1" x2="287" y2="196.1" marker-end="url(#vh)"/>
+    <line x1="290" y1="196.1" x2="343.6" y2="215.6" marker-end="url(#vh)"/>
+  </g>
+
+  <!-- Resultant (the answer), heavier accent arrow -->
+  <line x1="140" y1="300" x2="343.5" y2="217.5" stroke="#4f46e5" stroke-width="3.2" stroke-linecap="round" marker-end="url(#rh)"/>
+
+  <!-- Vertex dots -->
+  <g fill="#16181d">
+    <circle cx="140" cy="300" r="2.8"/>
+    <circle cx="200" cy="196.1" r="2.8"/>
+    <circle cx="290" cy="196.1" r="2.8"/>
+    <circle cx="346.4" cy="216.6" r="2.8"/>
+  </g>
+
+  <!-- head-to-tail callout (both junctions) -->
+  <g stroke="#6b7280" stroke-width="1" fill="none">
+    <path d="M236,159 L203,193"/>
+    <path d="M276,159 L288,191"/>
+  </g>
+  <text x="256" y="150" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="12.5" font-weight="600" fill="#16181d">head-to-tail</text>
+
+  <!-- Force-1 label with leader -->
+  <path d="M120,206 L188,213" stroke="#6b7280" stroke-width="1" fill="none" marker-end="url(#lh)"/>
+  <g font-family="system-ui,-apple-system,sans-serif" fill="#16181d" font-weight="600" font-size="12.5">
+    <text x="44" y="201">120 N</text>
+    <text x="44" y="217">30&#176; E of N</text>
+  </g>
+
+  <!-- Force-2 label (above the horizontal arrow) -->
+  <text x="244" y="184" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-weight="600" font-size="12.5" fill="#16181d">90 N  due east</text>
+
+  <!-- Force-3 label (past its head) -->
+  <g font-family="system-ui,-apple-system,sans-serif" fill="#16181d" font-weight="600" font-size="12.5">
+    <text x="356" y="210">60 N</text>
+    <text x="356" y="226">20&#176; S of E</text>
+  </g>
+
+  <!-- Resultant caption with leader -->
+  <path d="M286,330 L246,260" stroke="#6b7280" stroke-width="1" fill="none" marker-end="url(#lh)"/>
+  <text x="300" y="346" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-weight="700" font-size="13.5" fill="#4f46e5">Resultant &#8776; 222 N  at  22&#176; N of E  (bearing 068&#176;)</text>
+
+  <!-- Notes -->
+  <text x="300" y="368" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="11.5" fill="#6b7280">Order of the head-to-tail chain does not change the resultant.</text>
+  <text x="300" y="385" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="11.5" fill="#6b7280">Angles (bearings) measured clockwise from north &#183; resultant &#8776; 74 mm &#215; 3 N/mm.</text>
+</svg>

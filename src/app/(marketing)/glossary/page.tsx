@@ -1,0 +1,49 @@
+import Link from 'next/link';
+import type { Metadata } from 'next';
+import { Container, SectionHeading } from '@/components/ui';
+import { JsonLd, absoluteUrl } from '@/modules/marketing';
+import { GLOSSARY } from '@/data/glossary';
+import { GlossaryList } from './glossary-list';
+
+export const metadata: Metadata = {
+  title: 'Power engineering glossary',
+  description:
+    'Plain-language definitions of power-plant and boiler-room terms — firetube vs watertube, tubesheet, NPSH, blowdown, MAWP, deaerator, superheater, and more — for SOPEEC 4th- and 3rd-class power-engineering students.',
+  alternates: { canonical: absoluteUrl('/glossary') },
+};
+
+// Static reference content; revalidate daily.
+export const revalidate = 86400;
+
+export default function GlossaryPage() {
+  const jsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'DefinedTermSet',
+    name: 'Power Engineering Glossary',
+    description: 'Plain-language definitions of common power-engineering terms.',
+    hasDefinedTerm: GLOSSARY.map((t) => ({
+      '@type': 'DefinedTerm',
+      name: t.term,
+      description: t.definition,
+    })),
+  };
+  return (
+    <Container className="flex flex-col gap-10 py-12">
+      <SectionHeading
+        as="h1"
+        eyebrow="Reference"
+        title="Power engineering glossary"
+        sub="Plain-language definitions of the jargon that trips up newcomers — so a term in a lesson never stops you cold. Built for SOPEEC 4th- and 3rd-class students."
+      />
+      <GlossaryList />
+      <p className="text-label text-text-muted">
+        Studying for your ticket?{' '}
+        <Link href="/pricing" className="text-accent underline-offset-2 hover:underline">
+          See the plans
+        </Link>
+        .
+      </p>
+      <JsonLd data={jsonLd} />
+    </Container>
+  );
+}

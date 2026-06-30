@@ -1,0 +1,119 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 470" role="img" aria-label="Reciprocating compressor indicator (pressure-volume) diagram. A clockwise four-corner loop on axes of Pressure (vertical) versus Cylinder volume (horizontal). Point 1, bottom-right at intake pressure and largest volume V1, is where the suction valve closes and compression begins. The curve 1 to 2 climbs leftward following PV to the power n equals constant until point 2 at the upper left reaches discharge pressure and the discharge valve opens. The flat top line 2 to 3 is the discharge stroke, gas pushed out at constant discharge pressure to point 3 at the top-left clearance volume V3, the end of stroke at top dead centre. The curve 3 to 4 drops rightward (re-expansion of the trapped clearance gas, PV to the power n equals constant) until point 4 falls back to intake pressure at volume V4, where the suction valve opens. The flat bottom line 4 to 1 is the intake stroke at constant intake pressure. Brackets on the volume axis show clearance volume V3, the effective induced volume V1 minus V4, and the full swept volume V1 minus V3. The enclosed area is the indicated work per cycle.">
+  <rect width="640" height="470" fill="#ffffff"/>
+  <defs>
+    <marker id="ah" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/>
+    </marker>
+  </defs>
+
+  <!-- dashed pressure reference lines -->
+  <g stroke="#d1d6e0" stroke-width="1" stroke-dasharray="5 4">
+    <line x1="90" y1="110" x2="555" y2="110"/>
+    <line x1="90" y1="300" x2="555" y2="300"/>
+  </g>
+  <g font-family="system-ui,-apple-system,sans-serif" font-size="11.5" fill="#44495a">
+    <text x="96" y="103">Discharge pressure</text>
+    <text x="96" y="294">Intake pressure</text>
+  </g>
+
+  <!-- enclosed work area (faint) -->
+  <path d="M520,300 L440,281 L370,253 L310,212 L270,167 L238,110 L150,110 L170,189 L200,248 L230,279 L264,300 Z"
+        fill="#4f46e5" opacity="0.06"/>
+
+  <!-- axes -->
+  <g stroke="#16181d" stroke-width="1.5" fill="none">
+    <line x1="90" y1="56" x2="90" y2="360"/>
+    <line x1="90" y1="360" x2="600" y2="360"/>
+  </g>
+  <path d="M90,50 l-4.5,9 h9 z" fill="#16181d"/>
+  <path d="M606,360 l-9,-4.5 v9 z" fill="#16181d"/>
+  <text x="345" y="453" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="14" fill="#44495a">Cylinder volume</text>
+  <text x="28" y="208" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="14" fill="#44495a" transform="rotate(-90 28 208)">Pressure</text>
+
+  <!-- the indicator loop -->
+  <path d="M520,300 L440,281 L370,253 L310,212 L270,167 L238,110 L150,110 L170,189 L200,248 L230,279 L264,300 Z"
+        fill="none" stroke="#4f46e5" stroke-width="2.75" stroke-linejoin="round" stroke-linecap="round"/>
+
+  <!-- clockwise direction arrowheads -->
+  <g fill="#4f46e5">
+    <polygon points="190,110 199,105.5 199,114.5"/>
+    <polygon points="398,300 389,295.5 389,304.5"/>
+    <polygon points="300,200 308.3,203.3 302.3,208.7"/>
+    <polygon points="210,255 208.9,246.1 202.3,250.5"/>
+  </g>
+
+  <!-- process labels with leaders -->
+  <g stroke="#6b7280" stroke-width="1" fill="none">
+    <path d="M398,170 L312,206"/>
+    <path d="M322,258 L206,252"/>
+  </g>
+  <g font-family="system-ui,-apple-system,sans-serif" font-size="12.5" font-weight="600" fill="#16181d">
+    <text x="438" y="160" text-anchor="middle">Compression</text>
+    <text x="438" y="176" text-anchor="middle" font-weight="400" font-size="11.5" fill="#44495a">PV&#8319; = C</text>
+    <text x="392" y="252" text-anchor="middle">Re-expansion</text>
+    <text x="392" y="268" text-anchor="middle" font-weight="400" font-size="11.5" fill="#44495a">PV&#8319; = C</text>
+    <text x="194" y="101" text-anchor="middle">Discharge</text>
+    <text x="395" y="293" text-anchor="middle">Intake</text>
+  </g>
+
+  <!-- enclosed-area note -->
+  <text x="470" y="232" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="11" fill="#6b7280">enclosed area =</text>
+  <text x="470" y="246" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="11" fill="#6b7280">work per cycle</text>
+
+  <!-- numbered points -->
+  <g fill="#4f46e5">
+    <circle cx="520" cy="300" r="3.8"/>
+    <circle cx="238" cy="110" r="3.8"/>
+    <circle cx="150" cy="110" r="3.8"/>
+    <circle cx="264" cy="300" r="3.8"/>
+  </g>
+  <g font-family="system-ui,-apple-system,sans-serif" font-size="13.5" font-weight="700" fill="#16181d">
+    <text x="528" y="316">1</text>
+    <text x="226" y="105" text-anchor="end">2</text>
+    <text x="140" y="105" text-anchor="end">3</text>
+    <text x="264" y="318" text-anchor="middle">4</text>
+  </g>
+
+  <!-- valve / state call-outs -->
+  <g stroke="#6b7280" stroke-width="1" fill="none">
+    <path d="M242,108 L256,92"/>
+    <path d="M150,108 L150,92"/>
+    <path d="M264,304 L258,322"/>
+  </g>
+  <g font-family="system-ui,-apple-system,sans-serif" font-size="10.5" fill="#44495a">
+    <text x="262" y="88" text-anchor="middle">discharge valve opens</text>
+    <text x="150" y="84" text-anchor="middle">end of stroke (TDC)</text>
+    <text x="534" y="303">suction valve closes</text>
+    <text x="252" y="334" text-anchor="middle">suction valve opens</text>
+  </g>
+
+  <!-- volume tick marks -->
+  <g stroke="#16181d" stroke-width="1.5">
+    <line x1="150" y1="360" x2="150" y2="367"/>
+    <line x1="264" y1="360" x2="264" y2="367"/>
+    <line x1="520" y1="360" x2="520" y2="367"/>
+  </g>
+  <g font-family="system-ui,-apple-system,sans-serif" font-size="12" fill="#16181d">
+    <text x="150" y="379" text-anchor="middle">V3</text>
+    <text x="264" y="379" text-anchor="middle">V4</text>
+    <text x="520" y="379" text-anchor="middle">V1</text>
+  </g>
+
+  <!-- dimension brackets below axis -->
+  <g stroke="#6b7280" stroke-width="1" fill="none">
+    <!-- clearance volume V3 -->
+    <path d="M90,388 v5 M150,388 v5 M90,393 H150"/>
+    <!-- effective volume V1 - V4 -->
+    <path d="M264,388 v5 M520,388 v5 M264,393 H520"/>
+    <!-- swept volume V1 - V3 -->
+    <path d="M150,412 v5 M520,412 v5 M150,417 H520"/>
+  </g>
+  <g font-family="system-ui,-apple-system,sans-serif" font-size="11.5" fill="#16181d">
+    <text x="120" y="406" text-anchor="middle">Clearance V3</text>
+    <text x="392" y="406" text-anchor="middle">Effective volume = V1 &#8722; V4</text>
+    <text x="335" y="430" text-anchor="middle">Swept volume = V1 &#8722; V3</text>
+  </g>
+
+  <!-- legend -->
+  <text x="345" y="466" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="10.5" fill="#6b7280">1 suction closes &#183; 2 discharge opens &#183; 3 clearance (TDC) &#183; 4 suction opens &#183; loop read clockwise</text>
+</svg>

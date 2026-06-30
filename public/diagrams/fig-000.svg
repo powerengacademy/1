@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 400" role="img" aria-label="Line graph of superheater steam outlet temperature versus boiler load (percent of maximum continuous rating). Three characteristic curves share the load range. A convection superheater curve rises with increasing load (low outlet temperature at low load, high at full load). A radiant superheater curve falls with increasing load (highest outlet temperature at low load, lowest at full load). A combination superheater curve, being the sum of a falling radiant element and a rising convection element, stays essentially flat and holds the design outlet temperature across the whole load range. A faint horizontal dashed line marks the design outlet temperature, and the convection and radiant curves cross near it at mid load.">
+  <rect width="560" height="400" fill="#ffffff"/>
+  <defs>
+    <marker id="ah" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/>
+    </marker>
+  </defs>
+
+  <!-- gridlines -->
+  <g stroke="#e5e8ef" stroke-width="1">
+    <line x1="164" y1="70" x2="164" y2="320"/>
+    <line x1="248" y1="70" x2="248" y2="320"/>
+    <line x1="332" y1="70" x2="332" y2="320"/>
+    <line x1="416" y1="70" x2="416" y2="320"/>
+    <line x1="500" y1="70" x2="500" y2="320"/>
+    <line x1="80" y1="257.5" x2="500" y2="257.5"/>
+    <line x1="80" y1="195" x2="500" y2="195"/>
+    <line x1="80" y1="132.5" x2="500" y2="132.5"/>
+    <line x1="80" y1="70" x2="500" y2="70"/>
+  </g>
+
+  <!-- axes -->
+  <g stroke="#16181d" stroke-width="1.5" fill="none">
+    <line x1="80" y1="64" x2="80" y2="320"/>
+    <line x1="80" y1="320" x2="506" y2="320"/>
+  </g>
+  <path d="M80,58 l-4.5,9 h9 z" fill="#16181d"/>
+  <path d="M512,320 l-9,-4.5 v9 z" fill="#16181d"/>
+
+  <!-- axis tick labels -->
+  <g font-family="system-ui,-apple-system,sans-serif" font-size="11" fill="#6b7280">
+    <text x="80"  y="336" text-anchor="middle">0</text>
+    <text x="164" y="336" text-anchor="middle">20</text>
+    <text x="248" y="336" text-anchor="middle">40</text>
+    <text x="332" y="336" text-anchor="middle">60</text>
+    <text x="416" y="336" text-anchor="middle">80</text>
+    <text x="500" y="336" text-anchor="middle">100</text>
+    <text x="74" y="324" text-anchor="end">460</text>
+    <text x="74" y="261" text-anchor="end">500</text>
+    <text x="74" y="199" text-anchor="end">540</text>
+    <text x="74" y="136" text-anchor="end">580</text>
+    <text x="74" y="74"  text-anchor="end">620</text>
+  </g>
+
+  <!-- axis titles -->
+  <text x="293" y="358" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="14" fill="#44495a">Boiler load (% MCR)</text>
+  <text x="22" y="195" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="14" fill="#44495a" transform="rotate(-90 22 195)">Steam outlet temperature (&#176;C)</text>
+
+  <!-- design outlet temperature reference -->
+  <line x1="80" y1="197" x2="500" y2="197" stroke="#6b7280" stroke-width="1.25" stroke-dasharray="6 4"/>
+
+  <!-- RADIANT: falls with load -->
+  <path d="M80,101 Q300,180 500,257" fill="none" stroke="#d97706" stroke-width="2" stroke-linecap="round"/>
+  <!-- CONVECTION: rises with load -->
+  <path d="M80,273 Q290,205 500,117" fill="none" stroke="#0891b2" stroke-width="2" stroke-linecap="round"/>
+  <!-- COMBINATION: flat (the sum) -->
+  <path d="M80,190 Q290,186 500,189" fill="none" stroke="#4f46e5" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- crossover marker (components cross near the design line) -->
+  <circle cx="311" cy="188" r="3.6" fill="#ffffff" stroke="#16181d" stroke-width="1.3"/>
+
+  <!-- curve labels -->
+  <g font-family="system-ui,-apple-system,sans-serif" font-size="12.5" font-weight="600">
+    <text x="150" y="108" fill="#b45309">Radiant (falling)</text>
+    <text x="300" y="146" fill="#0e7490">Convection (rising)</text>
+    <text x="92"  y="163" fill="#4f46e5">Combination (flat)</text>
+  </g>
+
+  <!-- leaders -->
+  <g stroke="#6b7280" stroke-width="1" fill="none">
+    <path d="M132,166 L120,189" marker-end="url(#ah)"/>
+    <path d="M330,150 L344,174" marker-end="url(#ah)"/>
+  </g>
+
+  <!-- design outlet temperature label -->
+  <text x="156" y="214" font-family="system-ui,-apple-system,sans-serif" font-size="11.5" fill="#6b7280">Design outlet temperature</text>
+  <path d="M214,210 L228,199" stroke="#6b7280" stroke-width="1" fill="none" marker-end="url(#ah)"/>
+
+  <!-- explanatory note -->
+  <g font-family="system-ui,-apple-system,sans-serif">
+    <rect x="118" y="368" width="350" height="22" rx="5" fill="#4f46e5" opacity="0.07"/>
+    <text x="293" y="383" text-anchor="middle" font-size="11.5" font-weight="600" fill="#3730a3">combination = radiant (falling) + convection (rising) &#8594; flat</text>
+  </g>
+</svg>

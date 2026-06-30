@@ -1,0 +1,115 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 425" role="img" aria-label="Phase diagram of the freezing point of an aqueous salt brine versus salt concentration by weight. The horizontal axis is salt concentration in percent by weight, increasing to the right from zero. The vertical axis is freezing-point temperature, zero degrees Celsius near the top and decreasing downward to about minus sixty. A single V-shaped freezing curve starts at zero percent and zero degrees, the left branch sloping down to the right as added salt depresses the freezing point (here ice crystals precipitate when the brine is too weak), reaching a lowest vertex called the eutectic point, then the right branch rises back up as the brine becomes too strong and salt crystals precipitate. The vertex is the eutectic point, the lowest possible freezing temperature, with a dashed dropline to the concentration axis. Two example points sit on the curve: sodium chloride freezes at minus twenty-one degrees Celsius at twenty-three percent on the descending branch, and calcium chloride reaches the eutectic at minus fifty-one degrees Celsius at about thirty percent. Beyond the eutectic, adding more salt raises the freezing point again.">
+  <rect width="600" height="425" fill="#ffffff"/>
+  <defs>
+    <marker id="ah" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/>
+    </marker>
+  </defs>
+
+  <!-- gridlines -->
+  <g stroke="#e5e8ef" stroke-width="1">
+    <!-- vertical (concentration) -->
+    <line x1="140" y1="70" x2="140" y2="340"/>
+    <line x1="200" y1="70" x2="200" y2="340"/>
+    <line x1="260" y1="70" x2="260" y2="340"/>
+    <line x1="320" y1="70" x2="320" y2="340"/>
+    <line x1="380" y1="70" x2="380" y2="340"/>
+    <line x1="440" y1="70" x2="440" y2="340"/>
+    <line x1="500" y1="70" x2="500" y2="340"/>
+    <!-- horizontal (temperature) -->
+    <line x1="80" y1="70"  x2="500" y2="70"/>
+    <line x1="80" y1="115" x2="500" y2="115"/>
+    <line x1="80" y1="160" x2="500" y2="160"/>
+    <line x1="80" y1="205" x2="500" y2="205"/>
+    <line x1="80" y1="250" x2="500" y2="250"/>
+    <line x1="80" y1="295" x2="500" y2="295"/>
+  </g>
+
+  <!-- axes -->
+  <g stroke="#16181d" stroke-width="1.5" fill="none">
+    <line x1="80" y1="58" x2="80" y2="340"/>
+    <line x1="80" y1="340" x2="506" y2="340"/>
+  </g>
+  <path d="M80,52 l-4.5,9 h9 z" fill="#16181d"/>
+  <path d="M512,340 l-9,-4.5 v9 z" fill="#16181d"/>
+
+  <!-- axis tick labels -->
+  <g font-family="system-ui,-apple-system,sans-serif" font-size="11" fill="#44495a">
+    <!-- temperature (deg C) -->
+    <text x="72" y="74"  text-anchor="end">0</text>
+    <text x="72" y="119" text-anchor="end">&#8722;10</text>
+    <text x="72" y="164" text-anchor="end">&#8722;20</text>
+    <text x="72" y="209" text-anchor="end">&#8722;30</text>
+    <text x="72" y="254" text-anchor="end">&#8722;40</text>
+    <text x="72" y="299" text-anchor="end">&#8722;50</text>
+    <text x="72" y="344" text-anchor="end">&#8722;60</text>
+    <!-- concentration (%) -->
+    <text x="80"  y="357" text-anchor="middle">0</text>
+    <text x="140" y="357" text-anchor="middle">5</text>
+    <text x="200" y="357" text-anchor="middle">10</text>
+    <text x="260" y="357" text-anchor="middle">15</text>
+    <text x="320" y="357" text-anchor="middle">20</text>
+    <text x="380" y="357" text-anchor="middle">25</text>
+    <text x="440" y="357" text-anchor="middle">30</text>
+    <text x="500" y="357" text-anchor="middle">35</text>
+  </g>
+
+  <!-- axis titles -->
+  <text x="290" y="382" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="14" fill="#44495a">Salt concentration (% by weight)</text>
+  <text x="24" y="205" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="14" fill="#44495a" transform="rotate(-90 24 205)">Freezing point temperature (&#176;C)</text>
+
+  <!-- liquid-brine region note (above the curve) -->
+  <text x="300" y="90" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="11.5" fill="#6b7280">Liquid brine (all dissolved &#183; no crystals)</text>
+
+  <!-- the freezing (eutectic) curve: left branch falls to the vertex, right branch rises -->
+  <path d="M80,70 C200,95 300,140 356,164.5 C400,212 426,255 438.4,299.5 C455,255 470,213 500,164.5"
+        fill="none" stroke="#4f46e5" stroke-width="2.75" stroke-linejoin="round" stroke-linecap="round"/>
+
+  <!-- eutectic dropline -->
+  <line x1="438.4" y1="299.5" x2="438.4" y2="340" stroke="#6b7280" stroke-width="1" stroke-dasharray="4 3"/>
+
+  <!-- start point: pure water -->
+  <circle cx="80" cy="70" r="2.6" fill="#4f46e5"/>
+  <path d="M138,63 L86,70" stroke="#6b7280" stroke-width="1" fill="none" marker-end="url(#ah)"/>
+  <text x="140" y="60" font-family="system-ui,-apple-system,sans-serif" font-size="11" fill="#6b7280">0 % salt &#8594; 0 &#176;C (pure water)</text>
+
+  <!-- branch descriptors -->
+  <g font-family="system-ui,-apple-system,sans-serif" font-size="12.5" font-weight="600" fill="#16181d">
+    <text x="205" y="248" text-anchor="middle">Ice forms (too weak)</text>
+  </g>
+  <text x="205" y="264" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="11" fill="#44495a">ice crystals precipitate</text>
+  <path d="M258,250 L385,206" stroke="#6b7280" stroke-width="1" fill="none" marker-end="url(#ah)"/>
+
+  <!-- salt-side label (right margin) -->
+  <g font-family="system-ui,-apple-system,sans-serif" font-size="12.5" font-weight="600" fill="#16181d">
+    <text x="512" y="212">Salt forms</text>
+  </g>
+  <text x="512" y="227" font-family="system-ui,-apple-system,sans-serif" font-size="11" fill="#44495a">(too strong)</text>
+  <text x="512" y="240" font-family="system-ui,-apple-system,sans-serif" font-size="11" fill="#44495a">salt crystals precipitate</text>
+  <path d="M508,214 L479,210" stroke="#6b7280" stroke-width="1" fill="none" marker-end="url(#ah)"/>
+
+  <!-- "beyond eutectic, more salt raises FP" note + rising arrow along right branch -->
+  <path d="M468,236 L495,178" stroke="#6b7280" stroke-width="1.2" fill="none" marker-end="url(#ah)"/>
+  <text x="512" y="150" font-family="system-ui,-apple-system,sans-serif" font-size="11" fill="#16181d">Beyond the eutectic,</text>
+  <text x="512" y="164" font-family="system-ui,-apple-system,sans-serif" font-size="11" fill="#16181d">more salt RAISES</text>
+  <text x="512" y="178" font-family="system-ui,-apple-system,sans-serif" font-size="11" fill="#16181d">the freezing point</text>
+
+  <!-- NaCl example point on the descending branch -->
+  <circle cx="356" cy="164.5" r="3.6" fill="#4f46e5"/>
+  <path d="M252,166 L351,164.7" stroke="#6b7280" stroke-width="1" fill="none" marker-end="url(#ah)"/>
+  <text x="248" y="161" text-anchor="end" font-family="system-ui,-apple-system,sans-serif" font-size="12.5" font-weight="600" fill="#16181d">NaCl: &#8722;21 &#176;C @ 23 %</text>
+
+  <!-- eutectic vertex (= CaCl2 eutectic) -->
+  <circle cx="438.4" cy="299.5" r="5" fill="#dc2626"/>
+  <!-- eutectic callout -->
+  <path d="M372,318 L432,302" stroke="#6b7280" stroke-width="1" fill="none" marker-end="url(#ah)"/>
+  <text x="270" y="318" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="12.5" font-weight="600" fill="#16181d">EUTECTIC POINT</text>
+  <text x="270" y="333" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="11" fill="#44495a">lowest possible freezing temperature</text>
+  <!-- CaCl2 value -->
+  <path d="M508,300 L445,300" stroke="#6b7280" stroke-width="1" fill="none" marker-end="url(#ah)"/>
+  <text x="512" y="298" font-family="system-ui,-apple-system,sans-serif" font-size="12.5" font-weight="600" fill="#dc2626">CaCl&#8322; eutectic</text>
+  <text x="512" y="312" font-family="system-ui,-apple-system,sans-serif" font-size="11" fill="#16181d">&#8722;51 &#176;C @ 29.87 %</text>
+
+  <!-- footer key -->
+  <text x="300" y="408" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="11" fill="#6b7280">Left of vertex: water-rich, ice precipitates  &#183;  Right: salt-rich, salt precipitates  &#183;  Vertex: eutectic (coldest brine)</text>
+</svg>

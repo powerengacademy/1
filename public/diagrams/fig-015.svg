@@ -1,0 +1,124 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 780 470" role="img" aria-label="Heating curve for 1 kilogram of water at constant atmospheric pressure, plotting temperature in degrees Celsius on the vertical axis against heat added in kilojoules on the horizontal axis. Five segments run left to right: ice warming below 0 C as a short sloped rise (sensible heat); a short horizontal plateau at 0 C where ice melts (latent heat of fusion, 335 kJ/kg); a sloped rise from 0 to 100 C as the water warms (sensible heat, c = 4.183 kJ/kg per degree C); a very long horizontal plateau at 100 C where water boils to steam (latent heat of evaporation, 2257 kJ/kg) drawn far wider than all the others combined; and a final sloped rise above 100 C as the steam superheats. Temperature stays constant on the two latent plateaus while the phase changes. Phase regions are banded beneath the axis from left to right: ice, ice plus water, water, wet steam of dryness fraction q, and superheated steam, with saturated water marked where boiling begins and dry saturated steam where it ends.">
+  <rect width="780" height="470" fill="#ffffff"/>
+  <defs>
+    <marker id="ah" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/>
+    </marker>
+  </defs>
+
+  <!-- title -->
+  <text x="390" y="30" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="15" font-weight="600" fill="#16181d">Heating 1 kg of water at constant (atmospheric) pressure</text>
+
+  <!-- latent-heat plateau emphasis shading -->
+  <rect x="103" y="183" width="65" height="177" fill="#4f46e5" opacity="0.05"/>
+  <rect x="249" y="183" width="437" height="177" fill="#4f46e5" opacity="0.07"/>
+
+  <!-- temperature gridlines -->
+  <g stroke="#e5e8ef" stroke-width="1">
+    <line x1="95" y1="331" x2="705" y2="331"/>
+    <line x1="95" y1="183" x2="705" y2="183"/>
+  </g>
+
+  <!-- axes -->
+  <g stroke="#16181d" stroke-width="1.5" fill="none">
+    <line x1="95" y1="90" x2="95" y2="360"/>
+    <line x1="95" y1="360" x2="705" y2="360"/>
+  </g>
+  <path d="M95,84 l-4.5,9 h9 z" fill="#16181d"/>
+  <path d="M711,360 l-9,-4.5 v9 z" fill="#16181d"/>
+
+  <!-- axis titles -->
+  <text x="400" y="432" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="14" fill="#44495a">Heat added  (kJ)</text>
+  <text x="28" y="225" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="14" fill="#44495a" transform="rotate(-90 28 225)">Temperature  (&#176;C)</text>
+
+  <!-- temperature tick labels -->
+  <g font-family="system-ui,-apple-system,sans-serif" font-size="12.5" font-weight="600" fill="#16181d">
+    <line x1="90" y1="331" x2="95" y2="331" stroke="#16181d" stroke-width="1.5"/>
+    <line x1="90" y1="183" x2="95" y2="183" stroke="#16181d" stroke-width="1.5"/>
+    <text x="85" y="335" text-anchor="end">0 &#176;C</text>
+    <text x="85" y="187" text-anchor="end">100 &#176;C</text>
+  </g>
+
+  <!-- droplines from segment boundaries to the phase band -->
+  <g stroke="#d1d6e0" stroke-width="1" stroke-dasharray="3 3">
+    <line x1="103" y1="331" x2="103" y2="372"/>
+    <line x1="168" y1="331" x2="168" y2="372"/>
+    <line x1="249" y1="183" x2="249" y2="372"/>
+    <line x1="686" y1="183" x2="686" y2="372"/>
+  </g>
+
+  <!-- the heating curve -->
+  <path d="M95,360 L103,331 L168,331 L249,183 L686,183 L705,124"
+        fill="none" stroke="#4f46e5" stroke-width="2.75" stroke-linejoin="round" stroke-linecap="round"/>
+
+  <!-- saturation state points -->
+  <g font-family="system-ui,-apple-system,sans-serif" font-size="12.5" font-weight="600" fill="#16181d">
+    <circle cx="249" cy="183" r="3.6" fill="#4f46e5"/>
+    <circle cx="686" cy="183" r="3.6" fill="#4f46e5"/>
+  </g>
+
+  <!-- point call-outs (leaders) -->
+  <g stroke="#6b7280" stroke-width="1" fill="none">
+    <path d="M249,183 L262,252" marker-end="url(#ah)"/>
+    <path d="M686,183 L662,250" marker-end="url(#ah)"/>
+  </g>
+  <g font-family="system-ui,-apple-system,sans-serif" font-size="11.5" fill="#16181d">
+    <text x="262" y="266" text-anchor="middle">Saturated water</text>
+    <text x="262" y="280" text-anchor="middle" fill="#6b7280">(boiling starts)</text>
+    <text x="662" y="264" text-anchor="middle">Dry saturated steam</text>
+    <text x="662" y="278" text-anchor="middle" fill="#6b7280">(boiling complete)</text>
+  </g>
+
+  <!-- sensible-heat call-out (water warming slope) -->
+  <path d="M186,170 L208,252" stroke="#6b7280" stroke-width="1" fill="none" marker-end="url(#ah)"/>
+  <g font-family="system-ui,-apple-system,sans-serif" font-size="11.5" fill="#16181d">
+    <text x="108" y="150">Sensible heat (water warms 0&#8594;100 &#176;C)</text>
+    <text x="108" y="165" fill="#6b7280">c = 4.183 kJ/kg&#183;&#176;C  &#183;  also warms ice &amp; steam</text>
+  </g>
+
+  <!-- latent heat of fusion call-out -->
+  <path d="M138,328 L140,250" stroke="#6b7280" stroke-width="1" fill="none" marker-end="url(#ah)"/>
+  <g font-family="system-ui,-apple-system,sans-serif" font-size="11.5" fill="#16181d">
+    <text x="104" y="226">Latent heat of fusion</text>
+    <text x="104" y="241" font-weight="600">= 335 kJ/kg</text>
+  </g>
+
+  <!-- latent heat of evaporation call-out (the dominant step) -->
+  <path d="M467,160 L467,181" stroke="#6b7280" stroke-width="1" fill="none" marker-end="url(#ah)"/>
+  <g font-family="system-ui,-apple-system,sans-serif" fill="#16181d">
+    <text x="467" y="128" text-anchor="middle" font-size="13" font-weight="600">Latent heat of evaporation = 2257 kJ/kg</text>
+    <text x="467" y="146" text-anchor="middle" font-size="11.5" fill="#6b7280">by far the largest energy step &#8212; wider than melting + heating combined</text>
+    <text x="467" y="207" text-anchor="middle" font-size="11" fill="#7c6fe0">temperature stays constant while the phase changes</text>
+  </g>
+
+  <!-- superheat call-out -->
+  <path d="M712,128 L699,140" stroke="#6b7280" stroke-width="1" fill="none" marker-end="url(#ah)"/>
+  <text x="716" y="125" font-family="system-ui,-apple-system,sans-serif" font-size="11.5" fill="#16181d">Superheat</text>
+
+  <!-- phase region band -->
+  <g>
+    <rect x="95" y="372" width="8" height="20" fill="#eef1f7" stroke="#d1d6e0" stroke-width="1"/>
+    <rect x="103" y="372" width="65" height="20" fill="#eef1f7" stroke="#d1d6e0" stroke-width="1"/>
+    <rect x="168" y="372" width="81" height="20" fill="#eef1f7" stroke="#d1d6e0" stroke-width="1"/>
+    <rect x="249" y="372" width="437" height="20" fill="#e7e9fb" stroke="#d1d6e0" stroke-width="1"/>
+    <rect x="686" y="372" width="19" height="20" fill="#eef1f7" stroke="#d1d6e0" stroke-width="1"/>
+  </g>
+  <g font-family="system-ui,-apple-system,sans-serif" font-size="11" fill="#44495a">
+    <text x="135" y="386" text-anchor="middle" font-size="10">Ice + water</text>
+    <text x="208" y="386" text-anchor="middle">Water</text>
+    <text x="467" y="386" text-anchor="middle">Wet steam (dryness fraction q)</text>
+  </g>
+  <!-- narrow-band leaders -->
+  <g stroke="#6b7280" stroke-width="1" fill="none">
+    <path d="M99,388 L66,402" marker-end="url(#ah)"/>
+    <path d="M705,382 L716,382"/>
+  </g>
+  <g font-family="system-ui,-apple-system,sans-serif" font-size="11" fill="#44495a">
+    <text x="62" y="406" text-anchor="end">Ice</text>
+    <text x="719" y="380">Superheated</text>
+    <text x="719" y="392">steam</text>
+  </g>
+
+  <!-- legend -->
+  <text x="390" y="455" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="11" fill="#6b7280">Sloped segments = sensible heat (temperature rises)  &#183;  flat plateaus = latent heat (temperature constant during phase change)</text>
+</svg>

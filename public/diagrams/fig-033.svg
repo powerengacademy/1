@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 580 400" role="img" aria-label="Right triangle for SOH-CAH-TOA trigonometry. The right angle (90 degrees, marked by a small square) is at the bottom-right vertex. The horizontal bottom side is leg b, the vertical right side is leg a, and the sloping side from bottom-left to top-right is the hypotenuse c, which is the longest side and lies opposite the right angle. The acute angle theta is at the bottom-left vertex. Relative to theta, the vertical leg a is the opposite side and the horizontal leg b is the adjacent side. The Pythagorean relation c squared equals a squared plus b squared is given, along with the three ratios: sine theta equals opposite over hypotenuse, cosine theta equals adjacent over hypotenuse, and tangent theta equals opposite over adjacent. A small inset shows an oblique triangle with no right angle, vertices A, B and C opposite the same-letter sides a, b and c, captioned that the sine rule or cosine rule must be used for oblique triangles.">
+  <rect width="580" height="400" fill="#ffffff"/>
+  <defs>
+    <marker id="ah" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/>
+    </marker>
+  </defs>
+
+  <!-- ===== main right triangle ===== -->
+  <!-- vertices: bottom-left A0(90,300) theta | bottom-right(350,300) right angle | top-right(350,110) -->
+  <polygon points="90,300 350,300 350,110" fill="#4f46e5" fill-opacity="0.05"/>
+  <polygon points="90,300 350,300 350,110" fill="none" stroke="#4f46e5" stroke-width="2.75" stroke-linejoin="round"/>
+
+  <!-- right-angle square at bottom-right -->
+  <path d="M334,300 L334,284 L350,284" fill="none" stroke="#16181d" stroke-width="1.5"/>
+  <text x="329" y="295" text-anchor="end" font-family="system-ui,-apple-system,sans-serif" font-size="11.5" font-weight="600" fill="#16181d">90&#176;</text>
+
+  <!-- theta arc at bottom-left -->
+  <path d="M126,300 A36,36 0 0,0 119.1,278.8" fill="none" stroke="#16181d" stroke-width="1.5"/>
+  <text x="136" y="290" font-family="system-ui,-apple-system,sans-serif" font-size="15" font-weight="600" fill="#16181d">&#952;</text>
+
+  <!-- side labels -->
+  <!-- hypotenuse c (opposite the right angle, longest side) -->
+  <g transform="rotate(-36.2 220 205)">
+    <text x="220" y="194" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="13.5" font-weight="600" fill="#16181d">Hypotenuse &#8201;c</text>
+  </g>
+  <!-- leg a = opposite (vertical) -->
+  <g transform="rotate(-90 343 205)">
+    <text x="343" y="205" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="13.5" font-weight="600" fill="#16181d">Opposite &#8201;&#183;&#8201; leg a</text>
+  </g>
+  <!-- leg b = adjacent (horizontal) -->
+  <text x="220" y="321" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="13.5" font-weight="600" fill="#16181d">Adjacent &#8201;&#183;&#8201; leg b</text>
+
+  <!-- call-out: hypotenuse is opposite the right angle -->
+  <path d="M250,150 L300,128" stroke="#6b7280" stroke-width="1" fill="none" marker-end="url(#ah)"/>
+  <text x="304" y="125" font-family="system-ui,-apple-system,sans-serif" font-size="11" fill="#6b7280">longest side, opposite 90&#176;</text>
+
+  <!-- ===== oblique inset (top-right) ===== -->
+  <text x="487" y="38" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="11.5" font-weight="700" letter-spacing="0.4" fill="#92400e">OBLIQUE &#8212; no right angle</text>
+  <polygon points="415,150 560,150 490,62" fill="#d97706" fill-opacity="0.07" stroke="#16181d" stroke-width="1.5" stroke-linejoin="round"/>
+  <!-- vertex labels -->
+  <g font-family="system-ui,-apple-system,sans-serif" font-size="12.5" font-weight="600" fill="#16181d">
+    <text x="406" y="158" text-anchor="end">A</text>
+    <text x="569" y="158">B</text>
+    <text x="490" y="55" text-anchor="middle">C</text>
+  </g>
+  <!-- side labels (lowercase, opposite same-letter vertex) -->
+  <g font-family="system-ui,-apple-system,sans-serif" font-size="12" font-style="italic" fill="#44495a">
+    <text x="487" y="165" text-anchor="middle">c</text>
+    <text x="437" y="104" text-anchor="end">b</text>
+    <text x="537" y="104">a</text>
+  </g>
+  <text x="487" y="182" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="11" fill="#16181d">A, B, C opposite a, b, c</text>
+  <text x="487" y="197" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="11" font-weight="600" fill="#92400e">use sine or cosine rule</text>
+
+  <!-- ===== annotations: Pythagoras + SOH-CAH-TOA ===== -->
+  <line x1="392" y1="222" x2="568" y2="222" stroke="#e5e8ef" stroke-width="1"/>
+  <g font-family="system-ui,-apple-system,sans-serif" fill="#16181d">
+    <text x="392" y="244" font-size="11.5" font-weight="700" letter-spacing="0.4" fill="#44495a">PYTHAGOREAN THEOREM</text>
+    <text x="392" y="270" font-size="18" font-weight="600" fill="#4f46e5">c&#178; = a&#178; + b&#178;</text>
+
+    <text x="392" y="304" font-size="11.5" font-weight="700" letter-spacing="0.4" fill="#44495a">THE THREE RATIOS &#8212; SOH&#183;CAH&#183;TOA</text>
+    <text x="392" y="328" font-size="13.5" font-weight="600"><tspan fill="#4f46e5">sin&#8201;&#952;</tspan> = opp / hyp</text>
+    <text x="392" y="349" font-size="13.5" font-weight="600"><tspan fill="#4f46e5">cos&#8201;&#952;</tspan> = adj / hyp</text>
+    <text x="392" y="370" font-size="13.5" font-weight="600"><tspan fill="#4f46e5">tan&#8201;&#952;</tspan> = opp / adj</text>
+  </g>
+
+  <!-- legend -->
+  <text x="90" y="356" font-family="system-ui,-apple-system,sans-serif" font-size="11" fill="#6b7280">opp = side opposite &#952; (a) &#183; adj = side beside &#952; (b) &#183; hyp = hypotenuse (c)</text>
+  <text x="90" y="372" font-family="system-ui,-apple-system,sans-serif" font-size="11" fill="#6b7280">SOH-CAH-TOA applies to right triangles only.</text>
+</svg>

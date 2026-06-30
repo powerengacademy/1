@@ -1,0 +1,130 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 770 520" role="img" aria-label="The rotating magnetic field of a three-phase stator. Left: a circular stator bore in cross-section with three windings spaced 120 degrees apart around the inside - phase A (top and bottom), phase B (lower-left and upper-right), and phase C (lower-right and upper-left). At the instant t1 the bold central resultant field arrow points straight up along the phase-A axis (north at top, south at bottom), and a curved arrow shows the whole field rotating at synchronous speed. Right: a three-phase waveform graph of currents A, B and C versus time, each sine wave peaking 120 degrees apart, with a vertical dashed instant-t1 line where phase A is at positive maximum while B and C are each at minus one-half; as the three currents take turns peaking the resultant field direction sweeps steadily around the bore. Caption gives the synchronous-speed relation f = pN over 60 with p the number of pole pairs, so N = 60f over p.">
+  <rect width="770" height="520" fill="#ffffff"/>
+  <defs>
+    <marker id="ah" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/>
+    </marker>
+    <marker id="arrI" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#4f46e5"/>
+    </marker>
+    <marker id="ahd" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#44495a"/>
+    </marker>
+  </defs>
+
+  <!-- panel titles -->
+  <g font-family="system-ui,-apple-system,sans-serif" font-size="13.5" font-weight="700" fill="#16181d">
+    <text x="200" y="40" text-anchor="middle">Three-phase stator bore &#183; one instant (t1)</text>
+    <text x="577" y="40" text-anchor="middle">Phase currents vs time</text>
+  </g>
+
+  <!-- =================== LEFT: STATOR =================== -->
+  <!-- stator frame and bore -->
+  <circle cx="200" cy="260" r="136" fill="none" stroke="#16181d" stroke-width="1.5"/>
+  <circle cx="200" cy="260" r="120" fill="#f7f8fc" stroke="#16181d" stroke-width="1.5"/>
+
+  <!-- radial guide lines to the three START coils (Y shape, 120 deg apart) -->
+  <g stroke="#d1d6e0" stroke-width="1" stroke-dasharray="3 3">
+    <line x1="200" y1="260" x2="200" y2="140"/>
+    <line x1="200" y1="260" x2="96"  y2="320"/>
+    <line x1="200" y1="260" x2="304" y2="320"/>
+  </g>
+
+  <!-- 120-degree arc between phase A axis (up) and phase B start (lower-left) -->
+  <path d="M200,214 A46,46 0 0,0 160.2,283" fill="none" stroke="#44495a" stroke-width="1"/>
+  <text x="150" y="250" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="11.5" fill="#44495a">120&#176;</text>
+
+  <!-- resultant field axis (N-S), pointing UP along phase-A axis at t1 -->
+  <line x1="200" y1="356" x2="200" y2="168" stroke="#4f46e5" stroke-width="3.4" stroke-linecap="round" marker-end="url(#arrI)"/>
+  <g font-family="system-ui,-apple-system,sans-serif" font-weight="700">
+    <text x="200" y="158" text-anchor="middle" font-size="15" fill="#4f46e5">N</text>
+    <text x="200" y="372" text-anchor="middle" font-size="15" fill="#4f46e5">S</text>
+  </g>
+  <text x="248" y="232" font-family="system-ui,-apple-system,sans-serif" font-size="12" font-weight="600" fill="#4f46e5">resultant</text>
+  <text x="248" y="247" font-family="system-ui,-apple-system,sans-serif" font-size="12" font-weight="600" fill="#4f46e5">field (N-S)</text>
+
+  <!-- rotation arrow: field rotates at synchronous speed -->
+  <path d="M262,205 A75,75 0 0,0 158,196" fill="none" stroke="#44495a" stroke-width="1.4" marker-end="url(#ahd)"/>
+  <text x="200" y="120" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="11.5" fill="#44495a">field rotates at synchronous speed</text>
+
+  <!-- coil markers: two per phase on opposite sides (start + return) -->
+  <g font-family="system-ui,-apple-system,sans-serif" font-size="12.5" font-weight="700" text-anchor="middle">
+    <!-- phase A (indigo): top start, bottom return -->
+    <circle cx="200" cy="140" r="12" fill="#ffffff" stroke="#4f46e5" stroke-width="2.5"/>
+    <text x="200" y="144.5" fill="#4f46e5">A</text>
+    <circle cx="200" cy="380" r="12" fill="#ffffff" stroke="#4f46e5" stroke-width="2.5"/>
+    <text x="200" y="384.5" fill="#4f46e5">A'</text>
+    <!-- phase B (green): lower-left start, upper-right return -->
+    <circle cx="96" cy="320" r="12" fill="#ffffff" stroke="#059669" stroke-width="2.5"/>
+    <text x="96" y="324.5" fill="#059669">B</text>
+    <circle cx="304" cy="200" r="12" fill="#ffffff" stroke="#059669" stroke-width="2.5"/>
+    <text x="304" y="204.5" fill="#059669">B'</text>
+    <!-- phase C (amber): lower-right start, upper-left return -->
+    <circle cx="304" cy="320" r="12" fill="#ffffff" stroke="#d97706" stroke-width="2.5"/>
+    <text x="304" y="324.5" fill="#d97706">C</text>
+    <circle cx="96" cy="200" r="12" fill="#ffffff" stroke="#d97706" stroke-width="2.5"/>
+    <text x="96" y="204.5" fill="#d97706">C'</text>
+  </g>
+
+  <!-- phase name labels (leaders to outside) -->
+  <g font-family="system-ui,-apple-system,sans-serif" font-size="12.5" font-weight="600">
+    <text x="200" y="431" text-anchor="middle" fill="#4f46e5">phase A</text>
+    <text x="64"  y="350" text-anchor="middle" fill="#059669">phase B</text>
+    <text x="336" y="350" text-anchor="middle" fill="#d97706">phase C</text>
+  </g>
+
+  <!-- =================== RIGHT: WAVEFORMS =================== -->
+  <!-- faint gridlines at peak / trough levels -->
+  <g stroke="#e5e8ef" stroke-width="1">
+    <line x1="450" y1="180" x2="710" y2="180"/>
+    <line x1="450" y1="320" x2="710" y2="320"/>
+  </g>
+  <!-- axes -->
+  <g stroke="#16181d" stroke-width="1.5" fill="none">
+    <line x1="450" y1="160" x2="450" y2="338"/>
+    <line x1="445" y1="250" x2="712" y2="250"/>
+  </g>
+  <path d="M450,154 l-4,9 h8 z" fill="#16181d"/>
+  <path d="M718,250 l-9,-4 v8 z" fill="#16181d"/>
+  <text x="582" y="360" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="14" fill="#44495a">time &#8594;</text>
+  <text x="426" y="252" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="14" fill="#44495a" transform="rotate(-90 426 252)">current</text>
+  <text x="570" y="56" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="11.5" fill="#6b7280">three-phase currents (A, B, C), each peak 120&#176; apart</text>
+
+  <!-- phase A wave (indigo) -->
+  <polyline fill="none" stroke="#4f46e5" stroke-width="2.75" stroke-linejoin="round" stroke-linecap="round"
+    points="450,250 470.8,215 491.7,189.4 512.5,180 533.3,189.4 554.2,215 575,250 595.8,285 616.7,310.6 637.5,320 658.3,310.6 679.2,285 700,250"/>
+  <!-- phase B wave (green) -->
+  <polyline fill="none" stroke="#059669" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"
+    points="450,310.6 470.8,320 491.7,310.6 512.5,285 533.3,250 554.2,215 575,189.4 595.8,180 616.7,189.4 637.5,215 658.3,250 679.2,285 700,310.6"/>
+  <!-- phase C wave (amber) -->
+  <polyline fill="none" stroke="#d97706" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"
+    points="450,189.4 470.8,215 491.7,250 512.5,285 533.3,310.6 554.2,320 575,310.6 595.8,285 616.7,250 637.5,215 658.3,189.4 679.2,180 700,189.4"/>
+
+  <!-- curve end labels -->
+  <g font-family="system-ui,-apple-system,sans-serif" font-size="12.5" font-weight="700">
+    <text x="706" y="253" fill="#4f46e5">A</text>
+    <text x="706" y="314" fill="#059669">B</text>
+    <text x="706" y="193" fill="#d97706">C</text>
+  </g>
+
+  <!-- instant t1 line + point markers -->
+  <line x1="512.5" y1="166" x2="512.5" y2="334" stroke="#16181d" stroke-width="1" stroke-dasharray="4 3"/>
+  <text x="512.5" y="160" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="12.5" font-weight="700" fill="#16181d">instant t1</text>
+  <circle cx="512.5" cy="180" r="3.6" fill="#4f46e5"/>
+  <circle cx="512.5" cy="285" r="3.6" fill="#059669"/>
+  <circle cx="512.5" cy="285" r="6.2" fill="none" stroke="#d97706" stroke-width="1.6"/>
+
+  <!-- instantaneous current readings at t1 (these add to the resultant arrow at left) -->
+  <g font-family="system-ui,-apple-system,sans-serif" font-size="11.5" fill="#16181d">
+    <text x="455" y="392" font-weight="600" fill="#4f46e5">A: + maximum</text>
+    <text x="455" y="408" font-weight="600" fill="#059669">B: &#8722;&#189;</text>
+    <text x="528" y="408" font-weight="600" fill="#d97706">C: &#8722;&#189;</text>
+    <text x="455" y="426" fill="#44495a">&#8594; sum points along the A axis (field up at t1)</text>
+  </g>
+
+  <!-- =================== CAPTIONS =================== -->
+  <text x="385" y="466" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="12.5" fill="#16181d">As the three currents take turns peaking, the resultant field direction sweeps steadily around the bore.</text>
+  <g font-family="system-ui,-apple-system,sans-serif" font-size="13.5" font-weight="600" fill="#16181d">
+    <text x="385" y="492" text-anchor="middle">f = pN / 60   (p = pole pairs)        &#8594;        synchronous speed  N = 60 f / p</text>
+  </g>
+</svg>

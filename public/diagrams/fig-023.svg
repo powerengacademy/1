@@ -1,0 +1,153 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 560" role="img" aria-label="Free-body diagram of a simply supported beam of span L. A pinned support at the left end gives an upward reaction R1; a roller support at the right end gives an upward reaction R2. A downward point load W acts at distance x from the left support. A uniformly distributed load w (newtons per metre) is drawn as a row of short downward arrows over part of the span; its equivalent single point load, equal to w times the loaded length, acts at the mid-point of that length. A vertical dashed line marks an arbitrary section X-X at distance x from R1. Below, an offset free body of the portion left of the cut shows the internal shear force SF as a downward arrow on the cut face and the bending moment BM as a curved arrow on the cut face. A four-step procedure box explains: balance vertical forces and moments to find R1 and R2, then cut at X-X and balance the left piece for SF and BM. Sign convention: downward forces positive for shear, clockwise moments positive for bending.">
+  <rect width="720" height="560" fill="#ffffff"/>
+  <defs>
+    <marker id="mDark" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#16181d"/>
+    </marker>
+    <marker id="mAcc" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#4f46e5"/>
+    </marker>
+    <marker id="mGrey" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/>
+    </marker>
+  </defs>
+
+  <!-- ===== title ===== -->
+  <text x="40" y="32" font-family="system-ui,-apple-system,sans-serif" font-size="15" font-weight="700" fill="#16181d">Simply supported beam &#183; reactions, loads, and a section cut</text>
+
+  <!-- ===== UDL shaded band ===== -->
+  <rect x="320" y="118" width="150" height="42" fill="#4f46e5" opacity="0.06"/>
+
+  <!-- ===== applied loads above the beam ===== -->
+  <!-- point load W -->
+  <line x1="170" y1="92" x2="170" y2="157" stroke="#16181d" stroke-width="2.4" marker-end="url(#mDark)"/>
+  <text x="170" y="84" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="12.5" font-weight="600" fill="#16181d">W (point load)</text>
+
+  <!-- UDL row of arrows -->
+  <line x1="320" y1="120" x2="470" y2="120" stroke="#16181d" stroke-width="1.4"/>
+  <g stroke="#16181d" stroke-width="1.6" marker-end="url(#mDark)">
+    <line x1="320" y1="122" x2="320" y2="156"/>
+    <line x1="345" y1="122" x2="345" y2="156"/>
+    <line x1="370" y1="122" x2="370" y2="156"/>
+    <line x1="395" y1="122" x2="395" y2="156"/>
+    <line x1="420" y1="122" x2="420" y2="156"/>
+    <line x1="445" y1="122" x2="445" y2="156"/>
+    <line x1="470" y1="122" x2="470" y2="156"/>
+  </g>
+
+  <!-- equivalent resultant of the UDL, at mid-point -->
+  <line x1="395" y1="80" x2="395" y2="116" stroke="#4f46e5" stroke-width="3" marker-end="url(#mAcc)"/>
+  <circle cx="395" cy="118" r="2.6" fill="#4f46e5"/>
+
+  <!-- right-margin labels for UDL -->
+  <path d="M474,120 L552,120" stroke="#6b7280" stroke-width="1" fill="none"/>
+  <text x="556" y="124" font-family="system-ui,-apple-system,sans-serif" font-size="12.5" font-weight="600" fill="#16181d">w  (UDL, N/m)</text>
+  <path d="M404,86 L552,80" stroke="#6b7280" stroke-width="1" fill="none"/>
+  <text x="556" y="78" font-family="system-ui,-apple-system,sans-serif" font-size="11.5" fill="#16181d">equivalent load = w &#215; length,</text>
+  <text x="556" y="93" font-family="system-ui,-apple-system,sans-serif" font-size="11.5" fill="#16181d">acts at mid-point of the UDL</text>
+
+  <!-- ===== section line X-X ===== -->
+  <line x1="240" y1="70" x2="240" y2="214" stroke="#6b7280" stroke-width="1.1" stroke-dasharray="5 4"/>
+  <text x="240" y="62" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="12.5" font-weight="600" fill="#16181d">section X&#8211;X</text>
+
+  <!-- ===== the beam ===== -->
+  <rect x="90" y="160" width="450" height="16" fill="#eef0f5" stroke="#16181d" stroke-width="1.5"/>
+
+  <!-- pinned support (left) -->
+  <path d="M90,176 L74,200 L106,200 Z" fill="#ffffff" stroke="#16181d" stroke-width="1.5"/>
+  <line x1="68" y1="200" x2="112" y2="200" stroke="#16181d" stroke-width="1.5"/>
+  <g stroke="#16181d" stroke-width="1">
+    <line x1="72" y1="200" x2="66" y2="207"/>
+    <line x1="82" y1="200" x2="76" y2="207"/>
+    <line x1="92" y1="200" x2="86" y2="207"/>
+    <line x1="102" y1="200" x2="96" y2="207"/>
+    <line x1="112" y1="200" x2="106" y2="207"/>
+  </g>
+  <text x="90" y="220" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="10.5" fill="#6b7280">pinned</text>
+
+  <!-- roller support (right) -->
+  <path d="M540,176 L524,198 L556,198 Z" fill="#ffffff" stroke="#16181d" stroke-width="1.5"/>
+  <circle cx="529" cy="202.5" r="4" fill="#ffffff" stroke="#16181d" stroke-width="1.3"/>
+  <circle cx="540" cy="202.5" r="4" fill="#ffffff" stroke="#16181d" stroke-width="1.3"/>
+  <circle cx="551" cy="202.5" r="4" fill="#ffffff" stroke="#16181d" stroke-width="1.3"/>
+  <line x1="518" y1="208" x2="562" y2="208" stroke="#16181d" stroke-width="1.5"/>
+  <g stroke="#16181d" stroke-width="1">
+    <line x1="522" y1="208" x2="516" y2="215"/>
+    <line x1="532" y1="208" x2="526" y2="215"/>
+    <line x1="542" y1="208" x2="536" y2="215"/>
+    <line x1="552" y1="208" x2="546" y2="215"/>
+    <line x1="562" y1="208" x2="556" y2="215"/>
+  </g>
+  <text x="540" y="228" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="10.5" fill="#6b7280">roller</text>
+
+  <!-- ===== reaction arrows ===== -->
+  <line x1="90" y1="250" x2="90" y2="206" stroke="#4f46e5" stroke-width="2.6" marker-end="url(#mAcc)"/>
+  <text x="80" y="246" text-anchor="end" font-family="system-ui,-apple-system,sans-serif" font-size="13" font-weight="600" fill="#4f46e5">R1</text>
+  <line x1="540" y1="252" x2="540" y2="216" stroke="#4f46e5" stroke-width="2.6" marker-end="url(#mAcc)"/>
+  <text x="556" y="248" text-anchor="start" font-family="system-ui,-apple-system,sans-serif" font-size="13" font-weight="600" fill="#4f46e5">R2</text>
+
+  <!-- ===== dimension lines below ===== -->
+  <g stroke="#cdd2dd" stroke-width="1">
+    <line x1="90" y1="206" x2="90" y2="330"/>
+    <line x1="240" y1="214" x2="240" y2="300"/>
+    <line x1="540" y1="216" x2="540" y2="330"/>
+  </g>
+  <!-- x dimension (R1 to section) -->
+  <line x1="90" y1="294" x2="240" y2="294" stroke="#6b7280" stroke-width="1" marker-start="url(#mGrey)" marker-end="url(#mGrey)"/>
+  <rect x="158" y="284" width="16" height="14" fill="#ffffff"/>
+  <text x="165" y="290" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="12.5" font-weight="600" fill="#16181d">x</text>
+  <!-- L span dimension -->
+  <line x1="90" y1="324" x2="540" y2="324" stroke="#6b7280" stroke-width="1" marker-start="url(#mGrey)" marker-end="url(#mGrey)"/>
+  <rect x="288" y="314" width="56" height="14" fill="#ffffff"/>
+  <text x="315" y="320" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="12.5" font-weight="600" fill="#16181d">L (span)</text>
+
+  <!-- ===== divider ===== -->
+  <line x1="40" y1="352" x2="680" y2="352" stroke="#e5e8ef" stroke-width="1"/>
+
+  <!-- ===== free body of the left portion ===== -->
+  <text x="40" y="374" font-family="system-ui,-apple-system,sans-serif" font-size="13" font-weight="700" fill="#16181d">Free body &#8212; portion left of X&#8211;X</text>
+
+  <!-- cut-face indicator -->
+  <line x1="240" y1="388" x2="240" y2="478" stroke="#6b7280" stroke-width="1.1" stroke-dasharray="5 4"/>
+
+  <!-- segment beam -->
+  <rect x="90" y="412" width="150" height="16" fill="#eef0f5" stroke="#16181d" stroke-width="1.5"/>
+
+  <!-- W on the segment -->
+  <line x1="170" y1="372" x2="170" y2="409" stroke="#16181d" stroke-width="2.4" marker-end="url(#mDark)"/>
+  <text x="170" y="366" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="12.5" font-weight="600" fill="#16181d">W</text>
+
+  <!-- R1 on the segment -->
+  <line x1="90" y1="468" x2="90" y2="430" stroke="#4f46e5" stroke-width="2.6" marker-end="url(#mAcc)"/>
+  <text x="80" y="462" text-anchor="end" font-family="system-ui,-apple-system,sans-serif" font-size="13" font-weight="600" fill="#4f46e5">R1</text>
+
+  <!-- internal shear SF at cut face (downward, on the right face of the left piece) -->
+  <line x1="246" y1="416" x2="246" y2="470" stroke="#4f46e5" stroke-width="2.6" marker-end="url(#mAcc)"/>
+  <text x="256" y="456" text-anchor="start" font-family="system-ui,-apple-system,sans-serif" font-size="13" font-weight="600" fill="#4f46e5">SF</text>
+
+  <!-- internal bending moment BM at cut face (curved arrow) -->
+  <path d="M232,452 A20,20 0 0 1 232,406" fill="none" stroke="#4f46e5" stroke-width="2.4" marker-end="url(#mAcc)"/>
+  <text x="206" y="432" text-anchor="end" font-family="system-ui,-apple-system,sans-serif" font-size="13" font-weight="600" fill="#4f46e5">BM</text>
+
+  <!-- callout tying the cut to the method -->
+  <path d="M256,420 L298,408" stroke="#6b7280" stroke-width="1" fill="none" marker-end="url(#mGrey)"/>
+
+  <!-- ===== procedure box ===== -->
+  <rect x="312" y="372" width="368" height="118" rx="8" fill="#f7f8fb" stroke="#d1d6e0" stroke-width="1"/>
+  <text x="328" y="392" font-family="system-ui,-apple-system,sans-serif" font-size="12.5" font-weight="700" fill="#16181d">Procedure &#8212; reactions &#8594; shear &#8594; moment</text>
+  <g font-family="system-ui,-apple-system,sans-serif" font-size="12" fill="#16181d">
+    <text x="328" y="412">1.  &#931;F&#8341; = 0  and  &#931;M = 0   &#8594;  reactions R1, R2</text>
+    <text x="328" y="431">2.  Cut at X&#8211;X; keep the left piece only</text>
+    <text x="328" y="450">3.  &#931;F&#8341; on the piece   &#8594;  internal shear  SF</text>
+    <text x="328" y="469">4.  &#931;M about the cut   &#8594;  bending moment  BM</text>
+  </g>
+
+  <!-- ===== sign-convention legend ===== -->
+  <text x="40" y="510" font-family="system-ui,-apple-system,sans-serif" font-size="11.5" fill="#6b7280">Sign convention:</text>
+  <line x1="138" y1="498" x2="138" y2="514" stroke="#16181d" stroke-width="1.6" marker-end="url(#mDark)"/>
+  <text x="148" y="510" font-family="system-ui,-apple-system,sans-serif" font-size="11.5" fill="#16181d">down +ve (shear)</text>
+  <path d="M268,512 A11,11 0 1 1 280,503" fill="none" stroke="#16181d" stroke-width="1.6" marker-end="url(#mDark)"/>
+  <text x="292" y="510" font-family="system-ui,-apple-system,sans-serif" font-size="11.5" fill="#16181d">clockwise +ve (moment)</text>
+
+  <text x="40" y="536" font-family="system-ui,-apple-system,sans-serif" font-size="11" fill="#6b7280">Loads in black &#183; reactions and internal SF / BM in indigo &#183; the same x locates both the point load and the cut.</text>
+</svg>

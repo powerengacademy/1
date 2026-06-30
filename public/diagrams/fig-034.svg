@@ -1,0 +1,98 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 660 415" role="img" aria-label="Heating curve of water: temperature versus heat added. Five segments run left to right. (1) Ice warming below 0 degrees C, a rising sloped line, sensible heat Q = m c delta T. (2) A flat plateau at 0 degrees C for melting, latent heat of fusion 335 kJ/kg, temperature constant while ice changes to water. (3) Water warming from 0 to 100 degrees C, a rising sloped line, sensible heat. (4) A much wider flat plateau at 100 degrees C for boiling and evaporation, latent heat of evaporation 2257 kJ/kg, temperature constant while water changes to steam. (5) Steam superheating above 100 degrees C, a rising sloped line, sensible heat. The 100 degrees C boiling plateau is far wider than the 0 degrees C melting plateau because the latent heat of evaporation is much greater than the latent heat of fusion. The states are labelled ICE, WATER and STEAM.">
+  <rect width="660" height="415" fill="#ffffff"/>
+  <defs>
+    <marker id="ah" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/>
+    </marker>
+    <marker id="dim" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#92400e"/>
+    </marker>
+  </defs>
+
+  <!-- LATENT-heat zones: temperature constant while the state changes (amber caution shade) -->
+  <rect x="140" y="60" width="75"  height="280" fill="#d97706" opacity="0.07"/>
+  <rect x="300" y="60" width="240" height="280" fill="#d97706" opacity="0.07"/>
+  <g font-family="system-ui,-apple-system,sans-serif" font-size="10" font-weight="700" letter-spacing="0.8" fill="#92400e" text-anchor="middle">
+    <text x="177" y="76">LATENT</text>
+    <text x="420" y="76">LATENT</text>
+  </g>
+
+  <!-- temperature reference gridlines at 0 C and 100 C -->
+  <g stroke="#e5e8ef" stroke-width="1">
+    <line x1="80" y1="250" x2="624" y2="250"/>
+    <line x1="80" y1="120" x2="624" y2="120"/>
+  </g>
+
+  <!-- state dividers: ICE | WATER | STEAM (ice gone at end of melting; water gone at end of boiling) -->
+  <g stroke="#d1d6e0" stroke-width="1" stroke-dasharray="3 3">
+    <line x1="215" y1="250" x2="215" y2="340"/>
+    <line x1="540" y1="120" x2="540" y2="340"/>
+  </g>
+  <g font-family="system-ui,-apple-system,sans-serif" font-size="12" font-weight="700" letter-spacing="1.2" fill="#8b90a0" text-anchor="middle">
+    <text x="147" y="332">ICE</text>
+    <text x="377" y="332">WATER</text>
+    <text x="582" y="332">STEAM</text>
+  </g>
+
+  <!-- axes -->
+  <g stroke="#16181d" stroke-width="1.5" fill="none">
+    <line x1="80" y1="54" x2="80" y2="340"/>
+    <line x1="80" y1="340" x2="624" y2="340"/>
+  </g>
+  <path d="M80,48 l-4.5,9 h9 z" fill="#16181d"/>
+  <path d="M630,340 l-9,-4.5 v9 z" fill="#16181d"/>
+
+  <!-- y-axis temperature levels -->
+  <g stroke="#16181d" stroke-width="1.5">
+    <line x1="75" y1="250" x2="80" y2="250"/>
+    <line x1="75" y1="120" x2="80" y2="120"/>
+  </g>
+  <g font-family="system-ui,-apple-system,sans-serif" font-size="12.5" font-weight="600" fill="#16181d" text-anchor="end">
+    <text x="71" y="254">0 &#176;C</text>
+    <text x="71" y="124">100 &#176;C</text>
+  </g>
+
+  <!-- axis titles -->
+  <text x="352" y="378" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="14" fill="#44495a">Heat added (kJ)</text>
+  <text x="24" y="200" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="14" fill="#44495a" transform="rotate(-90 24 200)">Temperature (&#176;C)</text>
+
+  <!-- the heating curve: ice warm -> melt -> water warm -> boil -> superheat -->
+  <path d="M80,295 L140,250 L215,250 L300,120 L540,120 L600,80"
+        fill="none" stroke="#4f46e5" stroke-width="2.75" stroke-linejoin="round" stroke-linecap="round"/>
+  <!-- state-change marker points -->
+  <g fill="#4f46e5">
+    <circle cx="140" cy="250" r="3.4"/>
+    <circle cx="215" cy="250" r="3.4"/>
+    <circle cx="300" cy="120" r="3.4"/>
+    <circle cx="540" cy="120" r="3.4"/>
+  </g>
+
+  <!-- width-comparison dimension lines: show LE >> LF visually -->
+  <line x1="140" y1="240" x2="215" y2="240" stroke="#92400e" stroke-width="1" marker-start="url(#dim)" marker-end="url(#dim)"/>
+  <line x1="300" y1="110" x2="540" y2="110" stroke="#92400e" stroke-width="1" marker-start="url(#dim)" marker-end="url(#dim)"/>
+
+  <!-- segment call-outs -->
+  <g stroke="#6b7280" stroke-width="1" fill="none">
+    <path d="M150,118 L112,272" marker-end="url(#ah)"/>
+    <path d="M165,162 L177,247" marker-end="url(#ah)"/>
+    <path d="M312,238 L259,186" marker-end="url(#ah)"/>
+    <path d="M430,250 L430,123" marker-end="url(#ah)"/>
+    <path d="M560,104 L574,98" marker-end="url(#ah)"/>
+  </g>
+  <g font-family="system-ui,-apple-system,sans-serif" font-size="12.5" font-weight="600" fill="#16181d">
+    <text x="92"  y="104">Ice warming (sensible)</text>
+    <text x="92"  y="150" fill="#92400e">Melting (latent fusion 335 kJ/kg)</text>
+    <text x="316" y="244">Water warming (sensible)</text>
+    <text x="348" y="266" fill="#92400e">Boiling (latent evaporation 2257 kJ/kg)</text>
+    <text x="420" y="94">Steam superheating (sensible)</text>
+  </g>
+
+  <!-- sensible-heat formula note -->
+  <text x="92" y="120" font-family="system-ui,-apple-system,sans-serif" font-size="11" fill="#6b7280">Q = m c &#916;T  (temperature rises)</text>
+
+  <!-- constant-temperature note on the plateaus -->
+  <text x="420" y="142" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="11" fill="#92400e">flat = temperature constant while the state changes</text>
+
+  <!-- why the boiling plateau is so much wider -->
+  <text x="352" y="400" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="11.5" fill="#6b7280">The 100 &#176;C plateau is far wider than the 0 &#176;C plateau because L<tspan baseline-shift="sub" font-size="9">E</tspan> (2257) &#8811; L<tspan baseline-shift="sub" font-size="9">F</tspan> (335) kJ/kg</text>
+</svg>

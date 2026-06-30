@@ -1,0 +1,252 @@
+import type { Metadata } from 'next';
+import Link from 'next/link';
+import { Badge, Button, Card, Eyebrow, Stat } from '@/components/ui';
+// Button, Card, Eyebrow kept for the readiness stats + exam room sections below
+import { getLearningOverview } from '@/modules/learning/data';
+import { getProfile } from '@/modules/auth';
+import { ReadinessRing } from '@/components/learning/readiness-ring';
+import { CourseMap } from '@/modules/learning/components/course-map';
+import { SessionPlanCard } from '@/components/learning/SessionPlanCard';
+import { ReturnGreeting } from '@/components/dashboard/ReturnGreeting';
+import { FirstLoginPage } from './first-login-page';
+import { computeStreak } from '@/modules/dashboard/streak';
+import { mapStudyDay } from '@/modules/dashboard/mappers';
+import { createClient, getCachedUser } from '@/lib/supabase/server';
+import { isSupabaseConfigured } from '@/lib/env';
+
+export const metadata: Metadata = { title: 'Class home' };
+export const dynamic = 'force-dynamic';
+
+/**
+ * Class Home — the daily command center AND the first-login achievability moment.
+ *
+ * First-login (firstLessonBegun=false): the three-zone achievability layout
+ * (COMPLETE_EXPERIENCE_SPEC Part 1) — make the credential feel finite, the
+ * baseline feel like a starting line, and the single next action unmissable.
+ *
+ * Returning learner: the Continue card + CourseMap.
+ */
+export default async function LearnPage() {
+  const [overview, profile, streak] = await Promise.all([
+    getLearningOverview(),
+    getProfile(),
+    getCurrentStreak(),
+  ]);
+  const { path, readiness, today, week, course, gateIncludesDraft } = overview;
+
+  if (!course) {
+    return (
+      <section className="pb-16 pt-4">
+        <Card padding="lg" className="flex flex-col items-start gap-3">
+          <Eyebrow>Your class</Eyebrow>
+          <h1 className="font-serif text-h3 font-semibold text-text">Choose your class to begin</h1>
+          <p className="text-body text-text-secondary">
+            Your path appears once you&apos;ve selected a target class in onboarding.
+          </p>
+          <Button asChild className="min-h-[44px]">
+            <Link href="/onboarding/class">Choose your class</Link>
+          </Button>
+        </Card>
+      </section>
+    );
+  }
+
+  // Derive counts for the finite-credential line.
+  const objectiveCount = path.totalObjectives;
+  const unitCount = path.sections.length;
+
+  // The first lesson or next resume pointer — drives the "Start here" card.
+  const firstObjective = path.resume;
+  const resumeSectionTitle = firstObjective
+    ? (path.sections.find((s) =>
+        s.objectives.some((o) => o.objectiveId === firstObjective.objectiveId),
+      )?.title ?? null)
+    : null;
+
+  // The first-login CTA MUST route to the LESSON, not path.resume.href: for a
+  // strong diagnostic the resume href is /practice, where FirstBeginMoment never
+  // mounts, so first_lesson_begun never flips and the learner is stuck on the
+  // first-login screen forever. The lesson route mounts FirstBeginMoment (the only
+  // caller of markFirstLessonBegun) and matches the "Begin your first lesson" label.
+  const firstLessonHref = firstObjective ? `/learn/${firstObjective.objectiveId}` : null;
+
+  const firstName = profile?.firstName ?? null;
+  const isFirstLogin = profile?.firstLessonBegun === false;
+  // When a single paper is focused, label the (paper-scoped) path with the paper, not the
+  // whole class — otherwise the readiness/objective counts read as if they were class-wide.
+  const classLabel = overview.focusedPaperCode ? `${course.title} · ${overview.focusedPaperCode}` : course.title;
+  const summitLabel = `${classLabel} — Exam-Ready`;
+
+  // --- FIRST-LOGIN ACHIEVABILITY MOMENT ---
+  if (isFirstLogin) {
+    return (
+      <FirstLoginPage
+        firstName={firstName}
+        classLabel={classLabel}
+        summitLabel={summitLabel}
+        readinessScore={readiness.score}
+        readinessReady={readiness.ready}
+        objectiveCount={objectiveCount}
+        unitCount={unitCount}
+        firstObjectiveTitle={firstObjective?.title ?? null}
+        firstObjectiveHref={firstLessonHref}
+        chapterTitle={resumeSectionTitle}
+        estMinutes={today.estMinutes > 0 ? today.estMinutes : 8}
+        sections={path.sections}
+        solidCount={path.solidObjectives}
+        gateIncludesDraft={gateIncludesDraft}
+      />
+    );
+  }
+
+  // --- RETURNING LEARNER ---
+  return (
+    <section className="pb-16 pt-4">
+      <div className="flex flex-col gap-6">
+        {/* Return greeting — warm, acknowledges away duration (Part 4.3). Full width. */}
+        {profile?.lastSeenAt !== undefined && (
+          <ReturnGreeting
+            lastSeenAt={profile?.lastSeenAt ?? null}
+            firstName={profile?.firstName ?? null}
+          />
+        )}
+
+        {gateIncludesDraft && (
+          <Badge tone="amber">Founder preview — serving draft content (not yet verified)</Badge>
+        )}
+
+        {/* Two-column on desktop (web UI/UX): a sticky readiness rail on the LEFT
+            stays in view while the path/plan column on the RIGHT scrolls
+            independently. Single stacked column on mobile. The left grid item
+            stretches to the row height (grid default) so its sticky child has room. */}
+        <div className="lg:grid lg:grid-cols-[minmax(0,360px)_minmax(0,1fr)] lg:gap-8">
+          {/* LEFT RAIL — class identity + readiness, sticky on desktop. */}
+          <div className="mb-6 lg:mb-0">
+            <div className="flex flex-col gap-5 lg:sticky lg:top-24 lg:max-h-[calc(100dvh-7rem)] lg:overflow-y-auto lg:pr-1">
+              <div className="flex min-w-0 flex-col gap-1.5">
+                <Eyebrow>Your class</Eyebrow>
+                <h1 className="font-serif text-display-2 font-semibold text-text">{classLabel}</h1>
+                {streak >= 2 && (
+                  <span className="mt-0.5 inline-flex w-fit items-center gap-1.5 rounded-full bg-accent-soft px-2.5 py-0.5 text-label font-medium text-accent">
+                    🔥 {streak}-day streak
+                  </span>
+                )}
+              </div>
+
+              <div className="flex justify-center lg:justify-start">
+                <ReadinessRing score={readiness.score} ready={readiness.ready} size={200} />
+              </div>
+
+              {/* Readiness stats */}
+              <Card padding="lg" className="flex flex-col gap-4">
+                <div className="flex flex-col gap-3">
+                  <Eyebrow>Readiness</Eyebrow>
+                  <div className="flex flex-wrap gap-4">
+                    <Stat value={`${readiness.score}%`} label="Readiness" />
+                    <Stat
+                      value={`${readiness.solidObjectives}/${readiness.totalObjectives}`}
+                      label="Objectives solid"
+                    />
+                    {/* Hidden until they've passed at least one timed mock — no "0/10". */}
+                    {readiness.qualifyingMocks > 0 && (
+                      <Stat
+                        value={`${readiness.qualifyingMocks}/${readiness.requiredMocks}`}
+                        label="Timed mocks ≥70%"
+                        tone="live"
+                      />
+                    )}
+                  </div>
+                </div>
+                <p className="text-body text-text-secondary">{readiness.message}</p>
+                {readiness.whatsLeft.length > 0 && (
+                  <ul className="flex flex-col gap-1 text-body text-text-secondary">
+                    {readiness.whatsLeft.slice(0, 5).map((w) => (
+                      <li key={w.objectiveId}>
+                        • {w.title} — <span className="text-danger">{w.mastery}%</span> (need +{w.gap})
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                <Link
+                  href="/learn/certificate"
+                  className={
+                    readiness.ready
+                      ? 'mt-1 inline-block rounded-lg bg-accent px-4 py-2 text-center text-body font-medium text-white'
+                      : 'text-label text-accent underline-offset-2 hover:underline'
+                  }
+                >
+                  {readiness.ready
+                    ? '🎓 Exam-ready — get your certificate'
+                    : 'Your path to the certificate →'}
+                </Link>
+              </Card>
+            </div>
+          </div>
+
+          {/* RIGHT COLUMN — today's plan, exam room, the path. Scrolls with the page. */}
+          <div className="flex min-w-0 flex-col gap-6">
+            {/* TODAY — Adaptive session plan card (spec Part 6.5) */}
+            <SessionPlanCard plan={today} weekMessage={week.message} />
+
+            {/* Exam room */}
+            <Card padding="lg" className="flex flex-col gap-3">
+              <Eyebrow>Exam room</Eyebrow>
+              <p className="text-body text-text-secondary">
+                Rehearse under the clock.{' '}
+                <strong className="font-semibold text-text">Timed mock papers</strong> are what move
+                your readiness gate above — pass them at 70%+ under the clock. The full simulation is a whole-class
+                dress rehearsal for confidence (it doesn&apos;t count toward the gate). Chapter exams
+                open from the map as you clear sections.
+              </p>
+              <div className="flex flex-wrap gap-3">
+                {/* Mock exams is the readiness-driving action → primary. */}
+                <Button asChild className="min-h-[44px]">
+                  <Link href="/learn/mock">Mock exams</Link>
+                </Button>
+                <Button asChild variant="ghost" className="min-h-[44px]">
+                  <Link href="/exam">Full exam simulation</Link>
+                </Button>
+              </div>
+            </Card>
+
+            {/* Course map */}
+            {path.sections.length > 0 && (
+              <div className="flex flex-col gap-3">
+                <div className="flex items-center justify-between gap-3">
+                  <h2 className="font-serif text-h3 font-semibold text-text">
+                    Your path to {classLabel}
+                  </h2>
+                  <span className="font-mono text-micro uppercase tracking-wide text-text-muted">
+                    {path.solidObjectives} / {path.totalObjectives} solid
+                  </span>
+                </div>
+                <CourseMap sections={path.sections} summitLabel={summitLabel} />
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/** This learner's current consecutive-day study streak (0 when none / signed-out). */
+async function getCurrentStreak(): Promise<number> {
+  if (!isSupabaseConfigured) return 0;
+  try {
+    const user = await getCachedUser();
+    if (!user) return 0;
+    const supabase = createClient();
+    const { data } = await supabase
+      .from('study_days')
+      .select('*')
+      .eq('user_id', user.id)
+      .order('day', { ascending: false })
+      .limit(90);
+    const days = (data ?? []).map(mapStudyDay);
+    const today = new Date().toISOString().slice(0, 10);
+    return computeStreak(days, today).current;
+  } catch {
+    return 0;
+  }
+}

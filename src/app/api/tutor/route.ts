@@ -1,0 +1,292 @@
+import { NextRequest } from 'next/server';
+import { TutorRequest, type TutorStreamEvent, TUTOR_FAIR_USE } from '@/contracts';
+import { streamTutorTurn } from '@/modules/tutor';
+import { enforceTutorDailyCap, type TutorTier } from '@/modules/tutor/cap';
+import type { TutorTurnContext } from '@/modules/tutor/service';
+import { loadObjectiveLesson } from '@/modules/learning/data';
+import { loadAnyAccess, loadLessonAccess } from '@/modules/payments/access';
+import { getProfile } from '@/modules/auth';
+import { getPublishedCourseByClass } from '@/modules/catalog';
+import { createClient, getCachedUser } from '@/lib/supabase/server';
+import { createAdminClient, isAdminConfigured } from '@/lib/supabase/admin';
+import { serverEnv } from '@/lib/env.server';
+import { reportServerError } from '@/lib/monitoring/report';
+import { enforceRateLimit, clientIp } from '@/lib/security/rate-limit';
+import { heldResponse } from '@/lib/security/account-integrity';
+import { captureServerEvent } from '@/lib/analytics/capture';
+
+/**
+ * SSE streaming tutor route (CLAUDE.md §4.3). Validates the TutorRequest with
+ * Zod, then streams TutorStreamEvent frames as Server-Sent Events. Keys stay
+ * server-only — the client never sees the Anthropic key; when it is absent the
+ * service streams the deterministic offline coach instead.
+ *
+ * Each SSE frame is `data: <json TutorStreamEvent>\n\n`.
+ */
+
+export const runtime = 'nodejs';
+export const dynamic = 'force-dynamic';
+
+function sseFrame(event: TutorStreamEvent): string {
+  return `data: ${JSON.stringify(event)}\n\n`;
+}
+
+export async function POST(req: NextRequest): Promise<Response> {
+  let body: unknown;
+  try {
+    body = await req.json();
+  } catch {
+    return Response.json({ error: 'Invalid JSON body.' }, { status: 400 });
+  }
+
+  const parsed = TutorRequest.safeParse(body);
+  if (!parsed.success) {
+    return Response.json(
+      { error: 'Invalid tutor request.', issues: parsed.error.flatten() },
+      { status: 400 },
+    );
+  }
+
+  // Burst limit (on top of the daily message cap below) so the AI endpoint can't
+  // be hammered. Keyed per user when known, else per IP.
+  const burstUser = await getCachedUser();
+  const burst = await enforceRateLimit('tutor', burstUser?.id ?? clientIp(req.headers), 15, 60);
+  if (burst) return burst;
+
+  // The tutor requires an account: an unauthenticated caller would otherwise skip BOTH the
+  // lesson-access gate and the daily cap below and stream an uncapped (cost-bearing) turn.
+  if (!burstUser) {
+    return Response.json({ error: 'Please sign in to use the tutor.' }, { status: 401 });
+  }
+
+  // Account-integrity: a held account can't burn the AI tutor (cost abuse).
+  if (burstUser) {
+    const held = await heldResponse(burstUser.id);
+    if (held) return held;
+
+    // The tutor is a paid GUIDED-LEARNING surface (free = first lesson only; practice =
+    // bank only). Gate on LESSON access — which excludes both free AND practice — before
+    // the cap, mirroring the tutor page gate. Closes the direct-API leak (a free account
+    // could otherwise spend the free tutor cap by calling this route directly).
+    const profile = await getProfile();
+    const course = profile?.targetClass
+      ? await getPublishedCourseByClass(profile.targetClass)
+      : null;
+    if (!course || !(await loadLessonAccess(course.id)).hasAccess) {
+      return Response.json(
+        {
+          error:
+            'The instructor is part of a guided-learning plan (Paper Pass, Class Pass, or All-Access).',
+        },
+        { status: 402 },
+      );
+    }
+  }
+
+  // ---- Per-tier daily message cap enforcement (§4.3, §13) ----
+  // This is the one paid-cost gate in the product, so it FAILS CLOSED: if we
+  // cannot verify the learner's tier, read today's usage, or record this turn,
+  // we return 503 rather than granting an uncapped — or unauthorized (Practice
+  // tier) — turn. A *missing* subscription row is not an error (free learner
+  // proceeds). Logic + the fail-closed contract live in modules/tutor/cap.ts.
+  let messagesUsedToday = 0;
+  let dailyCap: number = TUTOR_FAIR_USE.free.dailyMessages;
+  // The ai_usage row recorded for this turn; updated with real token usage once
+  // the stream completes. Null when metering is unconfigured (keyless dev).
+  let usageRowId: string | null = null;
+
+  const capUser = await getCachedUser();
+  if (capUser) {
+    const supabase = createClient();
+    const todayStart = new Date();
+    todayStart.setUTCHours(0, 0, 0, 0);
+
+    const outcome = await enforceTutorDailyCap({
+      readTier: async () => {
+        const { data, error } = await supabase
+          .from('subscriptions')
+          .select('tier')
+          .eq('user_id', capUser.id)
+          .in('status', ['active', 'trialing', 'past_due'])
+          .order('created_at', { ascending: false })
+          .limit(1)
+          .maybeSingle();
+        if (error) throw error;
+        const subTier = (data?.tier ?? 'free') as TutorTier;
+        // Any ACTIVE subscription tier is authoritative — including 'practice', which
+        // EXCLUDES the tutor (cap 0). Returning here fixes the fail-open where a practice
+        // subscriber was upgraded to the level_pass cap via loadAnyAccess (the Practice
+        // plan grants the bank + sim, so loadAnyAccess() returns true for it).
+        if (subTier !== 'free') return subTier;
+        // Only a FREE-tier user might still hold a one-time Paper/Class Pass ENROLLMENT
+        // (no subscription row → tier reads 'free') that grants the tutor at the level_pass
+        // cap the pricing page sells. loadAnyAccess handles grace/expiry.
+        if (await loadAnyAccess()) return 'level_pass' as TutorTier;
+        return subTier;
+      },
+      // ai_usage RLS allows the owner to SELECT their own rows, so the count uses
+      // the request-bound client.
+      countUsedToday: async () => {
+        const { count, error } = await supabase
+          .from('ai_usage')
+          .select('*', { count: 'exact', head: true })
+          .eq('user_id', capUser.id)
+          .gte('created_at', todayStart.toISOString());
+        if (error) throw error;
+        return count ?? 0;
+      },
+      // ai_usage is service-role-WRITE only (RLS: select-own, no insert policy).
+      // In keyless dev there is no service role and no real cost, so skip metering
+      // rather than break the tutor; in prod we insert via the admin client and
+      // fail closed on a real error (an uncounted turn would be an uncapped turn).
+      recordTurn: async () => {
+        if (!isAdminConfigured()) return null;
+        const { data, error } = await createAdminClient()
+          .from('ai_usage')
+          .insert({ user_id: capUser.id, input_tokens: 0, output_tokens: 0 })
+          .select('id')
+          .single();
+        if (error) throw error;
+        return data?.id ?? null;
+      },
+    });
+
+    if (!outcome.allow) {
+      if (outcome.reason === 'practice_excluded') {
+        // The Practice Exam Subscription does not include the tutor (cap 0): tell
+        // them plainly and point at the upgrade, rather than a confusing "0 left".
+        return Response.json(
+          {
+            error:
+              'The tutor is part of the full platform, not the Practice subscription. Get a Paper Pass to study with the tutor.',
+            limitReached: true,
+            upgrade: true,
+          },
+          { status: 403 },
+        );
+      }
+      if (outcome.reason === 'limit_reached') {
+        return Response.json(
+          {
+            error: `You have used all ${outcome.cap} messages for today. Your limit resets daily.`,
+            limitReached: true,
+          },
+          { status: 429 },
+        );
+      }
+      // 'unverifiable' — fail CLOSED on an infra/DB error.
+      return Response.json(
+        { error: 'The tutor is briefly unavailable. Please try again in a moment.', retryable: true },
+        { status: 503 },
+      );
+    }
+
+    messagesUsedToday = outcome.used;
+    dailyCap = outcome.cap;
+    usageRowId = outcome.usageRowId;
+
+    // Log the granted tutor turn to the activity stream (admin per-user log + metrics).
+    await captureServerEvent({
+      event: 'tutor_message_sent',
+      userId: capUser.id,
+      props: { topicId: parsed.data.topicId ?? null, used: outcome.used, cap: outcome.cap },
+    });
+  }
+
+  try {
+    // Ground the tutor in the lesson the learner is on (+ their mastery) when a
+    // topic is supplied, so live coaching teaches from verified source + adapts.
+    const context: TutorTurnContext = {};
+    if (parsed.data.topicId) {
+      try {
+        const view = await loadObjectiveLesson(parsed.data.topicId);
+        if (view) {
+          let masteryScore: number | null = null;
+          const user = await getCachedUser();
+          if (user) {
+            const supabase = createClient();
+            const { data: m } = await supabase
+              .from('mastery')
+              .select('score')
+              .eq('user_id', user.id)
+              .eq('topic_id', parsed.data.topicId)
+              .maybeSingle();
+            masteryScore = (m as { score: number } | null)?.score ?? null;
+          }
+          context.lessonContext = {
+            title: view.objective.title,
+            sectionTitle: view.objective.sectionTitle,
+            body: view.lesson?.body ?? '',
+            masteryScore,
+          };
+        }
+      } catch (e) {
+        // Grounding is best-effort; never block the turn.
+        reportServerError(e, { boundary: 'api/tutor', stage: 'grounding' });
+      }
+    }
+
+    const encoder = new TextEncoder();
+    const usedAfterThisTurn = messagesUsedToday + 1;
+    const stream = new ReadableStream<Uint8Array>({
+      async start(controller) {
+        try {
+          // Emit quota immediately so the UI can show remaining count.
+          controller.enqueue(
+            encoder.encode(
+              sseFrame({ type: 'quota', used: usedAfterThisTurn, cap: dailyCap }),
+            ),
+          );
+          let inTok = 0;
+          let outTok = 0;
+          for await (const event of streamTutorTurn(parsed.data, context)) {
+            if (event.type === 'done') {
+              inTok = event.inputTokens ?? 0;
+              outTok = event.outputTokens ?? 0;
+            }
+            controller.enqueue(encoder.encode(sseFrame(event)));
+          }
+          // Persist the REAL token usage against this turn's ai_usage row (the
+          // count row was inserted with 0/0 to enforce the cap). Server-side
+          // metering via the admin client; best-effort so it never fails the turn.
+          if (usageRowId && (inTok > 0 || outTok > 0) && isAdminConfigured()) {
+            try {
+              await createAdminClient()
+                .from('ai_usage')
+                .update({ input_tokens: inTok, output_tokens: outTok, model: serverEnv.ANTHROPIC_MODEL })
+                .eq('id', usageRowId);
+            } catch (e) {
+              reportServerError(e, { boundary: 'api/tutor', stage: 'usage-persist' });
+            }
+          }
+        } catch (e) {
+          reportServerError(e, { boundary: 'api/tutor', stage: 'stream' });
+          controller.enqueue(
+            encoder.encode(
+              sseFrame({
+                type: 'error',
+                message: 'The tutor encountered an unexpected error.',
+                retryable: true,
+              }),
+            ),
+          );
+        } finally {
+          controller.close();
+        }
+      },
+    });
+
+    return new Response(stream, {
+      headers: {
+        'Content-Type': 'text/event-stream; charset=utf-8',
+        'Cache-Control': 'no-cache, no-transform',
+        Connection: 'keep-alive',
+      },
+    });
+  } catch (e) {
+    // Unexpected failure before the stream is established — return a shaped JSON
+    // error so the client never sees an unhandled 500 with no body.
+    reportServerError(e, { boundary: 'api/tutor' });
+    return Response.json({ error: 'The tutor encountered an unexpected error.' }, { status: 500 });
+  }
+}

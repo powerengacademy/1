@@ -1,0 +1,144 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 470" role="img" aria-label="Pressure-enthalpy (P-h) diagram of the vapour-compression refrigeration cycle. The vertical axis is Pressure in kilopascals increasing upward; the horizontal axis is specific enthalpy h in kilojoules per kilogram increasing to the right. A bell-shaped saturation dome dominates the centre: its left limb is the saturated-liquid line, its right limb the saturated-vapour line, and the rounded top is the critical point. The region left of the dome is subcooled liquid, the region inside the dome is the wet mixture of liquid and vapour, and the region right of the dome is superheated vapour. The cycle is drawn as a four-corner loop with a low-pressure horizontal line at the bottom and a high-pressure horizontal line at the top. Point 1 (compressor suction = evaporator outlet, low side) sits at the bottom right just right of the saturated-vapour line. Point 2 (compressor discharge = condenser inlet, high side) sits at the top right out in the superheated-vapour region. Point 3 (condenser outlet = expansion-valve inlet, high side) sits at the top left near the saturated-liquid line. Point 4 (expansion-valve outlet = evaporator inlet, low side) sits at the bottom left inside the dome. Leg 1 to 2 is compression at constant entropy, sloping up to the right. Leg 2 to 3 is the high-pressure top line, desuperheating and condensing at constant pressure. Leg 3 to 4 is a vertical line straight down, expansion at constant enthalpy. Leg 4 to 1 is the low-pressure bottom line, evaporation at constant pressure. A bracket along the enthalpy axis from h4 to h1 marks the refrigerating effect equal to h1 minus h4, and a bracket from h1 to h2 marks the work of compression equal to h2 minus h1.">
+  <rect width="680" height="470" fill="#ffffff"/>
+  <defs>
+    <marker id="ah" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/>
+    </marker>
+    <marker id="dim" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#44495a"/>
+    </marker>
+  </defs>
+
+  <!-- light gridlines -->
+  <g stroke="#e5e8ef" stroke-width="1">
+    <line x1="170" y1="70" x2="170" y2="370"/>
+    <line x1="250" y1="70" x2="250" y2="370"/>
+    <line x1="330" y1="70" x2="330" y2="370"/>
+    <line x1="410" y1="70" x2="410" y2="370"/>
+    <line x1="490" y1="70" x2="490" y2="370"/>
+    <line x1="570" y1="70" x2="570" y2="370"/>
+    <line x1="90" y1="120" x2="620" y2="120"/>
+    <line x1="90" y1="180" x2="620" y2="180"/>
+    <line x1="90" y1="240" x2="620" y2="240"/>
+    <line x1="90" y1="300" x2="620" y2="300"/>
+  </g>
+
+  <!-- pressure-level guide lines (high side / low side) -->
+  <g stroke="#9aa1b2" stroke-width="1" stroke-dasharray="4 3">
+    <line x1="90" y1="140" x2="250" y2="140"/>
+    <line x1="90" y1="305" x2="250" y2="305"/>
+  </g>
+  <g font-family="system-ui,-apple-system,sans-serif" font-size="10.5" fill="#6b7280">
+    <text x="96" y="135">high-pressure side</text>
+    <text x="96" y="300">low-pressure side</text>
+  </g>
+
+  <!-- saturation dome: faint two-phase fill, then the saturation curve -->
+  <path d="M185,335 C205,210 250,110 315,88 C380,120 445,225 455,335 Z" fill="#4f46e5" opacity="0.05"/>
+  <path d="M185,335 C205,210 250,110 315,88 C380,120 445,225 455,335" fill="none" stroke="#16181d" stroke-width="1.5"/>
+
+  <!-- critical point -->
+  <circle cx="315" cy="88" r="3.4" fill="#16181d"/>
+  <path d="M338,82 L321,87" stroke="#6b7280" stroke-width="1" fill="none" marker-end="url(#ah)"/>
+  <text x="341" y="84" font-family="system-ui,-apple-system,sans-serif" font-size="11.5" fill="#16181d">critical point</text>
+
+  <!-- saturation curve call-out -->
+  <path d="M150,168 L228,150" stroke="#6b7280" stroke-width="1" fill="none" marker-end="url(#ah)"/>
+  <text x="100" y="172" font-family="system-ui,-apple-system,sans-serif" font-size="11.5" fill="#16181d">saturation curve</text>
+
+  <!-- region labels -->
+  <g font-family="system-ui,-apple-system,sans-serif" font-size="11.5" fill="#6b7280" text-anchor="middle">
+    <text x="150" y="248">subcooled</text>
+    <text x="150" y="263">liquid</text>
+    <text x="352" y="250">wet mixture</text>
+    <text x="352" y="265">(liquid + vapour)</text>
+    <text x="552" y="246">superheated</text>
+    <text x="552" y="261">vapour</text>
+  </g>
+
+  <!-- axes -->
+  <g stroke="#16181d" stroke-width="1.5" fill="none">
+    <line x1="90" y1="64" x2="90" y2="370"/>
+    <line x1="90" y1="370" x2="626" y2="370"/>
+  </g>
+  <path d="M90,58 l-4.5,9 h9 z" fill="#16181d"/>
+  <path d="M632,370 l-9,-4.5 v9 z" fill="#16181d"/>
+  <text x="358" y="402" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="14" fill="#44495a">Enthalpy  h (kJ/kg)</text>
+  <text x="28" y="215" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="14" fill="#44495a" transform="rotate(-90 28 215)">Pressure (kPa)</text>
+
+  <!-- enthalpy reference droplines -->
+  <g stroke="#c8cdda" stroke-width="1" stroke-dasharray="3 3">
+    <line x1="250" y1="305" x2="250" y2="384"/>
+    <line x1="465" y1="305" x2="465" y2="384"/>
+    <line x1="510" y1="140" x2="510" y2="384"/>
+  </g>
+
+  <!-- the cycle loop -->
+  <path d="M465,305 L510,140 L250,140 L250,305 Z" fill="none" stroke="#4f46e5" stroke-width="2.75" stroke-linejoin="round" stroke-linecap="round"/>
+
+  <!-- direction-of-flow arrows along the legs -->
+  <g fill="#4f46e5">
+    <!-- 1 -> 2 (up-right) -->
+    <path d="M493,205 L478,237 L489,238 Z"/>
+    <!-- 2 -> 3 (left) -->
+    <path d="M372,134 L360,140 L372,146 Z"/>
+    <!-- 3 -> 4 (down) -->
+    <path d="M244,230 L250,244 L256,230 Z"/>
+    <!-- 4 -> 1 (right) -->
+    <path d="M364,299 L378,305 L364,311 Z"/>
+  </g>
+
+  <!-- cycle state points -->
+  <g fill="#4f46e5">
+    <circle cx="465" cy="305" r="4.2"/>
+    <circle cx="510" cy="140" r="4.2"/>
+    <circle cx="250" cy="140" r="4.2"/>
+    <circle cx="250" cy="305" r="4.2"/>
+  </g>
+
+  <!-- point number + side tags -->
+  <g font-family="system-ui,-apple-system,sans-serif" fill="#16181d">
+    <text x="474" y="302" font-size="13.5" font-weight="700">1</text>
+    <text x="474" y="320" font-size="10.5" fill="#6b7280">low side</text>
+    <text x="518" y="138" font-size="13.5" font-weight="700">2</text>
+    <text x="518" y="154" font-size="10.5" fill="#6b7280">high side</text>
+    <text x="242" y="138" font-size="13.5" font-weight="700" text-anchor="end">3</text>
+    <text x="242" y="124" font-size="10.5" fill="#6b7280" text-anchor="end">high side</text>
+    <text x="242" y="310" font-size="13.5" font-weight="700" text-anchor="end">4</text>
+    <text x="242" y="296" font-size="10.5" fill="#6b7280" text-anchor="end">low side</text>
+  </g>
+
+  <!-- leg process labels -->
+  <g font-family="system-ui,-apple-system,sans-serif" font-size="11" fill="#16181d">
+    <!-- compression -->
+    <path d="M523,212 L495,217" stroke="#6b7280" stroke-width="1" fill="none" marker-end="url(#ah)"/>
+    <text x="527" y="208" font-weight="600">compression</text>
+    <text x="527" y="222" fill="#6b7280">(constant entropy)</text>
+    <!-- desuperheat + condense (top line) -->
+    <text x="380" y="131" text-anchor="middle" font-weight="600">desuperheat + condense</text>
+    <text x="380" y="118" text-anchor="middle" fill="#6b7280">(constant pressure)</text>
+    <!-- expansion (vertical) -->
+    <text x="236" y="225" text-anchor="middle" font-weight="600" transform="rotate(-90 236 225)">expansion</text>
+    <text x="222" y="225" text-anchor="middle" fill="#6b7280" font-size="10.5" transform="rotate(-90 222 225)">(constant enthalpy)</text>
+    <!-- evaporation (bottom line) -->
+    <text x="357" y="323" text-anchor="middle" font-weight="600">evaporation</text>
+    <text x="357" y="337" text-anchor="middle" fill="#6b7280">(constant pressure)</text>
+  </g>
+
+  <!-- enthalpy dimension brackets -->
+  <g stroke="#44495a" stroke-width="1" fill="none">
+    <line x1="250" y1="384" x2="465" y2="384" marker-start="url(#dim)" marker-end="url(#dim)"/>
+    <line x1="465" y1="384" x2="510" y2="384" marker-start="url(#dim)" marker-end="url(#dim)"/>
+  </g>
+  <g font-family="system-ui,-apple-system,sans-serif" font-size="11.5" fill="#16181d">
+    <text x="357" y="400" text-anchor="middle" font-weight="600">refrigerating effect = h&#8321; &#8722; h&#8324;</text>
+    <path d="M558,388 L514,386" stroke="#6b7280" stroke-width="1" fill="none" marker-end="url(#ah)"/>
+    <text x="562" y="391" font-weight="600">work of compression = h&#8322; &#8722; h&#8321;</text>
+  </g>
+
+  <!-- point legend -->
+  <g font-family="system-ui,-apple-system,sans-serif" font-size="10.5" fill="#6b7280">
+    <text x="90" y="430">1  compressor suction / evaporator outlet      2  compressor discharge / condenser inlet</text>
+    <text x="90" y="446">3  condenser outlet / expansion-valve inlet      4  expansion-valve outlet / evaporator inlet</text>
+  </g>
+</svg>

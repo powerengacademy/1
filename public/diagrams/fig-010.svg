@@ -1,0 +1,107 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 580 400" role="img" aria-label="Generic stress-strain curve from a tension test of a ductile steel. The horizontal axis is strain (elongation) and the vertical axis is stress. From the origin the curve rises as a straight line whose slope is Young's modulus (stiffness); the top of this straight line is the elastic limit. Just past it a small dip and plateau mark the yield point, where permanent deformation begins. The curve then work-hardens through the plastic region to a rounded peak at the ultimate tensile stress (UTS). Beyond the peak the specimen necks (thins locally) and the stress falls to the fracture point. The straight portion up to the elastic limit is the elastic, recoverable region; everything beyond yield is the plastic, permanent region.">
+  <rect width="580" height="400" fill="#ffffff"/>
+  <defs>
+    <marker id="ah" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/>
+    </marker>
+  </defs>
+
+  <!-- zone bands: elastic (safe) | plastic (permanent), split at the elastic limit -->
+  <rect x="75" y="50" width="105" height="260" fill="#059669" opacity="0.07"/>
+  <rect x="180" y="50" width="280" height="260" fill="#d97706" opacity="0.07"/>
+  <line x1="180" y1="50" x2="180" y2="310" stroke="#d1d6e0" stroke-width="1" stroke-dasharray="3 3"/>
+  <g font-family="system-ui,-apple-system,sans-serif">
+    <text x="127" y="68" text-anchor="middle" font-size="11" font-weight="700" letter-spacing="0.5" fill="#046a4a">ELASTIC</text>
+    <text x="127" y="82" text-anchor="middle" font-size="9.5" fill="#046a4a">springs back</text>
+    <text x="320" y="68" text-anchor="middle" font-size="11" font-weight="700" letter-spacing="0.5" fill="#92400e">PLASTIC</text>
+    <text x="320" y="82" text-anchor="middle" font-size="9.5" fill="#92400e">permanent set</text>
+  </g>
+
+  <!-- light gridlines -->
+  <g stroke="#e5e8ef" stroke-width="1">
+    <line x1="75" y1="98" x2="460" y2="98"/>
+    <line x1="75" y1="168" x2="460" y2="168"/>
+    <line x1="75" y1="240" x2="460" y2="240"/>
+  </g>
+
+  <!-- axes -->
+  <g stroke="#16181d" stroke-width="1.5" fill="none">
+    <line x1="75" y1="44" x2="75" y2="310"/>
+    <line x1="75" y1="310" x2="540" y2="310"/>
+  </g>
+  <path d="M75,38 l-4.5,9 h9 z" fill="#16181d"/>
+  <path d="M546,310 l-9,-4.5 v9 z" fill="#16181d"/>
+  <text x="300" y="372" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="14" fill="#44495a">Strain  (elongation)</text>
+  <text x="28" y="180" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="14" fill="#44495a" transform="rotate(-90 28 180)">Stress</text>
+
+  <!-- slope (Young's modulus) construction triangle on the elastic line -->
+  <g stroke="#6b7280" stroke-width="1" stroke-dasharray="3 3" fill="none">
+    <line x1="112" y1="260" x2="148" y2="260"/>
+    <line x1="148" y1="260" x2="148" y2="211"/>
+  </g>
+
+  <!-- the stress-strain curve: elastic line -> yield dip/plateau -> work hardening -> UTS peak -> necking -> fracture -->
+  <path d="M75,310 L180,168 L191,159 L211,179 L244,176 Q316,170 358,122 Q374,103 388,97 Q422,107 452,150"
+        fill="none" stroke="#4f46e5" stroke-width="2.75" stroke-linejoin="round" stroke-linecap="round"/>
+
+  <!-- marked points -->
+  <g font-family="system-ui,-apple-system,sans-serif" font-size="12.5" font-weight="600" fill="#16181d">
+    <circle cx="180" cy="168" r="3.6" fill="#4f46e5"/>
+    <circle cx="211" cy="179" r="3.6" fill="#4f46e5"/>
+    <circle cx="388" cy="97" r="4" fill="#4f46e5"/>
+  </g>
+  <!-- fracture: red marker with an x -->
+  <g stroke="#dc2626" stroke-width="2.2" stroke-linecap="round">
+    <line x1="447" y1="145" x2="457" y2="155"/>
+    <line x1="457" y1="145" x2="447" y2="155"/>
+  </g>
+
+  <!-- Young's modulus call-out -->
+  <path d="M204,250 L150,235" stroke="#6b7280" stroke-width="1" fill="none" marker-end="url(#ah)"/>
+  <text x="208" y="247" font-family="system-ui,-apple-system,sans-serif" font-size="12" font-weight="600" fill="#16181d">Young's modulus</text>
+  <text x="208" y="262" font-family="system-ui,-apple-system,sans-serif" font-size="11" fill="#44495a">(slope = stiffness)</text>
+
+  <!-- Elastic limit call-out -->
+  <path d="M180,168 L132,128" stroke="#6b7280" stroke-width="1" fill="none" marker-end="url(#ah)"/>
+  <text x="128" y="123" text-anchor="end" font-family="system-ui,-apple-system,sans-serif" font-size="12" font-weight="600" fill="#16181d">Elastic limit</text>
+
+  <!-- Yield point call-out -->
+  <path d="M211,179 L256,214" stroke="#6b7280" stroke-width="1" fill="none" marker-end="url(#ah)"/>
+  <text x="260" y="214" font-family="system-ui,-apple-system,sans-serif" font-size="12" font-weight="600" fill="#16181d">Yield point</text>
+  <text x="260" y="229" font-family="system-ui,-apple-system,sans-serif" font-size="11" fill="#44495a">permanent deformation begins</text>
+
+  <!-- UTS call-out -->
+  <text x="388" y="86" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="12.5" font-weight="600" fill="#16181d">Ultimate tensile stress (UTS)</text>
+
+  <!-- Necking call-out -->
+  <path d="M470,98 L432,124" stroke="#6b7280" stroke-width="1" fill="none" marker-end="url(#ah)"/>
+  <text x="474" y="95" font-family="system-ui,-apple-system,sans-serif" font-size="12" font-weight="600" fill="#16181d">Necking</text>
+  <text x="474" y="110" font-family="system-ui,-apple-system,sans-serif" font-size="11" fill="#44495a">local thinning</text>
+
+  <!-- Fracture call-out -->
+  <path d="M452,150 L486,176" stroke="#6b7280" stroke-width="1" fill="none" marker-end="url(#ah)"/>
+  <text x="490" y="179" font-family="system-ui,-apple-system,sans-serif" font-size="12.5" font-weight="600" fill="#dc2626">Fracture</text>
+
+  <!-- specimen icons: gauge bar, then necked-down bar at failure -->
+  <g stroke="#16181d" stroke-width="1.2" fill="#eef0f6">
+    <rect x="372" y="328" width="56" height="11" rx="2"/>
+  </g>
+  <path d="M468,328 h22 q9,0 9,5.5 q0,5.5 -9,5.5 h-22 q-9,0 -9,-5.5 q0,-5.5 9,-5.5 z" transform="translate(0,0)" fill="#eef0f6" stroke="#16181d" stroke-width="1.2"/>
+  <g font-family="system-ui,-apple-system,sans-serif" font-size="10" fill="#6b7280">
+    <text x="400" y="352" text-anchor="middle">original gauge</text>
+    <text x="478" y="352" text-anchor="middle">necks before fracture</text>
+  </g>
+
+  <!-- region brackets under the axis -->
+  <g stroke="#046a4a" stroke-width="1.4" fill="none">
+    <path d="M77,322 v6 h101 v-6"/>
+  </g>
+  <text x="127" y="343" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="11.5" font-weight="600" fill="#046a4a">Elastic (recoverable) region</text>
+  <g stroke="#92400e" stroke-width="1.4" fill="none">
+    <path d="M182,322 v6 h176 v-6"/>
+  </g>
+  <text x="270" y="343" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="11.5" font-weight="600" fill="#92400e">Plastic (permanent) region</text>
+
+  <!-- legend -->
+  <text x="300" y="390" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="11" fill="#6b7280">Read it as one story: elastic rise &#183; elastic limit &#183; yield &#183; work-harden to UTS &#183; neck &#183; fracture</text>
+</svg>

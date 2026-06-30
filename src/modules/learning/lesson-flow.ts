@@ -1,0 +1,367 @@
+﻿/**
+ * @module modules/learning/lesson-flow
+ * THE LESSON TEMPLATE — the single, designed-once pedagogy spine every objective
+ * is delivered through (CLAUDE.md §4). The runner renders ANY LessonFlow that
+ * conforms to this shape; nothing else invents lesson structure.
+ *
+ * Spine: ORIENT (what you'll be able to do + the plant-floor why) -> TEACH IN
+ * CHUNKS (one idea at a time, worked examples inline) interleaved with
+ * CHECK-AS-YOU-GO retrieval -> GUIDED PRACTICE (scaffolded) -> MASTERY CHECK.
+ *
+ * buildLessonFlowFromMarkdown() is deterministic + accuracy-safe (verbatim
+ * source). Headed lessons chunk on their ## sections. Heading-less prose chunks
+ * on IDEA boundaries (bolded lead-ins -> titled chunks; long paragraphs split on
+ * sentences; trivially short chunks merged). Checks target one per concept chunk,
+ * EXCLUDING the misconceptions/summary block (consolidation, not new content),
+ * and degrade gracefully on thin banks (checks are core retrieval, cut last).
+ * `underQuestioned` flags objectives whose bank is too thin to check most chunks
+ * — a content-pipeline signal (the real fix is more authored questions, which is
+ * human-owned). Tuned across three adversarial review rounds.
+ */
+
+export interface LessonOrient {
+  outcome: string;
+  hook: string;
+}
+
+export type LessonStepType = 'teach' | 'check';
+
+export interface TeachStep {
+  type: 'teach';
+  id: string;
+  heading: string;
+  markdown: string;
+  workedExample: boolean;
+  misconceptions: boolean;
+}
+
+export interface CheckStep {
+  type: 'check';
+  id: string;
+  questionId: string;
+  /**
+   * Heading of the concept beat this check follows — the accurate re-read pointer
+   * for wrong-answer remediation (Stage-1 #2 / audit S3). With concept-matched
+   * placement this is the beat that actually teaches the tested concept.
+   */
+  reteachHeading: string;
+}
+
+export type LessonStep = TeachStep | CheckStep;
+
+export interface LessonFlow {
+  orient: LessonOrient;
+  steps: LessonStep[];
+  practiceQuestionIds: string[];
+  masteryQuestionIds: string[];
+  sourceNote: string | null;
+  /** True when the bank is too thin to check most concept chunks (content signal). */
+  underQuestioned: boolean;
+}
+
+const HEADING_RE = /^##\s+(.+?)\s*$/gm;
+const SOURCE_RE = /(^|\n)\s*source:\s*[\s\S]+$/i;
+const CHUNK_TARGET_WORDS = 75;
+const PARAGRAPH_MAX_WORDS = 100;
+const MIN_CHUNK_WORDS = 35;
+const STAKES_RE =
+  /wreck|ruin|trip|explos|injur|waste|fail|alarm|consequence|wrong|damage|hazard|burst|seize|danger|fatal|overpressure|scald|starve|melt|rupture/i;
+const MISCONCEPTION_RE =
+  /misconception|exam trap|pitfall|common (mistake|error)|do not confuse|be careful|watch out|a frequent error|in summary|key takeaway|to recap/i;
+const WORKED_RE = /worked example|worked through|step[- ]by[- ]step/i;
+
+function words(s: string): number {
+  return s.trim().split(/\s+/).filter(Boolean).length;
+}
+
+function slug(s: string, i: number): string {
+  const base = s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40);
+  return base ? `${i}-${base}` : `chunk-${i}`;
+}
+
+interface RawChunk {
+  heading: string;
+  markdown: string;
+}
+
+/** Title a heading-less chunk from its bolded lead-in (verbatim). '' if none. */
+function deriveHeading(md: string): string {
+  const lead = md.match(/^\s*\*\*([^*]{2,70}?)\*\*/);
+  if (!lead) return '';
+  return lead[1]!.trim().replace(/[:.]\s*$/, '');
+}
+
+/** Split a paragraph at each sentence-starting bolded lead-in (one idea each). */
+function splitOnLeadIns(p: string): string[] {
+  const re = /\*\*[^*\n]{2,70}?\*\*/g;
+  const cuts: number[] = [];
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(p)) !== null) {
+    const before = p.slice(0, m.index).trimEnd();
+    if (m.index === 0 || /[.!?]$/.test(before)) cuts.push(m.index);
+  }
+  if (cuts.length <= 1) return [p];
+  const starts = cuts[0] === 0 ? cuts : [0, ...cuts];
+  const out: string[] = [];
+  for (let i = 0; i < starts.length; i++) {
+    const piece = p.slice(starts[i]!, i + 1 < starts.length ? starts[i + 1]! : p.length).trim();
+    if (piece) out.push(piece);
+  }
+  return out;
+}
+
+/** Split an over-long paragraph on sentence boundaries into near-even pieces. */
+function splitLongParagraph(p: string): string[] {
+  if (words(p) <= PARAGRAPH_MAX_WORDS) return [p];
+  const sentences = p.match(/[^.!?]+[.!?]+(?:\s|$)/g) ?? [p];
+  const totalWords = words(p);
+  const pieces = Math.max(2, Math.ceil(totalWords / PARAGRAPH_MAX_WORDS));
+  const target = Math.ceil(totalWords / pieces); // near-even, not greedy
+  const out: string[] = [];
+  let buf = '';
+  let bw = 0;
+  for (const s of sentences) {
+    buf += s;
+    bw += words(s);
+    if (bw >= target) {
+      out.push(buf.trim());
+      buf = '';
+      bw = 0;
+    }
+  }
+  if (buf.trim()) out.push(buf.trim());
+  return out.length ? out : [p];
+}
+
+/** Truncation guard: drop a short, mid-sentence trailing fragment. */
+function dropTrailingFragment(chunks: RawChunk[]): void {
+  if (chunks.length <= 1) return;
+  const tail = chunks[chunks.length - 1]!.markdown.trim();
+  const endsClean = /[.!?:)"'"\]]$/.test(tail) || /\*\*$/.test(tail);
+  if (!endsClean && words(tail) < 25) chunks.pop();
+}
+
+/** Merge a trivially short concept chunk into its previous neighbour (not the hook). */
+function balanceMerge(chunks: RawChunk[]): void {
+  for (let i = chunks.length - 1; i >= 2; i--) {
+    if (words(chunks[i]!.markdown) < MIN_CHUNK_WORDS) {
+      const prev = chunks[i - 1]!;
+      prev.markdown = `${prev.markdown}\n\n${chunks[i]!.markdown}`;
+      if (!prev.heading) prev.heading = chunks[i]!.heading;
+      chunks.splice(i, 1);
+    }
+  }
+}
+
+function splitChunks(body: string): { chunks: RawChunk[]; sourceNote: string | null } {
+  let sourceNote: string | null = null;
+  let text = body;
+  const sm = body.match(SOURCE_RE);
+  if (sm) {
+    sourceNote = sm[0].replace(/^\s*\n?/, '').trim();
+    text = body.slice(0, sm.index).trimEnd();
+  }
+
+  const matches = [...text.matchAll(HEADING_RE)];
+  if (matches.length === 0) {
+    const paras = text.split(/\n\n+/).map((p) => p.trim()).filter(Boolean);
+    const chunks: RawChunk[] = [];
+    if (paras.length > 0) {
+      chunks.push({ heading: '', markdown: paras[0]! }); // the hook
+      const units: { text: string; hasLead: boolean }[] = [];
+      for (const p of paras.slice(1)) {
+        for (const piece of splitOnLeadIns(p)) {
+          for (const sub of splitLongParagraph(piece)) {
+            units.push({ text: sub, hasLead: /^\s*\*\*[^*]{2,70}?\*\*/.test(sub) });
+          }
+        }
+      }
+      let buf: string[] = [];
+      let bw = 0;
+      const flush = () => {
+        if (buf.length === 0) return;
+        const markdown = buf.join('\n\n');
+        chunks.push({ heading: deriveHeading(markdown), markdown });
+        buf = [];
+        bw = 0;
+      };
+      for (const u of units) {
+        if (buf.length > 0 && (u.hasLead || bw >= CHUNK_TARGET_WORDS)) flush();
+        buf.push(u.text);
+        bw += words(u.text);
+      }
+      flush();
+      balanceMerge(chunks);
+      dropTrailingFragment(chunks);
+    }
+    return { chunks, sourceNote };
+  }
+
+  const chunks: RawChunk[] = [];
+  const preamble = text.slice(0, matches[0]!.index).trim();
+  if (preamble) chunks.push({ heading: 'Overview', markdown: preamble });
+  for (let i = 0; i < matches.length; i++) {
+    const m = matches[i]!;
+    const heading = m[1]!.trim();
+    const start = m.index! + m[0].length;
+    const end = i + 1 < matches.length ? matches[i + 1]!.index! : text.length;
+    const markdown = text.slice(start, end).trim();
+    if (markdown || heading) chunks.push({ heading, markdown });
+  }
+  return { chunks, sourceNote };
+}
+
+/**
+ * A beat is a WORKED EXAMPLE only when AUTHORED as one — driven by an explicit
+ * marker, NOT a number-detector (Stage-1 #4 / audit S2). The old `hasCalculation`
+ * regex badged any beat containing a digit+operator, so non-worked beats were
+ * labelled "Worked example" and a genuinely calc-heavy topic with no worked steps
+ * still got a (false) badge. Authoring contract (Stage 2/3 populate it): a beat is
+ * a worked example iff it carries a "Worked example" heading or bold lead-in, or an
+ * explicit `<!-- worked-example -->` marker.
+ */
+const WORKED_MARKER_RE = /<!--\s*worked[-\s]?example\s*-->/i;
+function isWorkedExampleBeat(c: RawChunk): boolean {
+  if (WORKED_MARKER_RE.test(c.markdown)) return true;
+  if (WORKED_RE.test(c.heading)) return true;
+  const lead = c.markdown.match(/^\s*\*\*([^*]{2,80}?)\*\*/);
+  return !!lead && WORKED_RE.test(lead[1]!);
+}
+
+/**
+ * Stable concept key for a beat = a slug of its heading. A question anchors to the
+ * beat that teaches its concept by carrying a matching `conceptTag` (Stage-1 #2 /
+ * audit S3); the engine then places that check right after the beat instead of by
+ * raw position.
+ */
+function beatConceptKey(heading: string): string {
+  return heading
+    ? heading.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60)
+    : '';
+}
+
+function selectHook(md: string): string {
+  const plain = md.replace(/[#*`>_]/g, '').replace(/\s+/g, ' ').trim();
+  const sentences = plain.match(/[^.!?]+[.!?]+/g) ?? [plain];
+  const stakes = sentences.find((s) => STAKES_RE.test(s));
+  return (stakes ?? sentences[0] ?? plain).trim();
+}
+
+export function buildLessonFlowFromMarkdown(
+  body: string,
+  objectiveTitle: string,
+  questions: ReadonlyArray<string | { id: string; conceptTag?: string | null }>,
+  opts?: { outcome?: string | null },
+): LessonFlow {
+  const { chunks, sourceNote } = splitChunks(body || '');
+
+  // Concept chunks eligible for a check: every chunk after the intro EXCEPT the
+  // misconceptions / summary block (consolidation, not new content to retrieve).
+  const chunkMisc = chunks.map((c) => MISCONCEPTION_RE.test(`${c.heading}\n${c.markdown}`));
+  const chunkConcept = chunks.map((c) => beatConceptKey(c.heading));
+  const conceptIdx = chunks.map((_, i) => i).filter((i) => i > 0 && !chunkMisc[i]);
+  const need = conceptIdx.length;
+
+  // Normalize the question list — string[] (back-compat) or {id, conceptTag}.
+  const qs = questions.map((q) =>
+    typeof q === 'string'
+      ? { id: q, conceptTag: null as string | null }
+      : { id: q.id, conceptTag: q.conceptTag ?? null },
+  );
+  const conceptOf = new Map(qs.map((q) => [q.id, q.conceptTag]));
+
+  // Chunk-aware question split. Checks are the core retrieval and are cut LAST;
+  // on a thin bank the mastery floor drops to 1 so an extra item becomes a check.
+  const ids = qs.map((q) => q.id);
+  const total = ids.length;
+  let nChecks = 0;
+  let nMastery = 0;
+  let nPractice = 0;
+  if (total > 0) {
+    if (total <= need + 2) {
+      nChecks = Math.min(need, Math.max(1, total - 2));
+      const remaining = total - nChecks;
+      nMastery = Math.min(remaining, 1);
+      nPractice = remaining - nMastery;
+    } else {
+      const target = Math.max(1, Math.ceil(need * 0.75));
+      nChecks = Math.min(target, Math.max(1, total - 3));
+      const remaining = total - nChecks;
+      nMastery = Math.min(remaining, Math.max(2, Math.round(remaining * 0.5)));
+      nPractice = remaining - nMastery;
+    }
+  }
+  const masteryQuestionIds = ids.slice(0, nMastery);
+  const practiceQuestionIds = ids.slice(nMastery, nMastery + nPractice);
+  const checkIds = ids.slice(nMastery + nPractice);
+
+  const intro = chunks[0];
+  const hook = intro ? selectHook(intro.markdown) || intro.markdown.slice(0, 220) : '';
+
+  // Place checks: FIRST by CONCEPT (a question whose conceptTag matches a concept
+  // beat's key lands right after THAT beat — S3 engine half; this also makes the
+  // wrong-answer "re-read {heading}" pointer correct by construction), THEN spread
+  // any remaining (untagged) checks positionally across the still-open concept
+  // beats. With no tags this reduces EXACTLY to the prior positional behaviour.
+  const checkAt = new Map<number, string>();
+  const remainingChecks: string[] = [];
+  for (const qid of checkIds) {
+    const tag = conceptOf.get(qid);
+    if (tag) {
+      const beat = conceptIdx.find((i) => !checkAt.has(i) && chunkConcept[i] === tag);
+      if (beat !== undefined) {
+        checkAt.set(beat, qid);
+        continue;
+      }
+    }
+    remainingChecks.push(qid);
+  }
+  const openBeats = conceptIdx.filter((i) => !checkAt.has(i));
+  const placeN = Math.min(remainingChecks.length, openBeats.length);
+  for (let k = 0; k < placeN; k++) {
+    const slot = Math.floor((k * openBeats.length) / placeN + openBeats.length / (2 * placeN));
+    const idx = openBeats[Math.min(openBeats.length - 1, slot)]!;
+    if (!checkAt.has(idx)) checkAt.set(idx, remainingChecks[k]!);
+  }
+  let spare = remainingChecks.filter((id) => ![...checkAt.values()].includes(id));
+  for (const idx of openBeats) {
+    if (spare.length === 0) break;
+    if (!checkAt.has(idx)) {
+      checkAt.set(idx, spare[0]!);
+      spare = spare.slice(1);
+    }
+  }
+
+  const steps: LessonStep[] = [];
+  let checkSeq = 0;
+  chunks.forEach((c, i) => {
+    steps.push({
+      type: 'teach',
+      id: slug(c.heading || `chunk-${i}`, i),
+      heading: c.heading,
+      markdown: c.markdown,
+      workedExample: !chunkMisc[i] && isWorkedExampleBeat(c),
+      misconceptions: chunkMisc[i]!,
+    });
+    const qid = checkAt.get(i);
+    if (qid) {
+      steps.push({ type: 'check', id: `check-${checkSeq}`, questionId: qid, reteachHeading: c.heading });
+      checkSeq += 1;
+    }
+  });
+
+  return {
+    // ORIENT renders the AUTHORED learning outcome (S4) when present + distinct from
+    // the title; falls back to the title only when no outcome is authored.
+    orient: { outcome: (opts?.outcome ?? '').trim() || objectiveTitle, hook },
+    steps,
+    practiceQuestionIds,
+    masteryQuestionIds,
+    sourceNote,
+    underQuestioned: need > 0 && checkAt.size < need,
+  };
+}
+
+export function teachChunkCount(flow: LessonFlow): number {
+  return flow.steps.filter((s): s is TeachStep => s.type === 'teach').length;
+}

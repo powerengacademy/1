@@ -1,0 +1,148 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 588" role="img" aria-label="Four free-body sketches showing the three kinds of stress and single versus double shear. Panel 1, Tensile (a tie): a horizontal bar with two bold arrows pulling outward away from each other, a dashed internal cross-section of area A perpendicular to the axis; the member stretches and carries normal stress sigma equals Load divided by A. Panel 2, Compressive (a strut): the same bar with two arrows pushing inward toward each other; the member shortens and carries the same normal stress sigma equals Load divided by A. Panel 3, Single shear: two overlapping plates joined by one bolt, the top plate pulled right and the bottom plate pulled left, so the bolt tends to shear across one plane of area A, marked by a red dashed line; shear stress tau equals Load divided by A. Panel 4, Double shear: a clevis with two outer plates pulled left gripping a centre plate pulled right, so the bolt is cut across two planes of total area two A, halving the shear stress to Load divided by two A. Normal stress acts perpendicular to the cut, shear stress acts across it.">
+  <rect width="760" height="588" fill="#ffffff"/>
+  <defs>
+    <marker id="force" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#4f46e5"/>
+    </marker>
+    <marker id="lead" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/>
+    </marker>
+  </defs>
+
+  <!-- main title -->
+  <text x="380" y="32" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="17" font-weight="700" fill="#16181d">The three kinds of stress &#183; single versus double shear</text>
+
+  <!-- panel frames -->
+  <g fill="none" stroke="#e5e8ef" stroke-width="1">
+    <rect x="24"  y="50"  width="350" height="232" rx="8"/>
+    <rect x="386" y="50"  width="350" height="232" rx="8"/>
+    <rect x="24"  y="300" width="350" height="252" rx="8"/>
+    <rect x="386" y="300" width="350" height="252" rx="8"/>
+  </g>
+
+  <!-- ============ PANEL 1 : TENSILE (TIE) ============ -->
+  <g font-family="system-ui,-apple-system,sans-serif">
+    <text x="199" y="76" text-anchor="middle" font-size="14" font-weight="700" fill="#16181d">1 &#183; Tensile (tie)</text>
+    <text x="199" y="118" text-anchor="middle" font-size="12.5" font-weight="600" fill="#046a4a">Stretches</text>
+
+    <!-- bar -->
+    <rect x="159" y="155" width="80" height="26" fill="#eef0f6" stroke="#16181d" stroke-width="1.5"/>
+    <!-- pull-apart force arrows -->
+    <g stroke="#4f46e5" stroke-width="3" stroke-linecap="round">
+      <line x1="159" y1="168" x2="80"  y2="168" marker-end="url(#force)"/>
+      <line x1="239" y1="168" x2="318" y2="168" marker-end="url(#force)"/>
+    </g>
+    <text x="92"  y="158" font-size="11.5" font-weight="600" fill="#4f46e5">F</text>
+    <text x="306" y="158" text-anchor="end" font-size="11.5" font-weight="600" fill="#4f46e5">F</text>
+
+    <!-- internal cross-section (area A), perpendicular to axis -->
+    <line x1="199" y1="142" x2="199" y2="194" stroke="#6b7280" stroke-width="1.2" stroke-dasharray="4 3"/>
+    <path d="M199,142 L243,128" stroke="#6b7280" stroke-width="1" fill="none" marker-end="url(#lead)"/>
+    <text x="247" y="126" font-size="11" fill="#16181d">cut &#8869; axis, area A</text>
+
+    <!-- captions -->
+    <text x="199" y="238" text-anchor="middle" font-size="11.5" fill="#16181d">Pulled apart &#8594; it stretches &#8594; member is a tie</text>
+    <text x="199" y="262" text-anchor="middle" font-size="12.5" font-weight="600" fill="#16181d">Normal stress  &#963; = Load / A</text>
+  </g>
+
+  <!-- ============ PANEL 2 : COMPRESSIVE (STRUT) ============ -->
+  <g font-family="system-ui,-apple-system,sans-serif">
+    <text x="561" y="76" text-anchor="middle" font-size="14" font-weight="700" fill="#16181d">2 &#183; Compressive (strut)</text>
+    <text x="561" y="118" text-anchor="middle" font-size="12.5" font-weight="600" fill="#92400e">Shortens</text>
+
+    <!-- bar -->
+    <rect x="521" y="155" width="80" height="26" fill="#eef0f6" stroke="#16181d" stroke-width="1.5"/>
+    <!-- push-together force arrows (point inward, onto the bar ends) -->
+    <g stroke="#4f46e5" stroke-width="3" stroke-linecap="round">
+      <line x1="438" y1="168" x2="517" y2="168" marker-end="url(#force)"/>
+      <line x1="684" y1="168" x2="605" y2="168" marker-end="url(#force)"/>
+    </g>
+    <text x="436" y="158" font-size="11.5" font-weight="600" fill="#4f46e5">F</text>
+    <text x="686" y="158" text-anchor="end" font-size="11.5" font-weight="600" fill="#4f46e5">F</text>
+
+    <!-- internal cross-section -->
+    <line x1="561" y1="142" x2="561" y2="194" stroke="#6b7280" stroke-width="1.2" stroke-dasharray="4 3"/>
+    <path d="M561,142 L605,128" stroke="#6b7280" stroke-width="1" fill="none" marker-end="url(#lead)"/>
+    <text x="609" y="126" font-size="11" fill="#16181d">cut &#8869; axis, area A</text>
+
+    <!-- captions -->
+    <text x="561" y="238" text-anchor="middle" font-size="11.5" fill="#16181d">Pushed together &#8594; it shortens &#8594; member is a strut</text>
+    <text x="561" y="262" text-anchor="middle" font-size="12.5" font-weight="600" fill="#16181d">Normal stress  &#963; = Load / A  (same formula)</text>
+  </g>
+
+  <!-- ============ PANEL 3 : SINGLE SHEAR ============ -->
+  <g font-family="system-ui,-apple-system,sans-serif">
+    <text x="199" y="326" text-anchor="middle" font-size="14" font-weight="700" fill="#16181d">3 &#183; Single shear</text>
+
+    <!-- plates: top plate pulled right, bottom plate pulled left -->
+    <rect x="170" y="386" width="130" height="22" fill="#eef0f6" stroke="#16181d" stroke-width="1.5"/>
+    <rect x="80"  y="408" width="130" height="22" fill="#dfe3ee" stroke="#16181d" stroke-width="1.5"/>
+
+    <!-- bolt through both plates -->
+    <rect x="183" y="378" width="14" height="62" fill="#d1d6e0" stroke="#16181d" stroke-width="1.5"/>
+    <rect x="178" y="372" width="24" height="7"  fill="#c2c8d6" stroke="#16181d" stroke-width="1.2"/>
+    <rect x="178" y="440" width="24" height="7"  fill="#c2c8d6" stroke="#16181d" stroke-width="1.2"/>
+
+    <!-- the one shear plane (interface between plates) -->
+    <line x1="166" y1="408" x2="214" y2="408" stroke="#dc2626" stroke-width="2" stroke-dasharray="5 3"/>
+    <path d="M214,408 L256,372" stroke="#6b7280" stroke-width="1" fill="none" marker-end="url(#lead)"/>
+    <text x="260" y="370" font-size="11" font-weight="600" fill="#dc2626">Shear plane</text>
+    <text x="260" y="384" font-size="11" fill="#16181d">bolt cut across ONE plane</text>
+
+    <!-- pull arrows -->
+    <g stroke="#4f46e5" stroke-width="3" stroke-linecap="round">
+      <line x1="300" y1="397" x2="348" y2="397" marker-end="url(#force)"/>
+      <line x1="80"  y1="419" x2="42"  y2="419" marker-end="url(#force)"/>
+    </g>
+    <text x="346" y="389" text-anchor="end" font-size="11.5" font-weight="600" fill="#4f46e5">F</text>
+    <text x="44"  y="411" font-size="11.5" font-weight="600" fill="#4f46e5">F</text>
+
+    <!-- captions -->
+    <text x="199" y="500" text-anchor="middle" font-size="11.5" fill="#16181d">One shear plane &#183; area A</text>
+    <text x="199" y="524" text-anchor="middle" font-size="12.5" font-weight="600" fill="#16181d">Shear stress  &#964; = Load / A</text>
+  </g>
+
+  <!-- ============ PANEL 4 : DOUBLE SHEAR ============ -->
+  <g font-family="system-ui,-apple-system,sans-serif">
+    <text x="561" y="326" text-anchor="middle" font-size="14" font-weight="700" fill="#16181d">4 &#183; Double shear</text>
+
+    <!-- clevis back joining the two outer plates -->
+    <rect x="428" y="388" width="14" height="84" fill="#dfe3ee" stroke="#16181d" stroke-width="1.5"/>
+    <!-- two outer plates (clevis prongs) pulled left -->
+    <rect x="442" y="388" width="118" height="14" fill="#dfe3ee" stroke="#16181d" stroke-width="1.5"/>
+    <rect x="442" y="458" width="118" height="14" fill="#dfe3ee" stroke="#16181d" stroke-width="1.5"/>
+    <!-- centre plate (tongue) pulled right -->
+    <rect x="520" y="402" width="140" height="56" fill="#eef0f6" stroke="#16181d" stroke-width="1.5"/>
+
+    <!-- bolt through all three -->
+    <rect x="533" y="380" width="14" height="100" fill="#d1d6e0" stroke="#16181d" stroke-width="1.5"/>
+    <rect x="528" y="374" width="24" height="7" fill="#c2c8d6" stroke="#16181d" stroke-width="1.2"/>
+    <rect x="528" y="480" width="24" height="7" fill="#c2c8d6" stroke="#16181d" stroke-width="1.2"/>
+
+    <!-- the two shear planes -->
+    <g stroke="#dc2626" stroke-width="2" stroke-dasharray="5 3">
+      <line x1="516" y1="402" x2="564" y2="402"/>
+      <line x1="516" y1="458" x2="564" y2="458"/>
+    </g>
+    <path d="M564,402 L606,376" stroke="#6b7280" stroke-width="1" fill="none" marker-end="url(#lead)"/>
+    <text x="610" y="374" font-size="11" font-weight="600" fill="#dc2626">Shear planes</text>
+    <text x="610" y="388" font-size="11" fill="#16181d">bolt cut across TWO planes</text>
+
+    <!-- pull arrows: centre right, clevis left -->
+    <g stroke="#4f46e5" stroke-width="3" stroke-linecap="round">
+      <line x1="660" y1="430" x2="708" y2="430" marker-end="url(#force)"/>
+      <line x1="428" y1="430" x2="390" y2="430" marker-end="url(#force)"/>
+    </g>
+    <text x="706" y="422" text-anchor="end" font-size="11.5" font-weight="600" fill="#4f46e5">F</text>
+    <text x="392" y="422" font-size="11.5" font-weight="600" fill="#4f46e5">F</text>
+    <text x="623" y="448" font-size="10.5" fill="#44495a">centre plate</text>
+    <text x="455" y="384" font-size="10.5" fill="#44495a">outer plates (clevis)</text>
+
+    <!-- captions -->
+    <text x="561" y="500" text-anchor="middle" font-size="11.5" fill="#16181d">Two shear planes &#183; area 2A</text>
+    <text x="561" y="524" text-anchor="middle" font-size="12.5" font-weight="600" fill="#16181d">&#964; = Load / 2A  &#8594; half the stress</text>
+  </g>
+
+  <!-- footer legend -->
+  <text x="380" y="576" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="11" fill="#6b7280">Normal stress &#963; acts perpendicular to the cut &#183; shear stress &#964; acts across it &#183; red dashed = plane(s) the bolt tends to shear</text>
+</svg>

@@ -1,0 +1,285 @@
+'use client';
+
+import * as React from 'react';
+import { motion, useMotionValue, useSpring, useTransform } from 'framer-motion';
+import { cn } from '@/lib/utils';
+import { clampMastery, masteryTone, MASTERY_TONE_COLOR } from '@/contracts';
+import { useReducedMotionSafe } from '@/lib/motion/use-reduced-motion-safe';
+import { useCountUp } from '@/lib/motion/use-count-up';
+
+/**
+ * GaugeDial — the brand-signature pressure-gauge mastery dial. V2: the needle and
+ * fill arc SWEEP to value on a spring (slight ~3% overshoot then settle) and the
+ * mono numeral COUNTS UP in sync — an instrument coming alive. role="meter" with
+ * full aria values (WCAG 2.1 AA); the numeric readout is always rendered (never
+ * color alone). Reduced-motion → static final state, no animation.
+ */
+export interface GaugeDialProps extends React.HTMLAttributes<HTMLDivElement> {
+  /** Mastery score, 0-100. */
+  value: number;
+  /** Pixel width of the dial. Height is derived (size * 0.62 + 14). */
+  size?: number;
+  /** Accessible label, e.g. "Thermodynamics". Rendered into aria-valuetext. */
+  label?: string;
+  /** Show the centered numeric readout (default true). */
+  showValue?: boolean;
+  /** Animate needle/fill on value change (default true; ignored under reduced motion). */
+  animate?: boolean;
+  /**
+   * Optional threshold (0-100) at which to draw a static "PASS" tick mark and
+   * label on the arc — visualises the goal pass line. Never animated.
+   */
+  summitValue?: number;
+}
+
+const TRACK_COLOR = 'var(--gauge-track)';
+const TICK_COLOR = 'var(--gauge-empty)';
+const HUB_COLOR = 'var(--gauge-hub)';
+const INK_NUM = 'var(--gauge-num)';
+
+export function GaugeDial({
+  value,
+  size = 92,
+  label,
+  showValue = true,
+  animate = true,
+  summitValue,
+  className,
+  ...rest
+}: GaugeDialProps) {
+  const reduced = useReducedMotionSafe();
+  const animated = animate && !reduced;
+  const pct = clampMastery(value);
+
+  // Geometry — follows the prototype gauge().
+  const w = size;
+  const h = size * 0.62;
+  const cx = w / 2;
+  const cy = h - 6;
+  const r = size * 0.4;
+  // Stroke weights scale with the dial so larger gauges read bold + premium, not
+  // hairline; capped so the hero dial doesn't get chunky.
+  const arcW = Math.min(10, Math.max(3.5, size * 0.05));
+  const needleW = Math.max(2, arcW * 0.5);
+
+  const pt = (a: number): [number, number] => {
+    const rad = (a * Math.PI) / 180;
+    return [cx + r * Math.cos(rad), cy - r * Math.sin(rad)];
+  };
+  const [lx, ly] = pt(180);
+  const [rx, ry] = pt(0);
+
+  const tone = masteryTone(pct);
+  // When a pass line is set (the readiness dial), colour binary against it: amber
+  // while climbing 0 -> passLine, green from passLine -> 100 (#28). Other dials
+  // (no summitValue, e.g. per-topic mastery) keep their per-band tone.
+  const col =
+    summitValue !== undefined
+      ? pct >= summitValue
+        ? 'var(--gauge-good)'
+        : 'var(--gauge-low)'
+      : MASTERY_TONE_COLOR[tone];
+  // Always high-contrast ink for the central numeral (WCAG AA at any dial size);
+  // the colored arc + needle carry the tone, so the readout never relies on a
+  // mid/emerald that falls below 4.5:1 on the near-white face.
+  const numCol = INK_NUM;
+
+  // Spring-driven animated value (0-100). Slight overshoot via low damping.
+  const target = useMotionValue(animated ? 0 : pct);
+  const spring = useSpring(target, { stiffness: 120, damping: 16, restDelta: 0.1 });
+  React.useEffect(() => {
+    if (animated) target.set(pct);
+    else target.set(pct);
+  }, [pct, animated, target]);
+
+  // Arc fill (dashoffset 100→100-pct) and the needle TIP both derive from the
+  // spring. The needle is drawn as a line from the hub (cx,cy) to a tip computed
+  // ON the arc — NO rotation transform, so it can never detach from the hub. (The
+  // old motion.g `rotate` let framer-motion override transform-origin and swing the
+  // needle around its own midpoint — that was the "line floating in the middle".)
+  const dashOffset = useTransform(spring, (v) => 100 - clampMastery(v));
+  const needleRad = (v: number) => ((180 - (clampMastery(v) / 100) * 180) * Math.PI) / 180;
+  const needleLen = r * 0.82;
+  const needleX2 = useTransform(spring, (v) => cx + needleLen * Math.cos(needleRad(v)));
+  const needleY2 = useTransform(spring, (v) => cy - needleLen * Math.sin(needleRad(v)));
+
+  // Count-up the readout in sync (reduced-motion → jumps to final).
+  const display = useCountUp(animated ? pct : pct, 600);
+
+  // Sparse ticks (0/25/50/75/100) — an instrument, not a busy panel.
+  const ticks = Array.from({ length: 5 }, (_, i) => {
+    const ta = 180 - i * 45;
+    const tr = (ta * Math.PI) / 180;
+    const ri = r + 4;
+    const ro = r + (i % 2 === 0 ? 9 : 6);
+    return (
+      <line
+        key={i}
+        x1={(cx + ri * Math.cos(tr)).toFixed(1)}
+        y1={(cy - ri * Math.sin(tr)).toFixed(1)}
+        x2={(cx + ro * Math.cos(tr)).toFixed(1)}
+        y2={(cy - ro * Math.sin(tr)).toFixed(1)}
+        stroke={TICK_COLOR}
+        strokeWidth={i % 2 === 0 ? 1.5 : 1}
+        strokeLinecap="round"
+      />
+    );
+  });
+
+  const semicircle = `M ${lx.toFixed(1)} ${ly.toFixed(1)} A ${r} ${r} 0 0 1 ${rx.toFixed(1)} ${ry.toFixed(1)}`;
+  const valuetext = label
+    ? `${label}: ${Math.round(pct)} percent mastery`
+    : `${Math.round(pct)} percent mastery`;
+
+  // Static (non-animated / reduced-motion) needle tip.
+  const staticTipX = cx + needleLen * Math.cos(needleRad(pct));
+  const staticTipY = cy - needleLen * Math.sin(needleRad(pct));
+
+  // SVG canvas: 14px top headroom for a label above the arc; marker gauges (a pass
+  // line is set) get extra BOTTOM room so the "READY"/"PASS" labels near the arc
+  // ends never clip the viewBox edge.
+  const hasMarkers = summitValue !== undefined;
+  const topPad = 14;
+  const botPad = hasMarkers ? size * 0.22 : 14;
+  const sidePad = hasMarkers ? size * 0.12 : 0; // room so the centred END labels (READY) don't clip
+  const svgH = h + topPad + botPad;
+  const svgW = w + sidePad * 2;
+
+  /**
+   * One reference mark on the arc (a tick + a label), placed by region so the label
+   * never clips: mid-arc → radially outside/above; near an end → tucked below it.
+   */
+  const renderMarker = (v: number, text: string, color: string) => {
+    const mv = Math.max(0, Math.min(100, v));
+    const a = ((180 - (mv / 100) * 180) * Math.PI) / 180;
+    const cos = Math.cos(a);
+    const sin = Math.sin(a);
+    const tx1 = cx + (r - 3) * cos;
+    const ty1 = cy - (r - 3) * sin;
+    const tx2 = cx + (r + 6) * cos;
+    const ty2 = cy - (r + 6) * sin;
+    let lx2: number;
+    let ly2: number;
+    let anchor: 'start' | 'middle' | 'end';
+    let baseline: 'auto' | 'hanging';
+    if (mv >= 88 || mv <= 12) {
+      // End marks (READY at 100 / a 0 mark): CENTRE the label under the arc's end
+      // point so it lines up with where the gauge ends (sidePad gives it room).
+      lx2 = cx + r * cos;
+      ly2 = cy + size * 0.13;
+      anchor = 'middle';
+      baseline = 'hanging';
+    } else {
+      lx2 = cx + (r + 15) * cos;
+      ly2 = cy - (r + 15) * sin;
+      anchor = 'middle';
+      baseline = sin > 0 ? 'auto' : 'hanging';
+    }
+    return (
+      <g key={text} aria-label={`${text} mark at ${mv} percent`}>
+        <line
+          x1={tx1.toFixed(2)}
+          y1={ty1.toFixed(2)}
+          x2={tx2.toFixed(2)}
+          y2={ty2.toFixed(2)}
+          stroke={color}
+          strokeWidth={2}
+          strokeLinecap="round"
+        />
+        <text
+          x={lx2.toFixed(2)}
+          y={ly2.toFixed(2)}
+          fill={color}
+          fontSize={size * 0.092}
+          fontFamily="var(--font-mono)"
+          fontWeight={700}
+          textAnchor={anchor}
+          dominantBaseline={baseline}
+        >
+          {text}
+        </text>
+      </g>
+    );
+  };
+
+  return (
+    <div
+      role="meter"
+      aria-valuenow={Math.round(pct)}
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-valuetext={valuetext}
+      aria-label={label}
+      className={cn('inline-block', className)}
+      {...rest}
+    >
+      {/* Top headroom for the upper label; marker gauges add bottom room (svgH) so
+          the PASS/READY end-labels don't clip. Width unchanged → no horizontal rescale. */}
+      <svg width={svgW} height={svgH} viewBox={`${-sidePad} ${-topPad} ${svgW} ${svgH}`} aria-hidden="true">
+        {ticks}
+        <path d={semicircle} stroke={TRACK_COLOR} strokeWidth={arcW} strokeLinecap="round" fill="none" />
+        {pct > 0 &&
+          (animated ? (
+            <motion.path
+              d={semicircle}
+              pathLength={100}
+              stroke={col}
+              strokeWidth={arcW}
+              strokeLinecap="round"
+              fill="none"
+              strokeDasharray={100}
+              style={{ strokeDashoffset: dashOffset }}
+            />
+          ) : (
+            // Plain <path> for the static / continuously-driven case: a motion.path's
+            // pathLength handling swallows a plain strokeDashoffset, freezing the fill
+            // while the needle moves. A native attribute always tracks pct.
+            <path
+              d={semicircle}
+              pathLength={100}
+              stroke={col}
+              strokeWidth={arcW}
+              strokeLinecap="round"
+              fill="none"
+              strokeDasharray={100}
+              strokeDashoffset={100 - pct}
+            />
+          ))}
+        {/* Needle: hub → computed tip on the arc. No transform/transform-origin, so
+            it is always anchored at the hub and can never float off-centre. */}
+        <motion.line
+          x1={cx}
+          y1={cy}
+          x2={animated ? needleX2 : staticTipX.toFixed(2)}
+          y2={animated ? needleY2 : staticTipY.toFixed(2)}
+          stroke={col}
+          strokeWidth={needleW}
+          strokeLinecap="round"
+        />
+        <circle cx={cx} cy={cy} r={Math.max(3, arcW * 0.55)} fill={HUB_COLOR} stroke={col} strokeWidth={1.5} />
+        {showValue && (
+          <text
+            x={cx}
+            y={(cy - r * 0.3).toFixed(1)}
+            fill={numCol}
+            fontSize={size * 0.18}
+            fontFamily="var(--font-mono)"
+            fontWeight={700}
+            textAnchor="middle"
+            style={{ fontVariantNumeric: 'tabular-nums' }}
+          >
+            {animated ? display : Math.round(pct)}
+          </text>
+        )}
+        {/* PASS at the SOPEEC pass line (65) and READY at full exam-readiness (100):
+            65 only means you'd CLEAR the exam — real readiness is 100, never 65. */}
+        {summitValue !== undefined && (
+          <>
+            {renderMarker(summitValue, 'PASS', 'var(--color-accent-bright)')}
+            {renderMarker(100, 'READY', 'var(--gauge-good)')}
+          </>
+        )}
+      </svg>
+    </div>
+  );
+}

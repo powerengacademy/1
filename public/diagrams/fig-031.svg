@@ -1,0 +1,116 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 600" role="img" aria-label="Right-hand (generator) and left-hand (motor) rules. Main diagram: a conductor passes through the air gap between a North pole face on the left and a South pole face on the right, with field lines running horizontally from N to S. From a point on the conductor, three mutually perpendicular arrows are drawn like the thumb, first finger and second finger of a hand held at right angles: an arrow up the page is the conductor Motion (thumb), a horizontal arrow pointing N to S is the magnetic Field (first finger), and an arrow at right angles to both, coming out toward the viewer along the wire, is the Induced current (second finger). Using the RIGHT hand gives a generator. Inset one: the same three orthogonal axes for the LEFT hand, with the thumb relabelled Force, captioned left hand equals motor where thumb is force, first finger is field and second finger is current. Inset two: a straight vertical wire carrying conventional current upward, encircled by concentric circular field lines per the right-hand grip rule, current up and the field circles the conductor.">
+  <rect width="760" height="600" fill="#ffffff"/>
+  <defs>
+    <marker id="ah" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/>
+    </marker>
+    <marker id="ai" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.6" markerHeight="6.6" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#4f46e5"/>
+    </marker>
+    <marker id="af" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#9aa1b0"/>
+    </marker>
+  </defs>
+
+  <!-- ============ MAIN DIAGRAM: GENERATOR (right hand) ============ -->
+  <text x="255" y="58" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="13" font-weight="700" letter-spacing="0.6" fill="#3730a3">RIGHT-HAND RULE &#183; GENERATOR</text>
+
+  <!-- N pole face (left) -->
+  <rect x="70" y="120" width="46" height="190" fill="#eef2ff" stroke="#16181d" stroke-width="1.5"/>
+  <text x="93" y="108" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="13" font-weight="700" fill="#16181d">N pole</text>
+  <!-- S pole face (right) -->
+  <rect x="404" y="120" width="46" height="190" fill="#fef2f2" stroke="#16181d" stroke-width="1.5"/>
+  <text x="427" y="108" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="13" font-weight="700" fill="#16181d">S pole</text>
+
+  <!-- magnetic field lines N -> S -->
+  <g stroke="#9aa1b0" stroke-width="1.25" fill="none">
+    <line x1="116" y1="150" x2="398" y2="150" marker-end="url(#af)"/>
+    <line x1="116" y1="182" x2="398" y2="182" marker-end="url(#af)"/>
+    <line x1="116" y1="215" x2="250" y2="215"/>
+    <line x1="116" y1="248" x2="398" y2="248" marker-end="url(#af)"/>
+    <line x1="116" y1="282" x2="398" y2="282" marker-end="url(#af)"/>
+  </g>
+
+  <!-- the conductor (wire) lying along the current axis, drawn behind the arrows -->
+  <line x1="318" y1="156" x2="160" y2="308" stroke="#b8732e" stroke-width="7" stroke-linecap="round" opacity="0.85"/>
+  <text x="324" y="151" font-family="system-ui,-apple-system,sans-serif" font-size="12.5" font-weight="600" fill="#16181d">Conductor</text>
+
+  <!-- common origin on the conductor -->
+  <!-- three mutually-perpendicular finger axes (accent) -->
+  <g stroke="#4f46e5" stroke-width="2.75" fill="none" stroke-linecap="round">
+    <!-- Motion = thumb (up) -->
+    <line x1="255" y1="215" x2="255" y2="112" marker-end="url(#ai)"/>
+    <!-- Field = first finger (N -> S, right) -->
+    <line x1="255" y1="215" x2="372" y2="215" marker-end="url(#ai)"/>
+    <!-- Induced current = second finger (out of page, toward viewer / lower-left) -->
+    <line x1="255" y1="215" x2="186" y2="282" marker-end="url(#ai)"/>
+  </g>
+  <circle cx="255" cy="215" r="3.6" fill="#16181d"/>
+
+  <!-- right-angle markers at the origin -->
+  <g stroke="#16181d" stroke-width="1" fill="none" opacity="0.65">
+    <path d="M255,203 L267,203 L267,215"/>
+    <path d="M244,222 L244,210 L255,210"/>
+  </g>
+
+  <!-- axis labels -->
+  <text x="255" y="100" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="12.5" font-weight="600" fill="#16181d">Motion (thumb)</text>
+
+  <!-- Field label via leader -->
+  <path d="M330,215 L342,252" stroke="#6b7280" stroke-width="1" fill="none" marker-end="url(#ah)"/>
+  <text x="345" y="266" font-family="system-ui,-apple-system,sans-serif" font-size="12.5" font-weight="600" fill="#16181d">Field N&#8594;S (index)</text>
+
+  <!-- Induced current label via leader -->
+  <path d="M210,258 L150,300" stroke="#6b7280" stroke-width="1" fill="none" marker-end="url(#ah)"/>
+  <text x="70" y="320" font-family="system-ui,-apple-system,sans-serif" font-size="12.5" font-weight="600" fill="#16181d">Induced current (middle)</text>
+
+  <!-- caption under main diagram -->
+  <text x="255" y="352" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="14" font-weight="700" fill="#16181d">Right hand = generator</text>
+  <text x="255" y="370" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="11.5" fill="#6b7280">thumb = Motion &#183; first finger = Field &#183; second finger = induced Current</text>
+
+  <!-- ============ INSET 1: LEFT-HAND RULE (motor) ============ -->
+  <rect x="486" y="74" width="252" height="232" rx="10" fill="#ffffff" stroke="#d1d6e0" stroke-width="1"/>
+  <text x="612" y="100" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="12.5" font-weight="700" letter-spacing="0.5" fill="#3730a3">LEFT-HAND RULE &#183; MOTOR</text>
+
+  <!-- three orthogonal axes, thumb relabelled FORCE -->
+  <g stroke="#4f46e5" stroke-width="2.75" fill="none" stroke-linecap="round">
+    <line x1="600" y1="218" x2="600" y2="130" marker-end="url(#ai)"/>
+    <line x1="600" y1="218" x2="690" y2="218" marker-end="url(#ai)"/>
+    <line x1="600" y1="218" x2="544" y2="270" marker-end="url(#ai)"/>
+  </g>
+  <circle cx="600" cy="218" r="3.4" fill="#16181d"/>
+  <g stroke="#16181d" stroke-width="1" fill="none" opacity="0.6">
+    <path d="M600,206 L611,206 L611,218"/>
+  </g>
+  <g font-family="system-ui,-apple-system,sans-serif" font-size="11.5" font-weight="600" fill="#16181d">
+    <text x="600" y="124" text-anchor="middle" fill="#dc2626">Force (thumb)</text>
+    <text x="694" y="222" >Field</text>
+    <text x="520" y="288" >Current</text>
+  </g>
+  <text x="612" y="298" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="11" fill="#6b7280">Left hand = motor (thumb = force)</text>
+
+  <!-- ============ INSET 2: RIGHT-HAND GRIP RULE ============ -->
+  <rect x="120" y="392" width="520" height="192" rx="10" fill="#ffffff" stroke="#d1d6e0" stroke-width="1"/>
+  <text x="380" y="416" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="12.5" font-weight="700" letter-spacing="0.5" fill="#3730a3">RIGHT-HAND GRIP RULE</text>
+
+  <!-- concentric circular field lines (ellipses) around the vertical wire -->
+  <g stroke="#9aa1b0" stroke-width="1.25" fill="none">
+    <ellipse cx="380" cy="448" rx="86" ry="12"/>
+    <path d="M294,448 a86,12 0 0 0 86,12" stroke="#9aa1b0" fill="none" marker-end="url(#af)"/>
+    <ellipse cx="380" cy="492" rx="100" ry="14"/>
+    <path d="M280,492 a100,14 0 0 0 100,14" stroke="#9aa1b0" fill="none" marker-end="url(#af)"/>
+    <ellipse cx="380" cy="538" rx="86" ry="12"/>
+    <path d="M294,538 a86,12 0 0 0 86,12" stroke="#9aa1b0" fill="none" marker-end="url(#af)"/>
+  </g>
+
+  <!-- vertical wire carrying conventional current upward -->
+  <line x1="380" y1="566" x2="380" y2="424" stroke="#4f46e5" stroke-width="2.75" stroke-linecap="round" marker-end="url(#ai)"/>
+  <text x="388" y="436" font-family="system-ui,-apple-system,sans-serif" font-size="11.5" font-weight="600" fill="#16181d">Current (up)</text>
+
+  <!-- field-line callout -->
+  <path d="M480,492 L520,486" stroke="#6b7280" stroke-width="1" fill="none" marker-end="url(#ah)"/>
+  <text x="524" y="483" font-family="system-ui,-apple-system,sans-serif" font-size="11.5" font-weight="600" fill="#16181d">Circular field</text>
+  <text x="524" y="498" font-family="system-ui,-apple-system,sans-serif" font-size="11.5" font-weight="600" fill="#16181d">around conductor</text>
+
+  <text x="380" y="578" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="11" fill="#6b7280">right-hand grip: current up, field circles the conductor</text>
+</svg>

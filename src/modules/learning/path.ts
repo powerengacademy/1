@@ -1,0 +1,272 @@
+import { classifyObjective, effectiveMastery, needsWork, type Band } from './bands';
+
+/**
+ * @module modules/learning/path
+ * The per-user, per-class sequenced journey (CLAUDE.md §5.1–§5.2, §6). Pure: it
+ * turns the catalog tree + the learner's mastery/SRS state into an ordered path
+ * of objectives, each as lesson -> practice -> mastery-check, with:
+ *  - COMPRESSION: solid objectives collapse; a strong diagnostic ("confirm")
+ *    skips the full lesson for a short confirmation set.
+ *  - DWELL: weak objectives get extended practice.
+ *  - SRS interleave markers + DECAY: bands run on effective mastery (raw decayed
+ *    by overdue reviews), so a neglected topic resurfaces — the same signal the
+ *    coach and readiness use.
+ *  - RESUME: the single next objective to work, skipping anything not yet
+ *    servable (no verified content) so the path never dead-ends.
+ */
+
+export type NodeStatus = 'locked' | 'available' | 'in_progress' | 'mastered' | 'in_preparation';
+export type StepKind = 'lesson' | 'confirm' | 'practice' | 'mastery_check' | 'review';
+
+export interface PathStep {
+  kind: StepKind;
+  label: string;
+  href: string;
+  done: boolean;
+}
+
+export interface ObjectiveInput {
+  objectiveId: string;
+  title: string;
+  sectionId: string;
+  sortOrder: number;
+  hasLesson: boolean;
+  /** Servable questions for this objective (already content-gated by the caller). */
+  questionCount: number;
+  mastery: number; // 0-100 (raw EMA)
+  attempts: number;
+  dueReviewCount: number;
+  overdueReviewCount: number;
+  maxOverdueDays: number;
+}
+
+export interface SectionInput {
+  sectionId: string;
+  title: string;
+  paperId: string | null;
+  paperCode: string | null;
+  sortOrder: number;
+  objectives: ObjectiveInput[];
+}
+
+export interface ObjectiveNode {
+  objectiveId: string;
+  title: string;
+  sectionId: string;
+  band: Band;
+  status: NodeStatus;
+  mastery: number; // raw, for display
+  effectiveMastery: number; // post-decay, drives banding
+  attempts: number;
+  questionCount: number;
+  hasLesson: boolean;
+  dueReviewCount: number;
+  servable: boolean;
+  compressed: boolean;
+  dwell: boolean;
+  isResume: boolean;
+  steps: PathStep[];
+}
+
+export interface SectionNode {
+  sectionId: string;
+  title: string;
+  paperId: string | null;
+  paperCode: string | null;
+  status: NodeStatus;
+  objectives: ObjectiveNode[];
+  total: number;
+  solidCount: number;
+  /** Soft-gate: true only when every objective is solid (a poor chapter exam undoes it). */
+  chapterComplete: boolean;
+  chapterExamHref: string;
+  /** True when the section has any servable question (a chapter exam can be taken). */
+  chapterExamReady: boolean;
+}
+
+export interface ResumePointer {
+  objectiveId: string;
+  title: string;
+  href: string;
+  reason: string;
+}
+
+export interface LearningPath {
+  sections: SectionNode[];
+  resume: ResumePointer | null;
+  totalObjectives: number;
+  solidObjectives: number;
+  weakObjectives: number;
+  servableObjectives: number;
+  /** True when no objective has servable content yet (draft phase / not verified). */
+  awaitingContent: boolean;
+}
+
+export interface BuildPathInput {
+  sections: SectionInput[];
+}
+
+function objectiveHref(id: string): string {
+  return `/learn/${id}`;
+}
+function practiceHref(id: string): string {
+  return `/practice?topic=${id}`;
+}
+
+function buildSteps(o: ObjectiveInput, band: Band, servable: boolean, eff: number): PathStep[] {
+  if (!servable) return [];
+  const steps: PathStep[] = [];
+  const review = (): void => {
+    if (o.dueReviewCount > 0)
+      steps.push({ kind: 'review', label: `Review (${o.dueReviewCount} due)`, href: '/review', done: false });
+  };
+
+  if (band === 'solid') {
+    review();
+    return steps;
+  }
+
+  if (band === 'confirm') {
+    steps.push({ kind: 'confirm', label: 'Confirm mastery (short set)', href: practiceHref(o.objectiveId), done: o.attempts >= 5 });
+    steps.push({ kind: 'mastery_check', label: 'Mastery check', href: practiceHref(o.objectiveId), done: false });
+    review();
+    return steps;
+  }
+
+  if (o.hasLesson) {
+    steps.push({ kind: 'lesson', label: 'Study the lesson', href: objectiveHref(o.objectiveId), done: eff >= 65 });
+  }
+  if (o.questionCount > 0) {
+    steps.push({
+      kind: 'practice',
+      label: band === 'weak' ? 'Practice until it clicks' : 'Practice',
+      href: practiceHref(o.objectiveId),
+      done: o.attempts >= 5,
+    });
+    steps.push({ kind: 'mastery_check', label: 'Mastery check', href: practiceHref(o.objectiveId), done: false });
+  }
+  review();
+  return steps;
+}
+
+function statusFor(band: Band, servable: boolean, attempts: number): NodeStatus {
+  if (!servable) return 'in_preparation';
+  if (band === 'solid') return 'mastered';
+  if (attempts > 0 || band === 'confirm') return 'in_progress';
+  return 'available';
+}
+
+function resumeReason(band: Band): string {
+  switch (band) {
+    case 'weak':
+      return 'This is a weak spot — closing it lifts your readiness the most.';
+    case 'shaky':
+      return 'You are close here. A bit more practice locks it in.';
+    case 'confirm':
+      return 'Your diagnostic was strong — confirm it holds, then move on.';
+    case 'untouched':
+      return 'Next in your path. Start with the lesson, then practice.';
+    default:
+      return 'Continue your path.';
+  }
+}
+
+export function buildLearningPath(input: BuildPathInput): LearningPath {
+  const sortedSections = [...input.sections].sort((a, b) => a.sortOrder - b.sortOrder);
+  const sectionNodes: SectionNode[] = [];
+
+  let totalObjectives = 0;
+  let solidObjectives = 0;
+  let weakObjectives = 0;
+  let servableObjectives = 0;
+  let resume: ResumePointer | null = null;
+
+  for (const section of sortedSections) {
+    const objectives = [...section.objectives].sort((a, b) => a.sortOrder - b.sortOrder);
+    const nodes: ObjectiveNode[] = [];
+    let solidCount = 0;
+    let sectionHasQuestions = false;
+
+    for (const o of objectives) {
+      const eff = effectiveMastery(o.mastery, o.overdueReviewCount, o.maxOverdueDays);
+      const band = classifyObjective(eff, o.attempts); // decay drives banding
+      const servable = o.hasLesson || o.questionCount > 0;
+      if (o.questionCount > 0) sectionHasQuestions = true;
+      const status = statusFor(band, servable, o.attempts);
+      const steps = buildSteps(o, band, servable, eff);
+
+      totalObjectives += 1;
+      if (band === 'solid') {
+        solidCount += 1;
+        solidObjectives += 1;
+      }
+      if (band === 'weak') weakObjectives += 1;
+      if (servable) servableObjectives += 1;
+
+      const isResume = resume === null && servable && needsWork(band);
+      if (isResume) {
+        resume = {
+          objectiveId: o.objectiveId,
+          title: o.title,
+          href: band === 'confirm' || !o.hasLesson ? practiceHref(o.objectiveId) : objectiveHref(o.objectiveId),
+          reason: resumeReason(band),
+        };
+      }
+
+      nodes.push({
+        objectiveId: o.objectiveId,
+        title: o.title,
+        sectionId: o.sectionId,
+        band,
+        status,
+        mastery: Math.round(o.mastery),
+        effectiveMastery: Math.round(eff),
+        attempts: o.attempts,
+        questionCount: o.questionCount,
+        hasLesson: o.hasLesson,
+        dueReviewCount: o.dueReviewCount,
+        servable,
+        compressed: band === 'solid' || band === 'confirm',
+        dwell: band === 'weak',
+        isResume,
+        steps,
+      });
+    }
+
+    const total = nodes.length;
+    const allSolid = total > 0 && solidCount === total;
+    const anyServable = nodes.some((n) => n.servable);
+    const anyStarted = nodes.some((n) => n.attempts > 0);
+    const sectionStatus: NodeStatus = !anyServable
+      ? 'in_preparation'
+      : allSolid
+        ? 'mastered'
+        : anyStarted
+          ? 'in_progress'
+          : 'available';
+
+    sectionNodes.push({
+      sectionId: section.sectionId,
+      title: section.title,
+      paperId: section.paperId,
+      paperCode: section.paperCode,
+      status: sectionStatus,
+      objectives: nodes,
+      total,
+      solidCount,
+      chapterComplete: allSolid,
+      chapterExamHref: `/learn/chapter/${section.sectionId}`,
+      chapterExamReady: sectionHasQuestions,
+    });
+  }
+
+  return {
+    sections: sectionNodes,
+    resume,
+    totalObjectives,
+    solidObjectives,
+    weakObjectives,
+    servableObjectives,
+    awaitingContent: servableObjectives === 0,
+  };
+}

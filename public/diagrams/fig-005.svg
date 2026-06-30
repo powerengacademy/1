@@ -1,0 +1,99 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 660 430" role="img" aria-label="Pressure-volume (p-V) diagram comparing three expansions from a common start state. All three curves begin at State 1 (top-left, high pressure, volume V1) and expand to the same final volume V2. The isothermal curve (PV = constant, heat added) falls the least and stays highest. The polytropic curve (PV to the power n = constant, partial heat) lies in between. The adiabatic curve (PV to the power gamma = constant, no heat added, the gas cools) falls the most and lies lowest. The shaded area under the isothermal curve down to the volume axis represents the work done during expansion. The order of the three curves is set by how much heat is added during expansion: the more heat added, the higher the curve stays.">
+  <rect width="660" height="430" fill="#ffffff"/>
+  <defs>
+    <marker id="ah" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/>
+    </marker>
+  </defs>
+
+  <!-- gridlines / reference lines -->
+  <g stroke="#e5e8ef" stroke-width="1">
+    <line x1="150" y1="90"  x2="150" y2="360" stroke-dasharray="4 4"/>
+    <line x1="430" y1="270" x2="430" y2="360" stroke-dasharray="4 4"/>
+    <line x1="90"  y1="90"  x2="150" y2="90"  stroke-dasharray="4 4"/>
+  </g>
+
+  <!-- work = area under the isothermal (top) curve -->
+  <path d="M150,360 L150,90 L185,144 L220,180 L255,206 L290,225 L325,240 L360,252 L395,262 L430,270 L430,360 Z"
+        fill="#4f46e5" opacity="0.07"/>
+
+  <!-- axes -->
+  <g stroke="#16181d" stroke-width="1.5" fill="none">
+    <line x1="90" y1="55" x2="90" y2="360"/>
+    <line x1="90" y1="360" x2="510" y2="360"/>
+  </g>
+  <path d="M90,50 l-4.5,9 h9 z" fill="#16181d"/>
+  <path d="M516,360 l-9,-4.5 v9 z" fill="#16181d"/>
+
+  <!-- axis titles -->
+  <text x="300" y="406" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="14" fill="#44495a">Volume  V  (m&#179;)</text>
+  <text x="28" y="210" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="14" fill="#44495a" transform="rotate(-90 28 210)">Pressure  P  (kPa)</text>
+
+  <!-- the three expansion curves (common start, common V2) -->
+  <!-- Adiabatic: PV^gamma = const, steepest, falls most -->
+  <path d="M150,90 L185,162 L220,207 L255,237 L290,258 L325,273 L360,285 L395,295 L430,302"
+        fill="none" stroke="#ea580c" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="10 4 2 4"/>
+  <!-- Polytropic: PV^n = const, in between -->
+  <path d="M150,90 L185,158 L220,201 L255,230 L290,250 L325,266 L360,278 L395,288 L430,295"
+        fill="none" stroke="#0891b2" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="8 6"/>
+  <!-- Isothermal: PV = const, shallowest, falls least (primary) -->
+  <path d="M150,90 L185,144 L220,180 L255,206 L290,225 L325,240 L360,252 L395,262 L430,270"
+        fill="none" stroke="#4f46e5" stroke-width="2.75" stroke-linejoin="round" stroke-linecap="round"/>
+
+  <!-- common start point -->
+  <circle cx="150" cy="90" r="4.2" fill="#16181d"/>
+  <path d="M150,90 L186,72" stroke="#6b7280" stroke-width="1" fill="none" marker-end="url(#ah)"/>
+  <g font-family="system-ui,-apple-system,sans-serif" fill="#16181d">
+    <text x="190" y="69" font-size="12.5" font-weight="600">State&#160;1 (start)</text>
+    <text x="190" y="83" font-size="11" fill="#6b7280">common P&#8321;, V&#8321;</text>
+  </g>
+
+  <!-- end-point dots -->
+  <circle cx="430" cy="270" r="3.4" fill="#4f46e5"/>
+  <circle cx="430" cy="295" r="3.4" fill="#0891b2"/>
+  <circle cx="430" cy="302" r="3.4" fill="#ea580c"/>
+
+  <!-- curve labels with leaders + line-style key swatches -->
+  <g stroke="#6b7280" stroke-width="1" fill="none">
+    <path d="M430,270 L447,263"/>
+    <path d="M430,295 L447,294"/>
+    <path d="M430,302 L449,330"/>
+  </g>
+  <!-- isothermal label -->
+  <line x1="450" y1="259" x2="470" y2="259" stroke="#4f46e5" stroke-width="2.75"/>
+  <g font-family="system-ui,-apple-system,sans-serif">
+    <text x="474" y="263" font-size="12.5" font-weight="600" fill="#16181d">Isothermal (falls least)</text>
+    <text x="474" y="278" font-size="11" fill="#6b7280">PV = const &#183; heat added, P propped up</text>
+  </g>
+  <!-- polytropic label -->
+  <line x1="450" y1="294" x2="470" y2="294" stroke="#0891b2" stroke-width="2.5" stroke-dasharray="8 6"/>
+  <g font-family="system-ui,-apple-system,sans-serif">
+    <text x="474" y="298" font-size="12.5" font-weight="600" fill="#16181d">Polytropic (in between)</text>
+    <text x="474" y="313" font-size="11" fill="#6b7280">PV&#8319; = const &#183; partial heat</text>
+  </g>
+  <!-- adiabatic label -->
+  <line x1="450" y1="326" x2="470" y2="326" stroke="#ea580c" stroke-width="2.5" stroke-dasharray="10 4 2 4"/>
+  <g font-family="system-ui,-apple-system,sans-serif">
+    <text x="474" y="330" font-size="12.5" font-weight="600" fill="#16181d">Adiabatic (falls most)</text>
+    <text x="474" y="345" font-size="11" fill="#6b7280">PV&#7501; = const &#183; no heat, gas cools</text>
+  </g>
+
+  <!-- heat-flow reasoning note -->
+  <g>
+    <rect x="190" y="118" width="232" height="50" rx="6" fill="#f8f9fc" stroke="#e5e8ef" stroke-width="1"/>
+    <text x="202" y="137" font-family="system-ui,-apple-system,sans-serif" font-size="12.5" font-weight="600" fill="#16181d">Order set by heat flow</text>
+    <text x="202" y="153" font-family="system-ui,-apple-system,sans-serif" font-size="11" fill="#44495a">More heat added during expansion keeps the</text>
+    <text x="202" y="165" font-family="system-ui,-apple-system,sans-serif" font-size="11" fill="#44495a">curve higher &#8212; reasoned, not memorized.</text>
+  </g>
+
+  <!-- work-area call-out -->
+  <path d="M236,338 L250,300" stroke="#6b7280" stroke-width="1" fill="none" marker-end="url(#ah)"/>
+  <text x="232" y="352" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="11.5" font-weight="600" fill="#4f46e5">Work = area under the curve</text>
+
+  <!-- pressure / volume tick labels -->
+  <g font-family="system-ui,-apple-system,sans-serif" font-size="12" fill="#16181d">
+    <text x="150" y="378" text-anchor="middle">V&#8321;</text>
+    <text x="430" y="378" text-anchor="middle">V&#8322;</text>
+    <text x="82" y="94" text-anchor="end" fill="#6b7280">P&#8321;</text>
+  </g>
+</svg>

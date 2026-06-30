@@ -1,0 +1,46 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+# NOTE: uses `npm install` (no committed package-lock.json yet). Once you run
+# `npm install` locally and commit package-lock.json, switch to `npm ci` and add
+# `cache: npm` to setup-node for faster, reproducible installs.
+
+jobs:
+  verify:
+    name: Lint · Typecheck · Build · Unit
+    runs-on: ubuntu-latest
+    env:
+      NEXT_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install
+      - run: npm run lint
+      # `next build` performs full TypeScript type-checking and generates
+      # next-env.d.ts, so it covers `npm run typecheck` in CI.
+      - run: npm run build
+      - run: npm run test
+
+  e2e:
+    name: Playwright E2E
+    runs-on: ubuntu-latest
+    env:
+      NEXT_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
+
+  # Phase 3: add a `tutor-eval` job that runs the rubric-scored tutor evaluation
+  # harness (§4.6) and fails the build on quality/safety regressions.

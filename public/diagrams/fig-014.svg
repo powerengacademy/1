@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 380" role="img" aria-label="Head-capacity (pressure-volume) curve for a dynamic compressor showing the surge point. The horizontal axis is flow as a percent of rated flow, rising to the right; the vertical axis is discharge pressure or head, rising upward. A single smooth curve, read from the high-flow right side moving left as flow falls, climbs to one high peak and then drops away again at low flow. The peak is marked as the surge point. A vertical dashed line from the peak splits the plot: the region to the left, at lower flow, is the unstable surge region where flow reversal occurs and is shaded red; the region to the right is the stable running zone, shaded green. A dashed surge-control line is offset just to the right of the peak as a safety margin, and an anti-surge controller keeps the operating point to the right of this line. An example operating point sits on the stable right shoulder, with an arrow warning that reducing flow or speed too far moves the machine toward surge.">
+  <rect width="560" height="380" fill="#ffffff"/>
+  <defs>
+    <marker id="ah" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/>
+    </marker>
+  </defs>
+
+  <!-- zone bands: UNSTABLE (surge) left of peak | STABLE running zone right of peak -->
+  <rect x="70" y="48" width="140" height="252" fill="#dc2626" opacity="0.06"/>
+  <rect x="210" y="48" width="300" height="252" fill="#059669" opacity="0.07"/>
+
+  <!-- gridlines -->
+  <g stroke="#e5e8ef" stroke-width="1">
+    <line x1="270" y1="48" x2="270" y2="300"/>
+    <line x1="470" y1="48" x2="470" y2="300"/>
+    <line x1="70" y1="174" x2="510" y2="174"/>
+  </g>
+
+  <!-- zone headers -->
+  <g font-family="system-ui,-apple-system,sans-serif" text-anchor="middle">
+    <text x="140" y="68" font-size="11" font-weight="700" letter-spacing="0.6" fill="#a01919">UNSTABLE</text>
+    <text x="360" y="68" font-size="11" font-weight="700" letter-spacing="0.6" fill="#046a4a">STABLE</text>
+    <text x="360" y="82" font-size="10" fill="#046a4a">stable running zone</text>
+  </g>
+
+  <!-- axes -->
+  <g stroke="#16181d" stroke-width="1.5" fill="none">
+    <line x1="70" y1="42" x2="70" y2="300"/>
+    <line x1="70" y1="300" x2="510" y2="300"/>
+  </g>
+  <path d="M70,36 l-4.5,9 h9 z" fill="#16181d"/>
+  <path d="M516,300 l-9,-4.5 v9 z" fill="#16181d"/>
+
+  <!-- axis titles -->
+  <text x="290" y="344" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="14" fill="#44495a">Flow  (% of rated)</text>
+  <text x="26" y="174" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="14" fill="#44495a" transform="rotate(-90 26 174)">Discharge pressure (head)</text>
+
+  <!-- x-axis tick labels -->
+  <g font-family="system-ui,-apple-system,sans-serif" font-size="11" fill="#6b7280" text-anchor="middle">
+    <text x="70" y="316">0</text>
+    <text x="270" y="316">50</text>
+    <text x="470" y="316">100</text>
+  </g>
+
+  <!-- surge dividing line (down from peak) -->
+  <line x1="210" y1="80" x2="210" y2="300" stroke="#dc2626" stroke-width="1" stroke-dasharray="4 3"/>
+  <!-- surge-control line: margin offset to the right of the peak -->
+  <line x1="252" y1="100" x2="252" y2="300" stroke="#16181d" stroke-width="1" stroke-dasharray="2 3"/>
+  <path d="M212,290 L250,290" stroke="#6b7280" stroke-width="1" fill="none" marker-start="url(#ah)" marker-end="url(#ah)"/>
+  <text x="231" y="284" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="9.5" fill="#6b7280">margin</text>
+
+  <!-- head-capacity curve: rises from low flow to a single peak (surge), then falls toward high flow -->
+  <path d="M90,194 C132,182 168,124 210,80 C250,110 292,152 350,182 C410,208 462,234 502,250"
+        fill="none" stroke="#4f46e5" stroke-width="2.75" stroke-linejoin="round" stroke-linecap="round"/>
+
+  <!-- surge point marker -->
+  <circle cx="210" cy="80" r="4.4" fill="#dc2626"/>
+  <path d="M210,80 L264,60" stroke="#6b7280" stroke-width="1" fill="none"/>
+  <text x="268" y="57" font-family="system-ui,-apple-system,sans-serif" font-size="12.5" font-weight="600" fill="#16181d">Surge point (peak)</text>
+
+  <!-- unstable / surge region label -->
+  <g font-family="system-ui,-apple-system,sans-serif" font-size="11.5" font-weight="600" fill="#a01919" text-anchor="middle">
+    <text x="138" y="244">Unstable &#8212; surge region</text>
+    <text x="138" y="260" font-weight="400">(flow reversal)</text>
+  </g>
+
+  <!-- surge-control line call-out -->
+  <path d="M252,128 L322,108" stroke="#6b7280" stroke-width="1" fill="none"/>
+  <g font-family="system-ui,-apple-system,sans-serif" font-size="11.5" fill="#16181d">
+    <text x="326" y="105" font-weight="600">Surge-control line (margin)</text>
+    <text x="326" y="120" font-size="10.5" fill="#44495a">anti-surge controller keeps the</text>
+    <text x="326" y="134" font-size="10.5" fill="#44495a">operating point right of this line</text>
+  </g>
+
+  <!-- operating point on the stable right shoulder -->
+  <circle cx="350" cy="182" r="4" fill="#4f46e5"/>
+  <text x="360" y="178" font-family="system-ui,-apple-system,sans-serif" font-size="12.5" font-weight="600" fill="#16181d">Operating point</text>
+
+  <!-- warning arrow: reducing flow/speed too far moves toward surge -->
+  <path d="M344,196 L262,224" stroke="#6b7280" stroke-width="1.2" fill="none" marker-end="url(#ah)"/>
+  <text x="356" y="232" font-family="system-ui,-apple-system,sans-serif" font-size="11" fill="#a01919">reducing flow / speed too far &#8594; surge</text>
+
+  <!-- legend -->
+  <text x="290" y="366" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="11" fill="#6b7280">Read right-to-left: as flow falls the head climbs to the surge peak, then the flow collapses and reverses.</text>
+</svg>

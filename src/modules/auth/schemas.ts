@@ -1,0 +1,56 @@
+import { z } from 'zod';
+import { ClassLevel } from '@/contracts';
+
+/**
+ * Form + server-action input schemas for the auth/accounts/onboarding module.
+ * Shared by the react-hook-form resolvers (client) and the server actions
+ * (re-validated server-side at the trust boundary — never trust the client).
+ */
+
+export const emailSchema = z.string().trim().min(1, 'Email is required').email('Enter a valid email');
+
+/** Supabase enforces a 6-char minimum by default; mirror it for clear UX. */
+export const passwordSchema = z
+  .string()
+  .min(8, 'Use at least 8 characters')
+  .max(72, 'Password is too long');
+
+export const loginSchema = z.object({
+  email: emailSchema,
+  password: z.string().min(1, 'Password is required'),
+});
+export type LoginInput = z.infer<typeof loginSchema>;
+
+export const signupSchema = z.object({
+  fullName: z.string().trim().min(1, 'Your name is required').max(120),
+  email: emailSchema,
+  password: passwordSchema,
+});
+export type SignupInput = z.infer<typeof signupSchema>;
+
+export const magicLinkSchema = z.object({ email: emailSchema });
+export type MagicLinkInput = z.infer<typeof magicLinkSchema>;
+
+/** YYYY-MM-DD or empty (optional exam date). */
+const examDateSchema = z
+  .string()
+  .regex(/^\d{4}-\d{2}-\d{2}$/, 'Expected YYYY-MM-DD')
+  .optional()
+  .or(z.literal(''));
+
+/** Class-selection step (target class + optional exam date / goal). */
+export const classStepSchema = z.object({
+  targetClass: ClassLevel,
+  examDate: examDateSchema,
+  goal: z.string().trim().max(280, 'Keep your goal under 280 characters').optional().or(z.literal('')),
+});
+export type ClassStepInput = z.infer<typeof classStepSchema>;
+
+export const updateProfileSchema = z.object({
+  fullName: z.string().trim().max(120).optional().or(z.literal('')),
+  displayName: z.string().trim().max(60).optional().or(z.literal('')),
+  targetClass: ClassLevel.optional().or(z.literal('')),
+  examDate: examDateSchema,
+  goal: z.string().trim().max(280).optional().or(z.literal('')),
+});
+export type UpdateProfileInput = z.infer<typeof updateProfileSchema>;

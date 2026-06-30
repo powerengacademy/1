@@ -1,0 +1,183 @@
+import type { Config } from 'tailwindcss';
+import animate from 'tailwindcss-animate';
+import typography from '@tailwindcss/typography';
+
+/**
+ * Power Engineer Pro design tokens — V2 "Indigo / Bright / Animated" theme. Semantic
+ * colors resolve to CSS variables in src/app/globals.css (single source of
+ * truth). Display type is a serif (Crimson Pro) for HEADLINES ONLY; UI + body
+ * reading is sans (Inter); data/readouts are mono with tabular figures.
+ * See docs/ARCHITECTURE.md, "Design system".
+ */
+const config: Config = {
+  content: ['./src/**/*.{ts,tsx,mdx}'],
+  theme: {
+    extend: {
+      colors: {
+        bg: 'var(--color-bg)',
+        surface: {
+          1: 'var(--color-surface-1)',
+          2: 'var(--color-surface-2)',
+          3: 'var(--color-surface-3)',
+        },
+        border: {
+          DEFAULT: 'var(--color-border)',
+          strong: 'var(--color-border-strong)',
+          accent: 'var(--color-border-accent)',
+        },
+        text: {
+          DEFAULT: 'var(--color-text)',
+          secondary: 'var(--color-text-secondary)',
+          muted: 'var(--color-text-muted)',
+          'on-accent': 'var(--color-text-on-accent)',
+        },
+        accent: {
+          DEFAULT: 'var(--color-accent)',
+          hover: 'var(--color-accent-hover)',
+          bright: 'var(--color-accent-bright)',
+          soft: 'var(--color-accent-soft)',
+          line: 'var(--color-border-accent)',
+        },
+        success: {
+          DEFAULT: 'var(--color-success)',
+          soft: 'var(--color-success-soft)',
+          border: 'var(--color-success-border)',
+          text: 'var(--color-success-text)',
+        },
+        warning: {
+          DEFAULT: 'var(--color-warning)',
+          soft: 'var(--color-warning-soft)',
+          border: 'var(--color-warning-border)',
+          text: 'var(--color-warning-text)',
+        },
+        danger: {
+          DEFAULT: 'var(--color-danger)',
+          soft: 'var(--color-danger-soft)',
+          border: 'var(--color-danger-border)',
+        },
+      },
+      fontFamily: {
+        // Display headings: the academic serif (HEADLINES ONLY).
+        serif: ['var(--font-serif)', 'Georgia', 'serif'],
+        // Legacy alias used across components for display headings — still serif.
+        saira: ['var(--font-serif)', 'Georgia', 'serif'],
+        // UI + body reading.
+        sans: ['var(--font-inter)', 'system-ui', 'sans-serif'],
+        // Data / instrument readouts (tabular figures applied in globals.css).
+        mono: ['var(--font-mono)', 'ui-monospace', 'monospace'],
+      },
+      fontSize: {
+        // Display / headlines — serif.
+        // Per Part 0.3 exact scale: Display-1 28px mobile / 40px desktop,
+        // Display-2 22px / 30px, Card-h3 18px / 20px.
+        'display-1': ['clamp(28px,5vw,40px)', { lineHeight: '1.1', letterSpacing: '-0.02em' }],
+        'display-2': ['clamp(22px,3.5vw,30px)', { lineHeight: '1.15', letterSpacing: '-0.015em' }],
+        'course-h1': ['clamp(28px,4.5vw,44px)', { lineHeight: '1.08', letterSpacing: '-0.015em' }],
+        'card-h3': ['clamp(18px,2.2vw,20px)', { lineHeight: '1.25', letterSpacing: '-0.01em' }],
+        // h3 — sans 600 (per V2 §2).
+        h3: ['20px', { lineHeight: '1.3', letterSpacing: '-0.01em' }],
+        'big-stat': ['64px', { lineHeight: '1' }],
+        // Reading body — lessons are body-lg (18px / 1.7); UI body is 16px.
+        sub: ['18px', { lineHeight: '1.6' }],
+        'body-lg': ['18px', { lineHeight: '1.7' }],
+        body: ['16px', { lineHeight: '1.6' }],
+        'body-sm': ['14px', { lineHeight: '1.6' }],
+        chat: ['16px', { lineHeight: '1.6' }],
+        // Mono readouts (numbers / scores / gauges).
+        readout: ['clamp(20px,2.4vw,32px)', { lineHeight: '1' }],
+        // Eyebrow — mono, tracked.
+        eyebrow: ['12px', { lineHeight: '1', letterSpacing: '0.16em' }],
+        label: ['11px', { lineHeight: '1', letterSpacing: '0.12em' }],
+        micro: ['11px', { lineHeight: '1', letterSpacing: '0.1em' }],
+      },
+      letterSpacing: {
+        tightish: '-0.01em',
+        btn: '0',
+        logo: '-0.01em',
+        label: '0.12em',
+        wide: '0.12em',
+        wider: '0.16em',
+        eyebrow: '0.16em',
+      },
+      lineHeight: { tight: '1.04', snug: '1.12', body: '1.6', relaxed: '1.7' },
+      borderRadius: {
+        // V2 friendlier scale: sm8 · md12 · lg16 (cards) · xl20 · pill.
+        xs: '6px',
+        sm: '8px',
+        btn: '10px', // inputs / buttons (Part 0.4)
+        md: '12px',
+        lg: '16px',
+        xl: '20px',
+        '2xl': '24px',
+        pill: '9999px',
+      },
+      boxShadow: {
+        // V2 soft cool-tinted shadows.
+        card: 'var(--shadow-card)',
+        raised: 'var(--shadow-raised)',
+        accent: 'var(--shadow-accent)',
+        // Legacy aliases mapped onto the new soft shadows.
+        panel: 'var(--shadow-card)',
+        soft: 'var(--shadow-card)',
+      },
+      maxWidth: { content: 'var(--maxw)', prose: '68ch' },
+      backdropBlur: { nav: '8px' },
+      transitionDuration: {
+        // V2 motion durations.
+        fast: '140ms',
+        DEFAULT: '220ms',
+        med: '220ms',
+        slow: '420ms',
+      },
+      transitionTimingFunction: { standard: 'var(--ease)', ease: 'var(--ease)' },
+      ringColor: { DEFAULT: 'var(--color-accent)' },
+      keyframes: {
+        fade: {
+          from: { opacity: '0', transform: 'translateY(6px)' },
+          to: { opacity: '1', transform: 'none' },
+        },
+        bob: {
+          '0%,60%,100%': { opacity: '.3', transform: 'translateY(0)' },
+          '30%': { opacity: '1', transform: 'translateY(-3px)' },
+        },
+        shimmer: {
+          '100%': { transform: 'translateX(100%)' },
+        },
+        'slide-up': {
+          from: { transform: 'translateY(100%)' },
+          to: { transform: 'translateY(0)' },
+        },
+      },
+      animation: {
+        fade: 'fade .42s var(--ease)',
+        bob: 'bob 1.2s infinite ease-in-out',
+        shimmer: 'shimmer 1.6s infinite',
+        'slide-up': 'slide-up .32s var(--ease)',
+      },
+      spacing: {
+        // 8px grid plus the half-steps the components already use.
+        '4.5': '18px',
+        '5.5': '22px',
+        '6.5': '26px',
+        '7.5': '30px',
+        '8.5': '34px',
+        '9.5': '38px',
+        '11.5': '46px',
+        '13.5': '54px',
+      },
+      backgroundImage: {
+        // V2 panels: bright white / faint-cool tints (no warm cream).
+        'panel-metal': 'linear-gradient(180deg, #ffffff, #fbfcfe)',
+        'panel-amber': 'linear-gradient(180deg, rgba(79,70,229,0.05), var(--color-surface-1))',
+        'amber-sheen': 'linear-gradient(180deg, var(--color-text), var(--color-accent))',
+        progress: 'linear-gradient(90deg, var(--color-accent), var(--color-success))',
+        // Indigo->emerald "toward mastery" fill, and the skeleton shimmer sweep.
+        shimmer:
+          'linear-gradient(90deg, transparent, rgba(255,255,255,0.65), transparent)',
+      },
+    },
+  },
+  plugins: [animate, typography],
+};
+
+export default config;

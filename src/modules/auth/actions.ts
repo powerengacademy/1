@@ -1,0 +1,376 @@
+'use server';
+
+import { revalidatePath } from 'next/cache';
+import { redirect } from 'next/navigation';
+import { headers } from 'next/headers';
+import type { ClassLevel } from '@/contracts';
+import { isSupabaseConfigured } from '@/lib/env';
+import { createClient, createAuthClient, getCachedUser } from '@/lib/supabase/server';
+import {
+  classStepSchema,
+  loginSchema,
+  magicLinkSchema,
+  signupSchema,
+  updateProfileSchema,
+} from './schemas';
+import {
+  type DiagnosticAnswer,
+  diagnosticTopicSlugs,
+  scoreDiagnostic,
+} from './diagnostic';
+import { selectRows, updateRow, upsertRows } from './db';
+import { captureServerEvent } from '@/lib/analytics/capture';
+import { checkRateLimit, clientIp } from '@/lib/security/rate-limit';
+import { captureDeviceSession, clearActiveHolds } from '@/lib/security/account-integrity';
+import { syncAccessWindowToExamDate } from '@/modules/payments/fulfillment';
+import type { Database } from '@/lib/supabase/database.types';
+
+type ProfileUpdate = Database['public']['Tables']['profiles']['Update'];
+type MasteryInsert = Database['public']['Tables']['mastery']['Insert'];
+
+/**
+ * Server actions for auth/accounts/onboarding. Every action re-validates input
+ * with Zod (never trusts the client) and runs under RLS via the anon server
+ * client. Returns a discriminated result for form error rendering; navigation
+ * is done with redirect() on success.
+ */
+
+export type ActionState = { ok: false; error: string } | { ok: true; message?: string };
+
+const NOT_CONFIGURED: ActionState = {
+  ok: false,
+  error: 'Authentication is not configured yet. Add Supabase keys to continue.',
+};
+
+function getString(form: FormData, key: string): string {
+  const v = form.get(key);
+  return typeof v === 'string' ? v : '';
+}
+
+/** Absolute site origin for email redirect links (prefers configured site URL). */
+function siteOrigin(): string {
+  const fromEnv = process.env.NEXT_PUBLIC_SITE_URL;
+  if (fromEnv) return fromEnv.replace(/\/$/, '');
+  const h = headers();
+  const host = h.get('x-forwarded-host') ?? h.get('host') ?? 'localhost:3000';
+  const proto = h.get('x-forwarded-proto') ?? 'http';
+  return `${proto}://${host}`;
+}
+
+export async function signInWithPassword(_prev: ActionState, form: FormData): Promise<ActionState> {
+  if (!isSupabaseConfigured) return NOT_CONFIGURED;
+
+  const parsed = loginSchema.safeParse({
+    email: getString(form, 'email'),
+    password: getString(form, 'password'),
+  });
+  if (!parsed.success) {
+    return { ok: false, error: parsed.error.errors[0]?.message ?? 'Invalid credentials' };
+  }
+
+  // Brute-force protection: cap sign-in attempts per IP (fail-open).
+  const signinRl = await checkRateLimit(`signin:${clientIp(headers())}`, 12, 300);
+  if (!signinRl.allowed) {
+    return { ok: false, error: 'Too many sign-in attempts. Please wait a few minutes, then try again.' };
+  }
+
+  const supabase = createAuthClient();
+  const { data, error } = await supabase.auth.signInWithPassword(parsed.data);
+  if (error) return { ok: false, error: error.message };
+
+  await captureServerEvent({ event: 'signin_completed', userId: data.user?.id ?? null });
+  // Record this device for account-integrity (best-effort; never blocks sign-in).
+  await captureDeviceSession(data.user?.id ?? null);
+
+  const next = getString(form, 'next');
+  revalidatePath('/', 'layout');
+  redirect(next && next.startsWith('/') ? next : '/academy');
+}
+
+export async function signUpWithPassword(_prev: ActionState, form: FormData): Promise<ActionState> {
+  if (!isSupabaseConfigured) return NOT_CONFIGURED;
+
+  const parsed = signupSchema.safeParse({
+    fullName: getString(form, 'fullName'),
+    email: getString(form, 'email'),
+    password: getString(form, 'password'),
+  });
+  if (!parsed.success) {
+    return { ok: false, error: parsed.error.errors[0]?.message ?? 'Invalid sign-up details' };
+  }
+
+  // Abuse protection: cap automated account creation per IP (fail-open).
+  const signupRl = await checkRateLimit(`signup:${clientIp(headers())}`, 8, 300);
+  if (!signupRl.allowed) {
+    return {
+      ok: false,
+      error: 'Too many sign-up attempts. Please wait a few minutes, then try again.',
+    };
+  }
+
+  const supabase = createAuthClient();
+  const { data, error } = await supabase.auth.signUp({
+    email: parsed.data.email,
+    password: parsed.data.password,
+    options: {
+      data: { full_name: parsed.data.fullName },
+      emailRedirectTo: `${siteOrigin()}/auth/callback?next=/academy`,
+    },
+  });
+  if (error) return { ok: false, error: error.message };
+
+  await captureServerEvent({ event: 'signup_completed', userId: data.user?.id ?? null });
+
+  // If email confirmation is required, there is no active session yet.
+  if (!data.session) {
+    return {
+      ok: true,
+      message: 'Check your email to confirm your account, then sign in.',
+    };
+  }
+
+  revalidatePath('/', 'layout');
+  // A direct sign-up lands on the choice page (Practice subscription | Start free | a
+  // Pass), NOT the forced funnel — /academy routes a no-class/no-plan account to /pricing.
+  redirect('/academy');
+}
+
+export async function signInWithMagicLink(_prev: ActionState, form: FormData): Promise<ActionState> {
+  if (!isSupabaseConfigured) return NOT_CONFIGURED;
+
+  const parsed = magicLinkSchema.safeParse({ email: getString(form, 'email') });
+  if (!parsed.success) {
+    return { ok: false, error: parsed.error.errors[0]?.message ?? 'Enter a valid email' };
+  }
+
+  // Abuse protection: magic-link sends an email per call — cap per IP (fail-open).
+  const magicRl = await checkRateLimit(`magiclink:${clientIp(headers())}`, 5, 300);
+  if (!magicRl.allowed) {
+    return {
+      ok: false,
+      error: 'Too many requests. Please wait a few minutes before requesting another link.',
+    };
+  }
+
+  const supabase = createAuthClient();
+  const { error } = await supabase.auth.signInWithOtp({
+    email: parsed.data.email,
+    options: { emailRedirectTo: `${siteOrigin()}/auth/callback?next=/academy` },
+  });
+  if (error) return { ok: false, error: error.message };
+
+  return { ok: true, message: 'Magic link sent. Check your email to sign in.' };
+}
+
+/**
+ * Self-clear an account-integrity HOLD ("this was me", from the SecurityHold
+ * screen). Resolves the user's open blocks (logged resolved_by='self' so repeat
+ * trips can escalate) and returns them to the app.
+ */
+export async function clearOwnHold(): Promise<void> {
+  const user = await getCachedUser();
+  if (user) await clearActiveHolds(user.id, 'self');
+  revalidatePath('/', 'layout');
+  redirect('/dashboard');
+}
+
+export async function signOut(): Promise<void> {
+  if (isSupabaseConfigured) {
+    const supabase = createAuthClient();
+    await supabase.auth.signOut();
+  }
+  revalidatePath('/', 'layout');
+  redirect('/login');
+}
+
+/**
+ * Persist onboarding: update the profile (target class, exam date, goal,
+ * onboarded_at) and write baseline mastery rows from the diagnostic. We NEVER
+ * persist diagnostic questions and NEVER mark content verified (CLAUDE.md §4.4).
+ */
+/**
+ * Journey step 1 — class selection. Saves target class + optional exam date/goal
+ * WITHOUT marking onboarding complete, then routes to the diagnostic.
+ */
+export async function saveTargetClass(_prev: ActionState, form: FormData): Promise<ActionState> {
+  if (!isSupabaseConfigured) return NOT_CONFIGURED;
+
+  const parsed = classStepSchema.safeParse({
+    targetClass: getString(form, 'targetClass'),
+    examDate: getString(form, 'examDate'),
+    goal: getString(form, 'goal'),
+  });
+  if (!parsed.success) {
+    return { ok: false, error: parsed.error.errors[0]?.message ?? 'Choose your target class' };
+  }
+
+  const supabase = createClient();
+  const user = await getCachedUser();
+  if (!user) return { ok: false, error: 'Your session has expired. Please sign in again.' };
+
+  // The profiles row already exists (created by the handle_new_user trigger), so
+  // UPDATE the learner own row (RLS: id = auth.uid()). Avoids the INSERT path.
+  const update: ProfileUpdate = {
+    target_class: parsed.data.targetClass,
+    exam_date: parsed.data.examDate ? parsed.data.examDate : null,
+    goal: parsed.data.goal ? parsed.data.goal : null,
+  };
+  const { error } = await updateRow(supabase, 'profiles', update, { column: 'id', value: user.id });
+  if (error) return { ok: false, error: error.message };
+
+  revalidatePath('/', 'layout');
+  redirect('/onboarding/diagnostic');
+}
+
+/**
+ * Journey step 2 — diagnostic placement. Writes the baseline mastery map for the
+ * already-chosen target class, marks onboarding complete, then routes to the plan
+ * + paywall. Never marks content verified (CLAUDE.md §4.4).
+ */
+export async function completeDiagnostic(_prev: ActionState, form: FormData): Promise<ActionState> {
+  if (!isSupabaseConfigured) return NOT_CONFIGURED;
+
+  const supabase = createClient();
+  const user = await getCachedUser();
+  if (!user) return { ok: false, error: 'Your session has expired. Please sign in again.' };
+
+  const profileRes = await supabase
+    .from('profiles')
+    .select('target_class')
+    .eq('id', user.id)
+    .maybeSingle();
+  const targetClass = (profileRes.data as { target_class: ClassLevel | null } | null)?.target_class;
+  if (!targetClass) redirect('/onboarding/class');
+
+  const update: ProfileUpdate = { onboarded_at: new Date().toISOString() };
+  const { error } = await updateRow(supabase, 'profiles', update, { column: 'id', value: user.id });
+  if (error) return { ok: false, error: error.message };
+
+  await writeDiagnosticBaseline(supabase, user.id, targetClass, getString(form, 'diagnostic'));
+
+  revalidatePath('/', 'layout');
+  redirect('/onboarding/plan');
+}
+
+export async function updateProfile(_prev: ActionState, form: FormData): Promise<ActionState> {
+  if (!isSupabaseConfigured) return NOT_CONFIGURED;
+
+  const parsed = updateProfileSchema.safeParse({
+    fullName: getString(form, 'fullName'),
+    displayName: getString(form, 'displayName'),
+    targetClass: getString(form, 'targetClass'),
+    examDate: getString(form, 'examDate'),
+    goal: getString(form, 'goal'),
+  });
+  if (!parsed.success) {
+    return { ok: false, error: parsed.error.errors[0]?.message ?? 'Invalid profile details' };
+  }
+
+  const supabase = createClient();
+  const user = await getCachedUser();
+  if (!user) return { ok: false, error: 'Your session has expired. Please sign in again.' };
+
+  const profileUpdate: ProfileUpdate = {
+    full_name: parsed.data.fullName ? parsed.data.fullName : null,
+    display_name: parsed.data.displayName ? parsed.data.displayName : null,
+    exam_date: parsed.data.examDate ? parsed.data.examDate : null,
+    goal: parsed.data.goal ? parsed.data.goal : null,
+  };
+  // Never CLEAR an existing target class from the account form — nulling it would
+  // bounce an onboarded learner back into the journey. Only set when provided.
+  if (parsed.data.targetClass) profileUpdate.target_class = parsed.data.targetClass as ClassLevel;
+  const { error } = await updateRow(supabase, 'profiles', profileUpdate, {
+    column: 'id',
+    value: user.id,
+  });
+  if (error) return { ok: false, error: error.message };
+
+  // Confirming/updating the exam date re-syncs the access window to cover it
+  // (6-month floor, exam + 30-day grace, 9-month cap). Best-effort — a sync
+  // hiccup must never fail the profile save.
+  try {
+    await syncAccessWindowToExamDate(user.id, parsed.data.examDate || null);
+  } catch {
+    // best-effort
+  }
+
+  revalidatePath('/account');
+  return { ok: true, message: 'Profile updated.' };
+}
+
+/**
+ * Map the diagnostic result to real topics for the target class and upsert
+ * baseline `mastery` rows. Topics that don't exist yet (empty catalog) are
+ * skipped gracefully — onboarding still succeeds. Best-effort: never blocks the
+ * profile update.
+ */
+async function writeDiagnosticBaseline(
+  supabase: ReturnType<typeof createClient>,
+  userId: string,
+  targetClass: ClassLevel,
+  diagnosticRaw: string | undefined,
+): Promise<void> {
+  if (!diagnosticRaw) return;
+
+  let answers: DiagnosticAnswer[] = [];
+  try {
+    const raw = JSON.parse(diagnosticRaw) as unknown;
+    if (Array.isArray(raw)) {
+      answers = raw
+        .filter(
+          (a): a is DiagnosticAnswer =>
+            typeof a === 'object' &&
+            a !== null &&
+            typeof (a as DiagnosticAnswer).questionId === 'string' &&
+            typeof (a as DiagnosticAnswer).selectedIndex === 'number',
+        )
+        .map((a) => ({ questionId: a.questionId, selectedIndex: a.selectedIndex }));
+    }
+  } catch {
+    return; // malformed payload — skip baseline, keep onboarding success
+  }
+
+  const baselines = scoreDiagnostic(answers);
+  if (baselines.length === 0) return;
+
+  // Resolve diagnostic topic slugs to real topic ids for the target class.
+  // Two-step (course ids, then topics) to keep the typed query simple.
+  const courses = await selectRows(supabase, 'courses', {
+    eq: { column: 'class_level', value: targetClass },
+  });
+  if (courses.length === 0) return; // no seeded catalog yet — graceful
+
+  // topics.slug is unique only per-course, so scope to the ONE canonical course
+  // for the class (lowest sort_order) — gathering topics across every course of
+  // the class could collide on a shared slug and mis-map the baseline.
+  const canonical = courses.slice().sort((a, b) => a.sort_order - b.sort_order)[0]!;
+  const topics = (
+    await selectRows(supabase, 'topics', {
+      eq: { column: 'course_id', value: canonical.id },
+    })
+  ).filter((t) => diagnosticTopicSlugs().includes(t.slug));
+
+  if (topics.length === 0) return; // no seeded topics yet — graceful
+
+  const slugToId = new Map(topics.map((t) => [t.slug, t.id]));
+  const now = new Date().toISOString();
+
+  const rows = baselines
+    .map((b): MasteryInsert | null => {
+      const topicId = slugToId.get(b.topicSlug);
+      if (!topicId) return null;
+      return {
+        user_id: userId,
+        topic_id: topicId,
+        score: b.score,
+        attempts_count: b.total,
+        last_practiced_at: now,
+        updated_at: now,
+      };
+    })
+    .filter((r): r is MasteryInsert => r !== null);
+
+  if (rows.length === 0) return;
+
+  await upsertRows(supabase, 'mastery', rows, { onConflict: 'user_id,topic_id' });
+}

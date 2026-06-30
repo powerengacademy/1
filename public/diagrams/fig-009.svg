@@ -1,0 +1,199 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 940 620" role="img" aria-label="The four-stroke internal-combustion cycle shown as four side-by-side cylinders read left to right, then looping back. Each cylinder has an intake valve (left) and exhaust valve (right) in the head, a central spark plug or injector, a piston, a connecting rod and a crankshaft whose crank pin rotates progressively across the panels. Panel 1 Intake: intake valve open, exhaust closed, piston travelling down from top dead centre toward bottom dead centre while a fresh air and fuel charge is drawn in. Panel 2 Compression: both valves closed, piston travelling up to top dead centre compressing the charge. Panel 3 Power: both valves closed, the charge ignited near top dead centre and the expanding burned gas driving the piston down. Panel 4 Exhaust: exhaust valve open, intake closed, piston travelling up to push the burned gas out. Top dead centre (TDC) and bottom dead centre (BDC) mark the limits of piston travel. Notes: four strokes equal two crankshaft revolutions equal one power stroke, and the camshaft turns at half crank speed, a 2 to 1 ratio.">
+  <rect width="940" height="620" fill="#ffffff"/>
+  <defs>
+    <marker id="ah" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/>
+    </marker>
+    <marker id="acc" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#4f46e5"/>
+    </marker>
+    <marker id="flo" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/>
+    </marker>
+    <!-- reusable cylinder block: crankcase, crank, barrel, head, spark plug (centred at x=0) -->
+    <g id="cyl">
+      <rect x="-54" y="300" width="108" height="110" rx="12" fill="#f6f7fb" stroke="#16181d" stroke-width="1.5"/>
+      <circle cx="0" cy="360" r="30" fill="#ffffff" stroke="#16181d" stroke-width="1.5"/>
+      <circle cx="0" cy="360" r="2.6" fill="#16181d"/>
+      <rect x="-46" y="120" width="92" height="182" fill="#ffffff" stroke="#16181d" stroke-width="1.5"/>
+      <rect x="-58" y="96" width="116" height="26" rx="3" fill="#eef0f6" stroke="#16181d" stroke-width="1.5"/>
+      <rect x="-7" y="66" width="14" height="28" rx="2" fill="#16181d"/>
+      <line x1="0" y1="58" x2="0" y2="66" stroke="#16181d" stroke-width="2"/>
+      <line x1="0" y1="94" x2="0" y2="121" stroke="#16181d" stroke-width="1.5"/>
+    </g>
+  </defs>
+
+  <!-- title -->
+  <text x="470" y="26" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="17" font-weight="700" fill="#16181d">The Four-Stroke Cycle</text>
+  <text x="470" y="44" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="12" fill="#6b7280">intake &#183; compression &#183; power &#183; exhaust &#8212; one cylinder followed through one cycle</text>
+
+  <!-- sequence arrows between panels (gap centres 275, 485, 695) -->
+  <g stroke="#6b7280" stroke-width="2.5" fill="none">
+    <line x1="256" y1="250" x2="294" y2="250" marker-end="url(#flo)"/>
+    <line x1="466" y1="250" x2="504" y2="250" marker-end="url(#flo)"/>
+    <line x1="676" y1="250" x2="714" y2="250" marker-end="url(#flo)"/>
+  </g>
+
+  <!-- ================= PANEL 1 : INTAKE ================= -->
+  <g transform="translate(170,0)" font-family="system-ui,-apple-system,sans-serif">
+    <text x="0" y="76" text-anchor="middle" font-size="15" font-weight="700" fill="#4f46e5">1 &#183; Intake</text>
+    <text x="0" y="91" text-anchor="middle" font-size="10.5" fill="#6b7280">intake open &#183; piston DOWN</text>
+    <!-- chamber charge shading -->
+    <rect x="-44" y="121" width="88" height="93" fill="#4f46e5" opacity="0.08"/>
+    <use href="#cyl"/>
+    <!-- valves: intake OPEN (left), exhaust CLOSED (right) -->
+    <line x1="-22" y1="100" x2="-22" y2="138" stroke="#16181d" stroke-width="2.2"/>
+    <line x1="-31" y1="138" x2="-13" y2="138" stroke="#16181d" stroke-width="3.6" stroke-linecap="round"/>
+    <line x1="22" y1="100" x2="22" y2="121" stroke="#16181d" stroke-width="2.2"/>
+    <line x1="13" y1="121" x2="31" y2="121" stroke="#16181d" stroke-width="3.6" stroke-linecap="round"/>
+    <!-- fresh charge in -->
+    <line x1="-86" y1="150" x2="-30" y2="142" stroke="#6b7280" stroke-width="2.4" marker-end="url(#flo)"/>
+    <text x="-88" y="140" text-anchor="start" font-size="9.5" fill="#44495a">fresh air + fuel</text>
+    <!-- connecting rod + crank pin (phi=150, near BDC) -->
+    <line x1="0" y1="228" x2="15" y2="386" stroke="#16181d" stroke-width="3" stroke-linecap="round"/>
+    <line x1="0" y1="360" x2="15" y2="386" stroke="#16181d" stroke-width="4"/>
+    <circle cx="15" cy="386" r="4" fill="#16181d"/>
+    <!-- piston near BDC (top y=214) -->
+    <rect x="-45" y="214" width="90" height="28" fill="#d7dbe6" stroke="#16181d" stroke-width="1.5"/>
+    <line x1="-45" y1="221" x2="45" y2="221" stroke="#16181d" stroke-width="0.8"/>
+    <line x1="-45" y1="227" x2="45" y2="227" stroke="#16181d" stroke-width="0.8"/>
+    <circle cx="0" cy="228" r="3.5" fill="#ffffff" stroke="#16181d" stroke-width="1.2"/>
+    <!-- motion arrow DOWN -->
+    <line x1="36" y1="150" x2="36" y2="200" stroke="#4f46e5" stroke-width="3.4" marker-end="url(#acc)"/>
+
+    <!-- TDC / BDC piston-travel marks -->
+    <g stroke="#9aa3b2" stroke-width="1" stroke-dasharray="4 3">
+      <line x1="-46" y1="166" x2="46" y2="166"/>
+      <line x1="-46" y1="226" x2="46" y2="226"/>
+    </g>
+    <text x="-50" y="163" text-anchor="end" font-size="11" font-weight="600" fill="#16181d">TDC</text>
+    <text x="-50" y="237" text-anchor="end" font-size="11" font-weight="600" fill="#16181d">BDC</text>
+    <text x="-86" y="200" text-anchor="middle" font-size="9.5" fill="#6b7280" transform="rotate(-90 -86 200)">piston stroke</text>
+
+    <!-- reference call-outs (panel 1 only) -->
+    <g stroke="#6b7280" stroke-width="1" fill="none">
+      <path d="M-86,108 L-9,82"/>
+      <path d="M-86,122 L-26,134"/>
+      <path d="M70,94 L24,124"/>
+      <path d="M-86,290 L-26,232"/>
+      <path d="M-86,372 L-22,361"/>
+      <path d="M86,318 L10,308"/>
+    </g>
+    <g font-size="10.5" fill="#16181d">
+      <text x="-88" y="106" text-anchor="end">Spark plug / injector</text>
+      <text x="-88" y="125" text-anchor="end">Intake valve</text>
+      <text x="72" y="92" text-anchor="start">Exhaust valve</text>
+      <text x="-88" y="293" text-anchor="end">Piston</text>
+      <text x="-88" y="375" text-anchor="end">Crankshaft</text>
+      <text x="88" y="321" text-anchor="start">Connecting rod</text>
+    </g>
+  </g>
+
+  <!-- ================= PANEL 2 : COMPRESSION ================= -->
+  <g transform="translate(380,0)" font-family="system-ui,-apple-system,sans-serif">
+    <text x="0" y="76" text-anchor="middle" font-size="15" font-weight="700" fill="#d97706">2 &#183; Compression</text>
+    <text x="0" y="91" text-anchor="middle" font-size="10.5" fill="#6b7280">both valves closed &#183; piston UP</text>
+    <rect x="-44" y="121" width="88" height="49" fill="#d97706" opacity="0.16"/>
+    <use href="#cyl"/>
+    <!-- both valves CLOSED -->
+    <line x1="-22" y1="100" x2="-22" y2="121" stroke="#16181d" stroke-width="2.2"/>
+    <line x1="-31" y1="121" x2="-13" y2="121" stroke="#16181d" stroke-width="3.6" stroke-linecap="round"/>
+    <line x1="22" y1="100" x2="22" y2="121" stroke="#16181d" stroke-width="2.2"/>
+    <line x1="13" y1="121" x2="31" y2="121" stroke="#16181d" stroke-width="3.6" stroke-linecap="round"/>
+    <text x="0" y="150" text-anchor="middle" font-size="9.5" fill="#92400e">charge compressed</text>
+    <!-- rod + crank pin (phi=330, near TDC) -->
+    <line x1="0" y1="184" x2="-15" y2="334" stroke="#16181d" stroke-width="3" stroke-linecap="round"/>
+    <line x1="0" y1="360" x2="-15" y2="334" stroke="#16181d" stroke-width="4"/>
+    <circle cx="-15" cy="334" r="4" fill="#16181d"/>
+    <!-- piston near TDC (top 170) -->
+    <rect x="-45" y="170" width="90" height="28" fill="#d7dbe6" stroke="#16181d" stroke-width="1.5"/>
+    <line x1="-45" y1="177" x2="45" y2="177" stroke="#16181d" stroke-width="0.8"/>
+    <line x1="-45" y1="183" x2="45" y2="183" stroke="#16181d" stroke-width="0.8"/>
+    <circle cx="0" cy="184" r="3.5" fill="#ffffff" stroke="#16181d" stroke-width="1.2"/>
+    <!-- motion arrow UP -->
+    <line x1="36" y1="245" x2="36" y2="208" stroke="#4f46e5" stroke-width="3.4" marker-end="url(#acc)"/>
+  </g>
+
+  <!-- ================= PANEL 3 : POWER ================= -->
+  <g transform="translate(590,0)" font-family="system-ui,-apple-system,sans-serif">
+    <text x="0" y="76" text-anchor="middle" font-size="15" font-weight="700" fill="#dc2626">3 &#183; Power</text>
+    <text x="0" y="91" text-anchor="middle" font-size="10.5" fill="#6b7280">both closed &#183; ignition near TDC &#183; piston DOWN</text>
+    <rect x="-44" y="121" width="88" height="57" fill="#dc2626" opacity="0.12"/>
+    <use href="#cyl"/>
+    <!-- both valves CLOSED -->
+    <line x1="-22" y1="100" x2="-22" y2="121" stroke="#16181d" stroke-width="2.2"/>
+    <line x1="-31" y1="121" x2="-13" y2="121" stroke="#16181d" stroke-width="3.6" stroke-linecap="round"/>
+    <line x1="22" y1="100" x2="22" y2="121" stroke="#16181d" stroke-width="2.2"/>
+    <line x1="13" y1="121" x2="31" y2="121" stroke="#16181d" stroke-width="3.6" stroke-linecap="round"/>
+    <!-- spark firing -->
+    <path d="M0,121 L-3,126 L3,130 L0,134" fill="none" stroke="#dc2626" stroke-width="1.6"/>
+    <!-- combustion burst (star centred 0,150) -->
+    <path d="M17,150 L7.39,153.06 L12.02,162.02 L3.06,157.39 L0,167 L-3.06,157.39 L-12.02,162.02 L-7.39,153.06 L-17,150 L-7.39,146.94 L-12.02,137.98 L-3.06,142.61 L0,133 L3.06,142.61 L12.02,137.98 L7.39,146.94 Z" fill="#dc2626" opacity="0.9" stroke="#b91c1c" stroke-width="1"/>
+    <path d="M-80,118 L-30,148" stroke="#6b7280" stroke-width="1" fill="none"/>
+    <text x="-82" y="116" text-anchor="end" font-size="9.5" fill="#dc2626">ignition near TDC</text>
+    <!-- rod + crank pin (phi=30, just past TDC) -->
+    <line x1="0" y1="192" x2="15" y2="334" stroke="#16181d" stroke-width="3" stroke-linecap="round"/>
+    <line x1="0" y1="360" x2="15" y2="334" stroke="#16181d" stroke-width="4"/>
+    <circle cx="15" cy="334" r="4" fill="#16181d"/>
+    <!-- piston (top 178) moving down -->
+    <rect x="-45" y="178" width="90" height="28" fill="#d7dbe6" stroke="#16181d" stroke-width="1.5"/>
+    <line x1="-45" y1="185" x2="45" y2="185" stroke="#16181d" stroke-width="0.8"/>
+    <line x1="-45" y1="191" x2="45" y2="191" stroke="#16181d" stroke-width="0.8"/>
+    <circle cx="0" cy="192" r="3.5" fill="#ffffff" stroke="#16181d" stroke-width="1.2"/>
+    <!-- bold motion arrow DOWN (useful work) -->
+    <line x1="36" y1="152" x2="36" y2="206" stroke="#4f46e5" stroke-width="4" marker-end="url(#acc)"/>
+    <text x="44" y="186" text-anchor="start" font-size="9.5" fill="#4f46e5">useful work</text>
+  </g>
+
+  <!-- ================= PANEL 4 : EXHAUST ================= -->
+  <g transform="translate(800,0)" font-family="system-ui,-apple-system,sans-serif">
+    <text x="0" y="76" text-anchor="middle" font-size="15" font-weight="700" fill="#44495a">4 &#183; Exhaust</text>
+    <text x="0" y="91" text-anchor="middle" font-size="10.5" fill="#6b7280">exhaust open &#183; piston UP</text>
+    <rect x="-44" y="121" width="88" height="49" fill="#6b7280" opacity="0.14"/>
+    <use href="#cyl"/>
+    <!-- intake CLOSED (left), exhaust OPEN (right) -->
+    <line x1="-22" y1="100" x2="-22" y2="121" stroke="#16181d" stroke-width="2.2"/>
+    <line x1="-31" y1="121" x2="-13" y2="121" stroke="#16181d" stroke-width="3.6" stroke-linecap="round"/>
+    <line x1="22" y1="100" x2="22" y2="138" stroke="#16181d" stroke-width="2.2"/>
+    <line x1="13" y1="138" x2="31" y2="138" stroke="#16181d" stroke-width="3.6" stroke-linecap="round"/>
+    <!-- burned gas out -->
+    <line x1="30" y1="142" x2="84" y2="124" stroke="#6b7280" stroke-width="2.4" marker-end="url(#flo)"/>
+    <text x="40" y="116" text-anchor="start" font-size="9.5" fill="#44495a">burned gas out</text>
+    <!-- rod + crank pin (phi=330, near TDC) -->
+    <line x1="0" y1="184" x2="-15" y2="334" stroke="#16181d" stroke-width="3" stroke-linecap="round"/>
+    <line x1="0" y1="360" x2="-15" y2="334" stroke="#16181d" stroke-width="4"/>
+    <circle cx="-15" cy="334" r="4" fill="#16181d"/>
+    <!-- piston near TDC (top 170) -->
+    <rect x="-45" y="170" width="90" height="28" fill="#d7dbe6" stroke="#16181d" stroke-width="1.5"/>
+    <line x1="-45" y1="177" x2="45" y2="177" stroke="#16181d" stroke-width="0.8"/>
+    <line x1="-45" y1="183" x2="45" y2="183" stroke="#16181d" stroke-width="0.8"/>
+    <circle cx="0" cy="184" r="3.5" fill="#ffffff" stroke="#16181d" stroke-width="1.2"/>
+    <!-- motion arrow UP -->
+    <line x1="36" y1="245" x2="36" y2="208" stroke="#4f46e5" stroke-width="3.4" marker-end="url(#acc)"/>
+  </g>
+
+  <!-- cycle return arrow (panel 4 back to panel 1) -->
+  <path d="M800,438 L800,470 L170,470 L170,438" fill="none" stroke="#6b7280" stroke-width="1.6" marker-end="url(#ah)"/>
+  <text x="485" y="463" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="11" fill="#6b7280">cycle repeats</text>
+
+  <!-- bottom notes + camshaft 2:1 inset -->
+  <g font-family="system-ui,-apple-system,sans-serif">
+    <text x="470" y="500" text-anchor="middle" font-size="13" font-weight="600" fill="#16181d">Two crankshaft revolutions (720&#176;) = one power stroke</text>
+
+    <!-- 2:1 gear inset -->
+    <g transform="translate(330,560)">
+      <circle cx="0" cy="0" r="22" fill="#eef0f6" stroke="#16181d" stroke-width="1.5"/>
+      <circle cx="0" cy="0" r="3" fill="#16181d"/>
+      <circle cx="33" cy="0" r="11" fill="#eef0f6" stroke="#16181d" stroke-width="1.5"/>
+      <circle cx="33" cy="0" r="2.4" fill="#16181d"/>
+      <text x="0" y="40" text-anchor="middle" font-size="9.5" fill="#44495a">crank</text>
+      <text x="33" y="40" text-anchor="middle" font-size="9.5" fill="#44495a">cam</text>
+      <text x="16" y="-30" text-anchor="middle" font-size="11" font-weight="600" fill="#16181d">2 : 1</text>
+    </g>
+    <text x="392" y="556" text-anchor="start" font-size="12" fill="#44495a">Camshaft turns at half crank speed (2:1):</text>
+    <text x="392" y="573" text-anchor="start" font-size="12" fill="#44495a">one camshaft turn per two crankshaft turns,</text>
+    <text x="392" y="590" text-anchor="start" font-size="12" fill="#44495a">so each valve opens once per cycle.</text>
+
+    <text x="470" y="610" text-anchor="middle" font-size="10.5" fill="#6b7280">valve state: lowered off its seat = OPEN &#183; seated flush in the head = CLOSED</text>
+  </g>
+</svg>

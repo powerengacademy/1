@@ -1,0 +1,69 @@
+# dependencies
+/node_modules
+/.pnp
+.pnp.*
+
+# testing
+/coverage
+/test-results
+/playwright-report
+/blob-report
+/playwright/.cache
+/tests/e2e/.auth
+
+# next.js
+/.next/
+/out/
+next-env.d.ts
+
+# production
+/build
+
+# misc
+.DS_Store
+*.pem
+Thumbs.db
+
+# debug
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+
+# local env files — NEVER commit secrets
+.env
+.env*.local
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+
+# vercel
+.vercel
+
+# typescript
+*.tsbuildinfo
+
+# supabase local
+/supabase/.branches
+/supabase/.temp
+/supabase/.env
+
+# turbo / caches
+.turbo
+.eslintcache
+
+# editor
+.idea
+.vscode/*
+!.vscode/extensions.json
+
+# Claude Code harness/session config (incl. the bg-isolation workaround)
+.claude/
+
+# Large hero background video � serve from a CDN in prod, do not commit
+public/*.mp4
+
+# Large/copyrighted source assets — kept LOCAL only, never committed
+course-content/
+content/Main Page Video/
