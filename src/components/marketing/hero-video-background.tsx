@@ -10,8 +10,8 @@ import { useReducedMotionSafe } from '@/lib/motion/use-reduced-motion-safe';
  *
  * Performance + a11y guards (the source can be heavy):
  *  - prefers-reduced-motion → render nothing (dark hero shows through).
- *  - DESKTOP ONLY (>=1024px) and only on a non-Save-Data, non-slow connection, so a
- *    phone on cellular never downloads it (Core Web Vitals + data).
+ *  - shown on mobile + desktop, but skipped on Save-Data / 2g-slow connections so a poor
+ *    cellular link never downloads it (Core Web Vitals + data).
  *  - a visible Pause/Play control (WCAG 2.2.2 Pause, Stop, Hide for >5s motion).
  */
 export function HeroVideoBackground({ src }: { src: string }) {
@@ -22,13 +22,14 @@ export function HeroVideoBackground({ src }: { src: string }) {
 
   React.useEffect(() => {
     if (reduced) return;
-    const wide = window.matchMedia('(min-width: 1024px)').matches;
     const conn = (
       navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }
     ).connection;
     const saveData = conn?.saveData === true;
     const slow = Boolean(conn?.effectiveType && /(^|\b)(2g|slow)/.test(conn.effectiveType));
-    if (wide && !saveData && !slow) setShow(true);
+    // Mobile + desktop (founder's call) — still skipped on Save-Data / 2g-slow so a poor
+    // cellular link never pulls the heavy clip. (Re-encoding to <8MB is a backlog item.)
+    if (!saveData && !slow) setShow(true);
   }, [reduced]);
 
   if (reduced || !show) return null;

@@ -136,7 +136,7 @@ export function FirstLoginPage({
         {/* Zone B — sticky-bottom CTA */}
         {firstObjectiveHref && (
           <motion.div
-            className="fixed bottom-0 left-0 right-0 z-20 px-5"
+            className="fixed bottom-0 left-0 right-0 z-20 bg-bg px-5"
             // Clear the 56px global BottomNav (z-40) so the primary CTA is never
             // occluded/untappable on phones; plus the device safe area.
             style={{ paddingBottom: 'calc(3.5rem + max(env(safe-area-inset-bottom), 16px))' }}
