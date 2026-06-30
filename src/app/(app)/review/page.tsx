@@ -34,6 +34,7 @@ export default async function ReviewPage() {
   return (
     <div className="flex flex-col gap-8">
       <SectionHeading
+        as="h1"
         eyebrow="Review"
         title="Due today"
         sub="Retrieval practice on a spaced schedule. Recall each card, rate how it went, and SM-2 sets the next interval."

@@ -115,6 +115,7 @@ export default async function UpgradePage() {
   return (
     <div className="flex flex-col gap-8">
       <SectionHeading
+        as="h1"
         eyebrow="Unlock"
         title="Get the full platform"
         sub="You’ve seen the first lesson. Unlock everything — the full question bank, the exam simulator, spaced-repetition review, and your instructor. Access until you pass, no monthly clock."

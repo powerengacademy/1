@@ -50,6 +50,7 @@ export default async function SubscribePage() {
   return (
     <div className="flex flex-col gap-8">
       <SectionHeading
+        as="h1"
         eyebrow={isSwitch ? 'Switch paper' : 'Practice subscription'}
         title={isSwitch ? 'Switch to a different paper' : 'Choose your paper'}
         sub={

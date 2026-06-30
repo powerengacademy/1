@@ -50,6 +50,7 @@ export default async function PracticePage({
     return (
       <div className="flex flex-col gap-8">
         <SectionHeading
+          as="h1"
           eyebrow="Practice"
           title={profile?.targetClass ? `${profile.targetClass} Class — coming soon` : 'Choose your class first'}
           sub={
@@ -69,6 +70,7 @@ export default async function PracticePage({
     return (
       <div className="flex flex-col gap-8">
         <SectionHeading
+          as="h1"
           eyebrow="Practice"
           title="Your question bank is being prepared"
           sub="The verified practice bank for your class is not available right now. This is usually brief — please check back shortly."
@@ -111,6 +113,7 @@ export default async function PracticePage({
   return (
     <div className="flex flex-col gap-8">
       <SectionHeading
+        as="h1"
         eyebrow="Practice"
         title={topicName ? `Practice: ${topicName}` : 'Adaptive practice'}
         sub="Each question is matched to your current mastery. Answer, see the rationale, and watch the gauge climb."

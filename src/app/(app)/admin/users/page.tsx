@@ -27,6 +27,7 @@ export default async function AdminUsersPage({
   return (
     <div className="flex flex-col gap-6">
       <SectionHeading
+        as="h1"
         eyebrow="Admin"
         title="User accounts"
         sub={`${users.length} account${users.length === 1 ? '' : 's'}${q ? ` matching “${q}”` : ''} · every user’s details + activity log`}

@@ -39,7 +39,7 @@ export default async function AdminUserDetailPage({
         <Link href="/admin/users" className="text-label text-accent hover:underline">
           ← All users
         </Link>
-        <SectionHeading eyebrow="Admin · User" title={u.email || u.name || u.id.slice(0, 8)} />
+        <SectionHeading as="h1" eyebrow="Admin · User" title={u.email || u.name || u.id.slice(0, 8)} />
       </div>
 
       <div className="grid gap-5 md:grid-cols-2">
