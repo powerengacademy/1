@@ -94,5 +94,28 @@ Cloudflare → the alt domains (powerengineeracademy.com, powerengacademy.ca) �
 
 ---
 
-## Redesign status
-_(Structural/layout/coherence/mobile redesign — see the next section, appended after the build.)_
+## Redesign — structural/layout/coherence/mobile (task #4)
+
+Ran a 14-agent structural audit of every surface (marketing, funnel, learning space) × two lenses (HMI/structure/mobile + conversion/coherence) vs the FORGE blueprint → **82 findings synthesized into a 22-item ranked build plan**. Verdict: *genuinely close to the blueprint on the load-bearing laws* (warm-paper + one forge heat, no navy/gold; prices real + fail-closed; links resolve; role=meter + reduced-motion honored) — gaps were coherence/mobile/content-truth, not structure.
+
+**Implemented 18 of 22 (every P0/P1 + most P2/P3), each committed with tsc + lint + 545 tests + `next build` green:**
+- **Content-truth (P1):** removed every fabricated "100% verified answer keys" across 6 surfaces → "independently audited answer keys"; hook sample "Real exam question" → "SOPEEC-style question".
+- **The signature instrument (P0):** exam + mock RESULTS dial now renders the real PASS·65 score instrument (zoneMode=score + summit tick + live hub) instead of a plain mastery dial.
+- **Mobile 375px:** the reveal (funnel peak) now uses the vertical PathViz on mobile (no side-scroll/9px-truncation); mock navigator height-capped; exam sticky bars re-pinned + warmed; footer + promo 44px tap targets; daily-loop primary surfaced first on mobile.
+- **Shell discipline (P1):** runners/exam/tutor are now immersive — the mobile bottom-nav is suppressed there (timed paid exam no longer has a one-tap escape; ContextBar Jump palette remains the way out).
+- **Visual coherence:** forge-bright no longer leaks into text/decoration (coming-soon stamp, splash tagline, analyzing wave); one canonical coming-soon direction; forge-restraint (demoted a competing secondary CTA); warmed the header; unified checkmark colour; 3px focus token + forge-bright rings on cast-iron.
+- **A11y:** hero gauge pause/play (WCAG 2.2.2) + readiness-not-pass copy; reveal pace presets are a real keyboard radiogroup; tutor label no longer dangles.
+- **Conversion:** paywall anchored against the incumbent per-paper price (from a constant).
+
+**Deliberately deferred (documented, not regressions) — 4 items:**
+1. **rank 13** onboarding "rail-less but cast-iron" shell restructure — visual restructure of the acquisition flagship's layout; higher regression risk than value while unattended. The funnel already uses the cast-iron tokens.
+2. **rank 16** reorder the home funnel (differentiation/proof before the price ladder) — touches the founder's deliberate conversion ordering; wanted a founder call.
+3. **rank 17** rename CTAs to the canonical "Start free — no card" + thread selected class into onboarding — the copy is founder-owned; the class-intent nicety is a safe follow-up.
+4. Minor parts of ranks 6/19/22 where I stopped at the founder's intent line.
+
+**Judgment calls where I diverged from the audit (each defensible):**
+- Kept the **"100% Pass guarantee"** (a conditional policy/promise, not an empirical stat) and the founder's **redline-on-"free"** hero motif — both deliberate founder choices; removing them overreached.
+- Coming-soon stamp uses **on-iron** text (not the audit's literal `text-accent`) — forge on dark cast-iron fails contrast (~2.6:1); legibility + the "no forge-bright text" law both satisfied.
+- On the security audit, **rejected** the recommendation to REVOKE the RLS predicate helpers after **empirically proving** on the live DB that it breaks every logged-in read.
+
+Residual redesign follow-ups (non-blocking) are the 4 deferred items above; the learn-zone and tutor-chat internals deserve a dedicated first-class pass (the audit's learn agent errored, so that surface got a lighter review).
