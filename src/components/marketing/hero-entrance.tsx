@@ -47,7 +47,7 @@ export function HeroEntrance() {
         className="max-w-2xl font-serif text-display-1 font-semibold leading-tight text-white"
       >
         Learn power engineering.{' '}
-        <span className="text-accent">Pass the SOPEEC exam.</span>
+        <span className="text-accent-bright">Pass the SOPEEC exam.</span>
       </motion.h1>
 
       <motion.p
