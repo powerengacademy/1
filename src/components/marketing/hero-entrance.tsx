@@ -61,7 +61,9 @@ export function HeroEntrance() {
         variants={variants}
         initial="hidden"
         animate="visible"
-        className="font-serif text-[clamp(38px,10.5vw,48px)] font-semibold leading-[1.06] tracking-[-0.02em] text-white [text-wrap:balance] sm:text-[56px] lg:text-[64px]"
+        // 9.5vw (not 10.5): at 375px the extra line pushed the CTA below the
+        // natural fold line — mass matters, but the button landing high matters more.
+        className="font-serif text-[clamp(34px,9.5vw,48px)] font-semibold leading-[1.06] tracking-[-0.02em] text-white [text-wrap:balance] sm:text-[56px] lg:text-[64px]"
       >
         Pass your power engineering exam{' '}
         {/* The payoff clause is the weapon — one visual beat, all forge-bright,
@@ -127,7 +129,7 @@ export function HeroEntrance() {
             { value: '1 payment', label: 'yours until you pass' },
           ].map((s) => (
             <div key={s.label} className="flex flex-1 flex-col gap-1">
-              <span className="whitespace-nowrap font-mono text-[16px] font-bold leading-none text-white sm:text-[18px]">
+              <span className="whitespace-nowrap font-mono text-[19px] font-bold leading-none text-white sm:text-[21px]">
                 {s.value}
               </span>
               <span className="font-mono text-[10px] uppercase tracking-label text-on-iron-muted">
@@ -136,7 +138,7 @@ export function HeroEntrance() {
             </div>
           ))}
         </div>
-        <p className="font-mono text-[11px] uppercase tracking-label text-on-iron-muted">
+        <p className="font-mono text-[12px] uppercase tracking-label text-on-iron/80">
           For SOPEEC-standardized sittings — ABSA · TSSA · Technical Safety BC · TSASK &amp; more
         </p>
       </motion.div>

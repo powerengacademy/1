@@ -104,6 +104,10 @@ export function HeroGauge() {
       />
 
       <div className="relative flex w-full flex-col items-center gap-3 rounded-xl border border-accent-line bg-surface-1 p-6 shadow-raised">
+        {/* Plain-language instrument title (final 5-second panel: "THE LINE / 17 /
+            READY" needed the paragraph below to decode — a dial must say what it
+            measures ON the dial). */}
+        <p className="font-semibold text-text">Your exam readiness</p>
         {/* Pause/Play — WCAG 2.2.2 control for the auto-climbing demo (>5s). Hidden
             under reduced-motion (there is no motion to pause). */}
         {!reduced && (
