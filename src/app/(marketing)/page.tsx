@@ -15,6 +15,7 @@ import {
 } from '@/components/ui';
 import { HeroEntrance, HeroGauge, Reveal, RevealGroup } from '@/components/marketing';
 import { HeroVideoBackground } from '@/components/marketing/hero-video-background';
+import { HomeSampleQuestion } from '@/components/marketing/home-sample-question';
 import { CONTENT_FACTS, PRICES_CAD, PRICE_KEYS, SITE, formatCount } from '@/contracts';
 import {
   JsonLd,
@@ -189,6 +190,26 @@ export default function HomePage() {
         </RevealGroup>
       </Container>
 
+      {/* PROVE the claim just made — interactively. The section above says "we
+          built you a teacher"; this hands the visitor one real interaction that
+          demonstrates it: tap a wrong answer and get taught WHY that exact choice
+          is a trap. Show-don't-tell — the one thing a static competitor demo
+          can't copy is per-distractor teaching. */}
+      <Container as="section" className="py-14 sm:py-16">
+        <Reveal standalone className="mx-auto mb-8 flex max-w-2xl flex-col items-center gap-3 text-center">
+          <Eyebrow>Feel it yourself</Eyebrow>
+          <h2 className="max-w-xl font-serif text-display-2 font-semibold leading-tight text-text">
+            One question. Get it wrong on purpose.
+          </h2>
+          <p className="max-w-prose text-body text-text-secondary">
+            Every question here teaches — pick the answer you&apos;d guess and watch what happens.
+          </p>
+        </Reveal>
+        <Reveal standalone>
+          <HomeSampleQuestion />
+        </Reveal>
+      </Container>
+
       {/* Proof section — 3 stat cards */}
       <Container as="section" className="py-6 sm:py-8">
         <RevealGroup className="mx-auto grid max-w-3xl grid-cols-1 gap-5 sm:grid-cols-3">
@@ -222,6 +243,51 @@ export default function HomePage() {
                 <span aria-hidden className="h-1 w-10 rounded-pill bg-accent" />
                 <h3 className="font-serif text-card-h3 font-semibold text-text">{p.title}</h3>
                 <p className="text-body text-text-secondary">{p.body}</p>
+              </Card>
+            </Reveal>
+          ))}
+        </RevealGroup>
+      </Container>
+
+      <Hairline />
+
+      {/* How it works — the 4-step journey, so the whole model is graspable in one
+          scan before any price appears (comprehension precedes conversion). */}
+      <Container as="section" className="py-20 sm:py-24">
+        <SectionHeading
+          align="center"
+          eyebrow="How it works"
+          title="Four steps from first question to exam day"
+          className="mx-auto"
+        />
+        <RevealGroup className="mx-auto mt-12 grid max-w-4xl gap-5 sm:grid-cols-2 lg:grid-cols-4">
+          {[
+            {
+              step: '01',
+              title: 'Pick your paper',
+              body: 'Choose the exact SOPEEC paper you’re writing and take the free placement — no card.',
+            },
+            {
+              step: '02',
+              title: 'Study your path',
+              body: 'The Chief teaches objective by objective, finds your weak spots, and drills them until they hold.',
+            },
+            {
+              step: '03',
+              title: 'Prove it under the clock',
+              body: 'Timed mocks at the real exam weightings — open code book, no feedback until you submit.',
+            },
+            {
+              step: '04',
+              title: 'Sit with confidence',
+              body: 'When your needle clears the line, you’re ready. If the exam disagrees, your access reopens free.',
+            },
+          ].map((s) => (
+            <Reveal key={s.step} className="h-full">
+              <Card padding="lg" className="flex h-full flex-col gap-2.5">
+                <span className="font-mono text-readout font-bold text-accent">{s.step}</span>
+                <h3 className="font-serif text-card-h3 font-semibold text-text">{s.title}</h3>
+                <p className="text-body-sm text-text-secondary">{s.body}</p>
               </Card>
             </Reveal>
           ))}
