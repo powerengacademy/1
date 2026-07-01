@@ -172,7 +172,18 @@ function resumeReason(band: Band): string {
 }
 
 export function buildLearningPath(input: BuildPathInput): LearningPath {
-  const sortedSections = [...input.sections].sort((a, b) => a.sortOrder - b.sortOrder);
+  // Each PAPER's sections have their own independent sortOrder sequence starting
+  // at 0 (paper 4A: A=0,B=1,C=2...; paper 4B: B1=0,B2=1,B3=2... — separate papers,
+  // separate numbering). A whole-class view combines sections from every paper the
+  // learner owns, so sorting by sortOrder alone interleaved them paper-over-paper
+  // (A, B1, B, B2, C, B3...) instead of keeping each paper's syllabus contiguous.
+  // Group by paper FIRST (papers themselves in their natural code order, e.g. "4A"
+  // before "4B"), THEN by sortOrder within that paper.
+  const sortedSections = [...input.sections].sort((a, b) => {
+    const paperCompare = (a.paperCode ?? '').localeCompare(b.paperCode ?? '');
+    if (paperCompare !== 0) return paperCompare;
+    return a.sortOrder - b.sortOrder;
+  });
   const sectionNodes: SectionNode[] = [];
 
   let totalObjectives = 0;

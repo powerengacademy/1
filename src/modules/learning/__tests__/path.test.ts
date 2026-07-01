@@ -114,4 +114,31 @@ describe('buildLearningPath', () => {
     });
     expect(path.sections[0]!.objectives[0]!.steps.some((s) => s.kind === 'review')).toBe(true);
   });
+
+  it('keeps each paper\'s syllabus contiguous in a whole-class view instead of interleaving by raw sortOrder', () => {
+    // Regression: paper 4A's sections (A, B, C...) and paper 4B's sections
+    // (B1, B2, B3...) each have their OWN sortOrder sequence starting at 0.
+    // Sorting the combined whole-class list by sortOrder alone previously
+    // interleaved them (A, B1, B, B2, C, B3...) instead of A, B, C, ... B1, B2, B3.
+    const paperA = (id: string, sortOrder: number): SectionInput => ({
+      sectionId: id,
+      title: `${id}. Paper A section`,
+      paperId: 'paper-4a',
+      paperCode: '4A',
+      sortOrder,
+      objectives: [obj({ objectiveId: `${id}-o1`, sectionId: id })],
+    });
+    const paperB = (id: string, sortOrder: number): SectionInput => ({
+      sectionId: id,
+      title: `${id}. Paper B section`,
+      paperId: 'paper-4b',
+      paperCode: '4B',
+      sortOrder,
+      objectives: [obj({ objectiveId: `${id}-o1`, sectionId: id })],
+    });
+    const path = buildLearningPath({
+      sections: [paperA('A', 0), paperB('B1', 0), paperA('B', 1), paperB('B2', 1), paperA('C', 2)],
+    });
+    expect(path.sections.map((s) => s.sectionId)).toEqual(['A', 'B', 'C', 'B1', 'B2']);
+  });
 });
