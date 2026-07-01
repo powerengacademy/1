@@ -29,13 +29,15 @@ export function HeroEntrance() {
 
   return (
     <div className="flex flex-col items-start gap-7">
+      {/* Nameplate legend — an instrument-panel label with a redline tick. */}
       <motion.span
         custom={0}
         variants={variants}
         initial="hidden"
         animate="visible"
-        className="inline-flex items-center rounded-full border border-accent/30 bg-accent/10 px-4 py-1.5 font-mono text-label uppercase tracking-label text-accent-bright"
+        className="inline-flex items-center gap-2.5 font-mono text-label uppercase tracking-label text-on-iron-muted"
       >
+        <span aria-hidden="true" className="inline-block h-3 w-[3px] rounded-sm bg-danger" />
         {"Canada's power-engineering academy"}
       </motion.span>
 
@@ -46,8 +48,17 @@ export function HeroEntrance() {
         animate="visible"
         className="max-w-2xl font-serif text-display-1 font-semibold leading-tight text-white"
       >
-        Learn power engineering.{' '}
-        <span className="text-accent-bright">Pass the SOPEEC exam.</span>
+        Get above the{' '}
+        <span className="relative whitespace-nowrap">
+          redline
+          {/* the literal redline — the brand's own line, drawn under the word */}
+          <span
+            aria-hidden="true"
+            className="absolute -bottom-1 left-0 h-[3px] w-full rounded-full bg-danger"
+          />
+        </span>
+        .{' '}
+        <span className="text-on-iron-muted">Pass your SOPEEC paper.</span>
       </motion.h1>
 
       <motion.p
@@ -72,15 +83,15 @@ export function HeroEntrance() {
       >
         <Link
           href="/onboarding"
-          className="inline-flex h-12 items-center justify-center rounded-lg bg-accent px-6 font-semibold text-white shadow-sm transition-colors hover:bg-accent-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-iron"
+          className="inline-flex h-12 items-center justify-center rounded-lg bg-accent px-6 font-semibold text-white shadow-accent transition-colors hover:bg-accent-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-iron"
         >
           Begin your training
         </Link>
         <Link
-          href="/pricing"
-          className="inline-flex h-12 items-center justify-center rounded-lg border border-iron-700 px-6 font-semibold text-on-iron-muted transition-colors hover:border-iron-700 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-iron"
+          href="#method"
+          className="inline-flex h-12 items-center justify-center rounded-lg border border-iron-700 px-6 font-semibold text-on-iron transition-colors hover:border-on-iron-muted hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-iron"
         >
-          See pricing
+          See how it works
         </Link>
       </motion.div>
 

@@ -88,7 +88,7 @@ export function HeroGauge() {
       transition={reduced ? { duration: 0 } : SPRING}
       className="relative mx-auto flex w-full max-w-sm flex-col items-center gap-5"
     >
-      {/* Soft indigo halo behind the instrument — bright, brand-forward. */}
+      {/* Soft forge halo behind the instrument. */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute -inset-6 -z-10 rounded-pill bg-accent-soft blur-2xl"
@@ -149,7 +149,9 @@ export function HeroGauge() {
           Be confident in your readiness. Our adaptive engine tracks your true
           exam-readiness across every lesson, answered question, and internal mock —
           pinpointing your weak spots and reinforcing them until they hold.{' '}
-          <span className="text-text-muted">Illustrative — your real dial fills as you learn.</span>
+          <span className="text-text-muted">
+            Illustrative — take the free placement and watch your needle land.
+          </span>
         </figcaption>
       </div>
     </motion.figure>
