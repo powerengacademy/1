@@ -48,16 +48,16 @@ export function HeroEntrance() {
         animate="visible"
         className="max-w-2xl font-serif text-display-1 font-semibold leading-tight text-white"
       >
-        Pass your power engineering exam on your{' '}
+        Pass your power engineering exam — or keep training{' '}
         <span className="relative whitespace-nowrap">
-          first shot
-          {/* the redline motif — the line you clear, drawn under the promise */}
+          free
+          {/* the redline motif — the line you clear */}
           <span
             aria-hidden="true"
             className="absolute -bottom-1 left-0 h-[3px] w-full rounded-full bg-danger"
           />
-        </span>
-        .
+        </span>{' '}
+        until you do.
       </motion.h1>
 
       <motion.p
@@ -68,10 +68,11 @@ export function HeroEntrance() {
         className="max-w-prose text-sub leading-[2.1]"
       >
         <span className="box-decoration-clone rounded bg-iron/70 px-2 py-1 text-on-iron/95 [-webkit-box-decoration-break:clone]">
-          Guided lessons, adaptive tests, full mock exams, a tutor on call, and a live
-          readiness tracker that tells you honestly when you&apos;re ready — everything it
-          takes to walk into that exam room and pass. Reviewed by a 1st-class chief, and
-          access until you do.
+          Meet the Chief — a real AI instructor that reads every answer, hunts your weak
+          spots, and drills them until they hold. Around it: guided lessons, adaptive tests,
+          spaced review that makes it stick, and full mock exams — with a readiness gauge
+          that tells you honestly when you&apos;re ready to sit. One payment, and access
+          until you pass.
         </span>
       </motion.p>
 

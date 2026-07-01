@@ -132,6 +132,16 @@ export const LANDING_FAQ: readonly FaqEntry[] = [
     answer: `A Paper Pass is $${PRICES_CAD.PAPER_PASS['4th']} for a 4th-class paper or $${PRICES_CAD.PAPER_PASS['3rd']} for a 3rd-class paper — one payment, yours until you pass, with no monthly clock. A Class Pass covers every paper in your class from $${PRICES_CAD.LEVEL_PASS['4th'].toLocaleString()}. Competing prep courses charge upward of $${INCUMBENT_PRICE_PER_PAPER_CAD} per paper for practice exams and a textbook — with no teaching — so a full 3rd Class can run roughly $${INCUMBENT_THIRD_CLASS_CAD.toLocaleString()} there. Prefer to just drill questions? The Practice subscription is $${PRICES_CAD.PRACTICE_MONTHLY}/month. And the first lesson is free, so you can start today.`,
   },
   {
+    question: 'Why one payment instead of a cheap monthly plan?',
+    answer:
+      "A subscription earns more every month you don't pass — its incentives point the wrong way. A Paper Pass is one payment and it's yours until you pass; if you fall short, we reopen your access free. You never pay to fail, and no monthly clock pressures you to sit before you're ready. Cheaper up front isn't cheaper if it's built to keep you paying.",
+  },
+  {
+    question: 'When should I start?',
+    answer:
+      "The day your exam date is set. Retention is built by spacing, not cramming — the methods that make this stick need the weeks before your sitting to do their work. Sittings are months apart, so a missed one is months lost. Start free tonight; it costs nothing to begin.",
+  },
+  {
     question: 'Is Power Eng Academy accredited or affiliated with SOPEEC?',
     answer: SITE.notAffiliatedDisclaimer + ' We align our practice with the published SOPEEC syllabus, but we are an independent academy, not a certifying body.',
   },

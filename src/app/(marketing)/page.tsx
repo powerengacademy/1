@@ -187,27 +187,28 @@ export default function HomePage() {
       {/* A new genre of learning — the reframed "why we're different". */}
       <Container as="section" className="py-20 sm:py-24">
         <Reveal standalone className="mx-auto flex max-w-3xl flex-col items-center gap-4 text-center">
-          <Eyebrow>A new genre of learning</Eyebrow>
+          <Eyebrow>Why this isn&apos;t a quiz site</Eyebrow>
           <h2 className="max-w-2xl font-serif text-display-2 font-semibold leading-tight text-text">
-            We&apos;re not an academy. We&apos;re a new genre of learning.
+            Everyone else hands you a question bank. We built you a teacher.
           </h2>
           <p className="max-w-prose text-body-lg text-text-secondary">
-            Textbooks teach everyone the same way and hope it sticks. We built an instructor that
-            adapts to one person — you: it reads every answer, finds every weak spot, and reinforces
-            it with the methods learning science proved decades ago but no one in this trade ever
-            shipped. That isn&apos;t a better course. It&apos;s a different category.
+            A question bank tests what you already know and leaves you to find the gaps alone. The
+            Chief teaches — it reads every answer, finds every weak spot, and rebuilds it with the
+            methods learning science proved decades ago but no one in this trade ever shipped. Then
+            it tells you, honestly, when you&apos;re ready. You pay once and keep it until you pass —
+            a subscription profits while you&apos;re stuck; we&apos;re built to get you out.
           </p>
         </Reveal>
         <RevealGroup className="mx-auto mt-12 grid max-w-3xl gap-5 sm:grid-cols-2">
           <Reveal className="h-full">
             <Card padding="lg" className="flex h-full flex-col gap-4">
               <span className="font-mono text-label uppercase tracking-label text-text-muted">
-                The textbook era
+                The old way — and the rented one
               </span>
               <ul className="flex flex-col gap-2.5 text-body text-text-secondary">
                 <li>$600+ a paper for a textbook that can&apos;t tell you&apos;re lost</li>
                 <li>The same pages for everyone — whether you ace it or fail it</li>
-                <li>A six-month clock; miss the date and you buy it all again</li>
+                <li>Or rented by the month — upgrade-walls on the tools you need, gone the day you stop paying</li>
                 <li>No one to ask at 11 p.m. before a 6 a.m. shift</li>
               </ul>
             </Card>
@@ -251,7 +252,7 @@ export default function HomePage() {
       <Container as="section" id="method" className="py-20 sm:py-24">
         <SectionHeading
           eyebrow="The method"
-          title="A genuinely better way to earn the trade"
+          title="How engineers are actually made"
           sub="Not another question bank — an academy with a point of view about how engineers are made."
         />
         <RevealGroup className="mt-14 grid gap-5 sm:grid-cols-2">
@@ -322,7 +323,7 @@ export default function HomePage() {
           {[
             {
               value: formatCount(CONTENT_FACTS.questionCount),
-              label: 'Original questions, audited',
+              label: 'Original questions — every one audited · zero wrong keys',
               tone: 'default' as const,
             },
             {
