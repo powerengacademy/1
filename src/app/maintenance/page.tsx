@@ -18,14 +18,14 @@ export default async function MaintenancePage() {
   const lock = await getSitePublicStatus();
   const message =
     lock.maintenanceMessage?.trim() ||
-    "Power Engineer Pro is briefly offline for scheduled maintenance. We'll be back shortly — thanks for your patience.";
+    "Power Eng Academy is briefly offline for scheduled maintenance. We'll be back shortly — thanks for your patience.";
 
   return (
     <main className="flex min-h-dvh flex-col items-center justify-center gap-6 bg-bg px-6 text-center">
       <div className="flex items-center gap-2">
         <span className="h-3 w-3 rounded-full bg-accent" aria-hidden="true" />
         <span className="font-mono text-label uppercase tracking-widest text-text-secondary">
-          Power Engineer Pro
+          Power Eng Academy
         </span>
       </div>
       <h1 className="font-serif text-display-2 font-semibold text-text">We&apos;ll be right back</h1>

@@ -76,7 +76,7 @@ export function Sidebar({
         className="flex items-center gap-2 border-b border-border px-5 py-4 font-saira text-lg font-semibold tracking-logo text-text transition-opacity duration-fast hover:opacity-80"
       >
         <span className="inline-block h-2 w-2 rounded-full bg-accent" aria-hidden="true" />
-        Power Engineer Pro
+        Power Eng Academy
       </Link>
 
       <nav aria-label="Primary" className="flex-1 overflow-y-auto p-3">

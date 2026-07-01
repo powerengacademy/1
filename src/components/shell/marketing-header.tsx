@@ -23,7 +23,7 @@ export function MarketingHeader() {
           className="flex items-center gap-2.5 justify-self-start font-serif text-2xl font-semibold tracking-logo text-text transition-opacity duration-fast hover:opacity-80"
         >
           <span className="inline-block h-2.5 w-2.5 rounded-full bg-accent" aria-hidden="true" />
-          Power Engineer Pro
+          Power Eng Academy
         </Link>
 
         {/* Centered nav — more generous spacing than the app bar. */}

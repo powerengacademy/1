@@ -1,6 +1,6 @@
-# Power Engineer Pro
+# Power Eng Academy
 
-Canada's AI-native power-engineering academy — **powerengineerpro.ca**.
+Canada's AI-native power-engineering academy — **powerengacademy.com**.
 Learn power engineering with an AI instructor built to be the best teacher in the
 world, inside an Apple-grade, instrument-panel interface. North-star metric:
 verified student **pass rate**.
@@ -67,5 +67,5 @@ reference/        # prototype.html (visual reference)
 
 Supabase / Stripe / Anthropic keys; **verifying all safety-critical content**
 (an AI must never ship unverified power-engineering safety facts); approving
-brand/legal copy. Power Engineer Pro is independent and not affiliated with SOPEEC or
+brand/legal copy. Power Eng Academy is independent and not affiliated with SOPEEC or
 any provincial authority.

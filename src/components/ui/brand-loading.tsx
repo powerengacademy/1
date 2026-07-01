@@ -8,10 +8,10 @@ import { EASE, useReducedMotionSafe } from './motion';
  * The premium, branded loading moment for the main app shell (the authenticated
  * app's route-level Suspense fallback). Distinct from the generic `LoadingState`
  * (a small spinner + label) used by in-page route loaders — this is the
- * full "entering Power Engineer Pro" beat.
+ * full "entering Power Eng Academy" beat.
  *
  * Motion (V2 "animated" layer; reuses the shared EASE; all reduced-motion-safe):
- *  - The "Power Engineer Pro" wordmark breathes with a calm, infinite PULSE
+ *  - The "Power Eng Academy" wordmark breathes with a calm, infinite PULSE
  *    (opacity 1 ↔ 0.7, scale 1 ↔ 0.98, ~1.6s ease-in-out) — present immediately,
  *    no entrance.
  *  - The tagline rises in just after (opacity 0 → 1, y 8 → 0, ~0.3s, slight
@@ -38,7 +38,7 @@ export function BrandLoading() {
         >
           <span className="inline-block h-2.5 w-2.5 rounded-full bg-accent" aria-hidden="true" />
           <span className="font-serif text-3xl font-semibold tracking-logo text-text">
-            Power Engineer Pro
+            Power Eng Academy
           </span>
         </motion.div>
 

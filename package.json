@@ -1,8 +1,8 @@
 {
-  "name": "power-engineer-pro",
+  "name": "power-eng-academy",
   "version": "0.1.0",
   "private": true,
-  "description": "Power Engineer Pro — Canada's AI-native power-engineering academy (powerengineerpro.ca)",
+  "description": "Power Eng Academy — Canada's AI-native power-engineering academy (powerengacademy.com)",
   "engines": {
     "node": ">=20.0.0"
   },

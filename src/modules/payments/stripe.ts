@@ -32,7 +32,7 @@ export function getStripe(): Stripe {
   cached = new Stripe(key, {
     apiVersion: STRIPE_API_VERSION as Stripe.LatestApiVersion,
     typescript: true,
-    appInfo: { name: 'Power Engineer Pro', url: 'https://powerengineerpro.ca' },
+    appInfo: { name: 'Power Eng Academy', url: 'https://powerengacademy.com' },
   });
   return cached;
 }

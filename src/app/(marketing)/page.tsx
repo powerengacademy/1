@@ -1,4 +1,4 @@
-﻿import Link from 'next/link';
+import Link from 'next/link';
 import type { Metadata } from 'next';
 import {
   Accordion,
@@ -34,7 +34,7 @@ import { CheckoutButton } from '@/modules/payments/components/checkout-button';
 import { EmailCaptureForm } from '@/modules/marketing/email-capture-form';
 
 export const metadata: Metadata = {
-  // absolute: this IS the brand title, so suppress the "· Power Engineer Pro"
+  // absolute: this IS the brand title, so suppress the "· Power Eng Academy"
   // template that would otherwise double the brand on the homepage.
   title: { absolute: `${SITE.name} — ${SITE.tagline}` },
   description:

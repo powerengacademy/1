@@ -29,8 +29,8 @@ export function buildWeeklyReport(input: WeeklyReportInput): WeeklyReportEmail {
 
   const subject =
     questionsThisWeek > 0
-      ? `Your week: ${questionsThisWeek} questions answered — Power Engineer Pro`
-      : 'Your weekly check-in — Power Engineer Pro';
+      ? `Your week: ${questionsThisWeek} questions answered — Power Eng Academy`
+      : 'Your weekly check-in — Power Eng Academy';
 
   const examLine = examDaysLeft != null
     ? `You have ${examDaysLeft} day${examDaysLeft === 1 ? '' : 's'} until your exam.`
@@ -54,10 +54,10 @@ export function buildWeeklyReport(input: WeeklyReportInput): WeeklyReportEmail {
     '',
     'Keep the reps in.',
     '',
-    '— The Chief at Power Engineer Pro',
-    'https://powerengineerpro.ca',
+    '— The Chief at Power Eng Academy',
+    'https://powerengacademy.com',
     '',
-    'Unsubscribe: https://powerengineerpro.ca/unsubscribe',
+    'Unsubscribe: https://powerengacademy.com/unsubscribe',
   ]
     .filter((l) => l !== undefined)
     .join('\n');
@@ -67,7 +67,7 @@ export function buildWeeklyReport(input: WeeklyReportInput): WeeklyReportEmail {
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
 <body style="font-family:system-ui,sans-serif;color:#1a1a2e;max-width:560px;margin:0 auto;padding:32px 16px">
   <p style="font-size:18px;font-weight:600;margin-bottom:4px">Hi ${escHtml(name)},</p>
-  <p style="color:#6b7280;margin-top:0">Weekly check-in from Power Engineer Pro</p>
+  <p style="color:#6b7280;margin-top:0">Weekly check-in from Power Eng Academy</p>
   <hr style="border:none;border-top:1px solid #e5e7eb;margin:20px 0">
   <p>${questionsThisWeek > 0
     ? `You answered <strong>${questionsThisWeek}</strong> question${questionsThisWeek === 1 ? '' : 's'} this week${escHtml(courseLabel)}. Mastery average: <strong>${masteryAverage}%</strong>.`
@@ -76,8 +76,8 @@ export function buildWeeklyReport(input: WeeklyReportInput): WeeklyReportEmail {
   ${examLine ? `<p>${escHtml(examLine)}</p>` : ''}
   ${weakLine ? `<p style="color:#9a3412">${escHtml(weakLine)}</p>` : ''}
   <hr style="border:none;border-top:1px solid #e5e7eb;margin:20px 0">
-  <p style="color:#6b7280;font-size:14px">Keep the reps in.<br>— The Chief at <a href="https://powerengineerpro.ca" style="color:#c2410c">Power Engineer Pro</a></p>
-  <p style="color:#9ca3af;font-size:12px"><a href="https://powerengineerpro.ca/unsubscribe" style="color:#9ca3af">Unsubscribe</a></p>
+  <p style="color:#6b7280;font-size:14px">Keep the reps in.<br>— The Chief at <a href="https://powerengacademy.com" style="color:#c2410c">Power Eng Academy</a></p>
+  <p style="color:#9ca3af;font-size:12px"><a href="https://powerengacademy.com/unsubscribe" style="color:#9ca3af">Unsubscribe</a></p>
 </body>
 </html>`;
 

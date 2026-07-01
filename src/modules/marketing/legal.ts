@@ -17,14 +17,14 @@
  */
 export const LEGAL = {
   /** Registered legal entity. Until incorporation, the operating brand name. */
-  entityName: 'Power Engineer Pro',
-  brand: 'Power Engineer Pro',
+  entityName: 'Power Eng Academy',
+  brand: 'Power Eng Academy',
   /** Governing-law jurisdiction. */
   jurisdiction: 'Alberta, Canada',
   governingProvince: 'Alberta',
   /** Contact addresses (create these inboxes before launch). */
-  contactEmail: 'support@powerengineerpro.ca',
-  privacyEmail: 'privacy@powerengineerpro.ca',
+  contactEmail: 'support@powerengacademy.com',
+  privacyEmail: 'privacy@powerengacademy.com',
   /** Shown as "Last updated" on both pages. Kept in sync with TERMS_VERSION (2026-06-30). */
   effectiveDate: 'June 30, 2026',
   /** Satisfaction-refund window for one-time passes (calendar days). */

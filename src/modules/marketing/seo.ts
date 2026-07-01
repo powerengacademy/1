@@ -1,4 +1,4 @@
-﻿import { SITE, PRICES_CAD } from '@/contracts';
+import { SITE, PRICES_CAD } from '@/contracts';
 import {
   INCUMBENT_PRICE_PER_PAPER_CAD,
   INCUMBENT_THIRD_CLASS_CAD,
@@ -23,7 +23,7 @@ function isNonPublicHost(url: string): boolean {
  *
  * HARD SEO GUARD (CLAUDE.md §2): in production we must never emit a localhost /
  * loopback origin as canonical, og:url, or JSON-LD @id — a single such URL in the
- * served <head> can de-index the real powerengineerpro.ca. So in production, if
+ * served <head> can de-index the real powerengacademy.com. So in production, if
  * NEXT_PUBLIC_SITE_URL is missing OR points at a loopback host, we fall back to
  * the real SITE.url. In development we honour the env value (localhost is fine).
  */
@@ -128,11 +128,11 @@ export function blogPostingJsonLd(post: BlogPostingInput): Record<string, unknow
  */
 export const LANDING_FAQ: readonly FaqEntry[] = [
   {
-    question: 'How much does Power Engineer Pro cost?',
+    question: 'How much does Power Eng Academy cost?',
     answer: `A Paper Pass is $${PRICES_CAD.PAPER_PASS['4th']} for a 4th-class paper or $${PRICES_CAD.PAPER_PASS['3rd']} for a 3rd-class paper — one payment, yours until you pass, with no monthly clock. A Class Pass covers every paper in your class from $${PRICES_CAD.LEVEL_PASS['4th'].toLocaleString()}. Competing prep courses charge upward of $${INCUMBENT_PRICE_PER_PAPER_CAD} per paper for practice exams and a textbook — with no teaching — so a full 3rd Class can run roughly $${INCUMBENT_THIRD_CLASS_CAD.toLocaleString()} there. Prefer to just drill questions? The Practice subscription is $${PRICES_CAD.PRACTICE_MONTHLY}/month. And the first lesson is free, so you can start today.`,
   },
   {
-    question: 'Is Power Engineer Pro accredited or affiliated with SOPEEC?',
+    question: 'Is Power Eng Academy accredited or affiliated with SOPEEC?',
     answer: SITE.notAffiliatedDisclaimer + ' We align our practice with the published SOPEEC syllabus, but we are an independent academy, not a certifying body.',
   },
   {

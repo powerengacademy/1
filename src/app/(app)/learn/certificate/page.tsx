@@ -77,7 +77,7 @@ export default async function CertificatePage() {
         <p className="text-body text-text-secondary">This certifies that</p>
         <p className="font-serif text-display-2 font-bold text-text">{name}</p>
         <p className="max-w-prose text-body text-text-secondary">
-          has completed Power Engineer Pro&rsquo;s preparation program for{' '}
+          has completed Power Eng Academy&rsquo;s preparation program for{' '}
           <span className="font-semibold text-text">
             {className}
             {paperSuffix}

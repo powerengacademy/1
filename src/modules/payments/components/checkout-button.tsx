@@ -37,7 +37,7 @@ export function CheckoutButton({
   if (contactSales) {
     return (
       <Button asChild variant="ghost" fullWidth>
-        <Link href="mailto:teams@powerengineerpro.ca?subject=Corporate%20seats">{label}</Link>
+        <Link href="mailto:teams@powerengacademy.com?subject=Corporate%20seats">{label}</Link>
       </Button>
     );
   }

@@ -8,7 +8,7 @@ import { JsonLd, absoluteUrl, organizationJsonLd } from '@/modules/marketing';
 export const metadata: Metadata = {
   title: 'The science of learning',
   description:
-    'How Power Engineer Pro is built: spaced repetition, active recall, adaptive mastery, interleaving, and plant-floor anchoring — the proven methods that make knowledge hold until exam day. Reviewed by a 1st-class chief power engineer, built to real SOPEEC weightings.',
+    'How Power Eng Academy is built: spaced repetition, active recall, adaptive mastery, interleaving, and plant-floor anchoring — the proven methods that make knowledge hold until exam day. Reviewed by a 1st-class chief power engineer, built to real SOPEEC weightings.',
   alternates: { canonical: absoluteUrl('/science') },
 };
 

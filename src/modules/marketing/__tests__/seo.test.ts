@@ -64,8 +64,8 @@ describe('seo: production never emits a localhost canonical', () => {
 
   it('honours a real production domain', () => {
     vi.stubEnv('NODE_ENV', 'production');
-    vi.stubEnv('NEXT_PUBLIC_SITE_URL', 'https://powerengineerpro.ca');
-    expect(siteUrl()).toBe('https://powerengineerpro.ca');
+    vi.stubEnv('NEXT_PUBLIC_SITE_URL', 'https://powerengacademy.com');
+    expect(siteUrl()).toBe('https://powerengacademy.com');
   });
 
   it('honours a localhost value in development (dev convenience)', () => {

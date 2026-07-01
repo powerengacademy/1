@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Cross-module domain constants — the single source of truth for shared magic
  * numbers and identifiers. Import from '@/contracts'. Must stay dependency-free
  * (only sibling contract types).
@@ -225,12 +225,12 @@ export function formatCount(n: number): string {
 
 /** Brand identity (CLAUDE.md §2). */
 export const SITE = {
-  name: 'Power Engineer Pro',
-  domain: 'powerengineerpro.ca',
-  url: 'https://powerengineerpro.ca',
+  name: 'Power Eng Academy',
+  domain: 'powerengacademy.com',
+  url: 'https://powerengacademy.com',
   tagline: "Canada's power-engineering academy",
   notAffiliatedDisclaimer:
-    'Power Engineer Pro is independent and not affiliated with SOPEEC or any provincial authority.',
+    'Power Eng Academy is independent and not affiliated with SOPEEC or any provincial authority.',
 } as const;
 
 /** The current Terms of Service version a user agrees to at checkout (clickwrap). Bump this

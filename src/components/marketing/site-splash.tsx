@@ -87,7 +87,7 @@ export function SiteSplash() {
         <motion.div
           key="site-splash"
           role="status"
-          aria-label="Power Engineer Pro"
+          aria-label="Power Eng Academy"
           className="fixed inset-0 z-[100] flex cursor-pointer flex-col items-center justify-center gap-6 bg-iron px-6"
           initial={false}
           // pointerEvents:none on exit so the fading overlay never swallows a click
@@ -100,7 +100,7 @@ export function SiteSplash() {
             animate={reduced ? {} : { opacity: [0.7, 1, 0.7] }}
             transition={reduced ? {} : { duration: 1.5, repeat: Infinity, ease: 'easeInOut' }}
           >
-            Power Engineer Pro
+            Power Eng Academy
           </motion.span>
 
           <span className="block overflow-hidden">

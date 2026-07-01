@@ -122,7 +122,7 @@ export async function GET(req: NextRequest): Promise<Response> {
         });
 
         // TODO: swap with real provider (Resend / Postmark)
-        // await resend.emails.send({ from: 'chief@powerengineerpro.ca', ...report });
+        // await resend.emails.send({ from: 'chief@powerengacademy.com', ...report });
         void report; // scaffold — remove this line when email provider is wired
 
         sent++;

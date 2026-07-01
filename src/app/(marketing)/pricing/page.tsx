@@ -230,7 +230,7 @@ export default function PricingPage() {
               {teams.tagline} Volume pricing, centralized billing, and team progress reporting.
             </p>
             <Button asChild variant="ghost">
-              <Link href="mailto:teams@powerengineerpro.ca?subject=Corporate%20seats">{teams.cta}</Link>
+              <Link href="mailto:teams@powerengacademy.com?subject=Corporate%20seats">{teams.cta}</Link>
             </Button>
           </Card>
         </Reveal>

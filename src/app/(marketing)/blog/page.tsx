@@ -30,7 +30,7 @@ export default async function BlogIndexPage() {
       <Container as="section" className="pb-16 pt-10 sm:pt-14">
         <Reveal standalone>
           <SectionHeading
-            eyebrow="The Power Engineer Pro blog"
+            eyebrow="The Power Eng Academy blog"
             title="Study guides, exam breakdowns & the trade"
             sub="Practical, plant-floor guidance on passing your next paper and building a career in power engineering."
             as="h1"

@@ -46,7 +46,7 @@ export function NavBar({ items, right }: { items: NavItem[]; right?: React.React
           className="flex items-center gap-2 justify-self-start font-saira text-lg font-semibold tracking-logo text-text transition-opacity duration-fast hover:opacity-80"
         >
           <span className="inline-block h-2 w-2 rounded-full bg-accent" aria-hidden="true" />
-          Power Engineer Pro
+          Power Eng Academy
         </Link>
 
         {/* Zone 2 — nav links (centered), with the sliding indigo indicator. */}
