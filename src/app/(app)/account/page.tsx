@@ -3,6 +3,7 @@ import type { Metadata } from 'next';
 import { Button, Callout, Card, ErrorState, SectionHeading } from '@/components/ui';
 import { getProfile, getUser } from '@/modules/auth';
 import { AccountForm } from '@/modules/auth/components/account-form';
+import { ChangePasswordCard } from '@/modules/auth/components/change-password-card';
 import { getMyCourses } from '@/modules/academy';
 import { MyCourses } from '@/modules/academy/components/my-courses';
 import { getBillingStatus } from '@/modules/payments/portal';
@@ -160,6 +161,9 @@ export default async function AccountPage({
             </ErrorState>
           )}
         </Card>
+
+        {/* Security — change password (e.g. to replace a temporary one). */}
+        <ChangePasswordCard />
 
         <div className="flex justify-center">
           <ReportProblem kind="other" itemRef="account" />
