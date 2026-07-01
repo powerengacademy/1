@@ -1,5 +1,13 @@
 import Link from 'next/link';
 import type { Metadata } from 'next';
+import {
+  Brain,
+  CalendarClock,
+  Factory,
+  GaugeCircle,
+  PencilRuler,
+  Shuffle,
+} from 'lucide-react';
 import { Button, Card, Container, Eyebrow, SectionHeading, Stat } from '@/components/ui';
 import { Reveal, RevealGroup } from '@/components/marketing';
 import { CONTENT_FACTS, SITE, formatCount } from '@/contracts';
@@ -17,26 +25,32 @@ export const metadata: Metadata = {
  *  product), described in plain English — what it is and why it makes knowledge hold. */
 const METHODS = [
   {
+    icon: CalendarClock,
     title: 'Spaced repetition',
     body: 'Each idea comes back just as it is about to fade. Reviewing at the edge of forgetting is the single most durable way to move knowledge into long-term memory — so what you study holds until exam day, not just until tonight.',
   },
   {
+    icon: Brain,
     title: 'Active recall',
     body: 'The check IS the lesson. Every question makes you retrieve the answer from memory, which builds far stronger, longer-lasting recall than re-reading a page ever could.',
   },
   {
+    icon: GaugeCircle,
     title: 'Adaptive mastery',
     body: 'You advance on what you have shown, not on a fixed schedule. The path loops on your weak spots and moves on only once a concept is genuinely yours.',
   },
   {
+    icon: Shuffle,
     title: 'Interleaving',
     body: 'Related topics are mixed rather than drilled one block at a time, so you learn to tell apart exactly the concepts the exam will try to confuse.',
   },
   {
+    icon: PencilRuler,
     title: 'Worked examples, then fading',
     body: 'You see it solved before you solve it — then the scaffolding falls away as your skill grows, so you build real independence instead of pattern-matching.',
   },
   {
+    icon: Factory,
     title: 'Plant-floor anchoring',
     body: 'Every concept is tied to the gauge you will watch, the alarm you will chase, and the safety consequence if it is ignored — knowledge you can stand on, not trivia.',
   },
@@ -84,7 +98,14 @@ export default function SciencePage() {
           {METHODS.map((m) => (
             <Reveal key={m.title} className="h-full">
               <Card padding="lg" className="flex h-full flex-col gap-3">
-                <span aria-hidden className="h-1 w-10 rounded-pill bg-accent" />
+                {/* Real icon, not a bare dash — the dash read as an unfinished
+                    placeholder in a section meant to prove intellectual rigour. */}
+                <span
+                  aria-hidden
+                  className="flex h-10 w-10 items-center justify-center rounded-lg bg-accent-soft text-accent"
+                >
+                  <m.icon size={20} strokeWidth={1.75} />
+                </span>
                 <h2 className="font-serif text-card-h3 font-semibold text-text">{m.title}</h2>
                 <p className="text-body text-text-secondary">{m.body}</p>
               </Card>

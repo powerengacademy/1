@@ -13,6 +13,7 @@ import {
   SectionHeading,
   Stat,
 } from '@/components/ui';
+import { Factory, FlaskConical, GraduationCap, ShieldCheck } from 'lucide-react';
 import { HeroEntrance, HeroGauge, Reveal, RevealGroup } from '@/components/marketing';
 import { HeroVideoBackground } from '@/components/marketing/hero-video-background';
 import { HomeSampleQuestion } from '@/components/marketing/home-sample-question';
@@ -53,18 +54,22 @@ export const metadata: Metadata = {
 
 const PRINCIPLES = [
   {
+    icon: GraduationCap,
     title: 'Instruction, not a quiz',
     body: 'One focused question at a time, worked examples, and feedback that meets exactly what you got wrong — the way a master chief engineer teaches on the floor.',
   },
   {
+    icon: FlaskConical,
     title: 'Built on learning science',
     body: 'Retrieval practice, spaced repetition, and interleaving are built into the method, so what you study holds until exam day — not just until tonight.',
   },
   {
+    icon: Factory,
     title: 'Anchored to the plant floor',
     body: 'Every concept ties to the gauge you will watch, the alarm you will chase, and the consequence if it is ignored. Knowledge you can stand on.',
   },
   {
+    icon: ShieldCheck,
     title: 'SOPEEC-aligned, honestly independent',
     body: SITE.notAffiliatedDisclaimer,
   },
@@ -194,7 +199,7 @@ export default function HomePage() {
           demonstrates it: tap a wrong answer and get taught WHY that exact choice
           is a trap. Show-don't-tell — the one thing a static competitor demo
           can't copy is per-distractor teaching. */}
-      <Container as="section" className="py-14 sm:py-16">
+      <Container as="section" id="sample" className="scroll-mt-24 py-14 sm:py-16">
         <Reveal standalone className="mx-auto mb-8 flex max-w-2xl flex-col items-center gap-3 text-center">
           <Eyebrow>Feel it yourself</Eyebrow>
           <h2 className="max-w-xl font-serif text-display-2 font-semibold leading-tight text-text">
@@ -239,7 +244,14 @@ export default function HomePage() {
           {PRINCIPLES.map((p) => (
             <Reveal key={p.title}>
               <Card padding="lg" className="flex h-full flex-col gap-3">
-                <span aria-hidden className="h-1 w-10 rounded-pill bg-accent" />
+                {/* Real icon, not a bare dash — the dash read as an unfinished
+                    placeholder next to any competitor's icon grid. */}
+                <span
+                  aria-hidden
+                  className="flex h-10 w-10 items-center justify-center rounded-lg bg-accent-soft text-accent"
+                >
+                  <p.icon size={20} strokeWidth={1.75} />
+                </span>
                 <h3 className="font-serif text-card-h3 font-semibold text-text">{p.title}</h3>
                 <p className="text-body text-text-secondary">{p.body}</p>
               </Card>

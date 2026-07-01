@@ -55,7 +55,10 @@ export function HeroEntrance() {
           className="font-serif text-display-1 font-semibold leading-tight text-white"
         >
           Pass your power engineering exam — or train{' '}
-          <span className="relative whitespace-nowrap">
+          {/* The one focal accent in the H1 (their hero color-pops its promise;
+              an all-white headline has no eye magnet) — forge-bright + the
+              founder's redline motif on the same word. */}
+          <span className="relative whitespace-nowrap text-accent-bright">
             free
             {/* the redline motif — the line you clear */}
             <span
@@ -77,24 +80,28 @@ export function HeroEntrance() {
           spots, and tells you honestly when you&apos;re ready to sit.
         </motion.p>
 
+        {/* Full-width on mobile (their fold's CTA is an unmissable bar; ours was a
+            small button) with the no-card objection killed INSIDE the button.
+            Secondary = a demo invite pointing at our best asset (the interactive
+            sample question), a stronger pull than "See the method". */}
         <motion.div
           custom={3}
           variants={variants}
           initial="hidden"
           animate="visible"
-          className="mt-1 flex flex-wrap items-center gap-3"
+          className="mt-1 flex w-full flex-col items-stretch gap-3 sm:flex-row sm:items-center"
         >
           <Link
             href="/onboarding"
             className="inline-flex h-12 items-center justify-center rounded-lg bg-accent px-6 font-semibold text-white shadow-accent transition-colors hover:bg-accent-hover focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-accent-bright focus-visible:ring-offset-2 focus-visible:ring-offset-iron"
           >
-            Start free
+            Start free — no card
           </Link>
           <Link
-            href="#method"
+            href="#sample"
             className="inline-flex h-12 items-center justify-center rounded-lg border border-on-iron/35 px-6 font-semibold text-on-iron transition-colors hover:border-on-iron/70 hover:bg-on-iron/5 hover:text-white focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-accent-bright focus-visible:ring-offset-2 focus-visible:ring-offset-iron"
           >
-            See the method
+            Try a sample question
           </Link>
         </motion.div>
 
@@ -125,8 +132,10 @@ export function HeroEntrance() {
               </div>
             ))}
           </div>
-          <p className="font-mono text-[12px] uppercase tracking-label text-on-iron-muted">
-            No card to start
+          {/* Honest audience line (their version implies endorsement; ours states
+              fact — SOPEEC standardization is exactly what the product targets). */}
+          <p className="font-mono text-[11px] uppercase tracking-label text-on-iron-muted">
+            For SOPEEC-standardized sittings — ABSA · TSSA · Technical Safety BC · TSASK &amp; more
           </p>
         </motion.div>
       </div>
