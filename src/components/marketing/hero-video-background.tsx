@@ -62,11 +62,15 @@ export function HeroVideoBackground({ src }: { src: string }) {
       >
         <source src={src} type="video/mp4" />
       </video>
+      {/* Bottom-right + quieter: top-right collided visually with the hero panel
+          and read as an unexplained floating control in the first fold (blind-
+          panel finding). Still a real WCAG 2.2.2 pause control — 44px hit area,
+          just visually subdued until hovered/focused. */}
       <button
         type="button"
         onClick={toggle}
         aria-label={paused ? 'Play background video' : 'Pause background video'}
-        className="absolute right-4 top-4 z-10 grid h-11 w-11 place-items-center rounded-full bg-black/40 text-white/90 backdrop-blur transition-colors hover:bg-black/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
+        className="absolute bottom-4 right-4 z-10 grid h-11 w-11 place-items-center rounded-full bg-black/30 text-white/70 backdrop-blur transition-colors hover:bg-black/60 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
       >
         {paused ? <Play size={16} aria-hidden="true" /> : <Pause size={16} aria-hidden="true" />}
       </button>
