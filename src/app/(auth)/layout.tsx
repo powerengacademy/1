@@ -1,17 +1,28 @@
 import Link from 'next/link';
 import { SITE } from '@/contracts';
 
+/**
+ * Auth bench — the front door to a paid product. Was a bare form floating
+ * directly on the page background (no card, no elevation, no brand cue) —
+ * reads as an unstyled prototype. Now: a raised instrument-panel card (FACE
+ * surface, hairline border, shadow-card) frames the form, with a quiet
+ * wordmark ABOVE it (small, muted — subordinate to the form's own "Welcome
+ * back" heading) plus a redline-tick accent matching the marketing hero's
+ * nameplate language, so this reads as the same product, not a template.
+ */
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
   return (
-    <main className="flex min-h-dvh flex-col items-center justify-center gap-8 p-6">
+    <main className="flex min-h-dvh flex-col items-center justify-center gap-6 bg-surface-2 p-6">
       <Link
         href="/"
-        className="flex items-center gap-2 font-saira text-2xl font-bold tracking-logo text-text"
+        className="flex items-center gap-2 font-mono text-label uppercase tracking-label text-text-muted transition-opacity duration-fast hover:opacity-80"
       >
-        <span className="inline-block h-2.5 w-2.5 rounded-full bg-accent" aria-hidden="true" />
+        <span aria-hidden="true" className="inline-block h-3 w-[3px] rounded-sm bg-danger" />
         {SITE.name}
       </Link>
-      <div className="w-full max-w-sm">{children}</div>
+      <div className="w-full max-w-sm rounded-2xl border border-border bg-surface-1 p-8 shadow-card">
+        {children}
+      </div>
     </main>
   );
 }

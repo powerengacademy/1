@@ -44,7 +44,9 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(function Inp
           // otherwise look fully editable on disabled/readonly inputs).
           'disabled:cursor-not-allowed disabled:opacity-60 disabled:bg-surface-2 read-only:bg-surface-2',
           'transition-colors duration-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-bg',
-          error ? 'border-danger' : 'border-border focus:border-accent',
+          // border-strong (not the plain hairline): a plain 1px hairline against the
+          // near-white FACE fill read as barely-there, easy to miss as a fillable field.
+          error ? 'border-danger' : 'border-border-strong focus:border-accent',
           className,
         )}
         {...props}

@@ -30,7 +30,7 @@ export function LoginForm({ next, hadError }: { next?: string; hadError?: boolea
   return (
     <div className="flex flex-col gap-6">
       <header className="flex flex-col gap-1 text-center">
-        <h1 className="font-saira text-2xl font-bold text-text">Welcome back</h1>
+        <h1 className="font-serif text-display-2 font-semibold text-text">Welcome back</h1>
         <p className="text-body text-text-secondary">Sign in to continue your studies.</p>
       </header>
 
@@ -52,7 +52,14 @@ export function LoginForm({ next, hadError }: { next?: string; hadError?: boolea
 
       {showMagic ? (
         <form action={magicAction} className="flex flex-col gap-4" noValidate>
-          <Input label="Email" type="email" autoComplete="email" {...register('email')} error={errors.email?.message} />
+          <Input
+            label="Email"
+            type="email"
+            autoComplete="email"
+            placeholder="you@email.com"
+            {...register('email')}
+            error={errors.email?.message}
+          />
           {magicState.ok === false && (
             <Callout tone="fault" role="alert">
               {magicState.error}
@@ -62,7 +69,7 @@ export function LoginForm({ next, hadError }: { next?: string; hadError?: boolea
           <button
             type="button"
             onClick={() => setShowMagic(false)}
-            className="inline-flex min-h-[44px] items-center justify-center text-[14px] text-text-secondary underline-offset-4 hover:underline"
+            className="inline-flex min-h-[44px] items-center justify-center text-[14px] font-medium text-accent underline underline-offset-4"
           >
             Use a password instead
           </button>
@@ -74,6 +81,7 @@ export function LoginForm({ next, hadError }: { next?: string; hadError?: boolea
             label="Email"
             type="email"
             autoComplete="email"
+            placeholder="you@email.com"
             {...register('email')}
             error={errors.email?.message}
           />
@@ -81,21 +89,24 @@ export function LoginForm({ next, hadError }: { next?: string; hadError?: boolea
             label="Password"
             type="password"
             autoComplete="current-password"
+            placeholder="••••••••"
             {...register('password')}
             error={errors.password?.message}
           />
           <SubmitButton fullWidth>Sign in</SubmitButton>
           <div className="flex flex-col items-center">
+            {/* Persistent underline (not hover-only) — these read as static
+                captions at rest otherwise, easy to miss on a scan. */}
             <button
               type="button"
               onClick={() => setShowMagic(true)}
-              className="inline-flex min-h-[44px] items-center justify-center text-[14px] text-text-secondary underline-offset-4 hover:underline"
+              className="inline-flex min-h-[44px] items-center justify-center text-[14px] font-medium text-accent underline underline-offset-4"
             >
               Email me a magic link instead
             </button>
             <Link
               href="/forgot-password"
-              className="inline-flex min-h-[44px] items-center justify-center text-[14px] text-text-secondary underline-offset-4 hover:underline"
+              className="inline-flex min-h-[44px] items-center justify-center text-[14px] font-medium text-accent underline underline-offset-4"
             >
               Forgot your password?
             </Link>
