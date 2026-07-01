@@ -9,6 +9,8 @@ import {
   MoreHorizontal,
   RefreshCw,
   Route,
+  Search,
+  Shield,
   Tag,
   Timer,
   User,
@@ -33,5 +35,7 @@ export const NAV_ICONS: Record<NavIconKey, LucideIcon> = {
   blog: FileText,
   account: User,
   method: Compass,
+  admin: Shield,
+  search: Search,
   more: MoreHorizontal,
 };

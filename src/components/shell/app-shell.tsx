@@ -1,10 +1,13 @@
 import * as React from 'react';
-import { NavBar } from './nav-bar';
-import { Sidebar } from './sidebar';
+import { cookies } from 'next/headers';
+import { ControlRail } from './control-rail';
+import { ContextBar } from './context-bar';
+import { CommandPalette } from './command-palette';
 import { BottomNav } from './bottom-nav';
+import { ShellProvider, NAV_COOKIE, type NavMode } from './shell-provider';
 import { AccountMenu } from './account-menu';
 import { SkipLink } from './skip-link';
-import { navForTier, type NavTier } from './nav-config';
+import { navForTier, type NavTier, type NavItem } from './nav-config';
 import { getProfile } from '@/modules/auth';
 import { loadEntitlementSet } from '@/modules/payments/data';
 import { resolveAccess } from '@/modules/payments/access-resolver';
@@ -47,18 +50,16 @@ function resolveNavTier(set: EntitlementSet): NavTier {
 }
 
 /**
- * AppShell — chrome for the authenticated app (the (app) route group): the focused,
- * calm WORKSPACE (centered animated NavBar + account menu) with a mobile thumb-zone
- * bottom nav. Distinct from the expressive public MarketingHeader — entering here
- * should feel like a different, focused environment (V2 §5.3).
+ * AppShell — chrome for the authenticated app (the (app) route group). The FORGE
+ * "Control Rail+" shell: a persistent labeled instrument rail on desktop (lg+) that
+ * collapses to a 72px icon rail with hover-peek; a slim persistent ContextBar + a
+ * thumb-zone BottomNav below lg; and a ⌘K Quick-Jump palette mounted once. The rail's
+ * committed density is read from the `pep_nav` cookie on the SERVER so it paints at the
+ * right width on first byte (no layout flash).
  *
- * The avatar shows the learner's REAL initials. getProfile() is memoized per request
- * (React cache) and already called by the (app) layout gate, so reading it here adds
- * NO new auth/network call — it's purely display data. No name → "PE" fallback.
- *
- * The nav is tier-aware: AppShell resolves the learner's EntitlementSet (its own
- * RLS-scoped read) and threads a tier-filtered NavItem[] into the bars so we never
- * funnel a learner into a surface they don't own. Admins also get a founder link.
+ * The nav is tier-aware: AppShell resolves the learner's EntitlementSet and threads a
+ * tier-filtered NavItem[] into every bar so we never funnel a learner into a surface
+ * they don't own. Admins also get a first-class Admin rail tile + palette entry.
  */
 export async function AppShell({ children }: { children: React.ReactNode }) {
   const [profile, entitlements] = await Promise.all([getProfile(), loadEntitlementSet()]);
@@ -66,29 +67,37 @@ export async function AppShell({ children }: { children: React.ReactNode }) {
   const initials = initialsFrom(name);
   const isAdmin = profile?.role === 'admin';
   const nav = navForTier(resolveNavTier(entitlements));
+  const adminItem: NavItem | null = isAdmin
+    ? { label: 'Admin', href: '/admin', iconKey: 'admin' }
+    : null;
+  const destinations: NavItem[] = [...nav.primary, ...nav.more, ...(adminItem ? [adminItem] : [])];
 
+  const initialMode: NavMode = cookies().get(NAV_COOKIE)?.value === 'rail' ? 'rail' : 'expanded';
   const accountMenu = <AccountMenu initials={initials} isAdmin={isAdmin} />;
+
   return (
-    <div className="flex min-h-dvh bg-bg">
-      {/* WCAG 2.4.1 — first focusable element: skip past the nav to <main>. */}
-      <SkipLink />
-      {/* Desktop (lg+): the persistent grouped left sidebar is the primary workspace nav. */}
-      <Sidebar primary={nav.primary} more={nav.more} account={accountMenu} />
-      <div className="flex min-w-0 flex-1 flex-col">
-        {/* Below lg: the top bar carries the nav (the sidebar takes over on desktop). */}
-        <div className="lg:hidden">
-          <NavBar items={nav.primary} right={accountMenu} />
+    <ShellProvider initialMode={initialMode}>
+      <div className="flex min-h-dvh bg-bg">
+        {/* WCAG 2.4.1 — first focusable element: skip past the nav to <main>. */}
+        <SkipLink />
+        {/* Desktop (lg+): the persistent Control Rail is the primary workspace nav. */}
+        <ControlRail primary={nav.primary} more={nav.more} account={accountMenu} admin={adminItem} />
+        <div className="flex min-w-0 flex-1 flex-col">
+          {/* Below lg: the slim persistent context bar (the rail takes over on desktop). */}
+          <ContextBar account={accountMenu} />
+          <main
+            id="main"
+            tabIndex={-1}
+            className="mx-auto w-full max-w-content flex-1 px-5 py-8 pb-24 md:pb-8 outline-none"
+          >
+            {children}
+          </main>
         </div>
-        <main
-          id="main"
-          tabIndex={-1}
-          className="mx-auto w-full max-w-content flex-1 px-5 py-8 pb-24 md:pb-8 outline-none"
-        >
-          {children}
-        </main>
+        {/* Mobile (<md): thumb-zone bottom nav. */}
+        <BottomNav primary={nav.primary} more={nav.more} />
+        {/* ⌘K quick-jump, mounted once for the whole shell. */}
+        <CommandPalette destinations={destinations} isAdmin={isAdmin} />
       </div>
-      {/* Mobile (<md): thumb-zone bottom nav. */}
-      <BottomNav primary={nav.primary} more={nav.more} />
-    </div>
+    </ShellProvider>
   );
 }

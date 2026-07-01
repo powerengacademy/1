@@ -93,7 +93,7 @@ export function BottomNav({
   return (
     <nav
       aria-label="Primary mobile"
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-[rgba(247,248,251,0.92)] pb-[env(safe-area-inset-bottom)] backdrop-blur-nav md:hidden"
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-[rgba(244,242,238,0.92)] pb-[env(safe-area-inset-bottom)] backdrop-blur-nav md:hidden"
     >
       <ul className="mx-auto flex max-w-content items-stretch justify-around">
         {primary.map((it) => {

@@ -38,7 +38,7 @@ export function HeroEntrance() {
         className="inline-flex items-center gap-2.5 font-mono text-label uppercase tracking-label text-on-iron-muted"
       >
         <span aria-hidden="true" className="inline-block h-3 w-[3px] rounded-sm bg-danger" />
-        Be prepared. Be confident.
+        {"Canada's Power Engineering Academy · Be Prepared. Be Confident."}
       </motion.span>
 
       <motion.h1

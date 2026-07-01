@@ -20,6 +20,8 @@ export type NavIconKey =
   | 'blog'
   | 'account'
   | 'method'
+  | 'admin'
+  | 'search'
   | 'more';
 
 /** A navigation destination. Serializable — safe across the server→client boundary. */
