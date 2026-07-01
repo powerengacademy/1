@@ -14,6 +14,7 @@ import {
   Stat,
 } from '@/components/ui';
 import { HeroEntrance, HeroGauge, Reveal, RevealGroup } from '@/components/marketing';
+import { HeroVideoBackground } from '@/components/marketing/hero-video-background';
 import { CONTENT_FACTS, PRICES_CAD, PRICE_KEYS, SITE, formatCount } from '@/contracts';
 import {
   JsonLd,
@@ -109,17 +110,23 @@ export default function HomePage() {
     <div className="contents">
       <JsonLd data={[organizationJsonLd(), websiteJsonLd(), faqPageJsonLd(LANDING_FAQ)]} />
 
-      {/* Hero — a solid cast-iron instrument bench. The signature dial is the LCP hero;
-          the copy is always crisp on the dark iron (a bright bg video was washing it out).
-          Two soft forge glows give machined depth without competing with the content. */}
-      <section className="relative overflow-hidden bg-iron">
+      {/* Hero — the background video is the star. A DIRECTIONAL cast-iron scrim keeps the
+          footage bold on the right while the copy on the left stays crisp (dark-left ->
+          clear-right); a bottom vignette anchors the lower copy + buttons; and the copy
+          carries a soft text-shadow (in HeroEntrance) so nothing washes out on bright frames. */}
+      <section className="relative min-h-[86vh] overflow-hidden bg-iron">
+        <HeroVideoBackground src="/PEP.Mainpage.BGVideo.mp4" />
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -right-40 -top-24 h-[60vh] w-[60vh] rounded-full bg-accent/15 blur-[140px]"
+          className="absolute inset-0 bg-gradient-to-r from-iron/95 via-iron/[0.82] to-iron/25"
         />
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -bottom-40 -left-24 h-[55vh] w-[55vh] rounded-full bg-accent/[0.07] blur-[140px]"
+          className="absolute inset-0 bg-gradient-to-t from-iron/80 via-transparent to-iron/20"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -right-40 -top-24 h-[55vh] w-[55vh] rounded-full bg-accent/12 blur-[140px]"
         />
         <div className="relative mx-auto flex min-h-[86vh] max-w-content items-center px-5">
           <div className="grid w-full items-center gap-12 py-20 sm:py-24 lg:grid-cols-[1.1fr_0.9fr] lg:gap-16">

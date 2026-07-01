@@ -28,14 +28,14 @@ export function HeroEntrance() {
   const variants = FADE_UP(reduced);
 
   return (
-    <div className="flex flex-col items-start gap-7">
+    <div className="flex flex-col items-start gap-7 [text-shadow:0_2px_16px_rgba(0,0,0,0.55)]">
       {/* Nameplate legend — an instrument-panel label with a redline tick. */}
       <motion.span
         custom={0}
         variants={variants}
         initial="hidden"
         animate="visible"
-        className="inline-flex items-center gap-2.5 font-mono text-label uppercase tracking-label text-on-iron-muted"
+        className="inline-flex items-center gap-2.5 font-mono text-label uppercase tracking-label text-on-iron/75"
       >
         <span aria-hidden="true" className="inline-block h-3 w-[3px] rounded-sm bg-danger" />
         {"Canada's Power Engineering Academy · Be Prepared. Be Confident."}
