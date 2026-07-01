@@ -18,6 +18,7 @@ import {
 } from '@/components/ui';
 import { BOTTOM_NAV_MORE, BOTTOM_NAV_PRIMARY, type NavItem } from './nav-config';
 import { NAV_ICONS } from './nav-icons';
+import { useShell } from './shell-provider';
 
 /** Accessible name suffix for a plan-aware nav item (locked / capped). */
 function accessLabel(it: NavItem): string | undefined {
@@ -80,6 +81,7 @@ export function BottomNav({
 } = {}) {
   const pathname = usePathname();
   const reduced = useReducedMotionSafe();
+  const { immersive } = useShell();
   const [moreOpen, setMoreOpen] = React.useState(false);
 
   // Reflect an active overflow page on the More control so users aren't "lost".
@@ -89,6 +91,11 @@ export function BottomNav({
   React.useEffect(() => {
     setMoreOpen(false);
   }, [pathname]);
+
+  // Immersive runners/exam/tutor suppress the thumb-zone nav (blueprint #7). The
+  // ContextBar's Jump palette + brand link remain the escape, so this frees the
+  // thumb-zone for the runner primary / tutor composer without trapping anyone.
+  if (immersive) return null;
 
   return (
     <nav

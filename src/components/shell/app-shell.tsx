@@ -4,6 +4,7 @@ import { ControlRail } from './control-rail';
 import { ContextBar } from './context-bar';
 import { CommandPalette } from './command-palette';
 import { BottomNav } from './bottom-nav';
+import { AppMain } from './app-main';
 import { ShellProvider, NAV_COOKIE, type NavMode } from './shell-provider';
 import { AccountMenu } from './account-menu';
 import { SkipLink } from './skip-link';
@@ -85,13 +86,7 @@ export async function AppShell({ children }: { children: React.ReactNode }) {
         <div className="flex min-w-0 flex-1 flex-col">
           {/* Below lg: the slim persistent context bar (the rail takes over on desktop). */}
           <ContextBar account={accountMenu} />
-          <main
-            id="main"
-            tabIndex={-1}
-            className="mx-auto w-full max-w-content flex-1 px-5 py-8 pb-24 md:pb-8 outline-none"
-          >
-            {children}
-          </main>
+          <AppMain>{children}</AppMain>
         </div>
         {/* Mobile (<md): thumb-zone bottom nav. */}
         <BottomNav primary={nav.primary} more={nav.more} />

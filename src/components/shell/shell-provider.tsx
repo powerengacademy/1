@@ -35,9 +35,21 @@ export function useShell(): ShellContext {
   return c;
 }
 
-/** Routes where the rail force-collapses so the timer/content owns the viewport. */
+/**
+ * Immersive surfaces (blueprint principle 7): the timed/focused RUNNERS + the
+ * tutor own the viewport — the desktop rail force-collapses and the mobile
+ * bottom-nav is suppressed so a timed paid exam has no one-tap escape and the
+ * thumb-zone is free for the runner's own primary / the tutor composer. The
+ * persistent ContextBar (brand → /learn + the ⌘K Jump palette) still provides a
+ * way out, so this never traps the learner. The mock PICKER (/learn/mock) stays
+ * navigable; only an active run (/learn/mock/<paperId>) is immersive.
+ */
 function routeIsImmersive(pathname: string): boolean {
-  return pathname === '/exam' || pathname.startsWith('/exam/');
+  const prefixes = ['/exam', '/practice', '/review', '/tutor'];
+  return (
+    prefixes.some((p) => pathname === p || pathname.startsWith(`${p}/`)) ||
+    pathname.startsWith('/learn/mock/')
+  );
 }
 
 function persist(mode: NavMode) {

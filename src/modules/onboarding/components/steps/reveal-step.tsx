@@ -7,9 +7,18 @@ import { cn } from '@/lib/utils';
 import type { ClassLevel } from '@/contracts';
 import { getClassCurriculum, type CurriculumChapter } from '@/data/curriculum';
 import { addWeeksIso, GRIND_FLOOR_WEEKS, validateTargetDate } from '../../pacing';
-import type { RevealData } from '../../reveal-data';
+import type { RevealData, RevealMilestone } from '../../reveal-data';
+import { PathViz } from '../path-viz';
 import { StepShell } from '../step-shell';
 import { useReducedMotionSafe } from '../motion';
+
+/** Chapters → vertical-route milestones (+ the exam-ready summit) for PathViz. */
+function routeMilestones(chapters: CurriculumChapter[]): RevealMilestone[] {
+  return [
+    ...chapters.map((c) => ({ id: c.id, kind: 'chapter' as const, title: c.title })),
+    { id: 'exam-ready', kind: 'ready' as const, title: 'Exam Ready' },
+  ];
+}
 
 /**
  * Step 5 — PATHWAY REVEAL.
@@ -99,12 +108,19 @@ export function RevealStep({
         </Button>
       }
     >
-      {/* Fix 2: Horizontal animated route */}
+      {/* The route to the ticket. Mobile-PRIMARY (rank 4): a vertical PathViz that
+          scales to 100% width with full, legible labels (no side-scroll, no 9px
+          truncation); the horizontal subway strip is reserved for sm+ where it fits. */}
       <div className="flex flex-col gap-3">
         <span className="font-mono text-label uppercase tracking-label text-text-muted">
           Your route to the ticket
         </span>
-        <HorizontalRoute chapters={chapters} reduced={reduced} />
+        <div className="sm:hidden">
+          <PathViz milestones={routeMilestones(chapters)} />
+        </div>
+        <div className="hidden sm:block">
+          <HorizontalRoute chapters={chapters} reduced={reduced} />
+        </div>
         <p className="text-[14px] leading-normal text-text-secondary">
           {chapters.length} chapters &middot; {totalObjectives} objectives &middot; Your adaptive
           tutor at every step

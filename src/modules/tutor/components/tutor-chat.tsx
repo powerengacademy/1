@@ -391,7 +391,9 @@ export function TutorChat({
         variants={reduced ? reduce(listItem) : listItem}
       >
         <label
-          htmlFor="tutor-topic"
+          // Only reference the Select when it actually renders — with a pinned
+          // topic the control is a static <span>, so a htmlFor would dangle.
+          htmlFor={initialTopicId ? undefined : 'tutor-topic'}
           className="font-mono text-micro uppercase tracking-wide text-text-muted"
         >
           Objective
