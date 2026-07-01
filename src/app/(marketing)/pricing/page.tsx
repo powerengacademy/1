@@ -104,7 +104,9 @@ export default function PricingPage() {
                   className="flex min-w-0 flex-col items-center gap-0.5 bg-surface-1 p-4 text-center sm:p-5"
                 >
                   <span className="font-mono text-xl font-bold text-text">
-                    ${classPassPrice(level).toLocaleString()}
+                    {/* Coming-soon tiers aren't sold yet — mark the figure as planned,
+                        not a locked-in committed price. */}
+                    {comingSoon ? '~' : ''}${classPassPrice(level).toLocaleString()}
                   </span>
                   <span className="text-micro uppercase tracking-wide text-text-muted">
                     {level} Class
@@ -138,6 +140,9 @@ export default function PricingPage() {
             <ShieldCheck aria-hidden className="size-4" /> Access until you pass — no monthly clock
           </span>
         </div>
+        {/* Stated once, globally — every price on this page is CAD, so no individual
+            price needs its own currency tag (only the Practice card used to carry one). */}
+        <p className="mt-3 text-center text-[13px] text-text-muted">All prices in CAD.</p>
       </Container>
 
       <Divider />
@@ -254,7 +259,7 @@ export default function PricingPage() {
             <Link href="/onboarding">Start free</Link>
           </Button>
           <div className="mt-2 flex flex-wrap items-center justify-center gap-6">
-            <Stat value={`$${paper3rd}`} label="3rd-class paper · one-time" />
+            <Stat value={`$${paper3rd}`} label={`3rd-class paper · one-time (4th from $${paper4th})`} />
             <Stat value="∞" label="Access until you pass" tone="live" />
             <Stat value="$0" label="To start — no card" tone="live" />
           </div>

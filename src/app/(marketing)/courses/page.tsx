@@ -14,6 +14,7 @@ import {
 } from '@/modules/catalog';
 import { absoluteUrl } from '@/modules/marketing';
 import { EmptyState } from '@/modules/catalog/components/empty-state';
+import { paperPassPrice } from '@/modules/payments/pricing';
 
 // Catalog reads request-bound, RLS-scoped Supabase data; render per request.
 export const dynamic = 'force-dynamic';
@@ -120,10 +121,21 @@ export default async function CoursesPage() {
                       <li>Your tutor, the Chief, on call until you pass</li>
                     </ul>
                     <div className="mt-auto flex flex-col gap-3 pt-3">
-                      <Stat
-                        label="Typical study time"
-                        value={studyHoursLabel(course.estStudyHours)}
-                      />
+                      <div className="flex items-center justify-between gap-3">
+                        {/* Show the real per-paper price so the two flagship, paying
+                            courses never look like they're hiding their cost next to
+                            the Practice-only card's visible $149/mo. */}
+                        {paperPassPrice(course.classLevel) != null && (
+                          <Stat
+                            label="From, per paper"
+                            value={`$${paperPassPrice(course.classLevel)}`}
+                          />
+                        )}
+                        <Stat
+                          label="Typical study time"
+                          value={studyHoursLabel(course.estStudyHours)}
+                        />
+                      </div>
                       <PulseCta href="/onboarding" label="Start now" srLabel={`Start the ${course.title}`} />
                     </div>
                   </Card>

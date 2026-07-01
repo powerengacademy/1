@@ -302,18 +302,33 @@ export function GaugeDial({
           strokeWidth={live ? 2 : 1.5}
         />
         {showValue && (
-          <text
-            x={cx}
-            y={(cy - r * 0.3).toFixed(1)}
-            fill={numCol}
-            fontSize={size * 0.18}
-            fontFamily="var(--font-mono)"
-            fontWeight={700}
-            textAnchor="middle"
-            style={{ fontVariantNumeric: 'tabular-nums' }}
-          >
-            {animated ? display : Math.round(pct)}
-          </text>
+          <>
+            {/* Opaque plate behind the numeral: the numeral sits directly above the
+                hub on the SAME vertical the needle sweeps through for every
+                mid-range value (~30-70), so the needle's thin line poked out
+                above/below the digits' glyph gaps and read as "running through
+                the number". The plate gives the readout a solid dial face the
+                needle visually stops at, instead of relying on glyph ink alone. */}
+            <ellipse
+              cx={cx}
+              cy={cy - r * 0.3 - size * 0.04}
+              rx={size * 0.17}
+              ry={size * 0.13}
+              fill="var(--color-surface-1)"
+            />
+            <text
+              x={cx}
+              y={(cy - r * 0.3).toFixed(1)}
+              fill={numCol}
+              fontSize={size * 0.18}
+              fontFamily="var(--font-mono)"
+              fontWeight={700}
+              textAnchor="middle"
+              style={{ fontVariantNumeric: 'tabular-nums' }}
+            >
+              {animated ? display : Math.round(pct)}
+            </text>
+          </>
         )}
         {/* PASS at the SOPEEC pass line (65) and READY at full exam-readiness (100):
             65 only means you'd CLEAR the exam — real readiness is 100, never 65. */}
