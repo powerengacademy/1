@@ -14,7 +14,6 @@ import {
   Stat,
 } from '@/components/ui';
 import { HeroEntrance, HeroGauge, Reveal, RevealGroup } from '@/components/marketing';
-import { HeroVideoBackground } from '@/components/marketing/hero-video-background';
 import { CONTENT_FACTS, PRICES_CAD, PRICE_KEYS, SITE, formatCount } from '@/contracts';
 import {
   JsonLd,
@@ -110,24 +109,23 @@ export default function HomePage() {
     <div className="contents">
       <JsonLd data={[organizationJsonLd(), websiteJsonLd(), faqPageJsonLd(LANDING_FAQ)]} />
 
-      {/* Hero — cast-iron instrument bench. The background video stays as a faint texture,
-          but under a STRONG cast-iron scrim so the copy is always crisp (a weak overlay let
-          bright video frames wash the light text out). A subtle forge glow adds depth. */}
-      <section className="relative min-h-dvh overflow-hidden bg-iron">
-        <HeroVideoBackground src="/PEP.Mainpage.BGVideo.mp4" />
+      {/* Hero — a solid cast-iron instrument bench. The signature dial is the LCP hero;
+          the copy is always crisp on the dark iron (a bright bg video was washing it out).
+          Two soft forge glows give machined depth without competing with the content. */}
+      <section className="relative overflow-hidden bg-iron">
         <div
           aria-hidden="true"
-          className="absolute inset-0 bg-gradient-to-b from-iron/95 via-iron/90 to-iron/97"
+          className="pointer-events-none absolute -right-40 -top-24 h-[60vh] w-[60vh] rounded-full bg-accent/15 blur-[140px]"
         />
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -right-40 -top-24 h-[60vh] w-[60vh] rounded-full bg-accent/15 blur-[130px]"
+          className="pointer-events-none absolute -bottom-40 -left-24 h-[55vh] w-[55vh] rounded-full bg-accent/[0.07] blur-[140px]"
         />
-        <div className="relative mx-auto max-w-content px-5">
-          <div className="grid items-center gap-12 pb-20 pt-16 sm:pb-28 sm:pt-24 lg:grid-cols-[1.1fr_0.9fr] lg:gap-16">
+        <div className="relative mx-auto flex min-h-[86vh] max-w-content items-center px-5">
+          <div className="grid w-full items-center gap-12 py-20 sm:py-24 lg:grid-cols-[1.1fr_0.9fr] lg:gap-16">
             <HeroEntrance />
-            {/* The signature gauge — a SINGLE instance (one rAF loop) repositioned by
-                CSS: centered below the hero copy on phones, its own column on desktop. */}
+            {/* The signature gauge — a SINGLE instance (one rAF loop), centered below the
+                copy on phones, its own column on desktop. */}
             <div className="flex justify-center lg:block">
               <HeroGauge />
             </div>
