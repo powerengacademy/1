@@ -142,6 +142,8 @@ export function HeroGauge() {
           size={248}
           summitValue={PASS}
           animate={false}
+          live
+          valueUnit="percent readiness"
           label="Exam readiness"
         />
 

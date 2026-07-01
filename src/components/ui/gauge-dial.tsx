@@ -36,6 +36,20 @@ export interface GaugeDialProps extends React.HTMLAttributes<HTMLDivElement> {
    * "Exam score: 72 percent score" instead of "...percent mastery".
    */
   valueUnit?: string;
+  /**
+   * Instrument zone semantics (FORGE — the #1 coherence contract). Only affects the
+   * PASS-line label + the below-line arc colour + the summit mark:
+   * - 'readiness' (default): below-line AMBER (calmly climbing), redline TICK @summit
+   *   labelled "THE LINE" (a product heuristic, never a promised score), green summit @100.
+   * - 'score': below-line alarm-RED on a genuine graded fail, tick labelled "PASS".
+   * - 'plant-trip': red ceiling, tick labelled "TRIP", NO green summit.
+   */
+  zoneMode?: 'readiness' | 'score' | 'plant-trip';
+  /**
+   * The ONE live, sweeping hero dial per surface glows a forge-bright hub (the sanctioned
+   * "at-heat" point). Mini-gauges stay static (default) — tone-only, no forge highlight.
+   */
+  live?: boolean;
 }
 
 const TRACK_COLOR = 'var(--gauge-track)';
@@ -51,6 +65,8 @@ export function GaugeDial({
   animate = true,
   summitValue,
   valueUnit = 'percent mastery',
+  zoneMode = 'readiness',
+  live = false,
   className,
   ...rest
 }: GaugeDialProps) {
@@ -80,14 +96,18 @@ export function GaugeDial({
   // When a pass line is set (the readiness dial), colour binary against it: amber
   // while climbing 0 -> passLine, green from passLine -> 100 (#28). Other dials
   // (no summitValue, e.g. per-topic mastery) keep their per-band tone.
-  // FORGE readiness zoneMode: below the pass line the arc reads AMBER (calmly
-  // "climbing"), not alarm-red — the red is reserved for the redline TICK, so the
-  // dial never cries wolf on a learner who is simply still on the way up.
+  // FORGE zoneMode colouring. readiness: below-line AMBER (calmly "climbing") so the
+  // dial never cries wolf on a learner still on the way up — red is reserved for the
+  // redline TICK. score: a genuine graded fail MAY flood alarm-RED (honest). The mark
+  // for plant-trip is the ceiling, so below the trip it stays neutral-mid.
+  const belowLineColor = zoneMode === 'score' ? 'var(--gauge-low)' : 'var(--gauge-mid)';
   const col =
     summitValue !== undefined
       ? pct >= summitValue
-        ? 'var(--gauge-good)'
-        : 'var(--gauge-mid)'
+        ? zoneMode === 'plant-trip'
+          ? 'var(--gauge-low)' // above the trip = in the danger band
+          : 'var(--gauge-good)'
+        : belowLineColor
       : MASTERY_TONE_COLOR[tone];
   // Always high-contrast ink for the central numeral (WCAG AA at any dial size);
   // the colored arc + needle carry the tone, so the readout never relies on a
@@ -273,7 +293,14 @@ export function GaugeDial({
           strokeWidth={needleW}
           strokeLinecap="round"
         />
-        <circle cx={cx} cy={cy} r={Math.max(3, arcW * 0.55)} fill={HUB_COLOR} stroke={col} strokeWidth={1.5} />
+        <circle
+          cx={cx}
+          cy={cy}
+          r={Math.max(3, arcW * 0.55)}
+          fill={HUB_COLOR}
+          stroke={live ? 'var(--color-forge-bright)' : col}
+          strokeWidth={live ? 2 : 1.5}
+        />
         {showValue && (
           <text
             x={cx}
@@ -292,8 +319,13 @@ export function GaugeDial({
             65 only means you'd CLEAR the exam — real readiness is 100, never 65. */}
         {summitValue !== undefined && (
           <>
-            {renderMarker(summitValue, 'PASS', 'var(--color-danger)', 'var(--color-danger-text)')}
-            {renderMarker(100, 'READY', 'var(--gauge-good)')}
+            {renderMarker(
+              summitValue,
+              zoneMode === 'plant-trip' ? 'TRIP' : zoneMode === 'score' ? 'PASS' : 'THE LINE',
+              'var(--color-danger)',
+              'var(--color-danger-text)',
+            )}
+            {zoneMode !== 'plant-trip' && renderMarker(100, 'READY', 'var(--gauge-good)')}
           </>
         )}
       </svg>
