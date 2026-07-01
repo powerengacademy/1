@@ -130,13 +130,34 @@ export function GaugeDial({
   const dashOffset = useTransform(spring, (v) => 100 - clampMastery(v));
   const needleRad = (v: number) => ((180 - (clampMastery(v) / 100) * 180) * Math.PI) / 180;
   const needleLen = r * 0.82;
-  const needleX2 = useTransform(spring, (v) => cx + needleLen * Math.cos(needleRad(v)));
-  const needleY2 = useTransform(spring, (v) => cy - needleLen * Math.sin(needleRad(v)));
+  // MACHINED NEEDLE (founder: the dial "looks like a draft") — a tapered blade
+  // with a counterweight tail, not a bare line. Drawn as a polygon whose four
+  // points all derive from the hub + sweep angle, so it can never detach.
+  const needlePoints = (v: number): string => {
+    const rad = needleRad(v);
+    const halfW = Math.max(1.6, needleW * 0.7);
+    const tailLen = needleLen * 0.16;
+    const tipX = cx + needleLen * Math.cos(rad);
+    const tipY = cy - needleLen * Math.sin(rad);
+    const b1x = cx + halfW * Math.cos(rad + Math.PI / 2);
+    const b1y = cy - halfW * Math.sin(rad + Math.PI / 2);
+    const b2x = cx + halfW * Math.cos(rad - Math.PI / 2);
+    const b2y = cy - halfW * Math.sin(rad - Math.PI / 2);
+    const tailX = cx - tailLen * Math.cos(rad);
+    const tailY = cy + tailLen * Math.sin(rad);
+    return `${tipX.toFixed(2)},${tipY.toFixed(2)} ${b1x.toFixed(2)},${b1y.toFixed(2)} ${tailX.toFixed(2)},${tailY.toFixed(2)} ${b2x.toFixed(2)},${b2y.toFixed(2)}`;
+  };
+  const animatedNeedlePoints = useTransform(spring, (v) => needlePoints(v));
 
   // Count-up the readout in sync (reduced-motion → jumps to final).
   const display = useCountUp(animated ? pct : pct, 600);
 
-  // Sparse ticks (0/25/50/75/100) — an instrument, not a busy panel.
+  // Instrument detail scales with the dial: mini-gauges stay sparse (5 major
+  // ticks), large dials (>=140px — the hero + surface heroes) get the full
+  // graduated scale that makes a real instrument read as machined.
+  const detailed = size >= 140;
+
+  // Major ticks (0/25/50/75/100).
   const ticks = Array.from({ length: 5 }, (_, i) => {
     const ta = 180 - i * 45;
     const tr = (ta * Math.PI) / 180;
@@ -156,14 +177,34 @@ export function GaugeDial({
     );
   });
 
+  // Minor graduations every 5% (detailed dials only) — short, fine, quiet.
+  const minorTicks = detailed
+    ? Array.from({ length: 21 }, (_, i) => i * 5)
+        .filter((v) => v % 25 !== 0)
+        .map((v) => {
+          const ta = 180 - (v / 100) * 180;
+          const tr = (ta * Math.PI) / 180;
+          const ri = r + 4;
+          const ro = r + 6.5;
+          return (
+            <line
+              key={`m${v}`}
+              x1={(cx + ri * Math.cos(tr)).toFixed(1)}
+              y1={(cy - ri * Math.sin(tr)).toFixed(1)}
+              x2={(cx + ro * Math.cos(tr)).toFixed(1)}
+              y2={(cy - ro * Math.sin(tr)).toFixed(1)}
+              stroke={TICK_COLOR}
+              strokeWidth={0.75}
+              opacity={0.7}
+            />
+          );
+        })
+    : null;
+
   const semicircle = `M ${lx.toFixed(1)} ${ly.toFixed(1)} A ${r} ${r} 0 0 1 ${rx.toFixed(1)} ${ry.toFixed(1)}`;
   const valuetext = label
     ? `${label}: ${Math.round(pct)} ${valueUnit}`
     : `${Math.round(pct)} ${valueUnit}`;
-
-  // Static (non-animated / reduced-motion) needle tip.
-  const staticTipX = cx + needleLen * Math.cos(needleRad(pct));
-  const staticTipY = cy - needleLen * Math.sin(needleRad(pct));
 
   // SVG canvas: 14px top headroom for a label above the arc; marker gauges (a pass
   // line is set) get extra BOTTOM room so the "READY"/"PASS" labels near the arc
@@ -253,8 +294,22 @@ export function GaugeDial({
         className="block h-auto w-full"
         aria-hidden="true"
       >
+        {minorTicks}
         {ticks}
-        <path d={semicircle} stroke={TRACK_COLOR} strokeWidth={arcW} strokeLinecap="round" fill="none" />
+        {/* Inner face ring (detailed dials) — the recessed-face depth cue of a
+            cased instrument. */}
+        {detailed && (
+          <path
+            d={`M ${(cx - (r - arcW / 2 - 4)).toFixed(1)} ${cy.toFixed(1)} A ${(r - arcW / 2 - 4).toFixed(1)} ${(r - arcW / 2 - 4).toFixed(1)} 0 0 1 ${(cx + (r - arcW / 2 - 4)).toFixed(1)} ${cy.toFixed(1)}`}
+            stroke={TICK_COLOR}
+            strokeWidth={1}
+            opacity={0.45}
+            fill="none"
+          />
+        )}
+        {/* Butt caps, not round: round end-caps overshoot the 0/100 posts and read
+            soft/blobby — square ends read machined. */}
+        <path d={semicircle} stroke={TRACK_COLOR} strokeWidth={arcW} strokeLinecap="butt" fill="none" />
         {pct > 0 &&
           (animated ? (
             <motion.path
@@ -262,7 +317,7 @@ export function GaugeDial({
               pathLength={100}
               stroke={col}
               strokeWidth={arcW}
-              strokeLinecap="round"
+              strokeLinecap="butt"
               fill="none"
               strokeDasharray={100}
               style={{ strokeDashoffset: dashOffset }}
@@ -276,23 +331,20 @@ export function GaugeDial({
               pathLength={100}
               stroke={col}
               strokeWidth={arcW}
-              strokeLinecap="round"
+              strokeLinecap="butt"
               fill="none"
               strokeDasharray={100}
               strokeDashoffset={100 - pct}
             />
           ))}
-        {/* Needle: hub → computed tip on the arc. No transform/transform-origin, so
-            it is always anchored at the hub and can never float off-centre. */}
-        <motion.line
-          x1={cx}
-          y1={cy}
-          x2={animated ? needleX2 : staticTipX.toFixed(2)}
-          y2={animated ? needleY2 : staticTipY.toFixed(2)}
-          stroke={col}
-          strokeWidth={needleW}
-          strokeLinecap="round"
-        />
+        {/* Needle: a tapered blade + counterweight tail, every point derived from
+            the hub + sweep angle (no transform/transform-origin, so it can never
+            detach or float off-centre). */}
+        {animated ? (
+          <motion.polygon points={animatedNeedlePoints} fill={col} stroke="none" />
+        ) : (
+          <polygon points={needlePoints(pct)} fill={col} stroke="none" />
+        )}
         <circle
           cx={cx}
           cy={cy}
@@ -301,6 +353,8 @@ export function GaugeDial({
           stroke={live ? 'var(--color-forge-bright)' : col}
           strokeWidth={live ? 2 : 1.5}
         />
+        {/* Hub screw — the small machined centre-pin detail. */}
+        <circle cx={cx} cy={cy} r={Math.max(1.2, arcW * 0.18)} fill={live ? 'var(--color-forge-bright)' : col} />
         {showValue && (
           <>
             {/* Opaque plate behind the numeral: the numeral sits directly above the
