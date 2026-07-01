@@ -118,15 +118,15 @@ export default function HomePage() {
         <HeroVideoBackground src="/PEP.Mainpage.BGVideo.mp4" />
         <div
           aria-hidden="true"
-          className="absolute inset-0 bg-gradient-to-r from-iron/95 via-iron/[0.82] to-iron/25"
+          className="absolute inset-0 bg-gradient-to-r from-[rgba(26,22,17,0.94)] via-[rgba(26,22,17,0.74)] to-[rgba(26,22,17,0.20)]"
         />
         <div
           aria-hidden="true"
-          className="absolute inset-0 bg-gradient-to-t from-iron/80 via-transparent to-iron/20"
+          className="absolute inset-0 bg-gradient-to-t from-[rgba(26,22,17,0.82)] via-transparent to-[rgba(26,22,17,0.15)]"
         />
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -right-40 -top-24 h-[55vh] w-[55vh] rounded-full bg-accent/12 blur-[140px]"
+          className="pointer-events-none absolute -right-40 -top-24 h-[55vh] w-[55vh] rounded-full bg-[rgba(194,65,12,0.16)] blur-[140px]"
         />
         <div className="relative mx-auto flex min-h-[86vh] max-w-content items-center px-5">
           <div className="grid w-full items-center gap-10 py-16 sm:py-24 lg:grid-cols-[1.1fr_0.9fr] lg:gap-16">
