@@ -138,51 +138,10 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* The journey — lead with the aspirational path + the three ways in. */}
-      <Container as="section" className="py-20 sm:py-24">
-        <SectionHeading
-          align="center"
-          eyebrow="Begin free, climb when ready"
-          title="A clear path from your first question to chief engineer"
-          className="mx-auto"
-        />
-        <RevealGroup className="mx-auto mt-14 grid max-w-4xl gap-5 sm:grid-cols-3">
-          {LADDER.map((tier) => (
-            <Reveal key={tier.tier} className="h-full">
-              <Card
-                variant={tier.featured ? 'feature' : 'default'}
-                padding="lg"
-                className="flex h-full flex-col gap-4"
-              >
-                <div className="flex items-center justify-between">
-                  <h3 className="font-serif text-card-h3 font-semibold text-text">{tier.tier}</h3>
-                  {tier.featured && (
-                    <Badge tone="live" mono>
-                      RECOMMENDED
-                    </Badge>
-                  )}
-                </div>
-                <p className="font-mono text-readout font-bold text-accent">
-                  {tier.price}
-                  <span className="ml-1 text-label font-normal text-text-muted">{tier.cadence}</span>
-                </p>
-                <p className="flex-1 text-body text-text-secondary">{tier.blurb}</p>
-                {tier.priceKey ? (
-                  <CheckoutButton priceKey={tier.priceKey} label={tier.cta} highlighted={tier.featured} />
-                ) : (
-                  <Button asChild variant={tier.featured ? 'primary' : 'ghost'} fullWidth>
-                    <Link href={tier.href}>{tier.cta}</Link>
-                  </Button>
-                )}
-              </Card>
-            </Reveal>
-          ))}
-        </RevealGroup>
-      </Container>
-
-      <Hairline />
-
-      {/* A new genre of learning — the reframed "why we're different". */}
+      {/* A new genre of learning — the reframed "why we're different". Leads the
+          page (the price ladder used to sit here, demanding a 3-way pricing
+          decision before any value was built — it now follows the honest-math
+          anchor below, where the incumbent price immediately precedes our ask). */}
       <Container as="section" className="py-20 sm:py-24">
         <Reveal standalone className="mx-auto flex max-w-3xl flex-col items-center gap-4 text-center">
           <Eyebrow>Why this isn&apos;t a quiz site</Eyebrow>
@@ -206,7 +165,10 @@ export default function HomePage() {
               <ul className="flex flex-col gap-2.5 text-body text-text-secondary">
                 <li>$600+ a paper for a textbook that can&apos;t tell you&apos;re lost</li>
                 <li>The same pages for everyone — whether you ace it or fail it</li>
-                <li>Or rented by the month — upgrade-walls on the tools you need, gone the day you stop paying</li>
+                {/* Sharpened (judgment): the jab targets renting as your ONLY way in —
+                    not monthly billing per se — so it can't backfire against our own
+                    optional Practice subscription two screens below. */}
+                <li>Or your only option is a rental — upgrade-walls on the tools you need, gone the day you stop paying</li>
                 <li>No one to ask at 11 p.m. before a 6 a.m. shift</li>
               </ul>
             </Card>
@@ -293,6 +255,53 @@ export default function HomePage() {
             </Button>
           </Card>
         </Reveal>
+      </Container>
+
+      <Hairline />
+
+      {/* The three ways in — deliberately AFTER differentiation + the honest-math
+          anchor: the visitor has just seen the $2,400 incumbent figure when the
+          $399 ask lands, and no pricing decision was demanded before value was
+          built (anchoring + Hick's). */}
+      <Container as="section" className="py-20 sm:py-24">
+        <SectionHeading
+          align="center"
+          eyebrow="Begin free, climb when ready"
+          title="A clear path from your first question to chief engineer"
+          className="mx-auto"
+        />
+        <RevealGroup className="mx-auto mt-14 grid max-w-4xl gap-5 sm:grid-cols-3">
+          {LADDER.map((tier) => (
+            <Reveal key={tier.tier} className="h-full">
+              <Card
+                variant={tier.featured ? 'feature' : 'default'}
+                padding="lg"
+                className="flex h-full flex-col gap-4"
+              >
+                <div className="flex items-center justify-between">
+                  <h3 className="font-serif text-card-h3 font-semibold text-text">{tier.tier}</h3>
+                  {tier.featured && (
+                    <Badge tone="live" mono>
+                      RECOMMENDED
+                    </Badge>
+                  )}
+                </div>
+                <p className="font-mono text-readout font-bold text-accent">
+                  {tier.price}
+                  <span className="ml-1 text-label font-normal text-text-muted">{tier.cadence}</span>
+                </p>
+                <p className="flex-1 text-body text-text-secondary">{tier.blurb}</p>
+                {tier.priceKey ? (
+                  <CheckoutButton priceKey={tier.priceKey} label={tier.cta} highlighted={tier.featured} />
+                ) : (
+                  <Button asChild variant={tier.featured ? 'primary' : 'ghost'} fullWidth>
+                    <Link href={tier.href}>{tier.cta}</Link>
+                  </Button>
+                )}
+              </Card>
+            </Reveal>
+          ))}
+        </RevealGroup>
       </Container>
 
       <Hairline />
