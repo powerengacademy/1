@@ -3,10 +3,10 @@ import animate from 'tailwindcss-animate';
 import typography from '@tailwindcss/typography';
 
 /**
- * Power Engineer Pro design tokens — V2 "Indigo / Bright / Animated" theme. Semantic
+ * Power Eng Academy design tokens — FORGE "Instrument Bench" system. Semantic
  * colors resolve to CSS variables in src/app/globals.css (single source of
- * truth). Display type is a serif (Crimson Pro) for HEADLINES ONLY; UI + body
- * reading is sans (Inter); data/readouts are mono with tabular figures.
+ * truth). Display type is a nameplate grotesque (Archivo) for HEADLINES; UI + body
+ * reading is sans (Inter); data/readouts are mono (IBM Plex Mono) tabular figures.
  * See docs/ARCHITECTURE.md, "Design system".
  */
 const config: Config = {
@@ -19,6 +19,7 @@ const config: Config = {
           1: 'var(--color-surface-1)',
           2: 'var(--color-surface-2)',
           3: 'var(--color-surface-3)',
+          bezel: 'var(--color-surface-bezel)',
         },
         border: {
           DEFAULT: 'var(--color-border)',
@@ -54,16 +55,27 @@ const config: Config = {
           DEFAULT: 'var(--color-danger)',
           soft: 'var(--color-danger-soft)',
           border: 'var(--color-danger-border)',
+          text: 'var(--color-danger-text)',
+        },
+        // Cast-iron chrome — the "instrument housing" (Control Rail, hero bands, /exam).
+        iron: {
+          DEFAULT: 'var(--color-iron)',
+          800: 'var(--color-iron-800)',
+          700: 'var(--color-iron-700)',
+        },
+        'on-iron': {
+          DEFAULT: 'var(--color-on-iron)',
+          muted: 'var(--color-on-iron-muted)',
         },
       },
       fontFamily: {
-        // Display headings: the academic serif (HEADLINES ONLY).
-        serif: ['var(--font-serif)', 'Georgia', 'serif'],
-        // Legacy alias used across components for display headings — still serif.
-        saira: ['var(--font-serif)', 'Georgia', 'serif'],
+        // Display headings: the nameplate grotesque (Archivo).
+        serif: ['var(--font-serif)', 'system-ui', 'sans-serif'],
+        // Legacy alias used across components for display headings.
+        saira: ['var(--font-serif)', 'system-ui', 'sans-serif'],
         // UI + body reading.
         sans: ['var(--font-inter)', 'system-ui', 'sans-serif'],
-        // Data / instrument readouts (tabular figures applied in globals.css).
+        // Data / instrument readouts (IBM Plex Mono; tabular figures in globals.css).
         mono: ['var(--font-mono)', 'ui-monospace', 'monospace'],
       },
       fontSize: {
@@ -166,9 +178,9 @@ const config: Config = {
         '13.5': '54px',
       },
       backgroundImage: {
-        // V2 panels: bright white / faint-cool tints (no warm cream).
-        'panel-metal': 'linear-gradient(180deg, #ffffff, #fbfcfe)',
-        'panel-amber': 'linear-gradient(180deg, rgba(79,70,229,0.05), var(--color-surface-1))',
+        // FORGE panels: warm bezel highlight → FACE; forge-soft tint (no cool/indigo).
+        'panel-metal': 'linear-gradient(180deg, var(--color-surface-bezel), var(--color-surface-1))',
+        'panel-amber': 'linear-gradient(180deg, var(--color-accent-soft), var(--color-surface-1))',
         'amber-sheen': 'linear-gradient(180deg, var(--color-text), var(--color-accent))',
         progress: 'linear-gradient(90deg, var(--color-accent), var(--color-success))',
         // Indigo->emerald "toward mastery" fill, and the skeleton shimmer sweep.

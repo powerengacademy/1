@@ -24,15 +24,15 @@ export interface MasteryGridProps {
 }
 
 const BAND_COLOR: Record<ObjectiveNode['band'] | 'in_progress' | 'available' | 'in_preparation' | 'locked', string> = {
-  solid: '#059669',   // emerald — mastered
-  confirm: '#059669', // treat as solid visually
-  shaky: '#6366f1',  // indigo-bright — above pass line, not yet solid
-  weak: '#d97706',   // amber — needs work
-  untouched: '#eef1f6', // grey — not started
-  in_progress: '#6366f1',
-  available: '#eef1f6',
-  in_preparation: '#e4e8f0',
-  locked: '#e4e8f0',
+  solid: '#157f4e',   // green — mastered / above the line
+  confirm: '#157f4e', // treat as solid visually
+  shaky: '#b26a00',  // amber — above pass line, climbing, not yet solid
+  weak: '#c6342a',   // danger red — needs work
+  untouched: '#e2ded5', // warm grey — not started
+  in_progress: '#b26a00',
+  available: '#e2ded5',
+  in_preparation: '#d8d2c6',
+  locked: '#d8d2c6',
 };
 
 function bandLabel(band: ObjectiveNode['band']): string {
@@ -56,7 +56,7 @@ function ObjectiveCell({
   objective: ObjectiveNode;
   onDrill?: (id: string) => void;
 }) {
-  const color = BAND_COLOR[objective.band] ?? '#eef1f6';
+  const color = BAND_COLOR[objective.band] ?? '#e2ded5';
   const label = `${objective.title} — ${bandLabel(objective.band)} · ${objective.mastery}%`;
   const isNextResume = objective.isResume;
 
@@ -162,10 +162,10 @@ export function MasteryGrid({ sections, onDrill }: MasteryGridProps) {
         {/* Legend */}
         <div className="flex flex-wrap gap-3">
           {([
-            ['#059669', 'Solid ✓'],
-            ['#6366f1', 'Shaky'],
-            ['#d97706', 'Needs work'],
-            ['#eef1f6', 'Not started'],
+            ['#157f4e', 'Solid ✓'],
+            ['#b26a00', 'Shaky'],
+            ['#c6342a', 'Needs work'],
+            ['#e2ded5', 'Not started'],
           ] as const).map(([color, label]) => (
             <div key={label} className="flex items-center gap-1.5">
               <span

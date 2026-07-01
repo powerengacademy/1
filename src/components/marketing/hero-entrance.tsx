@@ -34,7 +34,7 @@ export function HeroEntrance() {
         variants={variants}
         initial="hidden"
         animate="visible"
-        className="inline-flex items-center rounded-full border border-indigo-500/30 bg-indigo-500/10 px-4 py-1.5 font-mono text-label uppercase tracking-label text-indigo-300"
+        className="inline-flex items-center rounded-full border border-accent/30 bg-accent/10 px-4 py-1.5 font-mono text-label uppercase tracking-label text-accent-bright"
       >
         {"Canada's power-engineering academy"}
       </motion.span>
@@ -47,7 +47,7 @@ export function HeroEntrance() {
         className="max-w-2xl font-serif text-display-1 font-semibold leading-tight text-white"
       >
         Learn power engineering.{' '}
-        <span className="text-indigo-400">Pass the SOPEEC exam.</span>
+        <span className="text-accent">Pass the SOPEEC exam.</span>
       </motion.h1>
 
       <motion.p
@@ -55,7 +55,7 @@ export function HeroEntrance() {
         variants={variants}
         initial="hidden"
         animate="visible"
-        className="max-w-prose text-sub text-slate-300"
+        className="max-w-prose text-sub text-on-iron-muted"
       >
         Not another question bank — an adaptive instructor built by a team of power
         engineers and learning scientists. It reads what you get wrong, drills your weak
@@ -72,13 +72,13 @@ export function HeroEntrance() {
       >
         <Link
           href="/onboarding"
-          className="inline-flex h-12 items-center justify-center rounded-lg bg-indigo-600 px-6 font-semibold text-white shadow-sm transition-colors hover:bg-indigo-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0F172A]"
+          className="inline-flex h-12 items-center justify-center rounded-lg bg-accent px-6 font-semibold text-white shadow-sm transition-colors hover:bg-accent-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-iron"
         >
           Begin your training
         </Link>
         <Link
           href="/pricing"
-          className="inline-flex h-12 items-center justify-center rounded-lg border border-slate-600 px-6 font-semibold text-slate-200 transition-colors hover:border-slate-400 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0F172A]"
+          className="inline-flex h-12 items-center justify-center rounded-lg border border-iron-700 px-6 font-semibold text-on-iron-muted transition-colors hover:border-iron-700 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-iron"
         >
           See pricing
         </Link>
@@ -89,7 +89,7 @@ export function HeroEntrance() {
         variants={variants}
         initial="hidden"
         animate="visible"
-        className="text-[14px] text-slate-400"
+        className="text-[14px] text-on-iron-muted"
       >
         Free to begin · no card required.
       </motion.p>

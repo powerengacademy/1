@@ -80,11 +80,14 @@ export function GaugeDial({
   // When a pass line is set (the readiness dial), colour binary against it: amber
   // while climbing 0 -> passLine, green from passLine -> 100 (#28). Other dials
   // (no summitValue, e.g. per-topic mastery) keep their per-band tone.
+  // FORGE readiness zoneMode: below the pass line the arc reads AMBER (calmly
+  // "climbing"), not alarm-red — the red is reserved for the redline TICK, so the
+  // dial never cries wolf on a learner who is simply still on the way up.
   const col =
     summitValue !== undefined
       ? pct >= summitValue
         ? 'var(--gauge-good)'
-        : 'var(--gauge-low)'
+        : 'var(--gauge-mid)'
       : MASTERY_TONE_COLOR[tone];
   // Always high-contrast ink for the central numeral (WCAG AA at any dial size);
   // the colored arc + needle carry the tone, so the readout never relies on a
@@ -156,7 +159,7 @@ export function GaugeDial({
    * One reference mark on the arc (a tick + a label), placed by region so the label
    * never clips: mid-arc → radially outside/above; near an end → tucked below it.
    */
-  const renderMarker = (v: number, text: string, color: string) => {
+  const renderMarker = (v: number, text: string, color: string, textColor: string = color) => {
     const mv = Math.max(0, Math.min(100, v));
     const a = ((180 - (mv / 100) * 180) * Math.PI) / 180;
     const cos = Math.cos(a);
@@ -196,7 +199,7 @@ export function GaugeDial({
         <text
           x={lx2.toFixed(2)}
           y={ly2.toFixed(2)}
-          fill={color}
+          fill={textColor}
           fontSize={size * 0.092}
           fontFamily="var(--font-mono)"
           fontWeight={700}
@@ -289,7 +292,7 @@ export function GaugeDial({
             65 only means you'd CLEAR the exam — real readiness is 100, never 65. */}
         {summitValue !== undefined && (
           <>
-            {renderMarker(summitValue, 'PASS', 'var(--color-accent-bright)')}
+            {renderMarker(summitValue, 'PASS', 'var(--color-danger)', 'var(--color-danger-text)')}
             {renderMarker(100, 'READY', 'var(--gauge-good)')}
           </>
         )}

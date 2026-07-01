@@ -88,7 +88,7 @@ export function SiteSplash() {
           key="site-splash"
           role="status"
           aria-label="Power Engineer Pro"
-          className="fixed inset-0 z-[100] flex cursor-pointer flex-col items-center justify-center gap-6 bg-[#0F172A] px-6"
+          className="fixed inset-0 z-[100] flex cursor-pointer flex-col items-center justify-center gap-6 bg-iron px-6"
           initial={false}
           // pointerEvents:none on exit so the fading overlay never swallows a click
           // on the header beneath it.
@@ -105,7 +105,7 @@ export function SiteSplash() {
 
           <span className="block overflow-hidden">
             <motion.span
-              className="block font-mono text-label uppercase tracking-label text-indigo-300"
+              className="block font-mono text-label uppercase tracking-label text-accent-bright"
               initial={reduced ? false : { clipPath: 'inset(0 100% 0 0)' }}
               animate={{ clipPath: 'inset(0 0% 0 0)' }}
               transition={reduced ? { duration: 0 } : { duration: 0.7, ease: [0.2, 0.8, 0.2, 1] }}

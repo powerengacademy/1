@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from 'next';
 import Script from 'next/script';
-import { Crimson_Pro, Inter, Space_Mono } from 'next/font/google';
+import { Archivo, Inter, IBM_Plex_Mono } from 'next/font/google';
 import { CONTENT_FACTS, SITE, formatCount } from '@/contracts';
 import { env } from '@/lib/env';
 import { siteUrl } from '@/modules/marketing';
@@ -11,16 +11,18 @@ import './globals.css';
 // so both the in-app lesson runner and the public lesson preview render stacked math.
 import 'katex/dist/katex.min.css';
 
-const serif = Crimson_Pro({
+// Display headings: Archivo (nameplate grotesque) — keeps the --font-serif var name
+// so no component rewires; it is now a sans, not a serif.
+const display = Archivo({
   subsets: ['latin'],
-  weight: ['400', '500', '600', '700'],
+  weight: ['400', '500', '600', '700', '800'],
   variable: '--font-serif',
   display: 'swap',
 });
 const inter = Inter({ subsets: ['latin'], variable: '--font-inter', display: 'swap' });
-const spaceMono = Space_Mono({
+const mono = IBM_Plex_Mono({
   subsets: ['latin'],
-  weight: ['400', '700'],
+  weight: ['400', '500', '600', '700'],
   variable: '--font-mono',
   display: 'swap',
 });
@@ -55,13 +57,13 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: '#f7f8fb',
+  themeColor: '#f4f2ee',
   colorScheme: 'light',
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${serif.variable} ${inter.variable} ${spaceMono.variable}`}>
+    <html lang="en" className={`${display.variable} ${inter.variable} ${mono.variable}`}>
       <body>
         <AnalyticsProvider>{children}</AnalyticsProvider>
         <Toaster />

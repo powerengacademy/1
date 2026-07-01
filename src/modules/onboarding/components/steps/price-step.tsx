@@ -85,7 +85,7 @@ export function PriceStep({ weeksToReady, targetClassName, targetClass, onSelect
         <div
           className={[
             'relative flex flex-1 flex-col gap-5 rounded-2xl border-2 border-accent bg-surface-1 px-6 pb-6 pt-8',
-            'shadow-[0_0_0_4px_var(--color-accent-soft),0_4px_24px_rgba(99,102,241,0.15)]',
+            'shadow-[0_0_0_4px_var(--color-accent-soft),0_4px_24px_rgba(194,65,12,0.15)]',
           ].join(' ')}
         >
           {/* "ACCESS UNTIL YOU PASS" badge — pt-8 on card ensures content clears it */}

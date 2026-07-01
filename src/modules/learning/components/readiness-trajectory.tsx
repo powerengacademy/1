@@ -400,7 +400,7 @@ export function ReadinessTrajectory({
           y1={passY}
           x2={CHART_PADDING.left + dims.innerWidth}
           y2={passY}
-          stroke="var(--color-accent-bright, #6366f1)"
+          stroke="var(--color-accent-bright, #f97316)"
           strokeWidth={1}
           strokeDasharray="4 3"
         />
@@ -410,7 +410,7 @@ export function ReadinessTrajectory({
           y={passY + 4}
           fontSize={10}
           fontFamily="'Space Mono', monospace"
-          fill="var(--color-accent-bright, #6366f1)"
+          fill="var(--color-accent-bright, #f97316)"
         >
           PASS
         </text>
@@ -423,7 +423,7 @@ export function ReadinessTrajectory({
               y1={CHART_PADDING.top}
               x2={examLineX}
               y2={CHART_PADDING.top + dims.innerHeight}
-              stroke="var(--color-border, #e5e8ef)"
+              stroke="var(--color-border, #e4e0d7)"
               strokeWidth={1}
               strokeDasharray="3 3"
             />
@@ -446,7 +446,7 @@ export function ReadinessTrajectory({
           <polyline
             points={projectionPoints}
             fill="none"
-            stroke="var(--color-accent, #4f46e5)"
+            stroke="var(--color-accent, #c2410c)"
             strokeWidth={1.5}
             strokeDasharray="3 4"
             strokeOpacity={0.5}
@@ -458,7 +458,7 @@ export function ReadinessTrajectory({
         <polyline
           points={polylinePoints}
           fill="none"
-          stroke="var(--color-accent, #4f46e5)"
+          stroke="var(--color-accent, #c2410c)"
           strokeWidth={2}
           strokeLinecap="round"
           strokeLinejoin="round"
@@ -471,7 +471,7 @@ export function ReadinessTrajectory({
           cx={todayX}
           cy={todayY}
           r={4}
-          fill="var(--color-accent, #4f46e5)"
+          fill="var(--color-accent, #c2410c)"
           stroke="var(--color-surface-1, #ffffff)"
           strokeWidth={1.5}
         />

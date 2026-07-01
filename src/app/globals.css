@@ -3,38 +3,57 @@
 @tailwind utilities;
 
 /* =========================================================================
-   Power Engineer Pro — design tokens. V2 "Indigo / Bright / Animated" theme:
-   bright faint-cool near-white surfaces, dark near-black ink, a single VIVID
-   INDIGO accent used with discipline, soft cool-tinted shadows, smooth motion.
-   Token NAMES are unchanged from V1 (so components don't rewire) — only the
-   VALUES changed. Components reference the semantic --color-* vars only, so the
-   palette stays the single source of truth.
+   Power Eng Academy — design tokens. FORGE "Instrument Bench" system:
+   WARM PAPER surfaces (#F4F2EE desk, #FDFCFA reading FACE), warm cast-iron INK,
+   CAST-IRON chrome for structural dark, and one ownable FORGE-orange heat accent
+   (#C2410C) welded to the SOPEEC 65 redline. Machined depth where you operate,
+   editorial calm where you read. Token NAMES are unchanged (so components don't
+   rewire) — only the VALUES changed; the palette is the single source of truth.
    ========================================================================= */
 :root {
-  /* ---- raw palette (V2: indigo / bright) ---- */
-  --bg-page: #f7f8fb; /* page — near-white, a hair cool (clean, low strain) */
-  --surface-raised: #ffffff; /* cards / raised — pure white pops on the faint-grey page */
-  --surface-sunk: #eef1f6; /* wells / inputs / tracks — cool light grey */
-  --surface-sunk-2: #e4e8f0; /* deeper insets */
-  --hairline: #e5e8ef; /* 1px dividers / borders */
-  --hairline-strong: #d1d6e0; /* emphasized edges */
-  --ink: #16181d; /* primary — near-black, cool (high contrast on white) */
-  --ink-2: #44495a; /* secondary text */
-  --ink-3: #5e6573; /* muted text / captions — AA on white AND on the sunk surface */
-  --indigo: #4f46e5; /* the one accent — vivid indigo */
-  --indigo-hover: #4338ca; /* hover / pressed */
-  --indigo-bright: #6366f1; /* highlights, glows, focus */
-  --indigo-soft: rgba(79, 70, 229, 0.1); /* soft fills / selected backgrounds */
-  --indigo-line: rgba(79, 70, 229, 0.3); /* emphasized accent edges */
-  --emerald: #059669; /* success / mastery / correct (vivid, distinct from indigo) */
-  --emerald-soft: rgba(5, 150, 105, 0.1);
-  --emerald-line: rgba(5, 150, 105, 0.28);
-  --amber: #d97706; /* attention / below-the-line / needs work */
-  --amber-soft: rgba(217, 119, 6, 0.1);
-  --amber-line: rgba(217, 119, 6, 0.28);
-  --red: #dc2626; /* danger / wrong / failed — clear, calm (not alarm-flash) */
-  --red-soft: rgba(220, 38, 38, 0.08);
-  --red-line: rgba(220, 38, 38, 0.25);
+  /* ---- raw palette (FORGE: warm paper / cast-iron / forge heat) ---- */
+  --bg-page: #f4f2ee; /* warm-neutral paper desk (differentiates from cool grey, not parchment) */
+  --surface-raised: #fdfcfa; /* FACE — the reading plane; lifts off the desk */
+  --surface-bezel: #ffffff; /* instrument-housing top highlight */
+  --surface-sunk: #ece9e2; /* WELL — inputs / tracks / gauge track */
+  --surface-sunk-2: #e2ded5; /* deep inset */
+  --hairline: #e4e0d7; /* 1px dividers / instrument edges */
+  --hairline-strong: #cfc9bc; /* emphasized edges */
+  --ink: #1a1712; /* primary — warm cast-iron near-black (~15:1 on FACE) */
+  --ink-2: #4c463c; /* secondary text (AAA) */
+  --ink-3: #635c4e; /* muted / captions — AA on paper AND on the WELL */
+
+  /* cast-iron chrome — the "instrument housing" (Control Rail, hero bands, /exam) */
+  --iron-900: #1a1611; /* rail / hero */
+  --iron-800: #241f19;
+  --iron-700: #332b22; /* borders on dark */
+  --on-iron: #f4f1ec; /* ~15:1 on iron */
+  --on-iron-muted: #b8b0a4; /* ~8:1 on iron */
+
+  /* forge — the ownable heat accent (heat-of-the-trade / boiler flame / redline) */
+  --forge: #c2410c; /* primary CTA / active / link / brand (white-on-forge 5.18:1) */
+  --forge-hot: #9a3412; /* hover / pressed + AA small-text/link shade */
+  --forge-bright: #f97316; /* the ONE vivid "at-heat" point — needle/hub/glow; NEVER text */
+  --forge-soft: rgba(194, 65, 12, 0.09); /* selected bg / fills */
+  --forge-line: rgba(194, 65, 12, 0.3); /* emphasized edges */
+
+  /* semantic instrument-zone raws (soft-tinted + numerals, never colour-alone) */
+  --emerald: #157f4e; /* success */
+  --emerald-soft: rgba(21, 127, 78, 0.1);
+  --emerald-line: rgba(21, 127, 78, 0.28);
+  --amber: #b26a00; /* functional caution ONLY (never chrome/decoration) */
+  --amber-soft: rgba(178, 106, 0, 0.1);
+  --amber-line: rgba(178, 106, 0, 0.28);
+  --red: #c6342a; /* danger / wrong / failed / redline (white text 5.35:1) */
+  --red-soft: rgba(198, 52, 42, 0.08);
+  --red-line: rgba(198, 52, 42, 0.25);
+
+  /* legacy indigo alias names → forge (kept so any stray var(--indigo*) still resolves) */
+  --indigo: var(--forge);
+  --indigo-hover: var(--forge-hot);
+  --indigo-bright: var(--forge-bright);
+  --indigo-soft: var(--forge-soft);
+  --indigo-line: var(--forge-line);
 
   /* ---- semantic tokens (consumed by Tailwind) ---- */
   --color-bg: var(--bg-page);
@@ -61,24 +80,37 @@
   --color-danger: var(--red);
   --color-danger-soft: var(--red-soft);
   --color-danger-border: var(--red-line);
-  /* AA-safe TEXT on white / on the soft fills (the bright success/warning are for
-     borders + fills; small text needs these darker shades to clear WCAG AA 4.5:1). */
-  --color-success-text: #046a4a;
-  --color-warning-text: #92400e;
+  /* AA-safe TEXT on paper / on the soft fills (the zone fills are for borders + fills;
+     small text needs these darker shades to clear WCAG AA 4.5:1). */
+  --color-success-text: #0e6b41;
+  --color-warning-text: #8a5206;
+  --color-danger-text: #b41e1e;
 
-  /* ---- gauge zones (consumed by the GaugeDial SVG) — re-tuned to V2 ---- */
-  --gauge-good: #059669; /* emerald */
-  --gauge-mid: #6366f1; /* indigo-bright */
-  --gauge-low: #d97706; /* amber */
-  --gauge-empty: #e5e8ef;
-  --gauge-track: #eef1f6;
-  --gauge-num: #16181d;
-  --gauge-hub: #ffffff;
+  /* cast-iron chrome + forge-bright + bezel — new FORGE tokens (Tailwind utilities) */
+  --color-iron: var(--iron-900);
+  --color-iron-800: var(--iron-800);
+  --color-iron-700: var(--iron-700);
+  --color-on-iron: var(--on-iron);
+  --color-on-iron-muted: var(--on-iron-muted);
+  --color-forge-bright: var(--forge-bright);
+  --color-surface-bezel: var(--surface-bezel);
 
-  /* ---- elevation (soft, cool-tinted — not heavy drop shadows) ---- */
-  --shadow-card: 0 1px 2px rgba(22, 24, 29, 0.04), 0 4px 12px rgba(22, 24, 29, 0.06);
-  --shadow-raised: 0 2px 4px rgba(22, 24, 29, 0.05), 0 12px 28px rgba(22, 24, 29, 0.1);
-  --shadow-accent: 0 4px 14px rgba(79, 70, 229, 0.25); /* indigo glow — primary CTA only */
+  /* ---- gauge zones (consumed by GaugeDial SVG + mirrored in mastery.ts) ---- */
+  --gauge-good: #157f4e; /* green — solid / above the line */
+  --gauge-mid: #b26a00; /* amber — climbing */
+  --gauge-low: #c6342a; /* danger red — well below the line */
+  --gauge-empty: #e2ded5;
+  --gauge-track: #ece9e2;
+  --gauge-num: #1a1712;
+  --gauge-hub: #fdfcfa;
+
+  /* ---- elevation — machined depth where you OPERATE, whisper where you READ ---- */
+  --shadow-card: 0 1px 2px rgba(26, 23, 18, 0.04), 0 4px 12px rgba(26, 23, 18, 0.06);
+  --shadow-raised: 0 2px 4px rgba(26, 23, 18, 0.05), 0 12px 28px rgba(26, 23, 18, 0.1);
+  /* raised instrument FACE (top light-catch) + recessed WELL (inputs/tracks/gauge) */
+  --shadow-bezel: inset 0 1px 0 rgba(255, 255, 255, 0.7), 0 1px 2px rgba(26, 23, 18, 0.05), 0 6px 16px rgba(26, 23, 18, 0.08);
+  --shadow-well: inset 0 1px 2px rgba(26, 23, 18, 0.09), inset 0 0 0 1px rgba(26, 23, 18, 0.03);
+  --shadow-accent: 0 4px 14px rgba(194, 65, 12, 0.25); /* forge glow — primary CTA only */
   /* Legacy alias kept so any --shadow consumer still resolves. */
   --shadow: var(--shadow-card);
 
@@ -99,10 +131,10 @@
   /* Font CSS vars are injected by next/font in src/app/layout.tsx; these
      fallbacks keep type sane before hydration / in tests. Body (all reading) is
      sans (Inter); the serif is reserved for HEADLINES only. */
-  --font-serif: 'Crimson Pro', Georgia, 'Times New Roman', serif;
-  --font-saira: var(--font-serif); /* legacy alias: display headings are serif */
+  --font-serif: 'Archivo', system-ui, sans-serif; /* nameplate grotesque — display headings */
+  --font-saira: var(--font-serif); /* legacy alias: display headings */
   --font-inter: 'Inter', system-ui, sans-serif;
-  --font-mono: 'Space Mono', ui-monospace, monospace;
+  --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
 
   color-scheme: light;
 }
@@ -152,7 +184,7 @@
 
   /* Accessible focus ring (WCAG AA). */
   :focus-visible {
-    outline: 2px solid var(--color-accent);
+    outline: 3px solid var(--color-accent);
     outline-offset: 2px;
     border-radius: 2px;
   }

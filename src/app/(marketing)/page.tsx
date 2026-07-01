@@ -111,12 +111,12 @@ export default function HomePage() {
       <JsonLd data={[organizationJsonLd(), websiteJsonLd(), faqPageJsonLd(LANDING_FAQ)]} />
 
       {/* Hero — full-viewport dark section with a background video (#1). */}
-      <section className="relative min-h-dvh overflow-hidden bg-[#0F172A]">
+      <section className="relative min-h-dvh overflow-hidden bg-iron">
         <HeroVideoBackground src="/PEP.Mainpage.BGVideo.mp4" />
         {/* Dark overlay so the white hero copy + the gauge card stay legible. */}
         <div
           aria-hidden="true"
-          className="absolute inset-0 bg-gradient-to-b from-[#0F172A]/85 via-[#0F172A]/70 to-[#0F172A]/90"
+          className="absolute inset-0 bg-gradient-to-b from-iron/85 via-iron/70 to-iron/90"
         />
         <div className="relative mx-auto max-w-content px-5">
           <div className="grid items-center gap-12 pb-20 pt-16 sm:pb-28 sm:pt-24 lg:grid-cols-[1.1fr_0.9fr] lg:gap-16">

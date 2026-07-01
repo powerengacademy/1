@@ -22,7 +22,7 @@ export default function GlobalError({
 
   return (
     <html lang="en">
-      <body style={{ margin: 0, fontFamily: 'system-ui, sans-serif', background: '#f7f8fb', color: '#16181d' }}>
+      <body style={{ margin: 0, fontFamily: 'system-ui, sans-serif', background: '#f4f2ee', color: '#1a1712' }}>
         <main
           role="alert"
           style={{
@@ -46,7 +46,7 @@ export default function GlobalError({
                 padding: '0 1.25rem',
                 borderRadius: 8,
                 border: 'none',
-                background: '#4f46e5',
+                background: '#c2410c',
                 color: '#fff',
                 fontSize: '1rem',
                 cursor: 'pointer',

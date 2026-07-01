@@ -60,12 +60,12 @@ export interface ExamMapProps {
 /** Fill colour per band. Intentionally avoids Tailwind dynamic classes so PurgeCSS
  *  keeps them all — use inline style or the explicit classes below. */
 const BAND_COLOR: Record<ExamMapObjective['band'] | 'unassigned', string> = {
-  solid: '#059669', // emerald / bg-success
-  shaky: '#6366f1', // indigo-bright
-  weak: '#d97706', // amber / bg-warning
-  untouched: '#eef1f6', // grey / bg-surface-2
-  confirm: '#eef1f6', // treated as untouched visually
-  unassigned: '#eef1f6',
+  solid: '#157f4e', // green / bg-success — above the line
+  shaky: '#b26a00', // amber — climbing
+  weak: '#c6342a', // danger red / bg-danger — needs work
+  untouched: '#e2ded5', // warm grey / bg-surface-3
+  confirm: '#e2ded5', // treated as untouched visually
+  unassigned: '#e2ded5',
 };
 
 /** Accessible text label for legend + screen readers */

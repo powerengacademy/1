@@ -23,10 +23,11 @@ export function masteryTone(score: number): MasteryTone {
   return 'empty';
 }
 
-/** The hex colors each zone maps to (kept in sync with --gauge-* CSS vars). */
+/** The hex colors each zone maps to (kept in sync with the --gauge-* CSS vars in
+ *  globals.css — FORGE instrument zones: green solid / amber climbing / red below). */
 export const MASTERY_TONE_COLOR: Record<MasteryTone, string> = {
-  good: '#059669', // emerald
-  mid: '#6366f1', // indigo-bright
-  low: '#d97706', // amber
-  empty: '#e5e8ef',
+  good: '#157f4e', // green — solid / above the line
+  mid: '#b26a00', // amber — climbing
+  low: '#c6342a', // danger red — well below the line
+  empty: '#e2ded5',
 };

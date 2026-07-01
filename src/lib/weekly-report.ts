@@ -74,9 +74,9 @@ export function buildWeeklyReport(input: WeeklyReportInput): WeeklyReportEmail {
     : `No questions logged this week${escHtml(courseLabel)}. Mastery average: <strong>${masteryAverage}%</strong>.`
   }</p>
   ${examLine ? `<p>${escHtml(examLine)}</p>` : ''}
-  ${weakLine ? `<p style="color:#4338ca">${escHtml(weakLine)}</p>` : ''}
+  ${weakLine ? `<p style="color:#9a3412">${escHtml(weakLine)}</p>` : ''}
   <hr style="border:none;border-top:1px solid #e5e7eb;margin:20px 0">
-  <p style="color:#6b7280;font-size:14px">Keep the reps in.<br>— The Chief at <a href="https://powerengineerpro.ca" style="color:#6366f1">Power Engineer Pro</a></p>
+  <p style="color:#6b7280;font-size:14px">Keep the reps in.<br>— The Chief at <a href="https://powerengineerpro.ca" style="color:#c2410c">Power Engineer Pro</a></p>
   <p style="color:#9ca3af;font-size:12px"><a href="https://powerengineerpro.ca/unsubscribe" style="color:#9ca3af">Unsubscribe</a></p>
 </body>
 </html>`;

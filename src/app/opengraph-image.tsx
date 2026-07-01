@@ -19,21 +19,21 @@ export default function OpengraphImage() {
           display: 'flex',
           flexDirection: 'column',
           justifyContent: 'center',
-          background: '#0F172A',
+          background: '#1A1611',
           padding: '90px',
           color: '#ffffff',
         }}
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: 16, marginBottom: 28 }}>
-          <div style={{ width: 20, height: 20, borderRadius: 10, background: '#6366f1' }} />
-          <div style={{ fontSize: 30, color: '#c7d2fe', fontWeight: 600, letterSpacing: 2 }}>
+          <div style={{ width: 20, height: 20, borderRadius: 10, background: '#c2410c' }} />
+          <div style={{ fontSize: 30, color: '#f4f1ec', fontWeight: 600, letterSpacing: 2 }}>
             POWER ENGINEER PRO
           </div>
         </div>
         <div style={{ fontSize: 66, fontWeight: 700, lineHeight: 1.08, maxWidth: 940 }}>
           The clearest path to your power engineering ticket.
         </div>
-        <div style={{ fontSize: 30, color: '#94a3b8', marginTop: 30 }}>
+        <div style={{ fontSize: 30, color: '#b8b0a4', marginTop: 30 }}>
           Adaptive instruction · 3,487 audited questions · access until you pass
         </div>
       </div>
