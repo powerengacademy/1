@@ -6,17 +6,19 @@ Checkbox = fixed. Some may be intentional / won't-fix (noted inline).
 
 ## Resolution (2026-06-30)
 
-Worked down in verified, committed batches (tsc / lint / build / tests green at each). **~101 of 109
-fixed.** Remaining = deliberate deferrals:
+Worked down in verified, committed batches (tsc / lint / build / tests green at each). **~107 of 109
+fixed** — including the deferrals, now CLOSED:
 
-- **Hero 58 MB video re-encode** (P1, founder asset task) — the video now plays on mobile per request; re-encoding to <8 MB + a poster image is a founder `ffmpeg` task (in MAINTENANCE-BACKLOG).
-- **Blog slug rename** (`…earns-in-canada` → `…does`) — needs a 301 redirect in next config to preserve SEO; deferred.
-- **Courses "Start now" → `/onboarding?class=`** (P3) — behavior change; the syllabus is already reachable via the card-title link.
-- **Card `h3`-before-`h2` on the dashboard** (P3 a11y) — fix touches the shared `CardTitle`; deferred to avoid an app-wide ripple.
-- **GaugeDial "percent mastery" on the exam-results gauge** (P3 a11y) — one-screen announce-text nuance; touches the shared gauge.
-- **Exam-map per-cell 44px** (P3) — cells were made fluid (no overflow); the coarse-pointer ObjectiveBlock rework is deferred.
-- **A few 11px uppercase-mono kicker labels** (blog meta/tags, glossary alias, science captions, bottom-nav) — kept as intentional micro-labels per the design system.
-- **Onboarding hook-step Back control** — needs onboarding-flow wiring; deferred.
+- ✅ **Hero video** re-encoded 58 MB → **3.09 MB** (20s loop, +faststart) + 120 KB poster, from the 306 MB source via ffmpeg. Plays on mobile and clears the LCP/data concern.
+- ✅ **Blog slug** renamed to `/blog/what-a-power-engineer-actually-does` + a permanent 301 from the old URL (next.config.mjs).
+- ✅ **Dashboard** `h3`-before-`h2` fixed with an `sr-only` section h2 (outline h1→h2→h3).
+- ✅ **GaugeDial** `valueUnit` prop; exam results announce "percent score".
+- ✅ **Exam-map** per-cell coarse-pointer ~44px hit zone (visual grid unchanged).
+- ✅ **Onboarding** hook-step "Change paper" Back control (returns to exam-select, state preserved).
+
+Intentionally NOT changed (design choices):
+- **A few 11px uppercase-mono kicker labels** (blog meta/tags, glossary alias, science captions, bottom-nav tab labels) — kept as deliberate instrument-panel micro-labels per the design system; all *running prose* at 11px was already bumped.
+- **Courses "Start now" → `/onboarding?class=`** — the class context isn't consumed by onboarding yet, so a param would be inert; the syllabus stays reachable via the card-title link.
 
 ## P1
 
