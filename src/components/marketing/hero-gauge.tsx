@@ -168,15 +168,17 @@ export function HeroGauge() {
           label="Exam readiness"
         />
 
+        {/* Tighter caption; the honesty label is now action-first ("this one's a
+            demo — watch YOURS land") instead of a punch-killing "Illustrative"
+            footnote, and the faux-link underline styling is gone (it read as a
+            broken hyperlink in the blind panel). */}
         <figcaption className="text-center text-body text-text-secondary">
-          Be confident in your readiness.{' '}
-          <span className="font-medium text-text underline decoration-accent/60 decoration-2 underline-offset-2">
-            Our adaptive engine tracks your readiness
+          <span className="font-medium text-text">
+            The engine reads every lesson, answer, and mock
           </span>{' '}
-          across every lesson, answered question, and internal mock — pinpointing your
-          weak spots and reinforcing them until they hold.{' '}
+          — pinpointing weak spots and reinforcing them until they hold.{' '}
           <span className="text-text-muted">
-            Illustrative — take the free placement and watch your needle land.
+            This dial&apos;s a demo. Take the free placement and watch yours land.
           </span>
         </figcaption>
       </div>

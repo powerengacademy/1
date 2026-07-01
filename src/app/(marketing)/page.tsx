@@ -110,6 +110,12 @@ export default function HomePage() {
           aria-hidden="true"
           className="pointer-events-none absolute -right-40 -top-24 h-[55vh] w-[55vh] rounded-full bg-[rgba(194,65,12,0.16)] blur-[140px]"
         />
+        {/* Soft hand-off into the cream page below — the photo used to end in a
+            hard horizontal cut (round-2 craft finding). */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-b from-transparent to-bg"
+        />
         <div className="relative mx-auto flex min-h-[86vh] max-w-content items-center px-5">
           <div className="grid w-full items-center gap-10 py-16 sm:py-24 lg:grid-cols-[1.1fr_0.9fr] lg:gap-16">
             <HeroEntrance />
@@ -174,8 +180,11 @@ export default function HomePage() {
           </Reveal>
           <Reveal className="h-full">
             <Card variant="feature" padding="lg" className="flex h-full flex-col gap-4 ring-1 ring-accent">
+              {/* "A new genre" was agency self-praise (round-2 copy finding) —
+                  off-register against the plain-talk voice the trust strategy
+                  depends on. */}
               <span className="font-mono text-label uppercase tracking-label text-accent">
-                A new genre
+                The Academy way
               </span>
               <ul className="flex flex-col gap-2.5 text-body text-text-secondary">
                 <li>An instructor that adapts every question to your exact weak spots</li>
@@ -188,23 +197,10 @@ export default function HomePage() {
         </RevealGroup>
       </Container>
 
-      {/* Position 4 — the money-fact proof band. */}
-      <Container as="section" className="py-6 sm:py-8">
-        <RevealGroup className="mx-auto grid max-w-3xl grid-cols-1 gap-5 sm:grid-cols-3">
-          {[
-            { value: `$${(INCUMBENT_THIRD_CLASS_CAD - PRICES_CAD.LEVEL_PASS['3rd']).toLocaleString()}`, label: 'Saved vs competing 3rd-Class prep — with the teaching included', tone: 'live' as const },
-            { value: `$${EXTERNAL_REFERENCE_FEES.absaReExamFeePerPaperCad.toFixed(2)}`, label: "ABSA's fee to rewrite one paper. Fail here and your access reopens free", tone: 'live' as const },
-            { value: '$0', label: 'To start — first full lesson and placement diagnostic, no card', tone: 'live' as const },
-          ].map((s) => (
-            <Reveal key={s.label}>
-              <Card padding="lg" className="flex h-full items-center justify-center">
-                <Stat value={s.value} label={s.label} tone={s.tone} align="center" />
-              </Card>
-            </Reveal>
-          ))}
-        </RevealGroup>
-      </Container>
-
+      {/* (The standalone money-fact stat band that sat here was cut in the round-2
+          panel pass: it was the second of FOUR near-identical 3-stat strips on
+          this page, restating cost math the unified money story below already
+          carries — a signature element decaying into a tic.) */}
       <Hairline />
 
       {/* Position 5 — THE JOURNEY. (The old standalone "method" principle grid is
@@ -379,15 +375,17 @@ export default function HomePage() {
           sub="Every question independently audited by a third party. Every lesson written to the real SOPEEC syllabus. The whole bank signed off by a 1st-class chief power engineer — the highest ticket in the trade."
           className="mx-auto"
         />
+        {/* A serif "Guaranteed." — NOT a giant green "100%": the numeral styled as
+            a stat scanned as a too-good-to-be-true pass-rate claim (round-2 skeptic
+            finding), the one element that tripped alarms on an otherwise honest
+            page. The promise reads as a promise, with its condition attached. */}
         <Reveal standalone className="mx-auto mt-12 flex max-w-xl flex-col items-center gap-1.5 text-center">
-          <span className="font-mono text-big-stat font-bold leading-none text-success">100%</span>
-          <span className="font-sans text-micro uppercase tracking-wide text-text-secondary">
-            Pass guarantee
+          <span className="font-serif text-display-1 font-semibold leading-none text-success-text">
+            Guaranteed.
           </span>
-          {/* Framed as the guarantee (a defensible promise), not an unqualified empirical
-              stat. The condition is part of the claim and stays visible with it. */}
-          <span className="max-w-sm text-[14px] text-text-secondary">
-            Complete the program and you pass — guaranteed, or keep training free until you do.
+          <span className="max-w-sm text-[15px] text-text-secondary">
+            Complete the program and you pass — or you keep training free until you do. Fail the
+            sitting, show us the result, and your access reopens free.
           </span>
         </Reveal>
         <RevealGroup className="mx-auto mt-10 grid max-w-3xl grid-cols-1 gap-5 sm:grid-cols-3">

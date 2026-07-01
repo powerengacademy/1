@@ -94,15 +94,18 @@ export function HeroEntrance() {
           animate="visible"
           className="mt-1 flex w-full flex-col items-stretch gap-3 sm:flex-row sm:items-center"
         >
+          {/* flex-1 on sm+: the pair fills the panel's full width (the panel's own
+              CTA row was the last "small button" complaint left in the 5-second
+              test — A's bar-width CTA out-shouted ours). */}
           <Link
             href="/onboarding"
-            className="inline-flex h-12 items-center justify-center rounded-lg bg-accent px-6 font-semibold text-white shadow-accent transition-colors hover:bg-accent-hover focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-accent-bright focus-visible:ring-offset-2 focus-visible:ring-offset-iron lg:h-14 lg:px-8 lg:text-lg"
+            className="inline-flex h-12 flex-1 items-center justify-center rounded-lg bg-accent px-6 font-semibold text-white shadow-accent transition-colors hover:bg-accent-hover focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-accent-bright focus-visible:ring-offset-2 focus-visible:ring-offset-iron lg:h-14 lg:text-lg"
           >
             Start free — no card
           </Link>
           <Link
             href="#sample"
-            className="inline-flex h-12 items-center justify-center rounded-lg border border-on-iron/35 px-6 font-semibold text-on-iron transition-colors hover:border-on-iron/70 hover:bg-on-iron/5 hover:text-white focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-accent-bright focus-visible:ring-offset-2 focus-visible:ring-offset-iron lg:h-14 lg:px-8 lg:text-lg"
+            className="inline-flex h-12 flex-1 items-center justify-center rounded-lg border border-on-iron/35 px-6 font-semibold text-on-iron transition-colors hover:border-on-iron/70 hover:bg-on-iron/5 hover:text-white focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-accent-bright focus-visible:ring-offset-2 focus-visible:ring-offset-iron lg:h-14 lg:text-lg"
           >
             Try a sample question
           </Link>
