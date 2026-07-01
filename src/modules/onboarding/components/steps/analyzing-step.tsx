@@ -89,7 +89,7 @@ function WavePhase() {
           style={{
             width: '80%',
             background:
-              'linear-gradient(to right, var(--color-accent-bright), var(--color-accent), var(--color-accent-bright))',
+              'linear-gradient(to right, transparent, var(--color-accent), transparent)',
           }}
           initial={{ x: '-100%' }}
           animate={{ x: '160%' }}

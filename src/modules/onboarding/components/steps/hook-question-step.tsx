@@ -52,7 +52,7 @@ export function HookQuestionStep({
   return (
     <StepShell
       stepIndex={2}
-      eyebrow={`${question.paper} · Real exam question`}
+      eyebrow={`${question.paper} · SOPEEC-style question`}
       title={
         name
           ? `Here's the kind of question you'll face, ${name}.`
@@ -126,7 +126,7 @@ export function HookQuestionStep({
           >
             <p className="text-body font-semibold text-text">
               {correct
-                ? "Solid. That's a real exam question and you got it right."
+                ? "Solid. That's the kind of question you'll face — and you got it right."
                 : 'Good to know — this is exactly the kind of gap we close together.'}
             </p>
 

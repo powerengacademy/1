@@ -15,7 +15,7 @@ import { MobileNav } from './mobile-nav';
  */
 export function MarketingHeader() {
   return (
-    <header className="sticky top-0 z-40 border-b border-border bg-[rgba(247,248,251,0.85)] backdrop-blur-nav">
+    <header className="sticky top-0 z-40 border-b border-border bg-[rgba(253,252,250,0.85)] backdrop-blur-nav">
       <div className="relative mx-auto grid h-16 max-w-content grid-cols-[1fr_auto] items-center gap-4 px-5 md:grid-cols-[1fr_auto_1fr]">
         {/* Brand wordmark — bigger, serif, more presence than the app logo. */}
         <Link

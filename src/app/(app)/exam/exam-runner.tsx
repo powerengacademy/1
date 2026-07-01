@@ -587,7 +587,15 @@ function ExamResults({
       {/* Score header — spec 5.5 exact copy */}
       <Card variant={result.passed ? 'feature' : 'default'} as="section">
         <div className="flex flex-wrap items-center gap-6">
-          <GaugeDial value={pct} size={120} label="Exam score" valueUnit="percent score" />
+          <GaugeDial
+            value={pct}
+            size={120}
+            label="Exam score"
+            valueUnit="percent score"
+            zoneMode="score"
+            summitValue={Math.round(result.passMark * 100)}
+            live
+          />
           <div className="flex flex-col gap-2">
             <p className="font-mono text-3xl font-bold tabular-nums">
               {pct}<span className="text-text-muted">%</span>

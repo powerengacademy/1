@@ -28,8 +28,8 @@ export function ComingSoon({
           className="pointer-events-none absolute -right-24 -top-16 h-[40vh] w-[40vh] rounded-full bg-accent/12 blur-[120px]"
         />
         <div className="relative mx-auto flex max-w-xl flex-col items-center gap-5">
-          <span className="inline-flex items-center gap-2 rounded-full border border-accent/40 bg-accent/10 px-3 py-1 font-mono text-micro uppercase tracking-label text-accent-bright">
-            <span className="inline-block h-2 w-2 rounded-full bg-accent-bright" aria-hidden="true" />
+          <span className="inline-flex items-center gap-2 rounded-full border border-accent/40 bg-accent/10 px-3 py-1 font-mono text-micro uppercase tracking-label text-on-iron">
+            <span className="inline-block h-2 w-2 rounded-full bg-accent" aria-hidden="true" />
             In the forge — soon
           </span>
           <p className="font-mono text-micro uppercase tracking-label text-on-iron-muted">{eyebrow}</p>

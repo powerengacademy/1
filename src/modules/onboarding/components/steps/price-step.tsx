@@ -26,7 +26,7 @@ const FREE_FEATURES = [
 
 const PAID_FEATURES = [
   `${formatCount(CONTENT_FACTS.lessonCount)} guided lessons — the complete path from foundation to exam-ready`,
-  `${formatCount(CONTENT_FACTS.questionCount)} original questions, independently audited — 100% verified answer keys`,
+  `${formatCount(CONTENT_FACTS.questionCount)} original questions, independently audited answer keys`,
   'Your tutor, the Chief — knows your weak spots, available at every step',
   `Full exam simulation — ${CONTENT_FACTS.examSimQuestions} questions, real SOPEEC weighting, open-book`,
   'Honest readiness score — tells you when you\'re genuinely ready to sit',

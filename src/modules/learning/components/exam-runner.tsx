@@ -14,6 +14,7 @@ import {
   DialogHeader,
   DialogTitle,
   ErrorState,
+  GaugeDial,
   LoadingState,
   OptionButton,
   OptionGroup,
@@ -329,10 +330,22 @@ export function LearningExamRunner({
             <h2 className="font-serif text-h3 font-semibold text-text">{title} — result</h2>
             <Badge tone={r.passed ? 'live' : 'fault'}>{r.passed ? 'Passed' : 'Below pass'}</Badge>
           </div>
-          <div className="flex flex-wrap gap-6">
-            <Stat value={`${Math.round(r.score * 100)}%`} label="Score" />
-            <Stat value={`${r.correct}/${r.total}`} label="Correct" />
-            <Stat value={`${Math.round(r.passMark * 100)}%`} label="Pass mark" tone="live" />
+          <div className="flex flex-wrap items-center gap-6">
+            {/* The signature score instrument — PASS·65 redline tick + honest alarm-red
+                only on a genuine graded fail (score zoneMode). The one live dial here. */}
+            <GaugeDial
+              value={Math.round(r.score * 100)}
+              size={120}
+              label="Mock score"
+              valueUnit="percent score"
+              zoneMode="score"
+              summitValue={Math.round(r.passMark * 100)}
+              live
+            />
+            <div className="flex flex-wrap gap-6">
+              <Stat value={`${r.correct}/${r.total}`} label="Correct" />
+              <Stat value={`${Math.round(r.passMark * 100)}%`} label="Pass mark" tone="live" />
+            </div>
           </div>
           {result.note && <p className="text-body text-text-secondary">{result.note}</p>}
           <div className="flex flex-col gap-1">

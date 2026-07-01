@@ -152,14 +152,14 @@ export default function PricingPage() {
             </p>
             <ul className="flex flex-col gap-2 text-body text-text-secondary">
               <li className="flex items-start gap-2">
-                <Check aria-hidden className="mt-0.5 size-4 shrink-0 text-accent" />
+                <Check aria-hidden className="mt-0.5 size-4 shrink-0 text-success" />
                 <span>
                   Competing prep is ${INCUMBENT_PRICE_PER_PAPER_CAD}+ per paper for a textbook and a
                   practice exam — with no teaching, no adaptation, no help when you stall.
                 </span>
               </li>
               <li className="flex items-start gap-2">
-                <Check aria-hidden className="mt-0.5 size-4 shrink-0 text-accent" />
+                <Check aria-hidden className="mt-0.5 size-4 shrink-0 text-success" />
                 <span>
                   A full 3rd Class can run roughly $
                   {INCUMBENT_THIRD_CLASS_CAD.toLocaleString()} in those materials. Here a Class Pass
@@ -167,7 +167,7 @@ export default function PricingPage() {
                 </span>
               </li>
               <li className="flex items-start gap-2">
-                <Check aria-hidden className="mt-0.5 size-4 shrink-0 text-accent" />
+                <Check aria-hidden className="mt-0.5 size-4 shrink-0 text-success" />
                 <span>
                   A full 4th class costs $
                   {EXTERNAL_REFERENCE_FEES.panGlobal4thClassBooksCad.low.toLocaleString()}&ndash;$
@@ -177,7 +177,7 @@ export default function PricingPage() {
                 </span>
               </li>
               <li className="flex items-start gap-2">
-                <Check aria-hidden className="mt-0.5 size-4 shrink-0 text-accent" />
+                <Check aria-hidden className="mt-0.5 size-4 shrink-0 text-success" />
                 <span>
                   Passing a class is a real raise — the ticket moves you up the ladder and your pay
                   with it. The Pass is a rounding error against what it earns.
@@ -200,8 +200,8 @@ export default function PricingPage() {
             </h2>
             <p className="max-w-prose text-body text-text-secondary">
               Already have your materials and just want a fully audited question bank —{' '}
-              {formatCount(CONTENT_FACTS.questionCount)} original questions with 100% verified answer
-              keys? Get the full bank, unlimited practice exams, and the{' '}
+              {formatCount(CONTENT_FACTS.questionCount)} original questions with independently
+              audited answer keys? Get the full bank, unlimited practice exams, and the{' '}
               {CONTENT_FACTS.examSimQuestions}-question simulator for $
               {PRICES_CAD.PRACTICE_MONTHLY}/month — with elaborated feedback that explains every
               wrong answer. No guided lessons, no tutor. Upgrade to a Paper Pass whenever you want

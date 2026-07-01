@@ -290,7 +290,7 @@ export default function HomePage() {
               for the next sitting is months. Here, one payment keeps your access until you pass — we
               never charge you to fail.
             </p>
-            <Button asChild size="lg">
+            <Button asChild size="lg" variant="ghost">
               <Link href="/pricing">See transparent pricing</Link>
             </Button>
           </Card>
@@ -323,12 +323,12 @@ export default function HomePage() {
           {[
             {
               value: formatCount(CONTENT_FACTS.questionCount),
-              label: 'Original questions — every one audited · zero wrong keys',
+              label: 'Original questions, every one independently audited',
               tone: 'default' as const,
             },
             {
-              value: '100%',
-              label: 'Verified answer keys',
+              value: 'Independent',
+              label: 'Third-party answer-key audit',
               tone: 'success' as const,
             },
             {

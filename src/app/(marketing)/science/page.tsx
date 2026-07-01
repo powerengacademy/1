@@ -87,7 +87,7 @@ export default function SciencePage() {
             </p>
             <div className="grid w-full max-w-2xl grid-cols-1 gap-5 sm:grid-cols-3">
               <Stat value={formatCount(CONTENT_FACTS.questionCount)} label="Questions, audited" align="center" />
-              <Stat value="100%" label="Verified answer keys" tone="success" align="center" />
+              <Stat value="Independent" label="Third-party answer-key audit" tone="success" align="center" />
               <Stat value={formatCount(CONTENT_FACTS.lessonCount)} label="Guided lessons" align="center" />
             </div>
           </Card>
