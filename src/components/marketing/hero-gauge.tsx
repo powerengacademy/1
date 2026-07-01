@@ -86,7 +86,7 @@ export function HeroGauge() {
       initial={reduced ? false : { opacity: 0, y: 16, scale: 0.96 }}
       animate={{ opacity: 1, y: 0, scale: 1 }}
       transition={reduced ? { duration: 0 } : SPRING}
-      className="relative mx-auto flex w-full max-w-sm flex-col items-center gap-5"
+      className="relative mx-auto flex w-full max-w-[20rem] flex-col items-center gap-4"
     >
       {/* Soft forge halo behind the instrument. */}
       <div
@@ -94,7 +94,7 @@ export function HeroGauge() {
         className="pointer-events-none absolute -inset-6 -z-10 rounded-pill bg-accent-soft blur-2xl"
       />
 
-      <div className="flex w-full flex-col items-center gap-4 rounded-xl border border-accent-line bg-surface-1 p-8 shadow-raised">
+      <div className="flex w-full flex-col items-center gap-3 rounded-xl border border-accent-line bg-surface-1 p-6 shadow-raised">
         {/* Status — cycles what's being read, flashes PASS at 65, lands on READY.
             Decorative (aria-hidden): the cycling text would otherwise flood a screen
             reader; the figcaption below is the accessible description. */}
@@ -139,7 +139,7 @@ export function HeroGauge() {
 
         <GaugeDial
           value={value}
-          size={248}
+          size={200}
           summitValue={PASS}
           animate={false}
           live
@@ -148,9 +148,12 @@ export function HeroGauge() {
         />
 
         <figcaption className="text-center text-body text-text-secondary">
-          Be confident in your readiness. Our adaptive engine tracks your true
-          exam-readiness across every lesson, answered question, and internal mock —
-          pinpointing your weak spots and reinforcing them until they hold.{' '}
+          Be confident in your readiness.{' '}
+          <span className="font-medium text-text underline decoration-accent/60 decoration-2 underline-offset-2">
+            Our adaptive engine tracks your readiness
+          </span>{' '}
+          across every lesson, answered question, and internal mock — pinpointing your
+          weak spots and reinforcing them until they hold.{' '}
           <span className="text-text-muted">
             Illustrative — take the free placement and watch your needle land.
           </span>
