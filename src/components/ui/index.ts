@@ -9,6 +9,7 @@
 
 /* ---- Phase-1 foundation primitives ---- */
 export { GaugeDial, type GaugeDialProps } from './gauge-dial';
+export { RedlineReadout, type RedlineReadoutProps } from './redline-readout';
 export { Button, buttonVariants, type ButtonProps } from './button';
 export {
   Card,

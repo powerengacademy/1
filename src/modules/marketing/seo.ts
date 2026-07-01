@@ -167,6 +167,16 @@ export const LANDING_FAQ: readonly FaqEntry[] = [
     answer: 'We make no inflated claims. Every question is independently audited, every lesson is written to the real SOPEEC syllabus, and your readiness score is a genuine prediction — not a vanity number. We build the kind of prep we would want ourselves.',
   },
   {
+    question: 'Is the AI going to teach me wrong things?',
+    answer:
+      "The Chief teaches from the audited bank and the 227 guided lessons — it doesn't improvise answer keys. Explanations were written and checked in advance, and every correction ever made to the bank is published, dated, in the open changelog.",
+  },
+  {
+    question: "I've paid for prep before and got burned.",
+    answer:
+      "That's who the free tier is for. First lesson, real placement, real per-answer teaching — no card, no trial countdown, no email until you've seen your number. Judge the product, then decide.",
+  },
+  {
     question: 'Why are there no testimonials on this site?',
     answer: 'Because we would have to write them ourselves, and we refuse. We are the new academy in this trade; real reviews take real students through real exam sittings. Learners report their actual exam outcomes inside the platform, and once enough papers have been sat we will publish our true pass rate — whatever the number turns out to be. Until then we show you what can be checked today: an independent answer-key audit, sign-off by a 1st-class chief power engineer, and a first lesson that costs nothing. If we would fake a review, you should not trust our answer keys either.',
   },
