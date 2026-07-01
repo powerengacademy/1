@@ -42,7 +42,7 @@ export default async function AdminUsersPage({
           aria-label="Search users"
           className="h-11 w-full max-w-sm rounded-lg border border-border bg-surface-1 px-3 text-body text-text outline-none focus-visible:ring-2 focus-visible:ring-accent"
         />
-        <button className="h-11 rounded-lg bg-accent px-4 text-body font-medium text-text-on-accent transition-colors hover:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-bg">
+        <button className="h-11 rounded-lg bg-accent px-4 text-body font-medium text-white transition-colors hover:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-bg">
           Search
         </button>
       </form>

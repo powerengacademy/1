@@ -101,7 +101,7 @@ export function HeroEntrance() {
       >
         <Link
           href="/onboarding"
-          className="inline-flex h-14 flex-1 items-center justify-center rounded-lg bg-accent px-6 text-lg font-semibold text-text-on-accent shadow-accent transition-colors hover:bg-accent-hover focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-accent-bright focus-visible:ring-offset-2 focus-visible:ring-offset-iron"
+          className="inline-flex h-14 flex-1 items-center justify-center rounded-lg bg-accent px-6 text-lg font-semibold text-white shadow-accent transition-colors hover:bg-accent-hover focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-accent-bright focus-visible:ring-offset-2 focus-visible:ring-offset-iron"
         >
           Start free — no card
         </Link>

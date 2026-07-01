@@ -175,7 +175,7 @@ export default async function LearnPage() {
                   href="/learn/certificate"
                   className={
                     readiness.ready
-                      ? 'mt-1 inline-block rounded-lg bg-accent px-4 py-2 text-center text-body font-medium text-text-on-accent'
+                      ? 'mt-1 inline-block rounded-lg bg-accent px-4 py-2 text-center text-body font-medium text-white'
                       : 'inline-flex min-h-[44px] items-center text-label text-accent underline-offset-2 hover:underline'
                   }
                 >

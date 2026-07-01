@@ -11,45 +11,42 @@
    rewire) — only the VALUES changed; the palette is the single source of truth.
    ========================================================================= */
 :root {
-  /* ---- raw palette (CALIBRATED evolution of FORGE — instrument-grade editorial:
-     Warm Paper / Card Stock / Cast Iron / Ash / Forge Orange / Boiler Green /
-     Fault Red / Hairline. Values tuned per the blank-page design competition;
-     token NAMES unchanged so no component rewires.) ---- */
-  --bg-page: #f6f1e7; /* Warm Paper — global background, never pure white */
-  --surface-raised: #fffdf7; /* Card Stock — raised reading surfaces */
+  /* ---- raw palette (FORGE: warm paper / cast-iron / forge heat) ---- */
+  --bg-page: #f4f2ee; /* warm-neutral paper desk (differentiates from cool grey, not parchment) */
+  --surface-raised: #fdfcfa; /* FACE — the reading plane; lifts off the desk */
   --surface-bezel: #ffffff; /* instrument-housing top highlight */
-  --surface-sunk: #ede6d8; /* WELL — inputs / tracks / gauge track */
-  --surface-sunk-2: #e3dccb; /* deep inset */
-  --hairline: #e3dccb; /* every 1px rule, tick, table border — the grid made visible */
-  --hairline-strong: #cfc5af; /* emphasized edges */
-  --ink: #191715; /* Cast Iron — primary text (~15:1 on Card Stock) */
-  --ink-2: #575044; /* secondary text (AA at body sizes, warm) */
-  --ink-3: #6e675b; /* Ash — muted / captions / mono kickers; the only grey, and it is warm */
+  --surface-sunk: #ece9e2; /* WELL — inputs / tracks / gauge track */
+  --surface-sunk-2: #e2ded5; /* deep inset */
+  --hairline: #e4e0d7; /* 1px dividers / instrument edges */
+  --hairline-strong: #cfc9bc; /* emphasized edges */
+  --ink: #1a1712; /* primary — warm cast-iron near-black (~15:1 on FACE) */
+  --ink-2: #4c463c; /* secondary text (AAA) */
+  --ink-3: #635c4e; /* muted / captions — AA on paper AND on the WELL */
 
   /* cast-iron chrome — the "instrument housing" (Control Rail, hero bands, /exam) */
-  --iron-900: #191715; /* rail / hero / dark rooms */
-  --iron-800: #232019;
-  --iron-700: #322d24; /* borders on dark */
-  --on-iron: #f6f1e7; /* Warm Paper on iron (~14:1) */
-  --on-iron-muted: #b5ac9c; /* ~7:1 on iron */
+  --iron-900: #1a1611; /* rail / hero */
+  --iron-800: #241f19;
+  --iron-700: #332b22; /* borders on dark */
+  --on-iron: #f4f1ec; /* ~15:1 on iron */
+  --on-iron-muted: #b8b0a4; /* ~8:1 on iron */
 
-  /* forge — THE accent (budgeted: at most one orange element per viewport of scroll) */
-  --forge: #e24e1b; /* Forge Orange — needle / primary CTA fill / live dots (CAST-IRON text on it, never white) */
-  --forge-hot: #c43d10; /* hover / pressed */
+  /* forge — the ownable heat accent (heat-of-the-trade / boiler flame / redline) */
+  --forge: #c2410c; /* primary CTA / active / link / brand (white-on-forge 5.18:1) */
+  --forge-hot: #9a3412; /* hover / pressed + AA small-text/link shade */
   --forge-bright: #f97316; /* the ONE vivid "at-heat" point — needle/hub/glow; NEVER text */
-  --forge-soft: rgba(226, 78, 27, 0.09); /* selected bg / fills */
-  --forge-line: rgba(226, 78, 27, 0.3); /* emphasized edges */
+  --forge-soft: rgba(194, 65, 12, 0.09); /* selected bg / fills */
+  --forge-line: rgba(194, 65, 12, 0.3); /* emphasized edges */
 
   /* semantic instrument-zone raws (soft-tinted + numerals, never colour-alone) */
-  --emerald: #1e5f4e; /* Boiler Green — verified-true states only */
-  --emerald-soft: rgba(30, 95, 78, 0.1);
-  --emerald-line: rgba(30, 95, 78, 0.28);
+  --emerald: #157f4e; /* success */
+  --emerald-soft: rgba(21, 127, 78, 0.1);
+  --emerald-line: rgba(21, 127, 78, 0.28);
   --amber: #b26a00; /* functional caution ONLY (never chrome/decoration) */
   --amber-soft: rgba(178, 106, 0, 0.1);
   --amber-line: rgba(178, 106, 0, 0.28);
-  --red: #b3261e; /* Fault Red — wrong answers / faults only; NEVER marketing urgency */
-  --red-soft: rgba(179, 38, 30, 0.08);
-  --red-line: rgba(179, 38, 30, 0.25);
+  --red: #c6342a; /* danger / wrong / failed / redline (white text 5.35:1) */
+  --red-soft: rgba(198, 52, 42, 0.08);
+  --red-line: rgba(198, 52, 42, 0.25);
 
   /* legacy indigo alias names → forge (kept so any stray var(--indigo*) still resolves) */
   --indigo: var(--forge);
@@ -69,9 +66,7 @@
   --color-text: var(--ink);
   --color-text-secondary: var(--ink-2);
   --color-text-muted: var(--ink-3);
-  /* Cast Iron on Forge Orange (≈4.6:1, passes AA) — white on this orange fails
-     for body sizes; the dark-text-on-orange button is a CALIBRATED signature. */
-  --color-text-on-accent: #191715;
+  --color-text-on-accent: #ffffff;
   --color-accent: var(--indigo);
   --color-accent-hover: var(--indigo-hover);
   --color-accent-bright: var(--indigo-bright);
@@ -105,22 +100,22 @@
      from-iron/95 … were emitting INVALID CSS and rendering NOTHING (the fills/scrims never
      showed). The Tailwind config consumes these as rgb(var(--x-rgb) / <alpha-value>), so
      solid (`bg-iron`) AND translucent (`bg-iron/70`) both resolve correctly. */
-  --color-accent-rgb: 226 78 27;
-  --color-accent-hover-rgb: 196 61 16;
+  --color-accent-rgb: 194 65 12;
+  --color-accent-hover-rgb: 154 52 18;
   --color-accent-bright-rgb: 249 115 22;
-  --color-success-rgb: 30 95 78;
+  --color-success-rgb: 21 127 78;
   --color-warning-rgb: 178 106 0;
-  --color-danger-rgb: 179 38 30;
-  --color-iron-rgb: 25 23 21;
-  --color-iron-800-rgb: 35 32 25;
-  --color-iron-700-rgb: 50 45 36;
-  --color-on-iron-rgb: 246 241 231;
-  --color-on-iron-muted-rgb: 181 172 156;
+  --color-danger-rgb: 198 52 42;
+  --color-iron-rgb: 26 22 17;
+  --color-iron-800-rgb: 36 31 25;
+  --color-iron-700-rgb: 51 43 34;
+  --color-on-iron-rgb: 244 241 236;
+  --color-on-iron-muted-rgb: 184 176 164;
 
   /* ---- gauge zones (consumed by GaugeDial SVG + mirrored in mastery.ts) ---- */
-  --gauge-good: #1e5f4e; /* Boiler Green — solid / above the line */
+  --gauge-good: #157f4e; /* green — solid / above the line */
   --gauge-mid: #b26a00; /* amber — climbing */
-  --gauge-low: #b3261e; /* Fault Red — well below the line */
+  --gauge-low: #c6342a; /* danger red — well below the line */
   --gauge-empty: #e2ded5;
   --gauge-track: #ece9e2;
   --gauge-num: #1a1712;
