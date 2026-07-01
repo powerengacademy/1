@@ -43,9 +43,17 @@ export function useShell(): ShellContext {
  * persistent ContextBar (brand → /learn + the ⌘K Jump palette) still provides a
  * way out, so this never traps the learner. The mock PICKER (/learn/mock) stays
  * navigable; only an active run (/learn/mock/<paperId>) is immersive.
+ *
+ * /review is deliberately EXCLUDED: unlike practice/exam (always an active
+ * session when visited), review's due-today queue is legitimately EMPTY on
+ * most days — that's the common case, not an edge case — and /review has no
+ * separate route for "queue empty" vs "actively reviewing" to gate on. Making
+ * it immersive stripped all navigation on the single most-visited daily state
+ * (the calm "all caught up" empty screen), leaving only the tiny search/avatar
+ * affordances. Keep the bottom-nav there.
  */
 function routeIsImmersive(pathname: string): boolean {
-  const prefixes = ['/exam', '/practice', '/review', '/tutor'];
+  const prefixes = ['/exam', '/practice', '/tutor'];
   return (
     prefixes.some((p) => pathname === p || pathname.startsWith(`${p}/`)) ||
     pathname.startsWith('/learn/mock/')
