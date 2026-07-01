@@ -2,7 +2,7 @@
 
 Produced by the 23-agent master-redesign workflow (2026-06-30): 3 competing visual systems → judged →
 7 domain designs (each adversarially hardened) → 4 cross-cutting audits → this synthesis. Brand name in
-this doc is the OLD "Power Engineer Pro"; the **Power Eng Academy** rebrand folds in during the build.
+this doc is the OLD "Power Eng Academy"; the **Power Eng Academy** rebrand folds in during the build.
 
 ---
 

@@ -26,7 +26,7 @@ None of these are hard; they're just invisible until someone clicks. I've writte
 
 ## The first moment & the gauge (your two requests)
 
-**27. A branded splash when the site first loads.** The first time someone arrives, they see **"Power Engineer Pro"** pulse for ~2–3 seconds while **"Your ticket to success"** wipes in left-to-right, with a thin loading bar (your indigo→green colours) filling 0→100 as the site actually preloads in the background — so when they enter, nothing else has to load. Shows once per session, never traps them (hard ~4-second cap), motion-safe. (Good news: the wordmark + "Your ticket to success" pulse already exist inside the app — we're promoting it to the front door and adding the wipe + the real preloader bar.)
+**27. A branded splash when the site first loads.** The first time someone arrives, they see **"Power Eng Academy"** pulse for ~2–3 seconds while **"Your ticket to success"** wipes in left-to-right, with a thin loading bar (your indigo→green colours) filling 0→100 as the site actually preloads in the background — so when they enter, nothing else has to load. Shows once per session, never traps them (hard ~4-second cap), motion-safe. (Good news: the wordmark + "Your ticket to success" pulse already exist inside the app — we're promoting it to the front door and adding the wipe + the real preloader bar.)
 
 **28. The gauge redesign.** Your readiness gauge now reads against the 65% pass line: **amber while it climbs 0→65, then green from 65→100**, the "PASS" mark at 65, and a small line under it — *"Your learning progress, tracked to exam readiness."* On web and mobile. (Per-topic colours elsewhere stay as they are.)
 

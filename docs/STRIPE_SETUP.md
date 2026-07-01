@@ -38,7 +38,7 @@ stripe prices create --unit-amount 39900 --currency cad \
 ## 3. Webhook endpoint
 
 In Stripe → Developers → Webhooks → Add endpoint:
-- URL: `https://powerengineerpro.ca/api/stripe/webhook`
+- URL: `https://powerengacademy.com/api/stripe/webhook`
 - Events: `checkout.session.completed`, `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`
 - Copy the signing secret into `STRIPE_WEBHOOK_SECRET`.
 

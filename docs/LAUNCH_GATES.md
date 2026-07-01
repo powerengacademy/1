@@ -1,4 +1,4 @@
-# Launch Gates — Power Engineer Pro
+# Launch Gates — Power Eng Academy
 
 The checklist that must be true before the public site is live and taking real money.
 Code is green (tsc / lint / tests / build); these are the **operational + content + safety**
@@ -64,7 +64,7 @@ Set the webhook endpoint to `/api/stripe/webhook` (events: `checkout.session.com
 before going live.
 
 ### 3. Environment
-- `NEXT_PUBLIC_SITE_URL=https://powerengineerpro.ca`
+- `NEXT_PUBLIC_SITE_URL=https://powerengacademy.com`
 - Supabase URL + anon + **service-role** keys; `ANTHROPIC_API_KEY`; Stripe pub/secret/webhook.
 - **`ALLOW_DRAFT_CONTENT` OFF (unset) in production** — on, it bypasses the lesson paywall.
 - `SITE_LOCK_SECRET` (for the emergency-stop password wall).

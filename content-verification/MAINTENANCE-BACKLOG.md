@@ -51,7 +51,7 @@ Verified-green baseline at filing: tsc 0 · lint clean · 541 tests · build 0 �
 - **Hero video 58 MB** → re-encode to a short web-optimized loop (`ffmpeg` scale 1080, ~3M bitrate, +faststart, ~12s) per `docs/GO-LIVE.md`.
 - **Tutor RAG citations** — `match_kb_chunks` RPC arg mismatch (inert; `kb_chunks` empty). Fix the arg names when verified content is ingested.
 - **Terms of Service** — lawyer's final pass on the decisions in `content-verification/TERMS-LEGAL-REVIEW.md`; create the `support@` / `privacy@` inboxes.
-- **Brand drift** — `CLAUDE.md` header still says `powerenguni.ca`; live brand is `powerengineerpro.ca`.
+- **Brand drift** — `CLAUDE.md` header still says `powerenguni.ca`; live brand is `powerengacademy.com`.
 
 ## Post-launch enhancements (from live launch-day testing, 2026-06-30)
 

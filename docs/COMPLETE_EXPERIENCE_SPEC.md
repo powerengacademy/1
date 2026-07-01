@@ -1,6 +1,6 @@
-# Power Engineer Pro — Complete Experience Specification
+# Power Eng Academy — Complete Experience Specification
 
-> **Brand:** the product is **Power Engineer Pro** (renamed from "Power Eng Uni"). See Closing **C.7** for the full rename instruction Sonnet executes across code, copy, and config. Throughout this spec, wherever older text says "Power Eng Uni" / "academy" / "Uni", read **Power Engineer Pro**.
+> **Brand:** the product is **Power Eng Academy** (renamed from "Power Eng Uni"). See Closing **C.7** for the full rename instruction Sonnet executes across code, copy, and config. Throughout this spec, wherever older text says "Power Eng Uni" / "academy" / "Uni", read **Power Eng Academy**.
 
 > **The build bible.** The complete journey from the instant an engineer logs in to the moment they are exam-ready, specified to the intent of every pixel. This document is implemented exactly as written. Author: Opus (architecture). Implementer: Sonnet 4.6. Status: **COMPLETE — Part 0 (foundations) + all nine scope areas + the founder-review closing, written incrementally and kept coherent via the DECISIONS LEDGER.**
 >
@@ -14,7 +14,7 @@
 
 > The running source of truth for coherence across the nine areas. Detail lives in Part 0; this is the at-a-glance contract. Updated whenever a new cross-cutting decision is made.
 
-- **Brand:** the product is **Power Engineer Pro** (renamed from "Power Eng Uni"; the "academy/Uni/university" framing is retired). The tutor persona is **"the Chief" / "Ask the Chief."** New domain is founder-provided (placeholder until then). Full rename instruction: Closing **C.7**.
+- **Brand:** the product is **Power Eng Academy** (renamed from "Power Eng Uni"; the "academy/Uni/university" framing is retired). The tutor persona is **"the Chief" / "Ask the Chief."** New domain is founder-provided (placeholder until then). Full rename instruction: Closing **C.7**.
 
 - **Hierarchy vocabulary (UI, never deviate) — RESOLVED against the real SOPEEC syllabus (`docs/SOPEEC_SYLLABUS_STRUCTURE.md`):** **Class › Paper › Unit › [Chapter] › Objective › Lesson.** The SOPEEC exam has **one always-present grouping level = the Competency Area**, which is the **Unit** (the named subject: "Boilers", "Thermodynamics", "Refrigeration"). **Chapter is an OPTIONAL intermediate** present only where the syllabus sub-divides a large Unit — i.e. **3rd class** (the lettered sub-topics under a numbered area); **4th class is flat (Unit → Objective, no Chapter).** Objective = one Lesson. Retired from UI: topic, module, "section" (engine-internal only). **Data note:** the DB's existing top-level "section" = the **Unit**; the **Chapter** tier (3rd class only) is the net-new optional level to add. The renderer treats **Chapter as optional** (render Unit › Objective when absent). **Node states (exact words):** Locked · In preparation · Not started · In progress · Mastered · Review due.
 - **Color-state system (one meaning everywhere — exam map, mastery grid, course map, all progress):**
@@ -1556,15 +1556,15 @@ Per-distractor misconception rationales · question **angle** tags + ≥2–3-an
 6. **Apply migrations, wire analytics events into the new surfaces, account-sharing sessions, the founder dashboard, legal pages, perf/a11y pass** — the launch-mandatory foundations. 
 Each step green (build/lint/tsc/tests) before the next, mobile-first, honoring the DECISIONS LEDGER.
 
-## C.7 — REBRAND: "Power Eng Uni" → "Power Engineer Pro" (Sonnet executes across the codebase)
+## C.7 — REBRAND: "Power Eng Uni" → "Power Eng Academy" (Sonnet executes across the codebase)
 
-The product is renamed **Power Eng Uni → Power Engineer Pro**. The tutor persona ("the Chief" / "Ask the Chief") is unchanged. Execute the rename comprehensively, keep everything green, and honor the honesty moat. Note that "Power Engineer Pro" is **not** a university/academy — so the "Uni / academy / university / academic-pioneer" framing must go too (not just the two-word name).
+The product is renamed **Power Eng Uni → Power Eng Academy**. The tutor persona ("the Chief" / "Ask the Chief") is unchanged. Execute the rename comprehensively, keep everything green, and honor the honesty moat. Note that "Power Eng Academy" is **not** a university/academy — so the "Uni / academy / university / academic-pioneer" framing must go too (not just the two-word name).
 
 **1. The single source of truth — update first:** `src/contracts/constants.ts` `SITE`:
-- `name: 'Power Engineer Pro'`
+- `name: 'Power Eng Academy'`
 - `domain` / `url` → the **founder-provided new domain** (flag — see step 7; do NOT guess a domain you don't own).
 - `tagline` → drop "Canada's power-engineering academy." **Recommended (founder-approve):** "Canada's power-engineering exam prep — built by a power engineer." or simply "Pass your power engineering ticket."
-- `notAffiliatedDisclaimer` → "Power Engineer Pro is independent and not affiliated with SOPEEC, ABSA, or any provincial authority."
+- `notAffiliatedDisclaimer` → "Power Eng Academy is independent and not affiliated with SOPEEC, ABSA, or any provincial authority."
 
 **2. Replace every HARDCODED brand literal** (these don't read from `SITE` today) — prefer `SITE.name` where a component can, else the literal string:
 - `src/components/shell/nav-bar.tsx` (wordmark), `src/components/shell/marketing-header.tsx` (wordmark).
@@ -1585,16 +1585,16 @@ The product is renamed **Power Eng Uni → Power Engineer Pro**. The tutor perso
 - The E2E user `e2e@powerenguni.test` → `e2e@powerengineerpro.test` (update `auth.setup.ts`, the seed script, and the integration test) + re-seed.
 
 **5. Positioning copy (the "academy/Uni/first" cleanup — honesty-critical):**
-- Remove "academy", "university", "Uni", and the "academic pioneer" / "first AI-native academy" narrative everywhere; reframe to "Power Engineer Pro" as focused exam-prep built by a power engineer.
+- Remove "academy", "university", "Uni", and the "academic pioneer" / "first AI-native academy" narrative everywhere; reframe to "Power Eng Academy" as focused exam-prep built by a power engineer.
 - **Bundle in a honesty-moat FIX:** `src/components/marketing/hero-entrance.tsx` currently says "Canada's **first** AI-native power-engineering academy" — that violates the no-superlative ("first") and the no-"AI"-framing rules. Replace with an honest line, e.g.: "Power engineering exam prep, built in the open by a working, certified power engineer." (founder-approve).
 
 **6. Tests + docs:**
 - Update tests that assert the old name/domain (`seo.test.ts` stubs `https://powerenguni.ca`; any copy assertions). Keep the suite green.
 - Update forward-looking docs (this spec, `OVERHAUL_PLAN.md`, `STRIPE_SETUP.md`, `README.md`) to the new name; historical commit messages and the `peu-audit-tmp` artifacts can stay as-is.
 
-**7. Founder tasks (flag — cannot be delegated):** choose + acquire the new **domain** (recommend `powerengineerpro.com` and/or `.ca`); set up the email addresses on it; do a **trademark/handle search** for "Power Engineer Pro"; approve the new **tagline** + the reframed positioning copy (steps 1 & 5). Until the domain is provided, leave `SITE.domain`/`url` as a clearly-marked placeholder and do not deploy public canonical URLs against it.
+**7. Founder tasks (flag — cannot be delegated):** choose + acquire the new **domain** (recommend `powerengineerpro.com` and/or `.ca`); set up the email addresses on it; do a **trademark/handle search** for "Power Eng Academy"; approve the new **tagline** + the reframed positioning copy (steps 1 & 5). Until the domain is provided, leave `SITE.domain`/`url` as a clearly-marked placeholder and do not deploy public canonical URLs against it.
 
-**Acceptance:** a repo-wide search for `Power Eng Uni`, `powerenguni`, `peu_`, "academy", "Uni" returns only intentional historical references (commit log, audit artifacts); the running app, emails, SEO, Stripe, and tests all say **Power Engineer Pro**; build/lint/tsc/tests green.
+**Acceptance:** a repo-wide search for `Power Eng Uni`, `powerenguni`, `peu_`, "academy", "Uni" returns only intentional historical references (commit log, audit artifacts); the running app, emails, SEO, Stripe, and tests all say **Power Eng Academy**; build/lint/tsc/tests green.
 
 ## C.8 — SOPEEC structure resolved + paper subjects corrected
 

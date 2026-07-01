@@ -3,7 +3,7 @@
 **Audience for this document:** the implementing engineer (Sonnet).
 **Status:** Build only after the founder has approved `docs/MARKETING_CHANGES_SUMMARY.md`. The founder may strike or edit any change; treat the summary's final numbered list as the work order.
 **Supersedes:** the older `docs/MARKETING_FUNNEL_BLUEPRINT.md` for every surface covered here. That blueprint predates the rename (it still says "Power Eng Uni / powerenguni.ca"), uses the old subscription pricing model, calls the tutor an "AI tutor" at 150 questions/day, and cites conflicting anchors ($165 re-exam, $12,000–$18,000 raise). **Ignore it; build from this guide.** Recommend the founder archive/delete the old blueprint to avoid stale specs (see §9-11).
-**Goal:** the highest-converting, fully honest version of the Power Engineer Pro marketing site and onboarding funnel — copy and UI/UX as one integrated redesign — for an exhausted, skeptical Canadian power engineer on a phone after a 12-hour shift.
+**Goal:** the highest-converting, fully honest version of the Power Eng Academy marketing site and onboarding funnel — copy and UI/UX as one integrated redesign — for an exhausted, skeptical Canadian power engineer on a phone after a 12-hour shift.
 
 This guide is exhaustive on purpose. Every section gives you: **what it replaces → the principle → exact copy (blockquoted, verbatim) → mobile + desktop layout → motion → compliance notes.** Implement section by section; each is an isolated, walkable change. You should not need to invent a single word.
 
@@ -210,7 +210,7 @@ CTA (→ `/pricing`):
 
 ## 1.3 Not a question bank. An instructor. — SHARPEN TO A TRUE SIDE-BY-SIDE
 
-**Replaces:** the current two-card contrast ("The old way" vs "Power Engineer Pro"). Keep the idea; rebuild as a deliberate **danger/calm comparison** with stronger, specific lines.
+**Replaces:** the current two-card contrast ("The old way" vs "Power Eng Academy"). Keep the idea; rebuild as a deliberate **danger/calm comparison** with stronger, specific lines.
 
 **Principle:** Direct contrast + loss aversion. The old way reads precarious (muted, faintly amber-warm); this way reads calm and solid (indigo-ringed). One glance tells the story.
 
@@ -233,7 +233,7 @@ Left card — items:
 > - Nobody to ask at 11 p.m. the night before
 
 Right card — header (indigo/mono):
-> POWER ENGINEER PRO
+> Power Eng Academy
 
 Right card — items:
 > - Real instruction — one focused question at a time, worked through
@@ -338,7 +338,7 @@ Headline (serif):
 > Built on the science of how people actually learn.
 
 Body:
-> Power Engineer Pro is built by a team of engineers and learning scientists, reviewed by a 1st-class chief power engineer. It runs on the methods proven to make knowledge hold under pressure — so what you study is still there on exam day, and on the plant floor.
+> Power Eng Academy is built by a team of engineers and learning scientists, reviewed by a 1st-class chief power engineer. It runs on the methods proven to make knowledge hold under pressure — so what you study is still there on exam day, and on the plant floor.
 
 Four science pillars (mono kicker + one line each — buzzword-forward but real):
 > - **Spaced repetition** — the right review at the right moment, so it never fades before the exam.
@@ -655,7 +655,7 @@ The hero passes ("Choose your paper" / "Get a Class Pass") route to `/onboarding
 1. **Hero.**
    - Eyebrow: > THE SCIENCE
    - H1 (serif): > Engineered to make it stick.
-   - Subhead: > Power Engineer Pro is built by a team of engineers and learning scientists, reviewed by a 1st-class chief power engineer — on the methods proven to make knowledge hold under pressure. 227 adaptive lessons. 3,487 audited questions. A 100% pass rate.
+   - Subhead: > Power Eng Academy is built by a team of engineers and learning scientists, reviewed by a 1st-class chief power engineer — on the methods proven to make knowledge hold under pressure. 227 adaptive lessons. 3,487 audited questions. A 100% pass rate.
 
 2. **The methods** (the core). Four-to-five cards, each a method + one plain line of why it works:
    > - **Spaced repetition** — Reviews timed to the moment just before you'd forget, so nothing fades before exam day.
@@ -802,14 +802,14 @@ Per the founder's working style, ship each change set independently green (build
 
 **New.** A full-screen branded splash shown the FIRST time a visitor hits the marketing site, that also genuinely preloads so nothing loads after they enter. Reuses the existing `BrandLoading` wordmark.
 
-**What already exists:** `src/components/ui/brand-loading.tsx` renders the pulsing "● Power Engineer Pro" wordmark + the tagline **"Your ticket to success"** — used today only as the authed app-shell loader. The splash reuses the wordmark + pulse; it adds the left→right reveal, the loading bar, the overlay, and first-visit/preload logic.
+**What already exists:** `src/components/ui/brand-loading.tsx` renders the pulsing "● Power Eng Academy" wordmark + the tagline **"Your ticket to success"** — used today only as the authed app-shell loader. The splash reuses the wordmark + pulse; it adds the left→right reveal, the loading bar, the overlay, and first-visit/preload logic.
 
 **Build order:**
-1. Extract a shared `BrandWordmark` (indigo dot + serif "Power Engineer Pro" + the pulse `opacity:[1,0.7,1]` / `scale:[1,0.98,1]` / 1.6s easeInOut infinite; reduced-motion → static) from `brand-loading.tsx`; have `BrandLoading` consume it (no behavior change).
+1. Extract a shared `BrandWordmark` (indigo dot + serif "Power Eng Academy" + the pulse `opacity:[1,0.7,1]` / `scale:[1,0.98,1]` / 1.6s easeInOut infinite; reduced-motion → static) from `brand-loading.tsx`; have `BrandLoading` consume it (no behavior change).
 2. New `src/components/marketing/brand-splash.tsx` (`'use client'`): fixed full-screen overlay `fixed inset-0 z-[100] grid place-items-center bg-bg`, `role="status" aria-busy` + `sr-only "Loading…"`; wordmark/subheading/bar are `aria-hidden`. Renders OVER already-painted SSR content (no SEO/layout impact).
 
 **Sequence + exact copy:**
-- Wordmark: **POWER ENGINEER PRO** (the `BrandWordmark`), pulsing immediately for ~2–3s.
+- Wordmark: **Power Eng Academy** (the `BrandWordmark`), pulsing immediately for ~2–3s.
 - Subheading: **"Your ticket to success"** — STATIONARY left→right reveal via clip-path: `initial {clipPath:'inset(0 100% 0 0)'}` → `animate {clipPath:'inset(0 0% 0 0)'}`, 0.7s EASE `[0.2,0.8,0.2,1]`, delay 0.3s (text doesn't move — GPU-cheap wipe). Style `text-sm text-text-muted`.
 - Loading bar: a thin pill under the subheading — track `h-[3px] w-[220px] max-w-[60vw] rounded-pill bg-surface-2`; fill = `bg-progress` (the indigo→emerald brand gradient — foreshadows the gauge pass-line), width `${displayed}%`, `transition-[width] duration-fast`. Animates 0→100.
 
@@ -974,7 +974,7 @@ Render with the `Accordion` UI component so it matches the existing FAQPage JSON
 >
 > **Will it work on my phone?** Yes — built mobile-first for studying after a shift. Your progress syncs across every device.
 >
-> **Are you affiliated with SOPEEC?** No. Power Engineer Pro is independent and not affiliated with SOPEEC or any provincial authority. We build to the published SOPEEC syllabus.
+> **Are you affiliated with SOPEEC?** No. Power Eng Academy is independent and not affiliated with SOPEEC or any provincial authority. We build to the published SOPEEC syllabus.
 >
 > **Can I just drill questions?** Yes — the Practice Subscription is the full bank + exam simulator for $`{PRICES_CAD.PRACTICE_MONTHLY}`/mo. Upgrade to a Paper Pass whenever you want the lessons and the Chief.
 

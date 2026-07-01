@@ -1,8 +1,8 @@
-﻿# Final flow audit - full findings (56 gaps)
+# Final flow audit - full findings (56 gaps)
 
 8-lens comprehensive audit. Grouped by area. Severity in brackets.
 
-## Paper vs Class vs Global content scoping (Power Engineer Pro)
+## Paper vs Class vs Global content scoping (Power Eng Academy)
 
 _I traced the entitlement spine (RLS predicates 0016/0018/0021 â†’ buildEntitlementSet â†’ resolveAccess â†’ every content surface) and found the founder's recurring "scoping gap" is not a handful of one-offs but ONE architectural root with several surfaces: the Practice subscription is SOLD per-paper but ENFORCED as all-papers-all-classes. There is no authoritative paper binding on a Practice subscription anywhere. The subscriptions table (0008) has no paper/course column; `has_practice_subscription(uid)` (0018) grants the ENTIRE global, cross-class verified question bank to any practice subscriber; and `resolveAccess` returns hasAccess:true for the practice tier for EVERY course and paper unconditionally. The only "scope" a practice sub has is `profile.target_paper`, which the user can re-point to any paper in their class for free via `setFocusedPaper` â€” so the advertised $49 paper-switch is unenforceable and largely moot (they already have every paper). On top of that root: the FREE first lesson is flagged per-COURSE (0021, one objective per course = the first paper's first objective), so a Practice subscriber or free learner whose paper is NOT the course's first paper gets ZERO free lessons even though /subscribe explicitly promises "your first free lesson, scoped to the paper you pick." Paper-Pass owners are mostly saved by RLS (has_topic_access narrows questions/lessons to their paper) but the catalog still SHOWS them whole-class surfaces (mock index lists every paper; /learn shows the whole class because a Paper Pass never sets target_paper). Adaptive practice (/practice), the exam simulator (/exam), and chapter exams scope to the CLASS, never the paper, so for practice subscribers (RLS-global) they pull the whole class bank. Below are the concrete gaps with the exact fix; Gaps 1-4 share the same fix backbone (give the Practice subscription a real, server-owned paper scope) and should be fixed together._
 
@@ -69,7 +69,7 @@ _I traced the entitlement spine (RLS predicates 0016/0018/0021 â†’ buildEnt
 - **Impact:** None today (guarded), but it is a latent footgun: any future caller of loadQuestions() on a configured DB would leak cross-class questions, and it relies on each call site remembering to pass a course.
 - **Fix:** Require a course/paper scope: make courseId mandatory (or add an explicit assertion that throws when Supabase is configured and no scope is supplied), and resolve the SRS demo fallback to a fixed sample set rather than loadQuestions().
 
-## Entitlement x Surface matrix â€” paywall scoping for Power Engineer Pro
+## Entitlement x Surface matrix â€” paywall scoping for Power Eng Academy
 
 _I traced every gate (loadAnyAccess, loadLessonAccess, loadAccessForCourse, loadAccessForPaper, resolveAccess, and the RLS predicates has_topic_access / has_practice_subscription / topic_is_preview) against each surface (guided lesson, first/preview lesson, adaptive practice, review, tutor, generic exam sim, per-paper mock, chapter exam) and their API routes.
 

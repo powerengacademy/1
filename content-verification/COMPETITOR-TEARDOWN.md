@@ -1,7 +1,7 @@
 # Competitor teardown — powerengineering**ing**pro.com ("PEP · Power Engineering Pro")
 
 Captured 2026-06-30 from marketing pages + a logged-in walkthrough (39 screenshots, kept local,
-gitignored). This is a naming near-twin of our **Power Engineer Pro** (powerengineerpro.ca).
+gitignored). This is a naming near-twin of our **Power Eng Academy** (powerengacademy.com).
 
 ## Threat level: launch-stage, unproven
 - "Launch pricing / early users," no third-party reviews, no Reddit footprint, no founder/team, no

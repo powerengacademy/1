@@ -57,7 +57,7 @@ Three items the audit flagged as honesty/legal risk — tell me your call and I'
 
 ## 4. Environment variables (production)
 Set on your host (Vercel → Project → Settings → Environment Variables):
-- `NEXT_PUBLIC_SITE_URL=https://powerengineerpro.ca`
+- `NEXT_PUBLIC_SITE_URL=https://powerengacademy.com`
 - `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`
 - `ANTHROPIC_API_KEY` (+ `ANTHROPIC_MODEL`)
 - `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY`, `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`
@@ -86,7 +86,7 @@ walk the whole funnel (signup → checkout → entitlement → lesson/tutor) in 
 clean, repeat the 6 Prices + webhook in **Live mode** and swap to live keys.
 
 ## 6. Domain
-1. Vercel → Project → Settings → **Domains** → add `powerengineerpro.ca` (+ `www`).
+1. Vercel → Project → Settings → **Domains** → add `powerengacademy.com` (+ `www`).
 2. At your registrar, add the DNS records Vercel shows (A `76.76.21.21` for the apex, CNAME
    `cname.vercel-dns.com` for `www`, or Vercel nameservers).
 3. Confirm `NEXT_PUBLIC_SITE_URL` matches the live origin. SSL is automatic.

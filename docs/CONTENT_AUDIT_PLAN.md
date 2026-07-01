@@ -1,4 +1,4 @@
-# Content Audit & Improvement Plan — Power Engineer Pro
+# Content Audit & Improvement Plan — Power Eng Academy
 
 **Bottom line: the content is already excellent.** It went through a 13-stage agent-swarm
 QA pipeline (in `C:\Users\nidal\peu-audit-tmp`, all run against the live Supabase DB).
