@@ -57,8 +57,10 @@ export function StepProgress({ stepIndex, eyebrow }: { stepIndex: number; eyebro
     <div className="flex flex-col gap-2.5">
       <div className="flex items-center justify-between">
         {eyebrow ? <Eyebrow>{eyebrow}</Eyebrow> : <span />}
-        <span className="font-mono text-label uppercase tracking-label text-text-muted">
-          {clamped} / {RAIL_STOPS}
+        {/* shrink-0 + nowrap: long eyebrows ("Calibrating your baseline") squeezed
+            this counter into a wrapped "3 /\n7" at 375px. */}
+        <span className="shrink-0 whitespace-nowrap pl-3 font-mono text-label uppercase tracking-label text-text-muted">
+          {clamped}&nbsp;/&nbsp;{RAIL_STOPS}
         </span>
       </div>
       <div

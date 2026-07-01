@@ -89,14 +89,14 @@ export function PriceStep({ weeksToReady, targetClassName, targetClass, onSelect
             'shadow-[0_0_0_4px_var(--color-accent-soft),0_4px_24px_rgba(194,65,12,0.15)]',
           ].join(' ')}
         >
-          {/* "ACCESS UNTIL YOU PASS" badge — pt-8 on card ensures content clears it */}
-          <Badge
-            tone="live"
-            mono
-            className="absolute -top-3 left-1/2 z-10 -translate-x-1/2 whitespace-nowrap"
-          >
-            ACCESS UNTIL YOU PASS
-          </Badge>
+          {/* "ACCESS UNTIL YOU PASS" badge — pt-8 on card ensures content clears it.
+              Opaque backdrop: the Badge's soft (translucent) fill let the card's
+              2px accent border strike straight through the text. */}
+          <span className="absolute -top-3 left-1/2 z-10 -translate-x-1/2 rounded-pill bg-surface-1 px-0.5">
+            <Badge tone="live" mono className="whitespace-nowrap">
+              ACCESS UNTIL YOU PASS
+            </Badge>
+          </span>
 
           <div className="flex flex-col gap-1">
             <span className="font-mono text-label uppercase tracking-label text-accent">

@@ -74,6 +74,55 @@ export default function PricingPage() {
         </Reveal>
       </Container>
 
+      {/* 1.5 — THE canonical price answer, directly under the hero (blind-panel
+          top funnel fix): a shift worker should know THEIR number in five
+          seconds, without reconciling figures scattered across four sections.
+          Every number from the pricing module — never hardcoded. */}
+      <Container as="section" className="pb-4">
+        <Reveal standalone className="mx-auto max-w-2xl">
+          <div className="overflow-hidden rounded-xl border border-border bg-surface-1 shadow-card">
+            <table className="w-full text-left">
+              <caption className="sr-only">Price by class — one-time payments, yours until you pass</caption>
+              <thead>
+                <tr className="border-b border-border bg-surface-2">
+                  <th scope="col" className="px-4 py-3 font-mono text-label uppercase tracking-label text-text-muted sm:px-6">
+                    Your class
+                  </th>
+                  <th scope="col" className="px-4 py-3 font-mono text-label uppercase tracking-label text-text-muted sm:px-6">
+                    One paper
+                  </th>
+                  <th scope="col" className="px-4 py-3 font-mono text-label uppercase tracking-label text-text-muted sm:px-6">
+                    The whole class
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {(['4th', '3rd'] as const).map((level) => (
+                  <tr key={level} className="border-b border-border last:border-b-0">
+                    <th scope="row" className="px-4 py-4 text-body font-semibold text-text sm:px-6">
+                      {level} Class
+                    </th>
+                    <td className="px-4 py-4 font-mono text-lg font-bold tabular-nums text-text sm:px-6">
+                      ${paperPassPrice(level)}
+                      <span className="ml-1.5 font-sans text-label font-normal text-text-muted">one-time</span>
+                    </td>
+                    <td className="px-4 py-4 font-mono text-lg font-bold tabular-nums text-text sm:px-6">
+                      ${classPassPrice(level).toLocaleString()}
+                      <span className="ml-1.5 font-sans text-label font-normal text-text-muted">one-time</span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <p className="border-t border-border bg-surface-2 px-4 py-3 text-body-sm text-text-secondary sm:px-6">
+              Every price CAD, one payment, yours until you pass — fail the sitting and access
+              reopens free. Just want the drill bank? Practice is ${PRICES_CAD.PRACTICE_MONTHLY}/mo,
+              optional, cancel anytime.
+            </p>
+          </div>
+        </Reveal>
+      </Container>
+
       <Divider />
 
       {/* 2 — The plan ladder FIRST (founder): lead with the path, then justify price. */}
@@ -189,6 +238,14 @@ export default function PricingPage() {
               who only want the drill bank. Renting just shouldn&rsquo;t be the only way
               you&rsquo;re allowed to study.
             </p>
+            {/* Substantiation, not just assertion (blind-panel trust fix): the
+                guarantee's plain-English mechanics live in the Terms. */}
+            <Link
+              href="/terms"
+              className="inline-flex min-h-[44px] w-fit items-center font-medium text-accent underline underline-offset-4"
+            >
+              The guarantee, in plain terms →
+            </Link>
           </Card>
         </Reveal>
       </Container>
@@ -307,7 +364,9 @@ export default function PricingPage() {
             <Link href="/onboarding">Start free</Link>
           </Button>
           <div className="mt-2 flex flex-wrap items-center justify-center gap-6">
-            <Stat value={`$${paper3rd}`} label={`3rd-class paper · one-time (4th from $${paper4th})`} />
+            {/* Matches the canonical table + the Paper Pass card's "From $399" —
+                the closer must never introduce a number the page hasn't taught. */}
+            <Stat value={`$${paper4th}`} label="4th-class paper · one-time" />
             <Stat value="∞" label="Access until you pass" tone="live" />
             <Stat value="$0" label="To start — no card" tone="live" />
           </div>

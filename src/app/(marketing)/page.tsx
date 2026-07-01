@@ -13,7 +13,6 @@ import {
   SectionHeading,
   Stat,
 } from '@/components/ui';
-import { Factory, FlaskConical, GraduationCap, ShieldCheck } from 'lucide-react';
 import { HeroEntrance, HeroGauge, Reveal, RevealGroup } from '@/components/marketing';
 import { HeroVideoBackground } from '@/components/marketing/hero-video-background';
 import { HomeSampleQuestion } from '@/components/marketing/home-sample-question';
@@ -51,29 +50,6 @@ export const metadata: Metadata = {
     type: 'website',
   },
 };
-
-const PRINCIPLES = [
-  {
-    icon: GraduationCap,
-    title: 'Instruction, not a quiz',
-    body: 'One focused question at a time, worked examples, and feedback that meets exactly what you got wrong — the way a master chief engineer teaches on the floor.',
-  },
-  {
-    icon: FlaskConical,
-    title: 'Built on learning science',
-    body: 'Retrieval practice, spaced repetition, and interleaving are built into the method, so what you study holds until exam day — not just until tonight.',
-  },
-  {
-    icon: Factory,
-    title: 'Anchored to the plant floor',
-    body: 'Every concept ties to the gauge you will watch, the alarm you will chase, and the consequence if it is ignored. Knowledge you can stand on.',
-  },
-  {
-    icon: ShieldCheck,
-    title: 'SOPEEC-aligned, honestly independent',
-    body: SITE.notAffiliatedDisclaimer,
-  },
-] as const;
 
 const LADDER = [
   {
@@ -137,17 +113,35 @@ export default function HomePage() {
         <div className="relative mx-auto flex min-h-[86vh] max-w-content items-center px-5">
           <div className="grid w-full items-center gap-10 py-16 sm:py-24 lg:grid-cols-[1.1fr_0.9fr] lg:gap-16">
             <HeroEntrance />
-            <div className="flex justify-center lg:block">
+            {/* lg:scale bump — the 200px dial read illegible-at-a-glance on a
+                1440px band (blind-panel finding); the centered grid cell has the
+                headroom, so a transform is safe (no layout shift). */}
+            <div className="flex justify-center lg:block lg:scale-[1.18] lg:[transform-origin:center]">
               <HeroGauge />
             </div>
           </div>
         </div>
       </section>
 
-      {/* A new genre of learning — the reframed "why we're different". Leads the
-          page (the price ladder used to sit here, demanding a 3-way pricing
-          decision before any value was built — it now follows the honest-math
-          anchor below, where the incumbent price immediately precedes our ask). */}
+      {/* NARRATIVE SPINE, position 2 — PROOF BY DEMONSTRATION. The hero makes the
+          promise; the very next thing the visitor touches is the product proving
+          it (the hero's own secondary CTA lands here). Show before tell. */}
+      <Container as="section" id="sample" className="scroll-mt-24 py-14 sm:py-16">
+        <Reveal standalone className="mx-auto mb-8 flex max-w-2xl flex-col items-center gap-3 text-center">
+          <Eyebrow>Feel it yourself</Eyebrow>
+          <h2 className="max-w-xl font-serif text-display-2 font-semibold leading-tight text-text">
+            One question. Get it wrong on purpose.
+          </h2>
+          <p className="max-w-prose text-body text-text-secondary">
+            Every question here teaches — pick the answer you&apos;d guess and watch what happens.
+          </p>
+        </Reveal>
+        <Reveal standalone>
+          <HomeSampleQuestion />
+        </Reveal>
+      </Container>
+
+      {/* Position 3 — DIFFERENTIATION: name what they just felt. */}
       <Container as="section" className="py-20 sm:py-24">
         <Reveal standalone className="mx-auto flex max-w-3xl flex-col items-center gap-4 text-center">
           <Eyebrow>Why this isn&apos;t a quiz site</Eyebrow>
@@ -194,27 +188,7 @@ export default function HomePage() {
         </RevealGroup>
       </Container>
 
-      {/* PROVE the claim just made — interactively. The section above says "we
-          built you a teacher"; this hands the visitor one real interaction that
-          demonstrates it: tap a wrong answer and get taught WHY that exact choice
-          is a trap. Show-don't-tell — the one thing a static competitor demo
-          can't copy is per-distractor teaching. */}
-      <Container as="section" id="sample" className="scroll-mt-24 py-14 sm:py-16">
-        <Reveal standalone className="mx-auto mb-8 flex max-w-2xl flex-col items-center gap-3 text-center">
-          <Eyebrow>Feel it yourself</Eyebrow>
-          <h2 className="max-w-xl font-serif text-display-2 font-semibold leading-tight text-text">
-            One question. Get it wrong on purpose.
-          </h2>
-          <p className="max-w-prose text-body text-text-secondary">
-            Every question here teaches — pick the answer you&apos;d guess and watch what happens.
-          </p>
-        </Reveal>
-        <Reveal standalone>
-          <HomeSampleQuestion />
-        </Reveal>
-      </Container>
-
-      {/* Proof section — 3 stat cards */}
+      {/* Position 4 — the money-fact proof band. */}
       <Container as="section" className="py-6 sm:py-8">
         <RevealGroup className="mx-auto grid max-w-3xl grid-cols-1 gap-5 sm:grid-cols-3">
           {[
@@ -233,37 +207,10 @@ export default function HomePage() {
 
       <Hairline />
 
-      {/* The method. */}
-      <Container as="section" id="method" className="py-20 sm:py-24">
-        <SectionHeading
-          eyebrow="The method"
-          title="How engineers are actually made"
-          sub="Not another question bank — an academy with a point of view about how engineers are made."
-        />
-        <RevealGroup className="mt-14 grid gap-5 sm:grid-cols-2">
-          {PRINCIPLES.map((p) => (
-            <Reveal key={p.title}>
-              <Card padding="lg" className="flex h-full flex-col gap-3">
-                {/* Real icon, not a bare dash — the dash read as an unfinished
-                    placeholder next to any competitor's icon grid. */}
-                <span
-                  aria-hidden
-                  className="flex h-10 w-10 items-center justify-center rounded-lg bg-accent-soft text-accent"
-                >
-                  <p.icon size={20} strokeWidth={1.75} />
-                </span>
-                <h3 className="font-serif text-card-h3 font-semibold text-text">{p.title}</h3>
-                <p className="text-body text-text-secondary">{p.body}</p>
-              </Card>
-            </Reveal>
-          ))}
-        </RevealGroup>
-      </Container>
-
-      <Hairline />
-
-      {/* How it works — the 4-step journey, so the whole model is graspable in one
-          scan before any price appears (comprehension precedes conversion). */}
+      {/* Position 5 — THE JOURNEY. (The old standalone "method" principle grid is
+          gone from home: it duplicated /science's METHODS nearly card-for-card —
+          two explainer sections doing one job. The journey keeps a link out for
+          readers who want the pedagogy.) */}
       <Container as="section" className="py-20 sm:py-24">
         <SectionHeading
           align="center"
@@ -303,6 +250,14 @@ export default function HomePage() {
             </Reveal>
           ))}
         </RevealGroup>
+        <Reveal standalone className="mt-8 text-center">
+          <Link
+            href="/science"
+            className="inline-flex min-h-[44px] items-center gap-1.5 font-medium text-accent underline underline-offset-4"
+          >
+            The science behind every step →
+          </Link>
+        </Reveal>
       </Container>
 
       {/* Free, ungated tooling — reciprocity proof that we give before we ask,
@@ -329,47 +284,52 @@ export default function HomePage() {
 
       <Hairline />
 
-      {/* The honest math — anchor vs competing prep providers (~$600+/paper for
-          practice exams + a textbook, no teaching). Figures from the pricing module. */}
-      <Container as="section" className="py-20 sm:py-24">
-        <Reveal standalone>
-          <Card variant="feature" padding="lg" className="flex flex-col items-center gap-6 text-center">
-            <Eyebrow>The honest math</Eyebrow>
-            <p className="max-w-3xl font-serif text-display-2 font-semibold leading-tight text-text">
-              Competing courses charge upward of ${INCUMBENT_PRICE_PER_PAPER_CAD} a paper for practice
-              exams and a textbook — about{' '}
-              <span className="text-accent">${INCUMBENT_THIRD_CLASS_CAD.toLocaleString()}</span> for a
-              full 3rd Class, with no teaching. Here it is a one-time{' '}
-              <span className="text-accent">${PRICES_CAD.LEVEL_PASS['3rd'].toLocaleString()}</span> of
-              guided, adaptive instruction — and you keep access until you pass.
-            </p>
-            <p className="max-w-prose text-body text-text-secondary">
-              And miss the 65% pass mark by a point? ABSA charges $
-              {EXTERNAL_REFERENCE_FEES.absaReExamFeePerPaperCad.toFixed(2)} to rewrite, and the wait
-              for the next sitting is months. Here, one payment keeps your access until you pass — we
-              never charge you to fail.
-            </p>
-            <Button asChild size="lg" variant="ghost">
-              <Link href="/pricing">See transparent pricing</Link>
-            </Button>
-          </Card>
-        </Reveal>
-      </Container>
-
-      <Hairline />
-
-      {/* The three ways in — deliberately AFTER differentiation + the honest-math
-          anchor: the visitor has just seen the $2,400 incumbent figure when the
-          $399 ask lands, and no pricing decision was demanded before value was
-          built (anchoring + Hick's). */}
+      {/* Position 6 — THE MONEY STORY, one section, one scan (was two: a dense
+          display-type "honest math" paragraph the blind panel flagged as
+          wall-of-shouting, then a separate ladder). Now: comparison stats →
+          guarantee line → the three ways in — the $2,400 anchor sits directly
+          above the $399 ask. */}
       <Container as="section" className="py-20 sm:py-24">
         <SectionHeading
           align="center"
-          eyebrow="Begin free, climb when ready"
+          eyebrow="The honest math"
           title="A clear path from your first question to chief engineer"
           className="mx-auto"
         />
-        <RevealGroup className="mx-auto mt-14 grid max-w-4xl gap-5 sm:grid-cols-3">
+        <RevealGroup className="mx-auto mt-12 grid max-w-3xl grid-cols-1 gap-5 sm:grid-cols-3">
+          {[
+            {
+              value: `$${INCUMBENT_PRICE_PER_PAPER_CAD}+`,
+              label: 'Per paper elsewhere — practice exams and a textbook, no teaching',
+              tone: 'default' as const,
+            },
+            {
+              value: `$${INCUMBENT_THIRD_CLASS_CAD.toLocaleString()}`,
+              label: 'A full 3rd Class in those materials',
+              tone: 'default' as const,
+            },
+            {
+              value: `$${PRICES_CAD.LEVEL_PASS['3rd'].toLocaleString()}`,
+              label: 'The whole 3rd Class here — guided, adaptive, yours until you pass',
+              tone: 'live' as const,
+            },
+          ].map((s) => (
+            <Reveal key={s.label}>
+              <Card padding="lg" className="flex h-full items-center justify-center">
+                <Stat value={s.value} label={s.label} tone={s.tone} align="center" />
+              </Card>
+            </Reveal>
+          ))}
+        </RevealGroup>
+        <Reveal standalone className="mx-auto mt-6 max-w-2xl text-center">
+          <p className="text-body text-text-secondary">
+            And miss the 65% pass mark by a point? ABSA charges $
+            {EXTERNAL_REFERENCE_FEES.absaReExamFeePerPaperCad.toFixed(2)} to rewrite and the next
+            sitting is months away. Here, one payment keeps your access until you pass — we never
+            charge you to fail.
+          </p>
+        </Reveal>
+        <RevealGroup className="mx-auto mt-12 grid max-w-4xl gap-5 sm:grid-cols-3">
           {LADDER.map((tier) => (
             <Reveal key={tier.tier} className="h-full">
               <Card
@@ -401,6 +361,11 @@ export default function HomePage() {
             </Reveal>
           ))}
         </RevealGroup>
+        <Reveal standalone className="mt-8 text-center">
+          <Button asChild size="lg" variant="ghost">
+            <Link href="/pricing">See transparent pricing — every number, in CAD</Link>
+          </Button>
+        </Reveal>
       </Container>
 
       <Hairline />

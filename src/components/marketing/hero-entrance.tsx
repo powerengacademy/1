@@ -33,7 +33,7 @@ export function HeroEntrance() {
     // A single machined cast-iron card (bezel border + soft shadow) holds every
     // line of hero copy, so it reads as one deliberate surface over the video
     // rather than "text scattered on a background".
-    <div className="max-w-xl rounded-2xl border border-on-iron/12 bg-[rgba(26,22,17,0.92)] px-6 py-8 shadow-[0_24px_60px_rgba(0,0,0,0.35)] backdrop-blur-sm sm:px-9 sm:py-10">
+    <div className="max-w-xl rounded-2xl border border-on-iron/12 bg-[rgba(26,22,17,0.92)] px-6 py-8 shadow-[0_24px_60px_rgba(0,0,0,0.35)] backdrop-blur-sm sm:px-9 sm:py-10 lg:max-w-2xl lg:px-11 lg:py-12">
       <div className="flex flex-col items-start gap-5">
         {/* Nameplate legend — an instrument-panel label with a redline tick. */}
         <motion.span
@@ -52,7 +52,10 @@ export function HeroEntrance() {
           variants={variants}
           initial="hidden"
           animate="visible"
-          className="font-serif text-display-1 font-semibold leading-tight text-white [text-wrap:balance]"
+          // display-1 clamps at 40px — right for mobile, undersized against a
+          // 1440px hero band (the blind panel: "lands softer"); lg gets real
+          // display scale.
+          className="font-serif text-display-1 font-semibold leading-tight text-white [text-wrap:balance] lg:text-[54px] lg:leading-[1.08]"
         >
           Pass your power engineering exam — or train{' '}
           {/* The one focal accent in the H1 (their hero color-pops its promise;
@@ -93,13 +96,13 @@ export function HeroEntrance() {
         >
           <Link
             href="/onboarding"
-            className="inline-flex h-12 items-center justify-center rounded-lg bg-accent px-6 font-semibold text-white shadow-accent transition-colors hover:bg-accent-hover focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-accent-bright focus-visible:ring-offset-2 focus-visible:ring-offset-iron"
+            className="inline-flex h-12 items-center justify-center rounded-lg bg-accent px-6 font-semibold text-white shadow-accent transition-colors hover:bg-accent-hover focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-accent-bright focus-visible:ring-offset-2 focus-visible:ring-offset-iron lg:h-14 lg:px-8 lg:text-lg"
           >
             Start free — no card
           </Link>
           <Link
             href="#sample"
-            className="inline-flex h-12 items-center justify-center rounded-lg border border-on-iron/35 px-6 font-semibold text-on-iron transition-colors hover:border-on-iron/70 hover:bg-on-iron/5 hover:text-white focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-accent-bright focus-visible:ring-offset-2 focus-visible:ring-offset-iron"
+            className="inline-flex h-12 items-center justify-center rounded-lg border border-on-iron/35 px-6 font-semibold text-on-iron transition-colors hover:border-on-iron/70 hover:bg-on-iron/5 hover:text-white focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-accent-bright focus-visible:ring-offset-2 focus-visible:ring-offset-iron lg:h-14 lg:px-8 lg:text-lg"
           >
             Try a sample question
           </Link>

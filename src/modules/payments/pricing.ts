@@ -222,11 +222,12 @@ export const PRICING_PLANS: readonly PricingPlan[] = [
     highlighted: false,
     contactSales: false,
     features: [
-      { text: 'Your first full lesson — free', included: true },
-      { text: 'Placement diagnostic + your real readiness number', included: true },
+      { text: 'Your first full guided lesson, start to mastery check', included: true },
+      { text: 'The placement diagnostic — SOPEEC-style questions on your paper', included: true },
+      { text: 'Your real readiness number on the gauge, before you pay a cent', included: true },
+      { text: 'The Instrument Bench — steam tables & formulas, no account needed', included: true },
       { text: 'The full question bank & exam simulator', included: false },
       { text: 'Your instructor (Paper or Class Pass)', included: false },
-      { text: 'Spaced-repetition review', included: false },
     ],
   },
   {
