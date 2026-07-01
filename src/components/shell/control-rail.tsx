@@ -153,7 +153,9 @@ export function ControlRail({
             href="/learn"
             aria-label="Power Eng Academy — home"
             className={cn(
-              'flex min-w-0 items-center gap-2 rounded-md py-1 font-saira text-lg font-semibold tracking-logo text-text transition-opacity duration-fast hover:opacity-80',
+              // text-base (not text-lg): at 18px "Power Eng Academy" plus the pin-toggle
+              // button left this ~172px-wide slot just short, truncating to "Power Eng Acad…".
+              'flex min-w-0 items-center gap-2 rounded-md py-1 font-saira text-base font-semibold tracking-logo text-text transition-opacity duration-fast hover:opacity-80',
               visualExpanded ? 'px-1' : 'px-0',
             )}
           >

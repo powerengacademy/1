@@ -193,8 +193,10 @@ export default async function CoursesPage() {
           </>
         )}
       </div>
-
-      <p className="mt-10 text-xs text-text-muted">{SITE.notAffiliatedDisclaimer}</p>
+      {/* The not-affiliated disclosure already appears in the global Footer that
+          renders immediately after this page — showing it again here (with no
+          CTA of its own nearby) just repeated the identical sentence back to
+          back with no added compliance value. */}
     </Container>
   );
 }

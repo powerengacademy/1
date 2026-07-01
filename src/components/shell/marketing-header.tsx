@@ -17,12 +17,15 @@ export function MarketingHeader() {
   return (
     <header className="sticky top-0 z-40 border-b border-border bg-[rgba(253,252,250,0.85)] backdrop-blur-nav">
       <div className="relative mx-auto grid h-16 max-w-content grid-cols-[1fr_auto] items-center gap-4 px-5 md:grid-cols-[1fr_auto_1fr]">
-        {/* Brand wordmark — bigger, serif, more presence than the app logo. */}
+        {/* Brand wordmark — bigger, serif, more presence than the app logo. Sized
+            down + non-wrapping on mobile: at the full text-2xl the wordmark didn't
+            fit the narrow mobile column and wrapped to 2 lines, blowing out the
+            fixed h-16 header. */}
         <Link
           href="/"
-          className="flex items-center gap-2.5 justify-self-start font-serif text-2xl font-semibold tracking-logo text-text transition-opacity duration-fast hover:opacity-80"
+          className="flex min-w-0 items-center gap-2 justify-self-start whitespace-nowrap font-serif text-lg font-semibold tracking-logo text-text transition-opacity duration-fast hover:opacity-80 sm:gap-2.5 sm:text-2xl"
         >
-          <span className="inline-block h-2.5 w-2.5 rounded-full bg-accent" aria-hidden="true" />
+          <span className="inline-block h-2 w-2 shrink-0 rounded-full bg-accent sm:h-2.5 sm:w-2.5" aria-hidden="true" />
           Power Eng Academy
         </Link>
 
