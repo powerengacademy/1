@@ -70,7 +70,11 @@ export function StepProgress({ stepIndex, eyebrow }: { stepIndex: number; eyebro
         aria-label="Onboarding progress"
       >
         <motion.div
-          className="h-full rounded-pill bg-progress"
+          // Solid forge fill, not the accent->success gradient: raw-RGB interpolation
+          // between orange and green desaturates through a muddy brown midpoint (a
+          // known near-complementary-hue artifact), and this is a STEP counter, not
+          // a mastery/success indicator, so a single brand color reads more correctly.
+          className="h-full rounded-pill bg-accent"
           initial={animateIn ? { width: 0 } : false}
           animate={{ width: `${pct}%` }}
           transition={reduced ? { duration: 0 } : { duration: 0.5, ease: [0.2, 0.6, 0.2, 1] }}
@@ -144,14 +148,26 @@ export function StepShell({
         {subtitle && <p className="text-body text-text-secondary">{subtitle}</p>}
       </motion.div>
 
-      <motion.div variants={reduced ? undefined : itemVariants} className="flex flex-col gap-5">
+      {/* Bottom padding on mobile reserves room for the sticky footer below, so the
+          last bit of scrollable content is never hidden underneath it. */}
+      <motion.div
+        variants={reduced ? undefined : itemVariants}
+        className={cn('flex flex-col gap-5', footer && 'pb-24 sm:pb-0')}
+      >
         {children}
       </motion.div>
 
       {footer && (
         <motion.div
           variants={reduced ? undefined : itemVariants}
-          className="mt-1 flex flex-col gap-3"
+          // Sticky + scrim on mobile (Fitts's Law thumb zone — the primary action was
+          // previously normal document flow, buried below the full option list with
+          // no way to reach it without scrolling past everything). Static on sm+,
+          // where the step fits comfortably without needing a fixed bar.
+          className={cn(
+            'fixed inset-x-0 bottom-0 z-30 flex flex-col gap-3 bg-gradient-to-t from-bg via-bg/95 to-transparent px-6 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-6',
+            'sm:static sm:mt-1 sm:bg-none sm:p-0',
+          )}
         >
           {footer}
         </motion.div>

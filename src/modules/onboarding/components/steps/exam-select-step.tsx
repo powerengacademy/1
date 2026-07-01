@@ -85,7 +85,15 @@ export function ExamSelectStep({
         </Button>
       }
     >
-      <div role="radiogroup" aria-label="Choose your paper" className="flex flex-col gap-5">
+      {/* Desktop: the two class groups sit side by side (the code comment above has
+          always described this, but no responsive classes existed — a single-column
+          list stretched to the shared max-w-5xl container, leaving ~55-60% dead
+          space inside every card). Mobile stays single-column. */}
+      <div
+        role="radiogroup"
+        aria-label="Choose your paper"
+        className="grid grid-cols-1 gap-5 md:grid-cols-2 md:items-start md:gap-8"
+      >
         {displayClasses.map((cls) => {
           const papers = PAPERS_BY_CLASS[cls] ?? [];
           if (papers.length === 0) return null;
