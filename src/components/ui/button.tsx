@@ -26,12 +26,14 @@ export const buttonVariants = cva(
       variant: {
         primary:
           'bg-accent text-text-on-accent shadow-accent hover:bg-accent-hover hover:shadow-accent',
-        amber:
-          'bg-warning text-text-on-accent shadow-card hover:brightness-95',
+        // Danger/warning stay WHITE-on-fill: --color-text-on-accent is now Cast Iron
+        // (the CALIBRATED dark-on-orange AA fix), which fails contrast on the red
+        // and amber fills — these two keep their own pairing.
+        amber: 'bg-warning text-white shadow-card hover:brightness-95',
         ghost:
           'border border-border bg-surface-1 text-text shadow-card hover:border-accent hover:text-accent',
-        danger: 'bg-danger text-text-on-accent shadow-card hover:brightness-95',
-        destructive: 'bg-danger text-text-on-accent shadow-card hover:brightness-95',
+        danger: 'bg-danger text-white shadow-card hover:brightness-95',
+        destructive: 'bg-danger text-white shadow-card hover:brightness-95',
       },
       size: {
         sm: 'h-11 px-4 text-sm',

@@ -1,0 +1,474 @@
+{
+  "summary": "Blank-page design competition: 5 designer philosophies design the ideal mobile-first edtech marketing site + funnel, 5-lens judging, synthesis into one build-ready master blueprint",
+  "agentCount": 11,
+  "logs": [
+    "Designs in: editorial-swiss, product-led, cinematic-industrial, conversion-scientist, pedagogy-native. Judging...",
+    "Judged. Winners by lens: MOBILE-FIRST H:product-led · THE BURNED SKE:product-led · CATEGORY-DEFIN:editorial-swiss · CONVERSION ARC:conversion-science · BUILD FEASIBIL:editorial-swiss. Synthesizing..."
+  ],
+  "result": {
+    "designs": [
+      "editorial-swiss",
+      "product-led",
+      "cinematic-industrial",
+      "conversion-scientist",
+      "pedagogy-native"
+    ],
+    "lensWinners": [
+      {
+        "lens": "MOBILE-FIRST HMI — judged ONLY the 375px experience: fold quality, thumb ergonomics, scroll economy, load-weight realism. Desktop-in-spirit fails. IMPORTANT CAVEAT: the input JSON was truncated mid-design-3; only 3 of 5 designs reached this judge (editorial-swiss, product-led, cinematic-industrial — the last missing only part of otherPages, immaterial to this lens). Designs 4 and 5 were never delivered; I searched the project and workflow scratchpad/tasks dirs for the full payload and it does not exist on disk. They are unscored, not zero-scored.",
+        "winner": "product-led"
+      },
+      {
+        "lens": "THE BURNED SKEPTIC — does the trust architecture genuinely hit 10/10 with zero founder assets? Punish puffery, hidden mechanics, borrowed authority; reward checkable specifics and interactive proof. (Integrity note: only 3 of the 5 designs survived into my judging context — editorial-swiss, product-led, cinematic-industrial; designs 4 and 5 were truncated from the input and I refuse to score designs I never saw.)",
+        "winner": "product-led"
+      },
+      {
+        "lens": "CATEGORY-DEFINING DISTINCTIVENESS — screenshot-worthiness, decade-ownable signature vs trend, template vocabulary punished, novelty-vs-usability punished. NOTE: only 3 of 5 designs were received; the prompt JSON truncated mid-design-3 (cinematic-industrial otherPages) and designs 4-5 never arrived. Scored the three delivered; the missing two are unscored, not zeroed.",
+        "winner": "editorial-swiss"
+      },
+      {
+        "lens": "CONVERSION ARCHITECTURE: fold → funnel → payment. Objection sequencing, momentum, friction, price anchoring, free-start pull — which design converts the most skeptical tradesperson. (Integrity note: my prompt JSON truncated mid-design-3; designs 4 and 5 never arrived inline. I recovered both verbatim from the designer transcripts in the workflow directory and scored all five. Key mapping since orchestrator keys for 4/5 were lost to truncation: 'learning-native' = agent-aa3f4fe497c1f4246 (learning-experience-native brief, 'THE PAGE IS THE FIRST LESSON'); 'conversion-science' = agent-aaf2e3152ea064452 (direct-response brief, 'Direct-response mechanics wearing a machinist's uniform').)",
+        "winner": "conversion-science"
+      },
+      {
+        "lens": "BUILD FEASIBILITY + HONESTY COMPLIANCE (Next.js/Tailwind/Framer only, no video production, mobile perf budgets, WCAG AA; fabrication or false authority is disqualifying weight). INTEGRITY NOTE: the input JSON reached this judge truncated — only 3 of 5 designs were received (editorial-swiss and product-led in full; cinematic-industrial cut off mid-'otherPages' but substantively judgeable). Designs 4 and 5 never arrived and are unrecoverable from disk. Per this lens's own rule against fabrication, I score only what was actually submitted; the panel should treat the two missing designs as unscored by this judge, not as zeros.",
+        "winner": "editorial-swiss"
+      }
+    ],
+    "blueprint": {
+      "verdict": "EDITORIAL-SWISS (\"CALIBRATED\") wins as the spine: it took the two lenses that cannot be patched later — category-defining distinctiveness and build feasibility — and its linear Redline Readout is the only signature that is simultaneously ownable, roughly one day of build, and a direct answer to the founder's \"gauge reads like a draft\" note. But its fold lost the mobile lens and its Chief section held the panel's worst honesty leak, so both are replaced by grafts. From PRODUCT-LED (winner of mobile-first and burned-skeptic): the engineered fold — a server-rendered, pre-hydration-answerable real exam question as the LCP element under an explicit performance contract (<70KB fold JS, LCP <1.8s on throttled 4G); the verification loop (hero answer checkable in our own ungated steam tables — \"Don't trust us. Check it.\"); the \"What We Won't Show You\" ledger; and the funnel's endowed-progress auto-credit. From CINEMATIC-INDUSTRIAL: the fold micro-contract \"NO CARD. NO EMAIL UNTIL YOU SEE YOUR NUMBER\" kept visibly at step 7; tap-is-navigation funnel ergonomics with the equal-weight \"I don't know yet\" option; the itemized 667px fold-height audit discipline; and the \"EXAMPLE SESSION\" stamp for the Chief. From CONVERSION-SCIENCE (conversion winner): the guarantee-led fold formula and the checkout escape hatch (\"Not sure yet? Start the free lesson instead — your plan keeps.\"), with its own flagged flaw fixed by showing the week-by-week plan ON the reveal. From LEARNING-NATIVE: the employer tuition-reimbursement receipt line at payment and the post-demo CTA label morph. Every judge-flagged honesty violation is excised: no invented learner memories, no \"MOST CHOOSE THIS\" with zero customers, no NDA embellishment, no per-question citation claims unbuildable in days, no live LLM on a marketing page, no padded analyzing theater; the orange CTA takes Cast Iron text to pass WCAG AA, and paid Tiempos is replaced by free Source Serif 4. This combination becomes the industry reference because it is the first exam-prep site where every skeptical probe — tap the question, google the fee, check the key against the free tables, read the terms at the pay button — returns evidence instead of marketing, rendered in a system distinctive enough to be recognized in a cropped screenshot and cheap enough that other founders can actually copy it, which is what \"industry standard\" means.",
+      "identitySystem": {
+        "name": "CALIBRATED — instrument-grade editorial system for the trades (editorial-swiss spine, hardened by the feasibility verdicts)",
+        "palette": [
+          "#F6F1E7 Warm Paper — global background, never pure white",
+          "#FFFDF7 Card Stock — raised surfaces (question cards, pricing, spec plate), 1px #E3DCCB hairline border, no heavy shadows",
+          "#191715 Cast Iron — all primary text and the three inverted 'dark room' sections (the Math, the Guarantee, final CTA); also CTA button text on orange (WCAG fix)",
+          "#6E675B Ash — secondary text, captions, mono kickers; the only grey, and it is warm",
+          "#E24E1B Forge Orange — THE accent: Redline needle, primary CTA fill, live-status dots, selected states; budgeted to at most one orange element per viewport-height of scroll; button text is Cast Iron, never white (fixes the flagged ~3.8:1 contrast failure)",
+          "#1E5F4E Boiler Green — correct answers, the 80–100 'BOOK YOUR SITTING' zone, guarantee checks; verified-true states only",
+          "#B3261E Fault Red — wrong-answer states and the Won't-Show ledger strikethroughs only; never marketing urgency (hard rule)",
+          "#E3DCCB Hairline — every 1px rule, tick mark, and table border; the grid made visible"
+        ],
+        "typography": "Three faces, three jobs, all free/open (feasibility fix — no Tiempos license). DISPLAY: Source Serif 4 (600) for every H1/H2, tight -1.5% tracking, H1 clamp(2.5rem, 8.5vw, 4.5rem)/1.05, H2 clamp(1.75rem, 6vw, 3rem)/1.1 — the serif is the warmth. BODY/UI: Inter 400/500/600, paragraphs 17px/1.6 at 375px (night-shift-friendly), buttons and nav. READOUTS: IBM Plex Mono 400/500 for every number, price, label, status, section kicker (11px uppercase +8% tracking Ash), always tabular-nums. The teachable rule: if it is a quantity, a status, or a machine-truth, it is Plex Mono; if it is a promise, it is the serif; everything else is Inter. 4px baseline grid; mobile steps 11/13/15/17/22/28/40. Fonts subset-preloaded, ~70KB woff2 total (product-led's weight bill applied to the spine).",
+        "motion": "Damped instrumentation, four verbs, nothing bounces. (1) NEEDLE: Readout needles use Framer Motion spring {stiffness:110, damping:18}, ~4% overshoot then settle. (2) TICK: mono numbers count up 600ms via useSpring, first viewport entry only. (3) RISE: sections fade+rise 12px, 350ms cubic-bezier(0.2,0.8,0.2,1), 60ms stagger, whileInView once. (4) REDLINE: orange rules draw scaleX 0→1 origin-left 500ms on entry. Answer feedback: 200ms border sweep to green/red; wrong answers get one 4px 3-cycle shake — the single earned playful moment. No parallax, no scroll-jacking, no idle loops. prefers-reduced-motion: everything instant, full content parity.",
+        "signature": "THE REDLINE READOUT — one systemic SVG component (<Readout value scale zones/>): a horizontal machined tick-scale (1px Hairline baseline, 8px minor ticks every 10%, 12px major ticks at 0/50/100, mono labels beneath) with a 2px Forge Orange needle on spring physics. It IS the readiness gauge (green 80–100 zone etched 'BOOK YOUR SITTING'), IS the funnel progress bar (needle advances per step over honest time-remaining), IS the placement-reveal instrument, and — as its degenerate single-tick case — IS the redline underline under the word 'free'. Crisp at any DPI, near-zero JS cost, and anti-skeuomorphic by construction: instrument fidelity from tick precision, tabular numerals, and spring physics rather than fake brass. Grafted behavior from cinematic-industrial: before placement it renders needle-at-zero with a mono '—— UNMEASURED' label — an instrument reading nothing is a question the visitor wants answered.",
+        "relationToCurrent": "EVOLVED, not replaced. KEPT: warm-paper cream + cast-iron + forge-orange palette (values tuned, orange now behavior-budgeted and paired with dark text for AA contrast); serif display + IBM Plex Mono readouts (serif swapped to free Source Serif 4); the redline-under-'free' motif (promoted from decoration to the degenerate case of the signature component). REPLACED: the analog circular pressure gauge is retired entirely — the founder's 'reads like a draft' problem is unwinnable skeuomorphism per the distinctiveness verdict — and superseded by the linear Redline Readout, which carries the same instrument story with machined fidelity and zero brass-rendering risk."
+      },
+      "mobileFold": "THE 375px FOLD — product-led's engineered fold rebuilt in CALIBRATED skin, audited cinematic-style against a 667px iPhone SE viewport. Background Warm Paper, 20px side padding, server-rendered, question card is the LCP element and answerable before hydration. Performance contract: <70KB fold JS gzipped, two inline SVGs only (mini-Readout glyph, redline path), no images, no video, LCP <1.8s on throttled 4G. TOP TO BOTTOM: [1] NAV, 56px sticky, backdrop-blur over Warm Paper 92%: wordmark lockup (\"Power Eng\" Source Serif 600 17px Cast Iron over \"ACADEMY\" mono 10px Ash) left; \"Sign in\" + hairline menu icon right; hairline bottom border appears after 8px scroll. [2] KICKER, 12px margin: 6px Forge Orange dot + mono 11px Ash \"SOPEEC-STANDARD PREP · 4TH & 3RD CLASS LIVE NOW\" (~27px). [3] H1, Source Serif 600 40/44 Cast Iron, two lines: \"Never pay us / to fail.\" — the period set in Forge Orange (~88px). [4] SUB, Inter 400 16/24 Ash, three lines: \"3,487 audited questions. 227 lessons. A readiness score that won't flatter you. Here's your first question — no signup.\" (~72px). [5] THE LIVE QUESTION CARD, Card Stock, hairline border, 12px radius, 16px padding: header row mono 10px — \"QUESTION · 4TH CLASS · THERMODYNAMICS\" left, \"1 OF 3,487\" in Forge Orange right; stem Inter 500 16/24 Cast Iron: \"Dry saturated steam is measured at 500 kPa (absolute). What is its temperature?\"; four 48px option rows, mono letter chips, A) 143.6 °C B) 151.8 °C C) 158.8 °C D) 120.2 °C — stem plus options A and B visible, C clipped by the bar below (scroll bait AND tap bait at once) (~250px visible). Tap C (the gauge-vs-absolute trap): Fault Red sweep + one shake, drawer opens — mono label \"WHY THIS ONE TRAPPED YOU\" then \"You read 500 kPa as gauge pressure. Gauge + 101.3 = 601.3 kPa absolute — that table row gives 158.8 °C. SOPEEC steam tables are absolute. This exact misread fails real candidates.\" Tap B (correct): Boiler Green sweep, drawer: \"Correct — 151.8 °C.\" + Boiler-Blue-free CALIBRATED link, hairline underline: \"Don't trust us. Check it in the free steam tables →\" (/tools, ungated — the verification loop). Every option has its own written trap. [6] PINNED BOTTOM CTA BAR, present FROM LOAD (fixes product-led's no-CTA-for-non-tappers flaw and editorial's no-thumb-relief flaw): 64px + safe-area, Warm Paper, top hairline; full-width 56px Forge Orange button, Cast Iron Inter 600 17px: \"Start free — no card, no catch\", redline drawing under \"free\" 400ms after mount; beneath, mono 10px Ash centered: \"NO CARD. NO EMAIL UNTIL YOU SEE YOUR NUMBER.\" After the visitor answers the hero question, the label morphs (learning-native graft): \"Keep going — 6-question placement, free\". HEIGHT AUDIT at 667px: 56 nav + 12 + 27 kicker + 12 + 88 H1 + 16 + 72 sub + 16 + 250 card-visible + 64 pinned bar = 613px — resolves with breath on the smallest mainstream phone; taller phones reveal more of the option list. The 5-second read: regulator-standard prep → a guarantee, not a boast → three hard numbers → a real question already under my thumb → free, no card, no email until I see my number.",
+      "homeSections": [
+        {
+          "name": "S1 — The Fold: One Real Question",
+          "job": "Prove the product is real by making the visitor use it within five seconds, with the risk-reversal headline and the micro-contract in view — no claims, an instrument.",
+          "mobileLayout": "As specified in mobileFold: nav 56px → kicker → 2-line serif H1 → 3-line sub → live question card (LCP, pre-hydration interactive, options A/B visible, C clipped) → from-load pinned 64px bottom CTA bar with micro-contract line.",
+          "exactCopy": "Kicker: 'SOPEEC-STANDARD PREP · 4TH & 3RD CLASS LIVE NOW' / H1: 'Never pay us to fail.' / Sub: '3,487 audited questions. 227 lessons. A readiness score that won't flatter you. Here's your first question — no signup.' / CTA: 'Start free — no card, no catch' / Bar microcopy: 'NO CARD. NO EMAIL UNTIL YOU SEE YOUR NUMBER.' / Card: 'QUESTION · 4TH CLASS · THERMODYNAMICS' · '1 OF 3,487' · stem and four options as specified, each with its own written trap explanation.",
+          "interaction": "Answer any option pre-signup; wrong picks open per-distractor teaching (Fault Red sweep + one shake), correct pick links to verification in /tools; after any tap the CTA morphs to 'Keep going — 6-question placement, free' and the hero answer is credited into the funnel.",
+          "desktopEnhancement": "12-col grid: copy cols 1–6, full question card cols 7–12, teaching drawers open in a right rail beside the question; keyboard A/B/C/D answering; no video in the hero anywhere."
+        },
+        {
+          "name": "S2 — The Math (dark room #1)",
+          "job": "Reframe price before pricing exists: the expensive thing is failing, not preparing — pure verifiable arithmetic, zero fear tone.",
+          "mobileLayout": "Full-bleed Cast Iron, Warm Paper text, 24px padding. H2 → dot-leader logbook ledger (cinematic graft): three mono rows, values right-aligned tabular in Fault Red → one-sentence close → inline link.",
+          "exactCopy": "Kicker: 'THE MATH'. H2: 'Failing isn't a grade. It's an invoice.' Ledger: 'ABSA RE-WRITE FEE, PER PAPER ………… $113.10' / 'NEXT AVAILABLE SITTING ………… MONTHS OUT' / 'SHIFTS SPENT RE-STUDYING ………… YOURS'. Close: 'The exam has a real price to fail. Your prep should carry that risk, not you. That's what the guarantee is for.' Link: 'How the guarantee works ↓'. Tapping $113.10 expands: 'ABSA re-examination fee per paper, from ABSA's published fee schedule. Other regulators set their own — check yours. We'd rather you did.' (fixes product-led's ABSA-as-universal headline flaw by scoping the fee here, with provenance).",
+          "interaction": "Values tick up on entry; $113.10 row expands its provenance footnote; link jumps to S6.",
+          "desktopEnhancement": "Ledger constrained to 640px centered, 120px vertical padding — the restraint is the drama."
+        },
+        {
+          "name": "S3 — The Chief (stamped example session)",
+          "job": "Make the AI instructor a credible character and demonstrate the persisted per-learner model — with cinematic-industrial's honest treatment replacing the flagged fabrication.",
+          "mobileLayout": "Warm Paper. H2 + lead → chat transcript card, Card Stock, mono stamp top-right corner: 'EXAMPLE SESSION'. Chief messages left with a 24px serif-'C' monogram chip (a mark, never a fake face); learner replies right. Messages fade in staggered on scroll entry.",
+          "exactCopy": "Kicker: 'YOUR INSTRUCTOR'. H2: 'The Chief remembers every mistake you make.' Lead: 'Not a chatbot with amnesia. The Chief keeps a working model of you — what you know, what you fumble under pressure, what slipped last week — and teaches to it.' Transcript: [Chief] 'Before we start — last session you mixed up gauge and absolute pressure twice. Thirty seconds on the steam tables, then we move on.' [Learner] 'Fair.' [Chief] 'A gauge reads 500 kPa on a saturated steam line. Where do you look up the temperature — and which column trips people?' Caption under the stamp, mono 11px Ash: 'STAMPED AS AN EXAMPLE BECAUSE WE DON'T FAKE TRANSCRIPTS. YOUR MODEL PERSISTS ACROSS EVERY SESSION.' (Deleted per verdicts: the invented 'October 14' memory, the 'REAL PRODUCT BEHAVIOR' caption, and any live LLM endpoint on the marketing page.)",
+          "interaction": "Tap-through advances the three exchanges; small 'replay' text button; no free-input chat here — a controlled, honestly-stamped example beats a loaded gun.",
+          "desktopEnhancement": "Copy left, transcript right; hover on the stamp shows 'Why stamped? Because we don't fake transcripts.'"
+        },
+        {
+          "name": "S4 — The Readiness Readout",
+          "job": "Showcase the honest-number differentiator and debut the signature component in full form, including proof it goes DOWN.",
+          "mobileLayout": "H2 + lead → full-width Redline Readout: hairline scale 0–100, green zone 80–100 etched 'BOOK YOUR SITTING', needle spring-sweeps to 74 on entry, '74' in mono 34px above with label 'READINESS · 4TH CLASS · SAMPLE'. Below: three short paragraphs + the bad-day toggle.",
+          "exactCopy": "Kicker: 'THE HONEST NUMBER'. H2: 'A readiness score you can't sweet-talk.' Body: 'Most prep tells you you're doing great, right up until the sitting tells you otherwise. Your readiness score is gated on real 100-question mocks under exam conditions — not on how many videos you watched.' / 'It goes up when you demonstrate knowledge. It goes down when you'd fail today. When it says book the exam, you book the exam.' / 'No streaks. No confetti. A number you can take into the room.' Toggle: 'SHOW ME A BAD DAY' → needle drops to 58, label swaps to 'NOT YET · 6 MORE MOCK SECTIONS TO GO'.",
+          "interaction": "The toggle demonstrates bidirectional honesty interactively; everything explicitly labeled SAMPLE — your own needle stays at '—— UNMEASURED' until the placement.",
+          "desktopEnhancement": "Readout max-width 720px centered; needle sweep tied to scroll progress through the section — the one scroll-linked animation on the site."
+        },
+        {
+          "name": "S5 — The Manifest (spec plate)",
+          "job": "Land every hard number in one dense, screenshot-able block — absorbing the simulator and SM-2 stories so the page stays under the scroll-tax ceiling.",
+          "mobileLayout": "Single Card Stock plate, double hairline border (1px / 3px gap / 1px), six hairline-separated rows: mono value 22px + Inter 14px Ash label; etched bottom edge mono 9px 'POWERENGACADEMY.COM · SPEC SHEET · REV 2026'.",
+          "exactCopy": "Kicker: 'WHAT'S INSIDE'. H2: 'The whole system, on one plate.' Rows: '3,487 — original exam-style questions, every answer key independently audited' / '227 — guided lessons across the syllabus' / '4× — every wrong answer gets its own written explanation of why it traps people' / '100-Q — open-code-book exam simulator, built like the real sitting' / 'SM-2 — spaced repetition schedules reviews right before you'd forget' / '1 — readiness score, gated on real mocks. It moves when you earn it.' Audit row expands: 'Every answer key was checked by an independent auditor against source references. We don't name the auditor publicly; we do publish every correction ever made, dated, in the open changelog.' Link: 'See the changelog →'. (No 'NDA' embellishment — fact sheet says only 'not publicly named'.)",
+          "interaction": "Rows tap-expand one level of depth; numbers count up on entry; changelog link goes to /changelog.",
+          "desktopEnhancement": "2×3 grid, max-width 880px centered — the block other sites will copy; keep it flawless."
+        },
+        {
+          "name": "S6 — The Guarantee (dark room #2)",
+          "job": "Convert the guarantee from slogan into contract mechanics a skeptic can diagram — the brand's spine.",
+          "mobileLayout": "Inverted Cast Iron section, 64px vertical padding. H2 → three numbered clauses in a hairline-framed certificate block (Warm Paper 1px border on iron), mono clause numbers in Forge Orange → honest-limits close → inline full terms.",
+          "exactCopy": "Kicker: 'THE GUARANTEE'. H2: 'Never pay us to fail.' Clauses: '01 — Complete your program. Lessons done, mocks taken. We track it; you see the same tracker we do.' / '02 — Sit the exam. If you fail it, send us the result.' / '03 — Your full access reopens, free, until you pass. Not a discount. Not a store credit. Reopened.' Close: 'We can't pay your re-write fee — that's between you and your regulator. But you will never pay us twice for the same ticket.' Fine line: 'FULL TERMS IN PLAIN ENGLISH — 340 WORDS, NO SURPRISES →' (accordion, inline, on-page).",
+          "interaction": "Terms expand inline — refusing to hide terms behind a legal page is itself a trust move. Deliberately static otherwise; stillness reads as confidence.",
+          "desktopEnhancement": "Clause frame max-width 680px, 140px vertical padding, nothing else on screen."
+        },
+        {
+          "name": "S7 — What We Won't Show You (the ledger graft)",
+          "job": "Turn the zero-asset constraint into the most trustworthy section in the category — the distinctiveness judges' unanimous graft from product-led.",
+          "mobileLayout": "Compact Cast Iron band styled as a printed ledger: mono rows, each claim struck through in Fault Red (strikethroughs draw on scroll-in), followed by the checkable alternative in Warm Paper text.",
+          "exactCopy": "H2: 'What we won't show you.' Rows: '~~Glowing testimonials~~ → We're new. The free first lesson is the testimonial — judge it yourself.' / '~~A pass-rate percentage~~ → Regulators don't report our students' results to us, and we won't print a number we can't prove. We show you the readiness score that predicts YOUR result instead.' / '~~Our auditor's name~~ → Not public. What is public: every correction ever made to the bank, dated, in the changelog.' / '~~Countdown timers~~ → The only clock that matters is your sitting date.' (No 'audit us question by question via citations' claim — that content doesn't exist yet and claiming it would be the fabrication this section refuses.)",
+          "interaction": "Pass-rate row links to S4; auditor row links to /changelog.",
+          "desktopEnhancement": "Two-column debits/credits layout; strikethroughs draw with the REDLINE verb in Fault Red."
+        },
+        {
+          "name": "S8 — Free Tools (compact generosity band)",
+          "job": "Unreciprocated generosity plus the verification loop's anchor: the free tables the hero answer checks against.",
+          "mobileLayout": "Compact (~240px) Warm Paper band: one lead line, two side-by-side tool tiles with a real three-row rendered preview of the saturated steam table in 12px mono (live data, not a screenshot), one link line.",
+          "exactCopy": "Kicker: 'FREE MEANS FREE'. Lead: 'Steam tables and the full formula reference. No signup. No email. Keep them for shift.' Tile 1: 'STEAM TABLES'. Tile 2: 'FORMULA REFERENCE'. Under-preview note: 'The same tables our 3,487 answer keys are checked against — including the question you just answered.' Link: 'Open free at /tools →' with the redline under 'free'.",
+          "interaction": "Tiles link straight to /tools, no interstitial — the absence of friction is the interaction design; preview rows are real rendered data, inspect-element verifiable.",
+          "desktopEnhancement": "Previews extend to six rows on hover."
+        },
+        {
+          "name": "S9 — Pricing Preview",
+          "job": "Introduce one-time pricing anchored against S2's cost of failing, with the guarantee adjacent and the free path primary.",
+          "mobileLayout": "H2 + lead → mono segmented toggle '4TH / 3RD' → two stacked Card Stock pricing cards (Class Pass visible, never collapsed — the $699 anchor makes $399 read sensible, fixing product-led's deleted-anchor flaw); Class Pass corner tag mono 'MOST COMPLETE' (never 'MOST POPULAR' — no data, and the tooltip says so) → practice footnote → free reminder.",
+          "exactCopy": "Kicker: 'PRICING'. H2: 'Pay once. It's yours until you pass.' Lead: 'No subscription required. No renewal ambush. The guarantee applies to every plan.' Card 1 — 'Paper Pass — $399 (4th) / $449 (3rd) — one-time · One paper, complete: lessons, full question bank, simulator, the Chief · Yours until you pass — guaranteed.' Card 2 — 'Class Pass — $699 (4th) / $1,499 (3rd) — one-time · Every paper in your class, one purchase · Yours until you pass — guaranteed.' Footnote: 'OPTIONAL: PRACTICE SUB $149/MO — EXTRA DRILLING, CANCEL ANYTIME. NOBODY NEEDS IT TO PASS.' Reminder: 'Not sure? The first lesson and placement are free, and we never ask for a card to try them.' CTAs: 'See full pricing →' / primary: 'Start free first →'.",
+          "interaction": "Toggle crossfades prices 150ms; card CTAs go to /pricing; primary routes to the funnel — the pricing section's primary CTA is the FREE path.",
+          "desktopEnhancement": "Cards side by side, max-width 880px; hover draws a hairline redline under the guarantee bullet."
+        },
+        {
+          "name": "S10 — The Status Board + Straight Answers",
+          "job": "Publish what isn't ready, then pre-empt every objection a burned skeptic is silently holding — coverage honesty and the refusal-FAQ in one closing stretch.",
+          "mobileLayout": "Hairline-ruled status table: four rows (class name serif 20px · status chip mono 10px · action link), header 'PAPER COVERAGE — UPDATED [BUILD DATE]' (date injected via new Date() at build — render it, don't hardcode it). Below, five-item accordion FAQ, hairline dividers, first item open.",
+          "exactCopy": "Board H2: 'What's live. What's not. No asterisks.' Rows: '4th Class — LIVE NOW — Start free →' / '3rd Class — LIVE NOW — Start free →' / '2nd Class — IN PRODUCTION — Get one email when it ships →' / '1st Class — IN PRODUCTION — Get one email when it ships →'. Note: 'We'd rather tell you a paper isn't ready than sell you one that isn't.' FAQ H2: 'The questions a skeptic should ask.' Q1: 'Are you affiliated with SOPEEC or my regulator?' — 'No. Power Eng Academy is independent and not affiliated with SOPEEC or any provincial regulator. Our questions are original, written to the SOPEEC syllabus.' Q2: 'What's your pass rate?' — 'We don't publish one, because we can't verify one honestly. What we will do: complete the program, fail the sitting, and access reopens free.' Q3: 'Who audited the answer keys?' — 'An independent auditor we don't name publicly. What we can show you: every correction ever made, dated, in the open changelog.' Q4: 'Is the AI going to teach me wrong things?' — 'The Chief teaches from the audited bank and the 227 lessons — it doesn't improvise answer keys. Explanations were written and checked in advance.' Q5: 'I've paid for prep before and got burned.' — 'That's who the free tier is for. First lesson, real placement, real per-distractor teaching — no card, no trial countdown. Judge the product, then decide.'",
+          "interaction": "'Get one email' opens a single inline field with mono confirmation 'ONE EMAIL AT LAUNCH. NOTHING ELSE. UNSUBSCRIBE IS ONE TAP.'",
+          "desktopEnhancement": "Board widens; FAQ goes two-column with a sticky H2 left."
+        },
+        {
+          "name": "S11 — Final CTA + Footer (dark room #3)",
+          "job": "One last frictionless door; the legal line placed where legibility itself builds trust.",
+          "mobileLayout": "Cast Iron, 96px vertical padding. Centered serif H2 → full-width Forge Orange CTA identical to the pinned bar (consistency is credibility) → mono reassurance → footer with accordion link groups and the legal block at a readable 13px.",
+          "exactCopy": "H2: 'The first lesson is free. The placement is free. Your card stays in your pocket.' CTA: 'Start the free first lesson'. Reassurance: '7 MINUTES · NO CARD · KEEP THE STEAM TABLES EITHER WAY'. Legal (13px, never smaller — legibility of the disclaimer is a trust feature): 'Power Eng Academy is an independent training provider and is not affiliated with, endorsed by, or approved by SOPEEC or any provincial or territorial safety regulator, including ABSA, TSSA, Technical Safety BC, and TSASK. Guarantee terms apply — read all 340 words.' Then: '© 2026 Power Eng Academy · powerengacademy.com · Pricing · Method · Papers · Tools · Changelog · Terms · Privacy'.",
+          "interaction": "CTA → funnel; 'read all 340 words' opens the same inline terms as S6.",
+          "desktopEnhancement": "H2 at clamp max; footer columns expand horizontally. The existing plant video, if used at all, appears ONLY here on desktop: muted, poster-first, lazy-loaded, low-contrast behind the final CTA — never on mobile, never above any fold (resolves the video conflict per the mobile verdict)."
+        }
+      ],
+      "funnel": [
+        {
+          "step": "0. The Shell (persistent frame)",
+          "screen": "Every screen shares one 375px shell: minimal nav (wordmark + always-visible 'Save & exit'), and the signature Redline Readout as progress — 7 major ticks, orange needle springing forward per step, mono label 'STEP 2 OF 7 · ABOUT 6 MINUTES LEFT' with time honestly recalculated. One card per screen; primary action always a full-width 56px button above the keyboard safe area. Tap-is-navigation throughout (cinematic graft): choices advance, no Next buttons.",
+          "psychology": "Goal-gradient via the needle visibly approaching the end; an honest, recalculated time budget sets a completable contract; the always-visible exit is trust through an open door — no dark-pattern trapping."
+        },
+        {
+          "step": "1. Pick your paper",
+          "screen": "H2: 'Which ticket are you after?' Two 88px option cards — '4TH CLASS · LIVE NOW' and '3RD CLASS · LIVE NOW' — tap stamps the card (Forge border, 200ms press) and auto-advances after 250ms. Below, quiet rows: '2nd Class — in production' / '1st Class — in production', tappable to a one-field capture: 'One email when it ships. That's the whole list.'",
+          "psychology": "Self-relevant categorization: the first act is the user telling US who they are. Instant advance builds momentum; honestly showing unavailable papers at the very first decision inoculates against 'what are they hiding' and costs zero conversion (those visitors can't buy anyway)."
+        },
+        {
+          "step": "2. One real question, taught",
+          "screen": "Mono header 'FIRST — SEE HOW WE TEACH'. Same question-card component as the hero, fresh question scoped to their paper. Per-distractor teaching fires on their pick. If they already answered the hero question this session, a Boiler Green banner: 'You already did this on the home page — counted.' with the option to do one more anyway (product-led's endowed-progress graft). A quiet mono skip link: 'SKIP THE SAMPLE →'. Button: 'Now let's find your level →'. (Deleted per skeptic verdict: the 'single most-picked trap' telemetry claim — pre-launch, we have no telemetry.)",
+          "psychology": "Experience before extraction — value delivered twice before anything is asked. The auto-credit means the funnel started before they knew it (endowed progress); the visible skip respects the impatient, which is itself a trust signal."
+        },
+        {
+          "step": "3. Six-question placement",
+          "screen": "Header: 'Six questions. Real conditions. This sets your starting point.' One question per screen, 48px targets, a 6-tick mini-Readout for position, each question tagged with its syllabus section in mono ('B2 · THERMODYNAMICS'). No right/wrong feedback mid-stream (mono note on Q1: 'ANSWERS AT THE END — NO MID-STREAM DISCOURAGEMENT'). Every question carries an equal-weight fifth option, 'I don't know yet' (cinematic graft), with a note on Q1 only: ''I don't know yet' is a real answer. A guess lies to both of us.' No timer.",
+          "psychology": "Effort justification — six real questions make the reveal feel earned without causing abandonment. Withholding feedback builds one clean anticipation arc; the equal-weight don't-know option recruits the user into honesty and proves the system optimizes for truth over flattery, priming trust in the score."
+        },
+        {
+          "step": "4. Analyzing",
+          "screen": "Cast Iron screen, the funnel's one dark room. The Readout at '—— UNMEASURED' while mono lines stamp in sequentially, each naming computation that genuinely occurs: 'SCORING 6 RESPONSES…' / 'MAPPING GAPS AGAINST 227 LESSONS…' / 'BUILDING YOUR WEEK-BY-WEEK PLAN…'. If computation finishes early, the lines accelerate — we never pad latency (product-led's honest version; cinematic's fixed-rhythm padding rejected). Reduced-motion: single line, 2s minimum, then advance.",
+          "psychology": "Labor illusion with a conscience: visible real work raises perceived value of the output and marks a rite-of-passage boundary between browsing and 'my results' — without faked theater, which this audience would eventually smell."
+        },
+        {
+          "step": "5. The Reveal — your number, your weeks, YOUR PLAN",
+          "screen": "The emotional apex. Warm Paper. Mono kicker 'YOUR STARTING POINT · 4TH CLASS'. The Redline Readout sweeps from UNMEASURED to their true placement score — overshoot, settle, navigator.vibrate(12) where supported. Serif H1: 'You're about 9 weeks from your ticket.' Sub with inline hours-per-week stepper (3/5/8/12) that live-recomputes N (cinematic graft). Three honest rows: 'STRONGEST — B1 · SAFETY (2/2)' / 'WEAKEST — B2 · THERMO (0/2)' / 'TRAPS LOGGED — GAUGE VS ABSOLUTE ×2'. Then, ON THIS SCREEN, the compressed plan strip (fixes conversion-science's broken handoff): 'WK 1–2 FOUNDATIONS · WK 3–6 GAP ATTACK · WK 7–8 FULL MOCKS · WK 9 SIT.' Fine line: 'This estimate moves as you work — the readiness score never flatters, including today.' Button: 'Lock in my plan →'.",
+          "psychology": "Personalization is the conversion engine: N weeks converts the product into a dated future self; the named weakest section and logged traps prove the placement measured something. Showing the actual plan BEFORE the money screen keeps the momentum promise — the burned skeptic never feels micro-baited. The stepper adds control (IKEA effect) and demonstrates the plan is computed, not canned."
+        },
+        {
+          "step": "6. Plan choice",
+          "screen": "H2: 'Lesson one is free either way.' Three options with the FREE path listed FIRST and full-strength: (1) 'Keep going free — Lesson 1 of 227 + your plan, saved. No card, no clock.' (2) 'Paper Pass — $399 one-time · Everything for 4th Class until you pass · Guarantee included' (Forge CTA). (3) 'Class Pass — $699 one-time · Every 4th Class paper, one purchase' — visible, never collapsed (the anchor stays). Guarantee restated under all three with the redline: 'Complete the program. Fail the sitting? Access reopens free. Never pay us to fail.' Mono footnote: 'PRICES ONE-TIME. PRACTICE SUB ($149/MO) IS OPTIONAL, SOLD SEPARATELY, LATER, NOT NOW.' No popularity stamps of any kind — we have zero customers and say nothing that implies otherwise.",
+          "psychology": "Free-path-first is the site's biggest trust flex and paradoxically lifts paid conversion among skeptics (autonomy bias). The visible $699 anchors $399 as the sensible middle; risk reversal sits at the exact moment of price consideration, neutralizing the burned-before objection."
+        },
+        {
+          "step": "7. Email — the kept promise",
+          "screen": "One field. H2: 'Where do we send your plan?' Body: 'Your placement, your traps, your 9-week plan — an email keeps them attached to you instead of this phone's browser.' Input 56px, autocomplete=email; button 'Save my plan'. Mono lines: 'NO CARD. NO SPAM. WE SEND YOUR PLAN + REMINDERS YOU CONTROL — NOT MARKETING BLASTS.' This is the moment the fold's 'NO EMAIL UNTIL YOU SEE YOUR NUMBER' contract is visibly kept — they saw the number two screens ago. Free path drops directly into Lesson 1, already personalized.",
+          "psychology": "A kept micro-promise inside the session is a rehearsal of the guarantee being kept later — the cheapest trust ever bought. The email protects value the visitor already owns (loss aversion working FOR the user), asked at maximum motivation with the email contract stated to defuse the top abandonment reason."
+        },
+        {
+          "step": "8. Payment",
+          "screen": "Stripe Payment Element in the shell, needle at the final tick. Order summary as a spec plate: 'PAPER PASS · 4TH CLASS — $399.00 CAD — ONE-TIME. NO RENEWAL. NO SUBSCRIPTION.' Directly above the pay button, the three guarantee clauses compressed in a hairline frame: '01 Complete the program · 02 Fail the sitting? Show us · 03 Access reopens free until you pass.' Pay button: 'Pay $399 — yours until you pass'. Beneath: 'SECURED BY STRIPE · TAXES SHOWN BEFORE CHARGE · RECEIPT TO [email] — SUITABLE FOR EMPLOYER TUITION REIMBURSEMENT' (learning-native graft). Below, never removed, never shamed, the escape hatch (conversion-science graft): 'Not sure yet? Start the free lesson instead — your plan keeps.' No pre-checked add-ons, no order bumps. Post-payment: needle sweeps past 100, serif 'Down to work.', one button 'Start Lesson 1 →' — into the product within five seconds.",
+          "psychology": "The guarantee restated at the pay button kills the last objection at the exact pixel where money moves. The escape hatch drops reactance at peak anxiety and converts 100% of abandoners into retained free users instead of losses. The reimbursement line reframes $399 toward $0 for employer-sponsored tradespeople. Immediate product entry converts buyer's adrenaline into first-session momentum."
+        }
+      ],
+      "trustArchitecture": [
+        "DEMO-BEFORE-CLAIM, RATIONED: the hero is a real answerable exam question with per-distractor teaching firing on the visitor's own wrong pick, pre-signup and pre-hydration; the funnel delivers a real lesson and placement before any email. But live surfaces are budgeted (hero question, Readout demo, stamped Chief example) — fixing product-led's demo-satiation flaw where a skeptic could extract everything and leave; the deep demos live in the product, one free tap away.",
+        "THE VERIFICATION LOOP: the hero question's answer (151.8 °C at 500 kPa) is checkable in our own ungated steam tables at /tools, and the copy dares the audit — 'Don't trust us. Check it.' Trust manufactured by falsifiability, not assertion; the free tools band closes the loop five scrolls later.",
+        "CHECKABLE SPECIFICITY AS A COPY LINT RULE: 3,487, never '3,500+'; 227, never 'hundreds'; $113.10 with its provenance footnote and regulator scope stated; 'about 9 weeks', never 'fast'. Exact numbers read as measurement; round numbers read as marketing. No round marketing number ships anywhere on the site.",
+        "THE OPEN CHANGELOG (/changelog): every answer-key correction ever made, dated and described, linked from the audit claim, the FAQ, and every footer. Publishing our own errors is the highest-cost, hardest-to-fake signal available and converts the unnameable auditor from a hole into visible ongoing process. This — not unbuildable per-question citations — is the audit story at launch.",
+        "GUARANTEE AS MECHANISM: three numbered clauses, 340 words of plain-English terms expandable inline on the homepage, restated verbatim at the pricing cards and directly above the Stripe pay button. Skin-in-the-game substitutes for the pass rate we refuse to fake.",
+        "REFUSALS AS PROOF: the 'What We Won't Show You' ledger and the FAQ answer 'What's your pass rate?' with 'we can't verify one honestly.' 'MOST COMPLETE' instead of any popularity claim; 'IN PRODUCTION' status board with a build-date stamp instead of hidden gaps; 'A guess lies to both of us' in the placement. A site that visibly declines claims it could get away with earns belief for everything it does claim.",
+        "KEPT MICRO-PROMISES: the fold states 'NO CARD. NO EMAIL UNTIL YOU SEE YOUR NUMBER' and the funnel visibly keeps it — number at step 5, email at step 7, card at step 8 with a free exit beside it. Each kept small promise rehearses the guarantee being kept later.",
+        "HONEST AI, STAMPED: the Chief demo is a controlled transcript stamped 'EXAMPLE SESSION' with the caption 'stamped because we don't fake transcripts' — no invented learner histories, no live LLM loaded gun on a marketing page, no 'saved real session' fallback that can't exist pre-launch.",
+        "THE HONEST INSTRUMENT: the Readout renders '—— UNMEASURED' until the placement earns a number, the sample gauge carries a 'SHOW ME A BAD DAY' toggle proving it goes down, and the reveal says 'never flatters, including today.' A product that demonstrably delivers bad news is believed when it delivers good news.",
+        "ZERO DARK PATTERNS AS VISIBLE POLICY: no countdowns, no fake scarcity, no pre-checked boxes, no trapped funnel ('Save & exit' always visible), free path listed first at plan choice, escape hatch at checkout, 'NOBODY NEEDS IT TO PASS' on the only subscription. For the burned buyer, the absence of pressure is the evidence.",
+        "LEGAL CLARITY IN DAYLIGHT: the SOPEEC non-affiliation line set at a readable 13px in every footer, naming ABSA, TSSA, Technical Safety BC, and TSASK. Companies with something to hide shrink their disclaimers; displaying ours legibly is itself a trust signal.",
+        "CRAFT AS COMPETENCE PROXY: hairline-precise SVG tick scales, tabular mono numerals, damped spring physics, a build-date-stamped status board, zero stock photography, zero fake faces. Tradespeople extrapolate from workmanship — a site built to instrument tolerance implies answer keys built the same way."
+      ],
+      "otherPages": "/PRICING — 'Pay once. Yours until you pass.' The 4TH/3RD mono toggle up top; Paper Pass and Class Pass as full hairline-ruled feature tables in identical row order (differences flagged with a left redline); the guarantee clause-frame repeated in full with the 340-word terms inline; then 'THE HONEST COMPARISON' — a ruled table of 'Prep with us ($399, guarantee attached)' vs 'One failed sitting ($113.10 re-write + months + re-studying)' using only verifiable figures, no competitor names or invented prices. The $149/mo Practice sub in a deliberately small card titled 'Optional. Really.' with the honest note 'If you're studying for a sitting, buy the pass — it's cheaper than three months of this.' Sticky mobile bottom bar: 'Start free first →' — the pricing page's primary CTA is the free path; that inversion is the page's thesis. /METHOD — the long-read for the 20% who need mechanism before trial: five serif-headline chapters, each ending in a live demo of what it just explained — (1) why wrong answers are the curriculum (second interactive question), (2) the audit and why the auditor is unnamed, with the changelog embedded live, (3) SM-2 in plain English with an interactive interval Readout ('I remembered' / 'I forgot' reschedules the tick), (4) the Chief's model of you as an honest data-schema table doubling as a privacy statement, (5) the readiness score's actual inputs (mock scores, coverage, recency) with the bad-day toggle. /PAPERS + /PAPERS/4TH-CLASS etc. — the status board expanded: each live paper gets a scoped spec plate (real counts from the DB), a syllabus checklist mapped to SOPEEC section codes, one interactive sample question from THAT paper, paper-scoped pricing, and a funnel CTA that pre-seeds step 1. 2nd/1st pages are one honest screen: 'IN PRODUCTION' status, what will ship, no date unless real, one-field capture with the one-email contract. /TOOLS — the most generous page in the trade and the SEO/word-of-mouth engine: full saturated + superheated steam tables searchable by pressure or temperature, mono tabular, tuned for one thumb at 375px with a dark-mode toggle for night shifts; the formula reference grouped by syllabus section with variables and units defined; installable as a PWA so it lives on home screens at work. No gate, no email, one quiet banner: 'The tables our 3,487 answer keys are checked against. Preparing for the exam itself? The first lesson's free too. →' /CHANGELOG — the radical-transparency ledger: reverse-chronological mono-dated entries for every bank correction, lesson revision, and feature ship (e.g. '2026-03-12 — Q2141 key corrected B→C after audit review; distractor rationale rewritten'), linked from the audit row, the FAQ, and every footer. Every page carries the SOPEEC non-affiliation line at 13px.",
+      "buildOrder": [
+        "1. FOUNDATIONS (day 1): Next.js App Router + Tailwind tokens for the CALIBRATED palette and type scale; subset and preload Source Serif 4 + Inter + IBM Plex Mono (~70KB woff2 budget); global 4px baseline grid, hairline utilities, prefers-reduced-motion strategy. Verify: font swap behavior and CLS on a throttled 375px profile.",
+        "2. THE <Readout/> COMPONENT (day 1–2): the signature SVG tick-scale with spring needle, zone bands, UNMEASURED state, and the degenerate redline-underline case — one component, four consumers. Verify: crisp at 1x/2x/3x DPI, reduced-motion parity, then screenshot it; if it doesn't look machined here, stop and fix before anything else is built on it.",
+        "3. THE QUESTION CARD (day 2–3): server-rendered, answerable pre-hydration (real buttons + progressive enhancement), per-distractor drawers, green/red sweeps, the one earned shake. Load it with the 500 kPa steam question and all four written traps. Verify: works with JS disabled, <70KB hydrated, 48px targets pass a thumb test.",
+        "4. THE FOLD + PINNED CTA BAR (day 3): assemble S1 exactly to the 613px audit; from-load bottom bar with micro-contract line and post-answer label morph. Verify: LCP <1.8s on throttled 4G mid-tier Android, everything resolves at 375×667, CTA contrast passes AA (Cast Iron on Forge Orange).",
+        "5. /TOOLS STEAM TABLES (day 3–4): the verification loop is load-bearing for the hero, so tables ship before the rest of the homepage; searchable, mono tabular, ungated, PWA manifest. Verify: 500 kPa lookup returns 151.8 °C — the loop closes.",
+        "6. HOMEPAGE SECTIONS S2–S11 (day 4–6): dark-room Math ledger, stamped Chief transcript, Readout showcase with bad-day toggle, spec plate, guarantee frame with inline 340-word terms, Won't-Show ledger, tools band, pricing preview with 4TH/3RD toggle, status board with build-date injection (new Date() at build — render it, don't hardcode it), FAQ, final CTA + footer legal at 13px. Verify each section against its exact copy before moving on; run the copy lint (no round numbers, no unverifiable claims).",
+        "7. FUNNEL SHELL + STEPS 1–5 (day 6–8): Readout progress with honest recalculated time, Save & exit, tap-advance paper picker, taught question with hero auto-credit, six-question placement with 'I don't know yet', unpadded analyzing screen, the reveal with needle sweep + haptic + hours stepper + plan strip. Verify: the fold's no-email promise is structurally unbreakable (no email field exists before step 7).",
+        "8. STEPS 6–8 + STRIPE (day 8–9): free-first plan choice with visible Class Pass anchor, single-field email, Payment Element with guarantee clauses above the button, reimbursement receipt line, escape hatch, five-second post-payment drop into Lesson 1. Verify: full funnel walkthrough on a real phone, both free and paid paths.",
+        "9. SUPPORTING PAGES (day 9–11): /pricing (honest comparison table, sticky free-first bar), /changelog (seed with real audit-era corrections), /papers pages with pre-seeded funnel entry, /method long-read. Verify internal links: every audit claim reaches the changelog in one tap.",
+        "10. HARDENING PASS (day 11–12): Lighthouse + WebPageTest on throttled 4G against the stated budgets sitewide (not just the fold — product-led's flaw); axe/WCAG AA sweep; reduced-motion full-parity walkthrough; final honesty audit reading every rendered string against the fact sheet — anything not on the sheet gets cut, not softened."
+      ]
+    }
+  },
+  "workflowProgress": [
+    {
+      "type": "workflow_phase",
+      "index": 1,
+      "title": "Design"
+    },
+    {
+      "type": "workflow_phase",
+      "index": 2,
+      "title": "Judge"
+    },
+    {
+      "type": "workflow_phase",
+      "index": 3,
+      "title": "Synthesize"
+    },
+    {
+      "type": "workflow_agent",
+      "index": 1,
+      "label": "design:editorial-swiss",
+      "phaseIndex": 1,
+      "phaseTitle": "Design",
+      "agentId": "ad3d9868b0dd3ab6e",
+      "model": "claude-fable-5",
+      "state": "done",
+      "startedAt": 1782944895797,
+      "queuedAt": 1782944895782,
+      "attempt": 1,
+      "lastToolName": "StructuredOutput",
+      "lastToolSummary": "THE PRODUCT IS THE PROOF. With zero founder assets — no fac…",
+      "promptPreview": "You are designing FROM A BLANK PAGE. Do NOT look at any existing site, code, or screenshots — no\nRead/Glob/Grep of the repo, no assumptions about what exists today. You are handed a product fact\nsheet and asked to design the IDEAL: a marketing site + signup funnel so good it would become the\nINDUSTRY-REFERENCE design for edtech/exam-prep websites — the site other founders screenshot and\ncopy. 10/1…",
+      "lastProgressAt": 1782945245481,
+      "tokens": 16340,
+      "toolCalls": 1,
+      "durationMs": 349684,
+      "resultPreview": "{\"philosophy\":\"THE PRODUCT IS THE PROOF. With zero founder assets — no faces, no testimonials, no pass rate — the only honest way to manufacture trust is to let a skeptical tradesperson USE the product before we ask for anything: a real exam question answerable in the hero, per-distractor teaching that fires on their actual wrong answer, free steam tables with no gate, exact numbers that invite ve…"
+    },
+    {
+      "type": "workflow_agent",
+      "index": 2,
+      "label": "design:product-led",
+      "phaseIndex": 1,
+      "phaseTitle": "Design",
+      "agentId": "aa080d8c2be18b49b",
+      "model": "claude-fable-5",
+      "state": "done",
+      "startedAt": 1782944895798,
+      "queuedAt": 1782944895782,
+      "attempt": 1,
+      "lastToolName": "StructuredOutput",
+      "lastToolSummary": "The product is the proof. A skeptical shift worker on a pho…",
+      "promptPreview": "You are designing FROM A BLANK PAGE. Do NOT look at any existing site, code, or screenshots — no\nRead/Glob/Grep of the repo, no assumptions about what exists today. You are handed a product fact\nsheet and asked to design the IDEAL: a marketing site + signup funnel so good it would become the\nINDUSTRY-REFERENCE design for edtech/exam-prep websites — the site other founders screenshot and\ncopy. 10/1…",
+      "lastProgressAt": 1782945215392,
+      "tokens": 16335,
+      "toolCalls": 1,
+      "durationMs": 319592,
+      "resultPreview": "{\"philosophy\":\"The product is the proof. A skeptical shift worker on a phone gives us five seconds, so we spend them letting him ANSWER A REAL EXAM QUESTION — not read about one. Every section of the site is a working slice of the actual app: the question engine, the Chief, the gauge, the simulator, the steam tables. Because we have zero founder assets (no faces, no testimonials, no pass rate), tr…"
+    },
+    {
+      "type": "workflow_agent",
+      "index": 3,
+      "label": "design:cinematic-industrial",
+      "phaseIndex": 1,
+      "phaseTitle": "Design",
+      "agentId": "a83ded36739862298",
+      "model": "claude-fable-5",
+      "state": "done",
+      "startedAt": 1782944895799,
+      "queuedAt": 1782944895782,
+      "attempt": 1,
+      "lastToolName": "StructuredOutput",
+      "lastToolSummary": "THE CONTROL ROOM, NOT THE BROCHURE. Power engineers spend t…",
+      "promptPreview": "You are designing FROM A BLANK PAGE. Do NOT look at any existing site, code, or screenshots — no\nRead/Glob/Grep of the repo, no assumptions about what exists today. You are handed a product fact\nsheet and asked to design the IDEAL: a marketing site + signup funnel so good it would become the\nINDUSTRY-REFERENCE design for edtech/exam-prep websites — the site other founders screenshot and\ncopy. 10/1…",
+      "lastProgressAt": 1782945288455,
+      "tokens": 16339,
+      "toolCalls": 1,
+      "durationMs": 392656,
+      "resultPreview": "{\"philosophy\":\"THE CONTROL ROOM, NOT THE BROCHURE. Power engineers spend their working lives trusting instruments: a gauge that reads 620 kPa means 620 kPa, or someone gets hurt. This site is built on that contract. Every surface is an instrument — machined, calibrated, honest — and every marketing claim is replaced by a live demonstration of the product itself. Cinematic-industrial materiality is…"
+    },
+    {
+      "type": "workflow_agent",
+      "index": 4,
+      "label": "design:conversion-scientist",
+      "phaseIndex": 1,
+      "phaseTitle": "Design",
+      "agentId": "aaf2e3152ea064452",
+      "model": "claude-fable-5",
+      "state": "done",
+      "startedAt": 1782944895800,
+      "queuedAt": 1782944895782,
+      "attempt": 1,
+      "lastToolName": "StructuredOutput",
+      "lastToolSummary": "Direct-response mechanics wearing a machinist's uniform. Ev…",
+      "promptPreview": "You are designing FROM A BLANK PAGE. Do NOT look at any existing site, code, or screenshots — no\nRead/Glob/Grep of the repo, no assumptions about what exists today. You are handed a product fact\nsheet and asked to design the IDEAL: a marketing site + signup funnel so good it would become the\nINDUSTRY-REFERENCE design for edtech/exam-prep websites — the site other founders screenshot and\ncopy. 10/1…",
+      "lastProgressAt": 1782945271500,
+      "tokens": 16338,
+      "toolCalls": 1,
+      "durationMs": 375699,
+      "resultPreview": "{\"philosophy\":\"Direct-response mechanics wearing a machinist's uniform. Every section does exactly one job in the sequence attention → proof → stakes → mechanism → risk-reversal → price → action, and every objection a burned, skeptical tradesperson carries is answered IN ORDER, before they'd think to ask it. The taste layer — and the anti-template defense — is total commitment to one metaphor: the…"
+    },
+    {
+      "type": "workflow_agent",
+      "index": 5,
+      "label": "design:pedagogy-native",
+      "phaseIndex": 1,
+      "phaseTitle": "Design",
+      "agentId": "aa3f4fe497c1f4246",
+      "model": "claude-fable-5",
+      "state": "done",
+      "startedAt": 1782944895800,
+      "queuedAt": 1782944895782,
+      "attempt": 1,
+      "lastToolName": "StructuredOutput",
+      "lastToolSummary": "THE PAGE IS THE FIRST LESSON. Every other exam-prep site sa…",
+      "promptPreview": "You are designing FROM A BLANK PAGE. Do NOT look at any existing site, code, or screenshots — no\nRead/Glob/Grep of the repo, no assumptions about what exists today. You are handed a product fact\nsheet and asked to design the IDEAL: a marketing site + signup funnel so good it would become the\nINDUSTRY-REFERENCE design for edtech/exam-prep websites — the site other founders screenshot and\ncopy. 10/1…",
+      "lastProgressAt": 1782945206702,
+      "tokens": 16338,
+      "toolCalls": 1,
+      "durationMs": 310902,
+      "resultPreview": "{\"philosophy\":\"THE PAGE IS THE FIRST LESSON. Every other exam-prep site says \\\"trust us, then try it.\\\" This site inverts the order: within 15 seconds of landing, the visitor answers a real SOPEEC-style question and gets the product's signature move — a per-distractor teardown that explains why THEIR wrong answer was engineered to trap them. The visitor leaves the fold knowing one true thing about…"
+    },
+    {
+      "type": "workflow_agent",
+      "index": 6,
+      "label": "judge:mobile-hmi",
+      "phaseIndex": 2,
+      "phaseTitle": "Judge",
+      "agentId": "a8f4219191012a3b7",
+      "model": "claude-fable-5",
+      "state": "done",
+      "startedAt": 1782945288565,
+      "queuedAt": 1782945288495,
+      "attempt": 1,
+      "lastToolName": "StructuredOutput",
+      "lastToolSummary": "MOBILE-FIRST HMI — judged ONLY the 375px experience: fold q…",
+      "promptPreview": "You are one judge on a design-competition panel. Five designers designed an edtech marketing\nsite + funnel from a blank page. Score each 0-10 through YOUR LENS ONLY, name each design's\nstrongest graft-worthy element and fatal flaw, and pick your winner. Be brutal; 10 = flawless.\n\nYOUR LENS: MOBILE-FIRST HMI: judge ONLY the 375px experience — fold quality, thumb ergonomics, scroll economy, load-wei…",
+      "lastProgressAt": 1782945472491,
+      "tokens": 73980,
+      "toolCalls": 10,
+      "durationMs": 183924,
+      "resultPreview": "{\"lens\":\"MOBILE-FIRST HMI — judged ONLY the 375px experience: fold quality, thumb ergonomics, scroll economy, load-weight realism. Desktop-in-spirit fails. IMPORTANT CAVEAT: the input JSON was truncated mid-design-3; only 3 of 5 designs reached this judge (editorial-swiss, product-led, cinematic-industrial — the last missing only part of otherPages, immaterial to this lens). Designs 4 and 5 were n…"
+    },
+    {
+      "type": "workflow_agent",
+      "index": 7,
+      "label": "judge:skeptic",
+      "phaseIndex": 2,
+      "phaseTitle": "Judge",
+      "agentId": "a4233c131579ecd9a",
+      "model": "claude-fable-5",
+      "state": "done",
+      "startedAt": 1782945288571,
+      "queuedAt": 1782945288496,
+      "attempt": 1,
+      "lastToolName": "StructuredOutput",
+      "lastToolSummary": "THE BURNED SKEPTIC — does the trust architecture genuinely …",
+      "promptPreview": "You are one judge on a design-competition panel. Five designers designed an edtech marketing\nsite + funnel from a blank page. Score each 0-10 through YOUR LENS ONLY, name each design's\nstrongest graft-worthy element and fatal flaw, and pick your winner. Be brutal; 10 = flawless.\n\nYOUR LENS: THE BURNED SKEPTIC: does the trust architecture genuinely reach 10/10 with zero founder assets? Punish anyth…",
+      "lastProgressAt": 1782945437604,
+      "tokens": 84347,
+      "toolCalls": 6,
+      "durationMs": 149033,
+      "resultPreview": "{\"lens\":\"THE BURNED SKEPTIC — does the trust architecture genuinely hit 10/10 with zero founder assets? Punish puffery, hidden mechanics, borrowed authority; reward checkable specifics and interactive proof. (Integrity note: only 3 of the 5 designs survived into my judging context — editorial-swiss, product-led, cinematic-industrial; designs 4 and 5 were truncated from the input and I refuse to sc…"
+    },
+    {
+      "type": "workflow_agent",
+      "index": 8,
+      "label": "judge:distinctiveness",
+      "phaseIndex": 2,
+      "phaseTitle": "Judge",
+      "agentId": "ae1731958bf86a9ac",
+      "model": "claude-fable-5",
+      "state": "done",
+      "startedAt": 1782945288574,
+      "queuedAt": 1782945288497,
+      "attempt": 1,
+      "lastToolName": "StructuredOutput",
+      "lastToolSummary": "CATEGORY-DEFINING DISTINCTIVENESS — screenshot-worthiness, …",
+      "promptPreview": "You are one judge on a design-competition panel. Five designers designed an edtech marketing\nsite + funnel from a blank page. Score each 0-10 through YOUR LENS ONLY, name each design's\nstrongest graft-worthy element and fatal flaw, and pick your winner. Be brutal; 10 = flawless.\n\nYOUR LENS: CATEGORY-DEFINING DISTINCTIVENESS: would designers screenshot this? Is the signature element ownable for a d…",
+      "lastProgressAt": 1782945426767,
+      "tokens": 81610,
+      "toolCalls": 9,
+      "durationMs": 138193,
+      "resultPreview": "{\"lens\":\"CATEGORY-DEFINING DISTINCTIVENESS — screenshot-worthiness, decade-ownable signature vs trend, template vocabulary punished, novelty-vs-usability punished. NOTE: only 3 of 5 designs were received; the prompt JSON truncated mid-design-3 (cinematic-industrial otherPages) and designs 4-5 never arrived. Scored the three delivered; the missing two are unscored, not zeroed.\",\"scores\":[{\"designKe…"
+    },
+    {
+      "type": "workflow_agent",
+      "index": 9,
+      "label": "judge:conversion",
+      "phaseIndex": 2,
+      "phaseTitle": "Judge",
+      "agentId": "a900a105946a854aa",
+      "model": "claude-fable-5",
+      "state": "done",
+      "startedAt": 1782945288576,
+      "queuedAt": 1782945288498,
+      "attempt": 1,
+      "lastToolName": "StructuredOutput",
+      "lastToolSummary": "CONVERSION ARCHITECTURE: fold → funnel → payment. Objection…",
+      "promptPreview": "You are one judge on a design-competition panel. Five designers designed an edtech marketing\nsite + funnel from a blank page. Score each 0-10 through YOUR LENS ONLY, name each design's\nstrongest graft-worthy element and fatal flaw, and pick your winner. Be brutal; 10 = flawless.\n\nYOUR LENS: CONVERSION ARCHITECTURE: fold → funnel → payment. Objection sequencing, momentum, friction, price anchoring,…",
+      "lastProgressAt": 1782945733192,
+      "tokens": 134122,
+      "toolCalls": 23,
+      "durationMs": 444615,
+      "resultPreview": "{\"lens\":\"CONVERSION ARCHITECTURE: fold → funnel → payment. Objection sequencing, momentum, friction, price anchoring, free-start pull — which design converts the most skeptical tradesperson. (Integrity note: my prompt JSON truncated mid-design-3; designs 4 and 5 never arrived inline. I recovered both verbatim from the designer transcripts in the workflow directory and scored all five. Key mapping …"
+    },
+    {
+      "type": "workflow_agent",
+      "index": 10,
+      "label": "judge:feasibility",
+      "phaseIndex": 2,
+      "phaseTitle": "Judge",
+      "agentId": "a75bf3994bc54ae0d",
+      "model": "claude-fable-5",
+      "state": "done",
+      "startedAt": 1782945288579,
+      "queuedAt": 1782945288499,
+      "attempt": 1,
+      "lastToolName": "StructuredOutput",
+      "lastToolSummary": "BUILD FEASIBILITY + HONESTY COMPLIANCE (Next.js/Tailwind/Fr…",
+      "promptPreview": "You are one judge on a design-competition panel. Five designers designed an edtech marketing\nsite + funnel from a blank page. Score each 0-10 through YOUR LENS ONLY, name each design's\nstrongest graft-worthy element and fatal flaw, and pick your winner. Be brutal; 10 = flawless.\n\nYOUR LENS: BUILD FEASIBILITY + HONESTY COMPLIANCE: Next.js/Tailwind/Framer only, no video production, mobile perf budge…",
+      "lastProgressAt": 1782945507808,
+      "tokens": 80038,
+      "toolCalls": 8,
+      "durationMs": 219229,
+      "resultPreview": "{\"lens\":\"BUILD FEASIBILITY + HONESTY COMPLIANCE (Next.js/Tailwind/Framer only, no video production, mobile perf budgets, WCAG AA; fabrication or false authority is disqualifying weight). INTEGRITY NOTE: the input JSON reached this judge truncated — only 3 of 5 designs were received (editorial-swiss and product-led in full; cinematic-industrial cut off mid-'otherPages' but substantively judgeable).…"
+    },
+    {
+      "type": "workflow_agent",
+      "index": 11,
+      "label": "design-director",
+      "phaseIndex": 3,
+      "phaseTitle": "Synthesize",
+      "agentId": "a31f88f07996afa56",
+      "model": "claude-fable-5",
+      "state": "done",
+      "startedAt": 1782945733321,
+      "queuedAt": 1782945733233,
+      "attempt": 1,
+      "lastToolName": "StructuredOutput",
+      "lastToolSummary": "EDITORIAL-SWISS (\"CALIBRATED\") wins as the spine: it took t…",
+      "promptPreview": "You are the design director. Five blank-page designs were scored by five judges. Synthesize ONE\nmaster blueprint: take the strongest overall design as the spine and graft in every judge-flagged\n\"strongest element\" that composes cleanly. Resolve all conflicts. The result must be mobile-first\n(founder's top priority), 10/10 on all five lenses, honest, zero-founder-asset, and buildable in\nNext.js/Tai…",
+      "lastProgressAt": 1782946224172,
+      "tokens": 77841,
+      "toolCalls": 2,
+      "durationMs": 490851,
+      "resultPreview": "{\"verdict\":\"EDITORIAL-SWISS (\\\"CALIBRATED\\\") wins as the spine: it took the two lenses that cannot be patched later — category-defining distinctiveness and build feasibility — and its linear Redline Readout is the only signature that is simultaneously ownable, roughly one day of build, and a direct answer to the founder's \\\"gauge reads like a draft\\\" note. But its fold lost the mobile lens and its…"
+    }
+  ],
+  "totalTokens": 613628,
+  "totalToolCalls": 63
+}
