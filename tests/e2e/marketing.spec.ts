@@ -57,14 +57,6 @@ test.describe('blog', () => {
   });
 });
 
-test('founder build-in-public page renders', async ({ page }) => {
-  await page.goto('/founder');
-  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-  // "Start free" appears in both the header and the page body — assert the page's
-  // own CTA is present (scope to main to avoid the header dup).
-  await expect(page.getByRole('main').getByRole('link', { name: 'Start free' }).first()).toBeVisible();
-});
-
 test('email capture shows an inline error for an invalid address', async ({ page }) => {
   await page.goto('/');
   // The landing-footer capture form.

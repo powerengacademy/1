@@ -129,11 +129,14 @@ export default function HomePage() {
           className="pointer-events-none absolute -right-40 -top-24 h-[55vh] w-[55vh] rounded-full bg-accent/12 blur-[140px]"
         />
         <div className="relative mx-auto flex min-h-[86vh] max-w-content items-center px-5">
-          <div className="grid w-full items-center gap-12 py-20 sm:py-24 lg:grid-cols-[1.1fr_0.9fr] lg:gap-16">
-            <HeroEntrance />
-            {/* The signature gauge — a SINGLE instance (one rAF loop), centered below the
-                copy on phones, its own column on desktop. */}
-            <div className="flex justify-center lg:block">
+          <div className="grid w-full items-center gap-10 py-16 sm:py-24 lg:grid-cols-[1.1fr_0.9fr] lg:gap-16">
+            {/* MOBILE: the live instrument LEADS — the signature gauge is the cold-open
+                (blueprint: the Sacred Dial is the LCP hero of every top surface), copy
+                below. DESKTOP: copy-left / gauge-right. Reorder via `order`. */}
+            <div className="order-2 lg:order-1">
+              <HeroEntrance />
+            </div>
+            <div className="order-1 flex justify-center lg:order-2 lg:block">
               <HeroGauge />
             </div>
           </div>
