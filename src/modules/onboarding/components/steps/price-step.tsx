@@ -5,6 +5,7 @@ import { Check } from 'lucide-react';
 import { Badge, Button } from '@/components/ui';
 import { CONTENT_FACTS, PRICES_CAD, formatCount } from '@/contracts';
 import type { ClassLevel } from '@/contracts';
+import { INCUMBENT_PRICE_PER_PAPER_CAD } from '@/modules/payments/pricing';
 import { StepShell } from '../step-shell';
 
 /**
@@ -105,6 +106,11 @@ export function PriceStep({ weeksToReady, targetClassName, targetClass, onSelect
               <p className="font-mono text-4xl font-bold text-text">${paperPassPrice}</p>
             </div>
             <p className="text-label text-text-muted">one payment · no monthly clock</p>
+            {/* Sourced conversion anchor (rank 11) — from a constant, never a literal. */}
+            <p className="text-micro text-text-secondary">
+              Competing prep runs ~${INCUMBENT_PRICE_PER_PAPER_CAD}+ per paper — for a textbook, no
+              teaching, no help when you stall.
+            </p>
           </div>
 
           <ul className="flex flex-1 flex-col gap-2">

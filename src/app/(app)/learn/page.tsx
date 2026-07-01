@@ -119,9 +119,13 @@ export default async function LearnPage() {
             stays in view while the path/plan column on the RIGHT scrolls
             independently. Single stacked column on mobile. The left grid item
             stretches to the row height (grid default) so its sticky child has room. */}
-        <div className="lg:grid lg:grid-cols-[minmax(0,360px)_minmax(0,1fr)] lg:gap-8">
+        {/* Mobile-first ordering (rank 3): the single next-best action (Today's plan,
+            in the RIGHT column) leads on mobile so it's unmissable in the thumb zone;
+            the readiness rail follows. Desktop restores the grid — readiness left,
+            plan right. `order` drives both the mobile flex stack and grid placement. */}
+        <div className="flex flex-col gap-6 lg:grid lg:grid-cols-[minmax(0,360px)_minmax(0,1fr)] lg:gap-8">
           {/* LEFT RAIL — class identity + readiness, sticky on desktop. */}
-          <div className="mb-6 lg:mb-0">
+          <div className="order-2 lg:order-1">
             <div className="flex flex-col gap-5 lg:sticky lg:top-24 lg:max-h-[calc(100dvh-7rem)] lg:overflow-y-auto lg:pr-1">
               <div className="flex min-w-0 flex-col gap-1.5">
                 <Eyebrow>Your class</Eyebrow>
@@ -183,8 +187,9 @@ export default async function LearnPage() {
             </div>
           </div>
 
-          {/* RIGHT COLUMN — today's plan, exam room, the path. Scrolls with the page. */}
-          <div className="flex min-w-0 flex-col gap-6">
+          {/* RIGHT COLUMN — today's plan, exam room, the path. Scrolls with the page.
+              order-1 on mobile surfaces the primary action first. */}
+          <div className="order-1 flex min-w-0 flex-col gap-6 lg:order-2">
             {/* TODAY — Adaptive session plan card (spec Part 6.5) */}
             <SessionPlanCard plan={today} weekMessage={week.message} />
 

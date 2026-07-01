@@ -8,6 +8,7 @@ import type { ClassLevel } from '@/contracts';
 import { getClassCurriculum, type CurriculumChapter } from '@/data/curriculum';
 import { addWeeksIso, GRIND_FLOOR_WEEKS, validateTargetDate } from '../../pacing';
 import type { RevealData, RevealMilestone } from '../../reveal-data';
+import { useRadioGroupKeys } from '@/lib/a11y/use-radio-group';
 import { PathViz } from '../path-viz';
 import { StepShell } from '../step-shell';
 import { useReducedMotionSafe } from '../motion';
@@ -69,6 +70,13 @@ export function RevealStep({
 }) {
   const reduced = useReducedMotionSafe();
   const [hoursPerWeek, setHoursPerWeek] = React.useState(7);
+
+  // WAI-ARIA radiogroup keyboard support for the pace presets (rank 12). Values are
+  // the preset hours as strings; when the slider sets an off-preset value, selected
+  // is null so the first preset stays tabbable (entry point) with nothing checked.
+  const paceValues = React.useMemo(() => PRESETS.map((p) => String(p.hours)), []);
+  const selectedPace = paceValues.includes(String(hoursPerWeek)) ? String(hoursPerWeek) : null;
+  const pace = useRadioGroupKeys(paceValues, selectedPace, (v) => setHoursPerWeek(Number(v)));
 
   const targetClass = data.targetClass as ClassLevel;
   const curriculum = getClassCurriculum(targetClass);
@@ -144,10 +152,12 @@ export function RevealStep({
               type="button"
               role="radio"
               aria-checked={hoursPerWeek === p.hours}
+              tabIndex={pace.tabIndex(String(p.hours))}
+              onKeyDown={(e) => pace.onKeyDown(e, String(p.hours))}
               onClick={() => setHoursPerWeek(p.hours)}
               className={cn(
                 'flex flex-col gap-0.5 rounded-xl border px-4 py-3 text-left transition-[border-color,background-color] duration-fast',
-                'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-bg',
+                'focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-bg',
                 hoursPerWeek === p.hours
                   ? 'border-accent bg-accent-soft shadow-soft'
                   : 'border-border bg-surface-1 hover:border-accent',
