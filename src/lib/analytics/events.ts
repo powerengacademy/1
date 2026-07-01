@@ -58,3 +58,37 @@ const EVENT_SET: ReadonlySet<string> = new Set(ANALYTICS_EVENTS);
 export function isAnalyticsEvent(value: unknown): value is AnalyticsEvent {
   return typeof value === 'string' && EVENT_SET.has(value);
 }
+
+/**
+ * SERVER-AUTHORITATIVE events (audit P1). These represent facts only trusted
+ * server code can know — revenue (checkout_*), identity (signup/signin), the
+ * metered tutor, server-derived readiness, and the north-star outcome. They are
+ * emitted ONLY from server code via captureServerEvent (Stripe webhook, checkout
+ * route, auth/growth actions, tutor route) and must NEVER be accepted from the
+ * public /api/analytics bridge — otherwise any signed-in user could POST
+ * {event:'checkout_succeeded'} and forge the founder's revenue/acquisition math.
+ *
+ * Everything NOT in this set is client-emittable engagement/funnel telemetry
+ * (funnel_*, lesson/practice/exam/review activity, session_return). The events
+ * test asserts these two groups exhaustively partition ANALYTICS_EVENTS, so a
+ * newly-added event must be consciously classified rather than silently trusted.
+ */
+export const SERVER_AUTHORITATIVE_EVENTS = [
+  'signup_completed',
+  'signin_completed',
+  'checkout_started',
+  'checkout_succeeded',
+  'checkout_cancelled',
+  'tutor_message_sent',
+  'tutor_cap_reached',
+  'readiness_changed',
+  'exam_ready_reached',
+  'pass_reported',
+] as const;
+
+const SERVER_AUTHORITATIVE_SET: ReadonlySet<string> = new Set(SERVER_AUTHORITATIVE_EVENTS);
+
+/** True for events that only trusted server code may emit (reject from the client bridge). */
+export function isServerAuthoritativeEvent(value: unknown): boolean {
+  return typeof value === 'string' && SERVER_AUTHORITATIVE_SET.has(value);
+}

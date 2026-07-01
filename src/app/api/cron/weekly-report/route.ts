@@ -1,6 +1,5 @@
 import { NextRequest } from 'next/server';
-import { createClient } from '@/lib/supabase/server';
-import { isSupabaseConfigured } from '@/lib/env';
+import { createAdminClient, isAdminConfigured } from '@/lib/supabase/admin';
 import { buildWeeklyReport } from '@/lib/weekly-report';
 import { reportServerError } from '@/lib/monitoring/report';
 
@@ -32,12 +31,16 @@ export async function GET(req: NextRequest): Promise<Response> {
     return Response.json({ error: 'Unauthorized.' }, { status: 401 });
   }
 
-  if (!isSupabaseConfigured) {
-    return Response.json({ skipped: true, reason: 'Supabase not configured.' });
+  if (!isAdminConfigured()) {
+    return Response.json({ skipped: true, reason: 'Supabase admin not configured.' });
   }
 
   try {
-    const supabase = createClient();
+    // Read with the SERVICE-ROLE admin client (audit P1): this cron has no user
+    // session, so the anon client would resolve auth.uid()=null and RLS would
+    // return zero rows — the job would silently email nobody. CRON_SECRET (checked
+    // above) is what authorizes this privileged read.
+    const supabase = createAdminClient();
 
     // Fetch subscribed learners who have a profile + study activity this week.
     const weekAgo = new Date(Date.now() - 7 * 86_400_000).toISOString().slice(0, 10);

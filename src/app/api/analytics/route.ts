@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { z } from 'zod';
 import { getCachedUser } from '@/lib/supabase/server';
 import { captureServerEvent } from '@/lib/analytics/capture';
-import { isAnalyticsEvent } from '@/lib/analytics/events';
+import { isAnalyticsEvent, isServerAuthoritativeEvent } from '@/lib/analytics/events';
 import { checkRateLimit, clientIp } from '@/lib/security/rate-limit';
 
 /**
@@ -40,6 +40,15 @@ export async function POST(req: NextRequest): Promise<Response> {
 
   // Reject unknown event names so the dashboard's vocabulary stays clean.
   if (!isAnalyticsEvent(parsed.event)) {
+    return new NextResponse(null, { status: 204 });
+  }
+
+  // Reject SERVER-AUTHORITATIVE events from this public bridge (audit P1): a
+  // signed-in user must not be able to POST checkout_succeeded / signup_completed
+  // / tutor_message_sent / pass_reported and forge the founder's revenue,
+  // acquisition, or outcome telemetry. Those are emitted only by trusted server
+  // code (webhook, checkout/auth/growth/tutor) via captureServerEvent directly.
+  if (isServerAuthoritativeEvent(parsed.event)) {
     return new NextResponse(null, { status: 204 });
   }
 

@@ -11,7 +11,7 @@ import { createClient, getCachedUser } from '@/lib/supabase/server';
 import { createAdminClient, isAdminConfigured } from '@/lib/supabase/admin';
 import { serverEnv } from '@/lib/env.server';
 import { reportServerError } from '@/lib/monitoring/report';
-import { enforceRateLimit, clientIp } from '@/lib/security/rate-limit';
+import { enforceRateLimit, checkRateLimit, clientIp } from '@/lib/security/rate-limit';
 import { heldResponse } from '@/lib/security/account-integrity';
 import { captureServerEvent } from '@/lib/analytics/capture';
 
@@ -184,6 +184,25 @@ export async function POST(req: NextRequest): Promise<Response> {
     messagesUsedToday = outcome.used;
     dailyCap = outcome.cap;
     usageRowId = outcome.usageRowId;
+
+    // Atomic daily backstop (audit P1 TOCTOU): enforceTutorDailyCap's
+    // count-then-record is non-atomic, so a concurrent burst at the daily
+    // boundary could each read used<cap and all proceed (bounded by the 15/60s
+    // burst limit above, but still an overage). increment_rate_limit is atomic
+    // (INSERT ... ON CONFLICT DO UPDATE ... RETURNING) and a 24h window aligns to
+    // 00:00 UTC — matching the daily reset — so this hard-caps the true per-day
+    // count even under concurrency. Fails CLOSED when configured. Only reached by
+    // paying tiers (free/practice are turned away by the access gate above).
+    const dailyGate = await checkRateLimit(`tutor-daily:${capUser.id}`, dailyCap, 86_400);
+    if (!dailyGate.allowed) {
+      return Response.json(
+        {
+          error: `You have used all ${dailyCap} messages for today. Your limit resets daily.`,
+          limitReached: true,
+        },
+        { status: 429 },
+      );
+    }
 
     // Log the granted tutor turn to the activity stream (admin per-user log + metrics).
     await captureServerEvent({
