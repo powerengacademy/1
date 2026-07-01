@@ -110,13 +110,18 @@ export default function HomePage() {
     <div className="contents">
       <JsonLd data={[organizationJsonLd(), websiteJsonLd(), faqPageJsonLd(LANDING_FAQ)]} />
 
-      {/* Hero — full-viewport dark section with a background video (#1). */}
+      {/* Hero — cast-iron instrument bench. The background video stays as a faint texture,
+          but under a STRONG cast-iron scrim so the copy is always crisp (a weak overlay let
+          bright video frames wash the light text out). A subtle forge glow adds depth. */}
       <section className="relative min-h-dvh overflow-hidden bg-iron">
         <HeroVideoBackground src="/PEP.Mainpage.BGVideo.mp4" />
-        {/* Dark overlay so the white hero copy + the gauge card stay legible. */}
         <div
           aria-hidden="true"
-          className="absolute inset-0 bg-gradient-to-b from-iron/85 via-iron/70 to-iron/90"
+          className="absolute inset-0 bg-gradient-to-b from-iron/95 via-iron/90 to-iron/97"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -right-40 -top-24 h-[60vh] w-[60vh] rounded-full bg-accent/15 blur-[130px]"
         />
         <div className="relative mx-auto max-w-content px-5">
           <div className="grid items-center gap-12 pb-20 pt-16 sm:pb-28 sm:pt-24 lg:grid-cols-[1.1fr_0.9fr] lg:gap-16">

@@ -65,7 +65,7 @@ export function HeroEntrance() {
         variants={variants}
         initial="hidden"
         animate="visible"
-        className="max-w-prose text-sub text-on-iron-muted"
+        className="max-w-prose text-sub text-on-iron/85"
       >
         Guided lessons, adaptive tests, full mock exams, a tutor on call, and a live
         readiness tracker that tells you honestly when you&apos;re ready — everything it
@@ -88,7 +88,7 @@ export function HeroEntrance() {
         </Link>
         <Link
           href="#method"
-          className="inline-flex h-12 items-center justify-center rounded-lg border border-iron-700 px-6 font-semibold text-on-iron transition-colors hover:border-on-iron-muted hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-iron"
+          className="inline-flex h-12 items-center justify-center rounded-lg border border-on-iron/35 px-6 font-semibold text-on-iron transition-colors hover:border-on-iron/70 hover:bg-on-iron/5 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-iron"
         >
           See how it works
         </Link>
