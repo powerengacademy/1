@@ -1,6 +1,7 @@
 import { NextRequest } from 'next/server';
 import { createAdminClient, isAdminConfigured } from '@/lib/supabase/admin';
 import { buildWeeklyReport } from '@/lib/weekly-report';
+import { sendEmail, isEmailConfigured } from '@/lib/email/send';
 import { reportServerError } from '@/lib/monitoring/report';
 
 /**
@@ -33,6 +34,12 @@ export async function GET(req: NextRequest): Promise<Response> {
 
   if (!isAdminConfigured()) {
     return Response.json({ skipped: true, reason: 'Supabase admin not configured.' });
+  }
+
+  // Email provider (Resend) must be wired before this cron does anything, else it
+  // would spin through 500 users building reports it can't deliver. Skip cleanly.
+  if (!isEmailConfigured()) {
+    return Response.json({ skipped: true, reason: 'Email sender (Resend) not configured.' });
   }
 
   try {
@@ -124,9 +131,12 @@ export async function GET(req: NextRequest): Promise<Response> {
           courseTitle,
         });
 
-        // TODO: swap with real provider (Resend / Postmark)
-        // await resend.emails.send({ from: 'chief@powerengacademy.com', ...report });
-        void report; // scaffold — remove this line when email provider is wired
+        await sendEmail({
+          to: report.to,
+          subject: report.subject,
+          html: report.html,
+          text: report.text,
+        });
 
         sent++;
       } catch (err) {
