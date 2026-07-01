@@ -31,6 +31,13 @@ jobs:
   e2e:
     name: Playwright E2E
     runs-on: ubuntu-latest
+    # NON-BLOCKING until CI secrets are wired: the authed E2E specs need a Supabase
+    # test project + seeded fixture user (global-setup logs in), which aren't set in
+    # CI, so the job can't pass here and was failing every push (spamming failure
+    # emails). continue-on-error keeps the overall workflow GREEN — the real gates are
+    # the `verify` job (lint · typecheck · build · 545 unit tests). Once the test
+    # secrets are added to the repo, flip this back to blocking.
+    continue-on-error: true
     env:
       NEXT_TELEMETRY_DISABLED: '1'
     steps:

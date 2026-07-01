@@ -32,40 +32,44 @@ const config: Config = {
           muted: 'var(--color-text-muted)',
           'on-accent': 'var(--color-text-on-accent)',
         },
+        // NOTE: colours used with a Tailwind /opacity modifier are declared with the
+        // channel form `rgb(var(--x-rgb) / <alpha-value>)` so BOTH solid (`bg-accent`)
+        // and translucent (`bg-accent/10`) resolve. A bare hex var can't take an alpha,
+        // which silently produced invalid CSS (fills/scrims/tints rendered nothing).
         accent: {
-          DEFAULT: 'var(--color-accent)',
-          hover: 'var(--color-accent-hover)',
-          bright: 'var(--color-accent-bright)',
+          DEFAULT: 'rgb(var(--color-accent-rgb) / <alpha-value>)',
+          hover: 'rgb(var(--color-accent-hover-rgb) / <alpha-value>)',
+          bright: 'rgb(var(--color-accent-bright-rgb) / <alpha-value>)',
           soft: 'var(--color-accent-soft)',
           line: 'var(--color-border-accent)',
         },
         success: {
-          DEFAULT: 'var(--color-success)',
+          DEFAULT: 'rgb(var(--color-success-rgb) / <alpha-value>)',
           soft: 'var(--color-success-soft)',
           border: 'var(--color-success-border)',
           text: 'var(--color-success-text)',
         },
         warning: {
-          DEFAULT: 'var(--color-warning)',
+          DEFAULT: 'rgb(var(--color-warning-rgb) / <alpha-value>)',
           soft: 'var(--color-warning-soft)',
           border: 'var(--color-warning-border)',
           text: 'var(--color-warning-text)',
         },
         danger: {
-          DEFAULT: 'var(--color-danger)',
+          DEFAULT: 'rgb(var(--color-danger-rgb) / <alpha-value>)',
           soft: 'var(--color-danger-soft)',
           border: 'var(--color-danger-border)',
           text: 'var(--color-danger-text)',
         },
         // Cast-iron chrome — the "instrument housing" (Control Rail, hero bands, /exam).
         iron: {
-          DEFAULT: 'var(--color-iron)',
-          800: 'var(--color-iron-800)',
-          700: 'var(--color-iron-700)',
+          DEFAULT: 'rgb(var(--color-iron-rgb) / <alpha-value>)',
+          800: 'rgb(var(--color-iron-800-rgb) / <alpha-value>)',
+          700: 'rgb(var(--color-iron-700-rgb) / <alpha-value>)',
         },
         'on-iron': {
-          DEFAULT: 'var(--color-on-iron)',
-          muted: 'var(--color-on-iron-muted)',
+          DEFAULT: 'rgb(var(--color-on-iron-rgb) / <alpha-value>)',
+          muted: 'rgb(var(--color-on-iron-muted-rgb) / <alpha-value>)',
         },
       },
       fontFamily: {

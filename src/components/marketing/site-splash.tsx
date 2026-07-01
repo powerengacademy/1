@@ -105,7 +105,7 @@ export function SiteSplash() {
 
           <span className="block overflow-hidden">
             <motion.span
-              className="block font-mono text-label uppercase tracking-label text-on-iron/90"
+              className="block font-mono text-label uppercase tracking-label text-on-iron"
               initial={reduced ? false : { clipPath: 'inset(0 100% 0 0)' }}
               animate={{ clipPath: 'inset(0 0% 0 0)' }}
               transition={reduced ? { duration: 0 } : { duration: 0.7, ease: [0.2, 0.8, 0.2, 1] }}
