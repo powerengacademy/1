@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { Check, Lock, ShieldCheck } from 'lucide-react';
+import { Banknote, Check, Lock, ShieldCheck } from 'lucide-react';
 import { Button, Card, Container, Eyebrow, SectionHeading, Stat } from '@/components/ui';
 import { Reveal, RevealGroup } from '@/components/marketing';
 import { CONTENT_FACTS, PRICES_CAD, SITE, formatCount } from '@/contracts';
@@ -156,20 +156,28 @@ export default function PricingPage() {
             "cancel anytime" line belongs on the Practice Subscription card below,
             not here, where it would contradict this ladder's own "no monthly
             clock" pitch. */}
-        <div className="mt-10 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-label text-text-muted">
+        {/* ONE coherent block: on mobile the rows stack LEFT-ALIGNED on a shared
+            edge (w-fit + mx-auto centers the block itself) — three centered rows
+            of different widths plus a stray styled-differently CAD line read as
+            misaligned. CAD joins the list as a fourth item with a matching icon;
+            desktop keeps the single wrapping centered row. */}
+        <div className="mx-auto mt-10 flex w-fit flex-col items-start gap-y-2.5 text-label text-text-muted sm:w-auto sm:flex-row sm:flex-wrap sm:items-center sm:justify-center sm:gap-x-6 sm:gap-y-2">
           <span className="flex items-center gap-1.5">
-            <Lock aria-hidden className="size-4" /> Secure checkout via Stripe
+            <Lock aria-hidden className="size-4 shrink-0" /> Secure checkout via Stripe
           </span>
           <span className="flex items-center gap-1.5">
-            <Check aria-hidden className="size-4" /> Transparent total — no hidden fees
+            <Check aria-hidden className="size-4 shrink-0" /> Transparent total — no hidden fees
           </span>
           <span className="flex items-center gap-1.5">
-            <ShieldCheck aria-hidden className="size-4" /> Access until you pass — no monthly clock
+            <ShieldCheck aria-hidden className="size-4 shrink-0" /> Access until you pass — no
+            monthly clock
+          </span>
+          {/* Stated once, globally — every price on this page is CAD, so no
+              individual price needs its own currency tag. */}
+          <span className="flex items-center gap-1.5">
+            <Banknote aria-hidden className="size-4 shrink-0" /> All prices in CAD
           </span>
         </div>
-        {/* Stated once, globally — every price on this page is CAD, so no individual
-            price needs its own currency tag (only the Practice card used to carry one). */}
-        <p className="mt-3 text-center text-[13px] text-text-muted">All prices in CAD.</p>
       </Container>
 
       <Divider />
