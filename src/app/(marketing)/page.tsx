@@ -365,8 +365,11 @@ export default function HomePage() {
           ))}
         </RevealGroup>
         <Reveal standalone className="mt-8 text-center">
+          {/* Short label: the longer "— every number, in CAD" suffix exceeded
+              375px inside a whitespace-nowrap button, widening the page into a
+              horizontal scroll (founder report). CAD is stated on /pricing. */}
           <Button asChild size="lg" variant="ghost">
-            <Link href="/pricing">See transparent pricing — every number, in CAD</Link>
+            <Link href="/pricing">See transparent pricing</Link>
           </Button>
         </Reveal>
       </Container>
