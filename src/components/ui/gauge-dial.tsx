@@ -30,6 +30,12 @@ export interface GaugeDialProps extends React.HTMLAttributes<HTMLDivElement> {
    * label on the arc — visualises the goal pass line. Never animated.
    */
   summitValue?: number;
+  /**
+   * Unit phrase appended to the aria-valuetext readout (default 'percent mastery').
+   * e.g. pass 'percent score' on the exam-results dial so screen readers announce
+   * "Exam score: 72 percent score" instead of "...percent mastery".
+   */
+  valueUnit?: string;
 }
 
 const TRACK_COLOR = 'var(--gauge-track)';
@@ -44,6 +50,7 @@ export function GaugeDial({
   showValue = true,
   animate = true,
   summitValue,
+  valueUnit = 'percent mastery',
   className,
   ...rest
 }: GaugeDialProps) {
@@ -128,8 +135,8 @@ export function GaugeDial({
 
   const semicircle = `M ${lx.toFixed(1)} ${ly.toFixed(1)} A ${r} ${r} 0 0 1 ${rx.toFixed(1)} ${ry.toFixed(1)}`;
   const valuetext = label
-    ? `${label}: ${Math.round(pct)} percent mastery`
-    : `${Math.round(pct)} percent mastery`;
+    ? `${label}: ${Math.round(pct)} ${valueUnit}`
+    : `${Math.round(pct)} ${valueUnit}`;
 
   // Static (non-animated / reduced-motion) needle tip.
   const staticTipX = cx + needleLen * Math.cos(needleRad(pct));

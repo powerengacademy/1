@@ -327,10 +327,16 @@ function GridCell({ cell, isHighlighted, onDrill, reduced }: CellProps) {
     <TooltipProvider>
       <Tooltip>
         <TooltipTrigger asChild>
+          {/* The visual cell is ~31px (below the 44px touch minimum). Rather than
+              resize the grid, coarse-pointer devices get a transparent `::before`
+              overlay padded 6px on every side (~43px effective tap zone) — a
+              pseudo-element counts as part of the button for pointer events, so the
+              grid stays visually identical. Fine pointers (desktop) are untouched,
+              so per-cell hover/tooltips keep their precision. */}
           <button
             type="button"
             onClick={handleClick}
-            className="block w-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-1 focus-visible:ring-offset-bg rounded-sm"
+            className="relative block w-full touch-manipulation rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-1 focus-visible:ring-offset-bg [@media(pointer:coarse)]:before:absolute [@media(pointer:coarse)]:before:-inset-1.5 [@media(pointer:coarse)]:before:content-['']"
             aria-label={tooltipText}
           >
             {cellContent}

@@ -274,6 +274,7 @@ export function OnboardingFlow({ initial, today, plans: _plans }: OnboardingFlow
             targetClass={targetClass}
             paperCode={paperCode}
             onContinue={handleHookContinue}
+            onBack={() => setPhase('exam_select')}
             pending={false}
           />
         )}

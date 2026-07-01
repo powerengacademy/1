@@ -56,6 +56,7 @@ export function HeroVideoBackground({ src }: { src: string }) {
         loop
         playsInline
         preload="metadata"
+        poster="/hero-poster.jpg"
         aria-hidden="true"
         tabIndex={-1}
       >

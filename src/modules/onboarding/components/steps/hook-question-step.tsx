@@ -25,12 +25,14 @@ export function HookQuestionStep({
   targetClass,
   paperCode,
   onContinue,
+  onBack,
   pending,
 }: {
   firstName: string;
   targetClass: ClassLevel;
   paperCode?: PaperCode | null;
   onContinue: () => void;
+  onBack: () => void;
   pending: boolean;
 }) {
   const reduced = useReducedMotionSafe();
@@ -58,15 +60,25 @@ export function HookQuestionStep({
       }
       subtitle="Answer honestly — this isn't scored. It's a preview of what's on the real exam."
       footer={
-        <Button
-          size="lg"
-          fullWidth
-          disabled={!revealed || pending}
-          loading={pending}
-          onClick={onContinue}
-        >
-          {revealed ? 'Build my starting baseline' : 'Choose an answer to continue'}
-        </Button>
+        <>
+          <Button
+            size="lg"
+            fullWidth
+            disabled={!revealed || pending}
+            loading={pending}
+            onClick={onContinue}
+          >
+            {revealed ? 'Build my starting baseline' : 'Choose an answer to continue'}
+          </Button>
+          <button
+            type="button"
+            onClick={onBack}
+            disabled={pending}
+            className="inline-flex min-h-[44px] items-center justify-center self-center rounded-btn px-4 text-[14px] font-medium text-text-secondary transition-colors duration-fast hover:text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-bg disabled:pointer-events-none disabled:opacity-50"
+          >
+            ← Change paper
+          </button>
+        </>
       }
     >
       <div className="flex flex-col gap-4">

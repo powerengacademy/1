@@ -127,6 +127,11 @@ export default async function DashboardPage() {
         )}
       </header>
 
+      {/* Section heading for the analytics + study-plan + weak-areas cards below,
+          which use <h3> CardTitles. Without it the outline jumped h1 → h3; this
+          keeps it h1 → h2 → h3. Visually hidden so the layout is unchanged. */}
+      <h2 className="sr-only">Your progress at a glance</h2>
+
       {/* Analytics readouts. */}
       <AnalyticsStrip data={data} overallMastery={averageMastery} />
 

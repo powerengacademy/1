@@ -10,6 +10,16 @@ const nextConfig = {
       { protocol: 'https', hostname: '*.supabase.co' },
     ],
   },
+  async redirects() {
+    return [
+      // Blog slug renamed to match the article title — 301 the old URL to preserve SEO/links.
+      {
+        source: '/blog/what-a-power-engineer-actually-earns-in-canada',
+        destination: '/blog/what-a-power-engineer-actually-does',
+        permanent: true,
+      },
+    ];
+  },
 };
 
 export default nextConfig;
