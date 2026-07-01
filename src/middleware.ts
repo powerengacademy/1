@@ -34,7 +34,7 @@ function isLockExempt(pathname: string): boolean {
 // NOTE: '/onboarding' is intentionally PUBLIC — the funnel runs ANONYMOUSLY (no
 // account), creating the account at the END (peak investment). Every real app
 // route stays protected; only the funnel is open to anonymous visitors.
-const PROTECTED_PREFIXES = ['/dashboard', '/account', '/tutor', '/practice', '/exam', '/review', '/learn', '/academy', '/curriculum', '/admin'];
+const PROTECTED_PREFIXES = ['/dashboard', '/account', '/tutor', '/practice', '/exam', '/review', '/learn', '/academy', '/curriculum', '/bench', '/plant-floor', '/admin'];
 const REFRESH_SKEW_MS = 60_000; // refresh when <60s of access-token life remains
 
 function isProtected(pathname: string): boolean {

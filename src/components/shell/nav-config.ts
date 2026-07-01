@@ -22,6 +22,8 @@ export type NavIconKey =
   | 'method'
   | 'admin'
   | 'search'
+  | 'bench'
+  | 'community'
   | 'more';
 
 /** A navigation destination. Serializable — safe across the server→client boundary. */
@@ -83,6 +85,8 @@ export const BOTTOM_NAV_MORE: NavItem[] = [
   // a logged-in learner out of the sealed app into the marketing site.
   { label: 'Curriculum', href: '/curriculum', iconKey: 'courses' },
   { label: 'Exam Sim', href: '/exam', iconKey: 'exam' },
+  { label: 'Tools', href: '/bench', iconKey: 'bench' },
+  { label: 'Community', href: '/plant-floor', iconKey: 'community' },
   { label: 'Progress', href: '/dashboard', iconKey: 'dashboard' },
   { label: 'Account', href: '/account', iconKey: 'account' },
 ];
@@ -117,6 +121,8 @@ type NavKey =
   | 'tutor'
   | 'exam'
   | 'curriculum'
+  | 'bench'
+  | 'community'
   | 'progress'
   | 'account';
 
@@ -129,6 +135,8 @@ const NAV_ITEMS: Record<NavKey, NavItem> = {
   exam: { label: 'Exam Sim', href: '/exam', iconKey: 'exam' },
   // In-app syllabus, NOT the public /courses catalog (don't eject a learner).
   curriculum: { label: 'Curriculum', href: '/curriculum', iconKey: 'courses' },
+  bench: { label: 'Tools', href: '/bench', iconKey: 'bench' },
+  community: { label: 'Community', href: '/plant-floor', iconKey: 'community' },
   progress: { label: 'Progress', href: '/dashboard', iconKey: 'dashboard' },
   account: { label: 'Account', href: '/account', iconKey: 'account' },
 };
@@ -150,7 +158,14 @@ export function navForTier(tier: NavTier): { primary: NavItem[]; more: NavItem[]
       // They own Practice / Exam Sim / Review; lessons + tutor are upgrade entries.
       return {
         primary: [NAV_ITEMS.practice, NAV_ITEMS.exam, NAV_ITEMS.review, locked(NAV_ITEMS.learn)],
-        more: [NAV_ITEMS.curriculum, locked(NAV_ITEMS.tutor), NAV_ITEMS.progress, NAV_ITEMS.account],
+        more: [
+          NAV_ITEMS.curriculum,
+          locked(NAV_ITEMS.tutor),
+          NAV_ITEMS.bench,
+          NAV_ITEMS.community,
+          NAV_ITEMS.progress,
+          NAV_ITEMS.account,
+        ],
       };
     case 'free':
       // Lessons teaser + the (capped) tutor stay reachable; the paid surfaces are
@@ -162,14 +177,28 @@ export function navForTier(tier: NavTier): { primary: NavItem[]; more: NavItem[]
           locked(NAV_ITEMS.review),
           locked(NAV_ITEMS.tutor),
         ],
-        more: [NAV_ITEMS.curriculum, locked(NAV_ITEMS.exam), NAV_ITEMS.progress, NAV_ITEMS.account],
+        more: [
+          NAV_ITEMS.curriculum,
+          locked(NAV_ITEMS.exam),
+          NAV_ITEMS.bench,
+          NAV_ITEMS.community,
+          NAV_ITEMS.progress,
+          NAV_ITEMS.account,
+        ],
       };
     case 'full':
     default:
       // Unchanged: the existing four class-scoped primaries + the existing overflow.
       return {
         primary: [NAV_ITEMS.learn, NAV_ITEMS.practice, NAV_ITEMS.review, NAV_ITEMS.tutor],
-        more: [NAV_ITEMS.curriculum, NAV_ITEMS.exam, NAV_ITEMS.progress, NAV_ITEMS.account],
+        more: [
+          NAV_ITEMS.curriculum,
+          NAV_ITEMS.exam,
+          NAV_ITEMS.bench,
+          NAV_ITEMS.community,
+          NAV_ITEMS.progress,
+          NAV_ITEMS.account,
+        ],
       };
   }
 }

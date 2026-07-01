@@ -79,12 +79,19 @@ describe('collapsed authed nav contract', () => {
   it('the More sheet surfaces EXACTLY the off-bar destinations', () => {
     // In-app /curriculum (the syllabus), NOT the public /courses marketing catalog —
     // the app must not eject a logged-in learner into the marketing site.
-    expect(href(BOTTOM_NAV_MORE)).toEqual(['/curriculum', '/exam', '/dashboard', '/account']);
+    expect(href(BOTTOM_NAV_MORE)).toEqual([
+      '/curriculum',
+      '/exam',
+      '/bench',
+      '/plant-floor',
+      '/dashboard',
+      '/account',
+    ]);
   });
 
   it('every destination stays reachable on mobile (primaries + overflow)', () => {
     const reachable = new Set(href(BOTTOM_NAV));
-    for (const h of ['/learn', '/practice', '/review', '/tutor', '/curriculum', '/exam', '/dashboard', '/account']) {
+    for (const h of ['/learn', '/practice', '/review', '/tutor', '/curriculum', '/exam', '/bench', '/plant-floor', '/dashboard', '/account']) {
       expect(reachable.has(h)).toBe(true);
     }
   });

@@ -14,6 +14,8 @@ import {
   Tag,
   Timer,
   User,
+  Users,
+  Wrench,
 } from 'lucide-react';
 import type { NavIconKey } from './nav-config';
 
@@ -37,5 +39,7 @@ export const NAV_ICONS: Record<NavIconKey, LucideIcon> = {
   method: Compass,
   admin: Shield,
   search: Search,
+  bench: Wrench,
+  community: Users,
   more: MoreHorizontal,
 };
