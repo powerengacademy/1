@@ -76,15 +76,17 @@ export function SessionPlanCard({ plan, weekMessage }: SessionPlanCardProps) {
                   {i + 1}
                 </span>
                 <span className="flex min-w-0 flex-col gap-0.5">
+                  {/* WRAP (never clip mid-word) — this is the primary action text, and
+                      the row has vertical room. line-clamp-2 caps runaway titles. */}
                   <span
                     className={cn(
-                      'truncate text-body font-semibold',
+                      'line-clamp-2 text-body font-semibold',
                       i === 0 ? 'text-text' : 'text-text-secondary',
                     )}
                   >
                     {item.label}
                   </span>
-                  <span className="truncate text-label text-text-muted">{item.reason}</span>
+                  <span className="line-clamp-1 text-label text-text-muted">{item.reason}</span>
                 </span>
               </span>
               <span className="shrink-0 font-mono text-micro text-text-muted">

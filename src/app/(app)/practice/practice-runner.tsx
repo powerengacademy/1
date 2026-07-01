@@ -239,8 +239,9 @@ export function PracticeRunner({
             <p className="font-mono text-micro uppercase tracking-wide text-text-muted">
               Estimated mastery
             </p>
-            {/* Name the objective this readout is for (truncated — never spills). */}
-            <p className="max-w-[13rem] truncate text-label text-text-secondary" title={topicTitle}>
+            {/* Name the objective this readout is for — wrap up to 2 lines rather than
+                clipping mid-word (this is the one place the objective title lives now). */}
+            <p className="line-clamp-2 max-w-[15rem] text-label text-text-secondary" title={topicTitle}>
               {topicTitle}
             </p>
             <p
@@ -266,10 +267,10 @@ export function PracticeRunner({
           return (
             <motion.div key={current.id} variants={chunk} initial="initial" animate="enter">
               <Card as="section" aria-live="polite">
+                {/* The objective title already lives in the mastery readout above this
+                    card — repeating it here as a truncated pill was redundant AND clipped
+                    mid-word. Keep just the difficulty tag on the question itself. */}
                 <div className="mb-4 flex flex-wrap items-center gap-2">
-                  <Badge tone="live" className="min-w-0 max-w-full">
-                    <span className="truncate">{topicTitle}</span>
-                  </Badge>
                   <Badge tone="neutral">{current.difficulty}</Badge>
                 </div>
                 {/* BIG legible question — sans, generous spacing (V2 §6). */}

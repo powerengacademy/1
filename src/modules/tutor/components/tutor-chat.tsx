@@ -372,6 +372,10 @@ export function TutorChat({
   };
 
   const topicLabel = initialTopicTitle ?? selected?.label ?? null;
+  // Objective titles are full sentences and often already end in a period
+  // ("...solve simple linear problems involving these terms.") — appending
+  // another one produced a visible ".." double-period in the ready-state copy.
+  const topicLabelHasPeriod = topicLabel != null && topicLabel.endsWith('.');
 
   const body = (
     <>
@@ -537,7 +541,11 @@ export function TutorChat({
             <p className="text-body text-text-secondary">
               {topicLabel ? (
                 <>
-                  Ready when you are on <span className="font-medium text-text">{topicLabel}</span>.
+                  Ready when you are on{' '}
+                  <span className="font-medium text-text">
+                    {topicLabel}
+                    {topicLabelHasPeriod ? '' : '.'}
+                  </span>
                 </>
               ) : (
                 'Ready when you are.'
@@ -573,11 +581,13 @@ export function TutorChat({
         variants={reduced ? reduce(listItem) : listItem}
       >
         <div className="flex-1">
+          {/* Placeholder kept short enough to never clip inside a narrow mobile input —
+              the longer "or answer the drill" framing already lives in the copy above. */}
           <Input
             ref={inputRef}
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
-            placeholder={capHit ? 'Daily limit reached — resets daily' : 'Ask the Chief, or answer the drill…'}
+            placeholder={capHit ? 'Daily limit reached — resets daily' : 'Ask a question…'}
             aria-label="Message the instructor"
             enterKeyHint="send"
             autoComplete="off"

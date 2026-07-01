@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { Check, Lock, RefreshCcw, ShieldCheck } from 'lucide-react';
+import { Check, Lock, ShieldCheck } from 'lucide-react';
 import { Button, Card, Container, Eyebrow, SectionHeading, Stat } from '@/components/ui';
 import { Reveal, RevealGroup } from '@/components/marketing';
 import { CONTENT_FACTS, PRICES_CAD, SITE, formatCount } from '@/contracts';
@@ -122,7 +122,11 @@ export default function PricingPage() {
           </div>
         </div>
 
-        {/* Trust reassurance — no dark patterns. */}
+        {/* Trust reassurance — no dark patterns. Scoped to the ladder just shown
+            (Free / Paper Pass / Class Pass), which are all one-time or free — the
+            "cancel anytime" line belongs on the Practice Subscription card below,
+            not here, where it would contradict this ladder's own "no monthly
+            clock" pitch. */}
         <div className="mt-10 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-label text-text-muted">
           <span className="flex items-center gap-1.5">
             <Lock aria-hidden className="size-4" /> Secure checkout via Stripe
@@ -131,10 +135,7 @@ export default function PricingPage() {
             <Check aria-hidden className="size-4" /> Transparent total — no hidden fees
           </span>
           <span className="flex items-center gap-1.5">
-            <ShieldCheck aria-hidden className="size-4" /> Access until you pass
-          </span>
-          <span className="flex items-center gap-1.5">
-            <RefreshCcw aria-hidden className="size-4" /> Subscriptions cancel anytime
+            <ShieldCheck aria-hidden className="size-4" /> Access until you pass — no monthly clock
           </span>
         </div>
       </Container>
@@ -204,8 +205,8 @@ export default function PricingPage() {
               audited answer keys? Get the full bank, unlimited practice exams, and the{' '}
               {CONTENT_FACTS.examSimQuestions}-question simulator for $
               {PRICES_CAD.PRACTICE_MONTHLY}/month — with elaborated feedback that explains every
-              wrong answer. No guided lessons, no tutor. Upgrade to a Paper Pass whenever you want
-              the full platform.
+              wrong answer. No guided lessons, no tutor. Cancel anytime, or upgrade to a Paper Pass
+              whenever you want the full platform.
             </p>
           </Reveal>
           <Reveal standalone className="min-w-0">

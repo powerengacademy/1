@@ -28,30 +28,32 @@ export function HeroEntrance() {
   const variants = FADE_UP(reduced);
 
   return (
-    <div className="flex flex-col items-start gap-7 [text-shadow:0_2px_16px_rgba(0,0,0,0.55)]">
-      {/* Nameplate legend — an instrument-panel label with a redline tick. */}
-      <motion.span
-        custom={0}
-        variants={variants}
-        initial="hidden"
-        animate="visible"
-        className="inline-flex items-center gap-2.5 rounded bg-[rgba(26,22,17,0.66)] px-2.5 py-1.5 font-mono text-label uppercase tracking-label text-on-iron"
-      >
-        <span aria-hidden="true" className="inline-block h-3 w-[3px] rounded-sm bg-danger" />
-        {"Canada's Power Engineering Academy · Be Prepared. Be Confident."}
-      </motion.span>
+    // ONE instrument panel — not a stack of disconnected floating text pills.
+    // A single machined cast-iron card (bezel border + soft shadow) holds every
+    // line of hero copy, so it reads as one deliberate surface over the video
+    // rather than "text scattered on a background".
+    <div className="max-w-xl rounded-2xl border border-on-iron/12 bg-[rgba(26,22,17,0.86)] px-6 py-8 shadow-[0_24px_60px_rgba(0,0,0,0.35)] backdrop-blur-sm sm:px-9 sm:py-10">
+      <div className="flex flex-col items-start gap-5">
+        {/* Nameplate legend — an instrument-panel label with a redline tick. */}
+        <motion.span
+          custom={0}
+          variants={variants}
+          initial="hidden"
+          animate="visible"
+          className="inline-flex items-center gap-2 font-mono text-label uppercase tracking-label text-on-iron-muted"
+        >
+          <span aria-hidden="true" className="inline-block h-3 w-[3px] rounded-sm bg-danger" />
+          Canada&apos;s power-engineering academy
+        </motion.span>
 
-      <motion.h1
-        custom={1}
-        variants={variants}
-        initial="hidden"
-        animate="visible"
-        className="max-w-2xl font-serif text-display-1 font-semibold leading-tight text-white"
-      >
-        {/* Each LINE of the headline sits on its own cast-iron fill (box-decoration-clone),
-            so the biggest, most important copy is never floating on a bright video frame. */}
-        <span className="box-decoration-clone rounded-md bg-[rgba(26,22,17,0.84)] px-3 py-1 leading-[1.6] [-webkit-box-decoration-break:clone]">
-          Pass your power engineering exam — or keep training{' '}
+        <motion.h1
+          custom={1}
+          variants={variants}
+          initial="hidden"
+          animate="visible"
+          className="font-serif text-display-1 font-semibold leading-tight text-white"
+        >
+          Pass your power engineering exam — or train{' '}
           <span className="relative whitespace-nowrap">
             free
             {/* the redline motif — the line you clear */}
@@ -61,55 +63,50 @@ export function HeroEntrance() {
             />
           </span>{' '}
           until you do.
-        </span>
-      </motion.h1>
+        </motion.h1>
 
-      <motion.p
-        custom={2}
-        variants={variants}
-        initial="hidden"
-        animate="visible"
-        className="max-w-prose text-sub leading-[2.1]"
-      >
-        <span className="box-decoration-clone rounded bg-[rgba(26,22,17,0.74)] px-2 py-1 text-on-iron [-webkit-box-decoration-break:clone]">
-          Meet the Chief — a real AI instructor that reads every answer, hunts your weak
-          spots, and drills them until they hold. Around it: guided lessons, adaptive tests,
-          spaced review that makes it stick, and full mock exams — with a readiness gauge
-          that tells you honestly when you&apos;re ready to sit. One payment, and access
-          until you pass.
-        </span>
-      </motion.p>
-
-      <motion.div
-        custom={3}
-        variants={variants}
-        initial="hidden"
-        animate="visible"
-        className="flex flex-wrap items-center gap-3"
-      >
-        <Link
-          href="/onboarding"
-          className="inline-flex h-12 items-center justify-center rounded-lg bg-accent px-6 font-semibold text-white shadow-accent transition-colors hover:bg-accent-hover focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-accent-bright focus-visible:ring-offset-2 focus-visible:ring-offset-iron"
+        <motion.p
+          custom={2}
+          variants={variants}
+          initial="hidden"
+          animate="visible"
+          className="max-w-prose text-sub leading-[1.6] text-on-iron"
         >
-          Start free
-        </Link>
-        <Link
-          href="#method"
-          className="inline-flex h-12 items-center justify-center rounded-lg border border-on-iron/35 px-6 font-semibold text-on-iron transition-colors hover:border-on-iron/70 hover:bg-on-iron/5 hover:text-white focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-accent-bright focus-visible:ring-offset-2 focus-visible:ring-offset-iron"
-        >
-          See the method
-        </Link>
-      </motion.div>
+          Meet the Chief — an AI instructor that reads every answer, finds your weak
+          spots, and tells you honestly when you&apos;re ready to sit.
+        </motion.p>
 
-      <motion.p
-        custom={4}
-        variants={variants}
-        initial="hidden"
-        animate="visible"
-        className="text-[14px] text-on-iron-muted"
-      >
-        Free to begin · no card required.
-      </motion.p>
+        <motion.div
+          custom={3}
+          variants={variants}
+          initial="hidden"
+          animate="visible"
+          className="mt-1 flex flex-wrap items-center gap-3"
+        >
+          <Link
+            href="/onboarding"
+            className="inline-flex h-12 items-center justify-center rounded-lg bg-accent px-6 font-semibold text-white shadow-accent transition-colors hover:bg-accent-hover focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-accent-bright focus-visible:ring-offset-2 focus-visible:ring-offset-iron"
+          >
+            Start free
+          </Link>
+          <Link
+            href="#method"
+            className="inline-flex h-12 items-center justify-center rounded-lg border border-on-iron/35 px-6 font-semibold text-on-iron transition-colors hover:border-on-iron/70 hover:bg-on-iron/5 hover:text-white focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-accent-bright focus-visible:ring-offset-2 focus-visible:ring-offset-iron"
+          >
+            See the method
+          </Link>
+        </motion.div>
+
+        <motion.p
+          custom={4}
+          variants={variants}
+          initial="hidden"
+          animate="visible"
+          className="font-mono text-[12px] uppercase tracking-label text-on-iron-muted"
+        >
+          One payment · access until you pass · no card to start
+        </motion.p>
+      </div>
     </div>
   );
 }
