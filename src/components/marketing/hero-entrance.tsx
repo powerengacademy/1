@@ -38,7 +38,7 @@ export function HeroEntrance() {
         className="inline-flex items-center gap-2.5 font-mono text-label uppercase tracking-label text-on-iron-muted"
       >
         <span aria-hidden="true" className="inline-block h-3 w-[3px] rounded-sm bg-danger" />
-        {"Canada's power-engineering academy"}
+        Be prepared. Be confident.
       </motion.span>
 
       <motion.h1
@@ -48,17 +48,16 @@ export function HeroEntrance() {
         animate="visible"
         className="max-w-2xl font-serif text-display-1 font-semibold leading-tight text-white"
       >
-        Get above the{' '}
+        Pass your power engineering exam on your{' '}
         <span className="relative whitespace-nowrap">
-          redline
-          {/* the literal redline — the brand's own line, drawn under the word */}
+          first shot
+          {/* the redline motif — the line you clear, drawn under the promise */}
           <span
             aria-hidden="true"
             className="absolute -bottom-1 left-0 h-[3px] w-full rounded-full bg-danger"
           />
         </span>
-        .{' '}
-        <span className="text-on-iron-muted">Pass your SOPEEC paper.</span>
+        .
       </motion.h1>
 
       <motion.p
@@ -68,10 +67,10 @@ export function HeroEntrance() {
         animate="visible"
         className="max-w-prose text-sub text-on-iron-muted"
       >
-        Not another question bank — an adaptive instructor built by a team of power
-        engineers and learning scientists. It reads what you get wrong, drills your weak
-        spots with spaced repetition and active recall, and tracks your true
-        exam-readiness in real time. Reviewed by a 1st-class chief. Access until you pass.
+        Guided lessons, adaptive tests, full mock exams, a tutor on call, and a live
+        readiness tracker that tells you honestly when you&apos;re ready — everything it
+        takes to walk into that exam room and pass. Reviewed by a 1st-class chief, and
+        access until you do.
       </motion.p>
 
       <motion.div
