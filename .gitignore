@@ -70,3 +70,6 @@ content/Main Page Video/
 
 # Ship the hero background video so it plays on the live site (re-encode smaller post-launch).
 !public/PEP.Mainpage.BGVideo.mp4
+
+# Competitor screenshots — never commit (their content, kept local for analysis only)
+COMPETITOR SITE PHOTOS/

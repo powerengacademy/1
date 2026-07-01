@@ -1,5 +1,6 @@
 import * as React from 'react';
 import { NavBar } from './nav-bar';
+import { Sidebar } from './sidebar';
 import { BottomNav } from './bottom-nav';
 import { AccountMenu } from './account-menu';
 import { SkipLink } from './skip-link';
@@ -66,18 +67,27 @@ export async function AppShell({ children }: { children: React.ReactNode }) {
   const isAdmin = profile?.role === 'admin';
   const nav = navForTier(resolveNavTier(entitlements));
 
+  const accountMenu = <AccountMenu initials={initials} isAdmin={isAdmin} />;
   return (
-    <div className="flex min-h-dvh flex-col bg-bg">
+    <div className="flex min-h-dvh bg-bg">
       {/* WCAG 2.4.1 — first focusable element: skip past the nav to <main>. */}
       <SkipLink />
-      <NavBar items={nav.primary} right={<AccountMenu initials={initials} isAdmin={isAdmin} />} />
-      <main
-        id="main"
-        tabIndex={-1}
-        className="mx-auto w-full max-w-content flex-1 px-5 py-8 pb-24 md:pb-8 outline-none"
-      >
-        {children}
-      </main>
+      {/* Desktop (lg+): the persistent grouped left sidebar is the primary workspace nav. */}
+      <Sidebar primary={nav.primary} more={nav.more} account={accountMenu} />
+      <div className="flex min-w-0 flex-1 flex-col">
+        {/* Below lg: the top bar carries the nav (the sidebar takes over on desktop). */}
+        <div className="lg:hidden">
+          <NavBar items={nav.primary} right={accountMenu} />
+        </div>
+        <main
+          id="main"
+          tabIndex={-1}
+          className="mx-auto w-full max-w-content flex-1 px-5 py-8 pb-24 md:pb-8 outline-none"
+        >
+          {children}
+        </main>
+      </div>
+      {/* Mobile (<md): thumb-zone bottom nav. */}
       <BottomNav primary={nav.primary} more={nav.more} />
     </div>
   );
