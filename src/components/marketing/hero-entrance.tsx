@@ -35,7 +35,7 @@ export function HeroEntrance() {
         variants={variants}
         initial="hidden"
         animate="visible"
-        className="inline-flex items-center gap-2.5 font-mono text-label uppercase tracking-label text-on-iron/75"
+        className="inline-flex items-center gap-2.5 rounded bg-iron/60 px-2.5 py-1.5 font-mono text-label uppercase tracking-label text-on-iron/90"
       >
         <span aria-hidden="true" className="inline-block h-3 w-[3px] rounded-sm bg-danger" />
         {"Canada's Power Engineering Academy · Be Prepared. Be Confident."}
@@ -65,12 +65,14 @@ export function HeroEntrance() {
         variants={variants}
         initial="hidden"
         animate="visible"
-        className="max-w-prose text-sub text-on-iron/85"
+        className="max-w-prose text-sub leading-[2.1]"
       >
-        Guided lessons, adaptive tests, full mock exams, a tutor on call, and a live
-        readiness tracker that tells you honestly when you&apos;re ready — everything it
-        takes to walk into that exam room and pass. Reviewed by a 1st-class chief, and
-        access until you do.
+        <span className="box-decoration-clone rounded bg-iron/70 px-2 py-1 text-on-iron/95 [-webkit-box-decoration-break:clone]">
+          Guided lessons, adaptive tests, full mock exams, a tutor on call, and a live
+          readiness tracker that tells you honestly when you&apos;re ready — everything it
+          takes to walk into that exam room and pass. Reviewed by a 1st-class chief, and
+          access until you do.
+        </span>
       </motion.p>
 
       <motion.div
