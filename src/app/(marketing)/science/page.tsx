@@ -81,8 +81,9 @@ export default function SciencePage() {
             <Eyebrow>Rigour you can check</Eyebrow>
             <p className="max-w-3xl font-serif text-display-2 font-semibold leading-tight text-text">
               Every question independently audited. Every lesson written to the real SOPEEC exam
-              weightings. The whole bank reviewed by a 1st-class chief power engineer — the highest
-              ticket in the trade.
+              weightings. The whole bank reviewed and signed off by a 1st-class chief power engineer
+              — the highest ticket in the trade — because &ldquo;SME reviewed&rdquo; means nothing
+              when no one stands behind it.
             </p>
             <div className="grid w-full max-w-2xl grid-cols-1 gap-5 sm:grid-cols-3">
               <Stat value={formatCount(CONTENT_FACTS.questionCount)} label="Questions, audited" align="center" />
@@ -96,7 +97,7 @@ export default function SciencePage() {
       <Container as="section" className="pb-20 pt-4">
         <Reveal standalone className="mx-auto flex max-w-2xl flex-col items-center gap-5 text-center">
           <h2 className="font-serif text-display-2 font-semibold leading-tight text-text">
-            Feel the difference on the first lesson.
+            See the standard on your first lesson.
           </h2>
           <Button asChild size="lg">
             <Link href="/onboarding">Take the first lesson free</Link>
