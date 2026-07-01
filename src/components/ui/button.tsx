@@ -20,7 +20,7 @@ import { useReducedMotionSafe } from '@/lib/motion/use-reduced-motion-safe';
  * plain buttons). All color values flow from the design tokens.
  */
 export const buttonVariants = cva(
-  'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-btn font-sans font-medium transition-[color,background-color,border-color,box-shadow,filter] duration-fast ease-standard focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-bg disabled:pointer-events-none disabled:opacity-50',
+  'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-btn font-sans font-medium transition-[color,background-color,border-color,box-shadow,filter] duration-fast ease-standard focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-bg disabled:pointer-events-none disabled:opacity-50',
   {
     variants: {
       variant: {

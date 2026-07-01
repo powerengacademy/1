@@ -7,28 +7,28 @@ export function Footer() {
     <footer className="border-t border-border">
       <div className="mx-auto flex max-w-content flex-col gap-4 px-5 py-10 text-text-muted">
         <div className="flex flex-wrap gap-x-6 gap-y-2 text-label">
-          <Link href="/courses" className="hover:text-text">
+          <Link href="/courses" className="inline-flex min-h-[44px] items-center hover:text-text">
             Courses
           </Link>
-          <Link href="/pricing" className="hover:text-text">
+          <Link href="/pricing" className="inline-flex min-h-[44px] items-center hover:text-text">
             Pricing
           </Link>
-          <Link href="/blog" className="hover:text-text">
+          <Link href="/blog" className="inline-flex min-h-[44px] items-center hover:text-text">
             Blog
           </Link>
-          <Link href="/science" className="hover:text-text">
+          <Link href="/science" className="inline-flex min-h-[44px] items-center hover:text-text">
             Science
           </Link>
-          <Link href="/glossary" className="hover:text-text">
+          <Link href="/glossary" className="inline-flex min-h-[44px] items-center hover:text-text">
             Glossary
           </Link>
-          <Link href="/login" className="hover:text-text">
+          <Link href="/login" className="inline-flex min-h-[44px] items-center hover:text-text">
             Log in
           </Link>
-          <Link href="/terms" className="hover:text-text">
+          <Link href="/terms" className="inline-flex min-h-[44px] items-center hover:text-text">
             Terms
           </Link>
-          <Link href="/privacy" className="hover:text-text">
+          <Link href="/privacy" className="inline-flex min-h-[44px] items-center hover:text-text">
             Privacy
           </Link>
         </div>

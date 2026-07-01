@@ -127,7 +127,7 @@ export function CheckoutWithPromo({
           value={code}
           onChange={handleCodeChange}
           placeholder="Enter code"
-          className="w-full rounded-md border border-border bg-surface-1 px-3 py-2 font-mono text-sm uppercase tracking-wide text-text placeholder:normal-case placeholder:tracking-normal placeholder:text-text-muted focus:outline-none focus:ring-1 focus:ring-accent"
+          className="w-full min-h-[44px] rounded-md border border-border bg-surface-1 px-3 py-2 font-mono text-sm uppercase tracking-wide text-text placeholder:normal-case placeholder:tracking-normal placeholder:text-text-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
           maxLength={20}
           autoComplete="off"
           spellCheck={false}

@@ -317,7 +317,7 @@ export function ExamRunner({
           while scrolling a long paper. One short row so it doesn't eat the mobile
           viewport (a 4-row stack pinned + the NavBar swallowed ~half the screen).
           -mx-5 px-5 bleeds it to the gutter edges that <main> now owns. */}
-      <div className="sticky top-14 z-30 -mx-5 flex items-center justify-between gap-3 border-b border-border bg-[rgba(247,248,251,0.85)] px-5 py-2.5 backdrop-blur-nav">
+      <div className="sticky top-12 z-30 -mx-5 flex items-center justify-between gap-3 border-b border-border bg-[rgba(253,252,250,0.85)] px-5 py-2.5 backdrop-blur-nav lg:top-0">
         {/* Timer: calm (>15 min) → secondary; amber (≤15 min) → warning. Never red. */}
         <div className="flex items-center gap-2">
           <span className="sr-only">Time remaining:</span>

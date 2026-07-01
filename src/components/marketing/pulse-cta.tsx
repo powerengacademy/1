@@ -36,11 +36,17 @@ export function PulseCta({
     >
       {priceKey ? (
         <CheckoutButton priceKey={priceKey} label={label} highlighted={variant === 'primary'} />
-      ) : (
+      ) : href ? (
         <Button asChild fullWidth variant={variant} className="shadow-accent">
-          <Link href={href ?? '#'} aria-label={srLabel}>
+          <Link href={href} aria-label={srLabel}>
             {label}
           </Link>
+        </Button>
+      ) : (
+        // Never emit a dead "#" href (fail-closed per the dead-end law): with no
+        // href and no priceKey, render a disabled button rather than a no-op link.
+        <Button fullWidth variant={variant} disabled aria-label={srLabel}>
+          {label}
         </Button>
       )}
     </motion.div>

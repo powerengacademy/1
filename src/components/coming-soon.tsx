@@ -37,7 +37,7 @@ export function ComingSoon({
           <p className="text-body-lg text-on-iron-muted">{description}</p>
           <Link
             href={backHref}
-            className="mt-2 inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-on-iron/30 px-5 font-semibold text-on-iron transition-colors duration-fast hover:border-on-iron/60 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-iron"
+            className="mt-2 inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-on-iron/30 px-5 font-semibold text-on-iron transition-colors duration-fast hover:border-on-iron/60 hover:text-white focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-accent-bright focus-visible:ring-offset-2 focus-visible:ring-offset-iron"
           >
             {backLabel}
             <ArrowRight size={16} aria-hidden="true" />

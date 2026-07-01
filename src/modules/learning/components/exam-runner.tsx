@@ -477,7 +477,7 @@ export function LearningExamRunner({
 
   return (
     <div className="flex flex-col gap-5">
-      <div className="sticky top-14 z-10 flex items-center justify-between gap-3 border-b border-border bg-[rgba(247,248,251,0.85)] py-3 backdrop-blur-nav">
+      <div className="sticky top-12 z-10 flex items-center justify-between gap-3 border-b border-border bg-[rgba(253,252,250,0.85)] py-3 backdrop-blur-nav lg:top-0">
         <span className="font-mono text-label uppercase tabular-nums tracking-label text-text-muted">
           {answered}/{q.length} answered
         </span>
@@ -505,7 +505,10 @@ export function LearningExamRunner({
       )}
 
       {/* Question navigator — jump anywhere; answered / current / flagged at a glance. */}
-      <nav aria-label="Question navigator" className="flex flex-wrap gap-1.5">
+      <nav
+        aria-label="Question navigator"
+        className="flex max-h-[9.5rem] flex-wrap gap-1.5 overflow-y-auto p-1 md:max-h-none md:overflow-visible md:p-0"
+      >
         {q.map((qq, i) => {
           const isAnswered = qq.id in answers;
           const isCurrent = i === safeIndex;
