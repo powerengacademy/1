@@ -48,16 +48,20 @@ export function HeroEntrance() {
         animate="visible"
         className="max-w-2xl font-serif text-display-1 font-semibold leading-tight text-white"
       >
-        Pass your power engineering exam — or keep training{' '}
-        <span className="relative whitespace-nowrap">
-          free
-          {/* the redline motif — the line you clear */}
-          <span
-            aria-hidden="true"
-            className="absolute -bottom-1 left-0 h-[3px] w-full rounded-full bg-danger"
-          />
-        </span>{' '}
-        until you do.
+        {/* Each LINE of the headline sits on its own cast-iron fill (box-decoration-clone),
+            so the biggest, most important copy is never floating on a bright video frame. */}
+        <span className="box-decoration-clone rounded-md bg-iron/85 px-3 py-1 leading-[1.5] [-webkit-box-decoration-break:clone]">
+          Pass your power engineering exam — or keep training{' '}
+          <span className="relative whitespace-nowrap">
+            free
+            {/* the redline motif — the line you clear */}
+            <span
+              aria-hidden="true"
+              className="absolute -bottom-1 left-0 h-[3px] w-full rounded-full bg-danger"
+            />
+          </span>{' '}
+          until you do.
+        </span>
       </motion.h1>
 
       <motion.p
