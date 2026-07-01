@@ -251,6 +251,7 @@ export const PRICING_PLANS: readonly PricingPlan[] = [
       { text: 'Spaced-repetition review + your real readiness score', included: true },
       { text: 'Your instructor, 60 messages / day', included: true },
       { text: 'Access until you pass — one payment, no monthly clock', included: true },
+      { text: 'Fail the exam? Show us the result and your access reopens free', included: true },
     ],
   },
   {

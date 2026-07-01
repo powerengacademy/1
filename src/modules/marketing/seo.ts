@@ -1,5 +1,6 @@
-import { SITE, PRICES_CAD } from '@/contracts';
+import { CONTENT_FACTS, SITE, PRICES_CAD, formatCount } from '@/contracts';
 import {
+  EXTERNAL_REFERENCE_FEES,
   INCUMBENT_PRICE_PER_PAPER_CAD,
   INCUMBENT_THIRD_CLASS_CAD,
 } from '@/modules/payments/pricing';
@@ -134,7 +135,11 @@ export const LANDING_FAQ: readonly FaqEntry[] = [
   {
     question: 'Why one payment instead of a cheap monthly plan?',
     answer:
-      "A subscription earns more every month you don't pass — its incentives point the wrong way. A Paper Pass is one payment and it's yours until you pass; if you fall short, we reopen your access free. You never pay to fail, and no monthly clock pressures you to sit before you're ready. Cheaper up front isn't cheaper if it's built to keep you paying.",
+      "A subscription earns more every month you don't pass — its incentives point the wrong way. A Paper Pass is one payment and it's yours until you pass; if you fall short, we reopen your access free. You never pay to fail, and no monthly clock pressures you to sit before you're ready. Cheaper up front isn't cheaper if it's built to keep you paying — and if pure monthly drilling is genuinely all you want, we sell that too. Renting is an option here, never the only door in.",
+  },
+  {
+    question: 'What happens if I fail my exam?',
+    answer: `Your access reopens free — a fresh study window, no second payment. We never charge you to fail. Compare the stakes: ABSA's published re-write fee is $${EXTERNAL_REFERENCE_FEES.absaReExamFeePerPaperCad.toFixed(2)} a paper, and the next sitting can be months away. A bad day in the exam hall should cost you a rewrite fee at most — never your prep.`,
   },
   {
     question: 'When should I start?',
@@ -147,14 +152,22 @@ export const LANDING_FAQ: readonly FaqEntry[] = [
   },
   {
     question: 'Which classes can I study?',
-    answer: 'We are building the full ladder from 5th class through 1st class, plus specialty tickets. Our beachhead focus is the 4th and 3rd class candidate, where self-directed study matters most.',
+    answer: `4th and 3rd Class are live today — every paper, with guided lessons, the full audited question bank, the ${CONTENT_FACTS.examSimQuestions}-question exam simulator, and the Chief. 2nd and 1st Class are in production now, and the full ladder — 5th class through specialty tickets — is the roadmap. We open a class only when it meets the audited standard: depth first, breadth as it is earned. If you are writing 4A through 3B2, we are ready for you now.`,
   },
   {
     question: 'What makes the instructor different from a quiz site?',
     answer: 'It teaches the way a master chief engineer would: one focused question at a time, worked examples, spaced retrieval practice, and every concept tied to the gauge, alarm, or safety consequence you will face on the plant floor. It adapts to what you get wrong.',
   },
   {
+    question: "Wouldn't a bigger question bank prepare me better?",
+    answer: `Your exam is roughly ${CONTENT_FACTS.examSimQuestions} questions drawn from a defined syllabus — you pass by mastering the syllabus, not by grinding the biggest pile. Volume is cheap to generate and expensive to verify: before you trust a five-figure bank, ask who checked every answer key, and what their ticket was. We hold ours at ${formatCount(CONTENT_FACTS.questionCount)} original questions precisely so every key could be independently audited and the whole bank signed off by a 1st-class chief power engineer. One wrong key silently teaches you the wrong answer until exam day — in a safety-critical trade, a checked question beats ten unchecked ones.`,
+  },
+  {
     question: 'Can I really pass with an online tool?',
     answer: 'We make no inflated claims. Every question is independently audited, every lesson is written to the real SOPEEC syllabus, and your readiness score is a genuine prediction — not a vanity number. We build the kind of prep we would want ourselves.',
+  },
+  {
+    question: 'Why are there no testimonials on this site?',
+    answer: 'Because we would have to write them ourselves, and we refuse. We are the new academy in this trade; real reviews take real students through real exam sittings. Learners report their actual exam outcomes inside the platform, and once enough papers have been sat we will publish our true pass rate — whatever the number turns out to be. Until then we show you what can be checked today: an independent answer-key audit, sign-off by a 1st-class chief power engineer, and a first lesson that costs nothing. If we would fake a review, you should not trust our answer keys either.',
   },
 ];

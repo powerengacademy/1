@@ -114,11 +114,23 @@ export default async function CoursesPage() {
                     {course.subtitle && (
                       <p className="text-body text-text-secondary">{course.subtitle}</p>
                     )}
+                    {/* Sales copy, not a spec sheet: each bullet is a concrete, true
+                        outcome ('remembers every mistake' = the persisted learner
+                        model; 'open-code-book' = real differentiator) and the
+                        guarantee sits on the card with the price. */}
                     <ul className="flex flex-col gap-1.5 pt-1 text-body-sm text-text-secondary">
-                      <li>The full SOPEEC syllabus, taught objective by objective</li>
-                      <li>Adaptive lessons + practice that target your weak spots</li>
-                      <li>Timed exam simulator at the real exam weightings</li>
-                      <li>Your tutor, the Chief, on call until you pass</li>
+                      <li>
+                        Every SOPEEC objective taught, drilled, and tracked — nothing on the
+                        syllabus goes uncovered
+                      </li>
+                      <li>
+                        The full audited question bank + the {CONTENT_FACTS.examSimQuestions}
+                        -question open-code-book simulator at real exam weightings
+                      </li>
+                      <li>The Chief remembers every mistake you make and teaches to it</li>
+                      <li>
+                        One payment, yours until you pass — a failed exam reopens your access free
+                      </li>
                     </ul>
                     <div className="mt-auto flex flex-col gap-3 pt-3">
                       <div className="flex items-center justify-between gap-3">
@@ -127,16 +139,20 @@ export default async function CoursesPage() {
                             the Practice-only card's visible $149/mo. */}
                         {paperPassPrice(course.classLevel) != null && (
                           <Stat
-                            label="From, per paper"
+                            label="Per paper — one-time"
                             value={`$${paperPassPrice(course.classLevel)}`}
                           />
                         )}
-                        <Stat
-                          label="Typical study time"
-                          value={studyHoursLabel(course.estStudyHours)}
-                        />
+                        {/* Hide until real hours exist — a '—' where a number should
+                            be reads as broken on a page asking for $399. */}
+                        {(course.estStudyHours ?? 0) > 0 && (
+                          <Stat
+                            label="Typical study time"
+                            value={studyHoursLabel(course.estStudyHours)}
+                          />
+                        )}
                       </div>
-                      <PulseCta href="/onboarding" label="Start now" srLabel={`Start the ${course.title}`} />
+                      <PulseCta href="/onboarding" label="Start free" srLabel={`Start the ${course.title} free`} />
                     </div>
                   </Card>
                 </Reveal>

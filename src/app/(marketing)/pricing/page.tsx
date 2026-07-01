@@ -60,7 +60,8 @@ export default function PricingPage() {
           <p className="max-w-prose text-sub text-text-secondary">
             One payment for the exact paper you&rsquo;re sitting — every lesson, the full question
             bank, the exam simulator, and a tutor that knows your weak spots. No monthly clock. No
-            six-month meter. You keep access until you pass.
+            six-month meter. You keep access until you pass — and if the exam goes badly, we reopen
+            it free. You never pay to fail.
           </p>
           <div className="flex flex-col items-center gap-2">
             <Button asChild size="lg">
@@ -143,6 +144,53 @@ export default function PricingPage() {
         {/* Stated once, globally — every price on this page is CAD, so no individual
             price needs its own currency tag (only the Practice card used to carry one). */}
         <p className="mt-3 text-center text-[13px] text-text-muted">All prices in CAD.</p>
+      </Container>
+
+      <Divider />
+
+      {/* 2.5 — Kill the cheap-monthly objection head-on: a subscription prices the
+          month; a Pass prices the outcome. Honest by design: no competitor named,
+          no invented totals — we attack renting-as-the-ONLY-option, and point at
+          our own honest monthly below. */}
+      <Container as="section" className="py-16 sm:py-20">
+        <Reveal standalone className="mx-auto max-w-2xl">
+          <Card variant="feature" padding="lg" className="flex flex-col gap-4">
+            <Eyebrow>Seen exam prep for $19 a month?</Eyebrow>
+            <p className="font-serif text-card-h3 font-semibold text-text">
+              A subscription prices the month. A Pass prices the outcome.
+            </p>
+            <ul className="flex flex-col gap-2 text-body text-text-secondary">
+              <li className="flex items-start gap-2">
+                <Check aria-hidden className="mt-0.5 size-4 shrink-0 text-success" />
+                <span>
+                  Monthly prep stays cheap only if you pass fast. Shift work, overtime, a moved
+                  exam date — the meter runs through all of it, and &ldquo;launch pricing&rdquo;
+                  rarely stays launch pricing.
+                </span>
+              </li>
+              <li className="flex items-start gap-2">
+                <Check aria-hidden className="mt-0.5 size-4 shrink-0 text-success" />
+                <span>
+                  The day a subscription stops, everything you built disappears — the bank, the
+                  reviews, your progress. A Pass has no meter: one payment, yours until you pass.
+                </span>
+              </li>
+              <li className="flex items-start gap-2">
+                <Check aria-hidden className="mt-0.5 size-4 shrink-0 text-success" />
+                <span>
+                  Even the worst case is covered: fail the exam, show us the result, and we reopen
+                  your full access free. You never pay to fail. (ABSA&rsquo;s re-write fee alone is
+                  ${EXTERNAL_REFERENCE_FEES.absaReExamFeePerPaperCad.toFixed(2)} per paper.)
+                </span>
+              </li>
+            </ul>
+            <p className="text-body text-text-secondary">
+              Monthly billing isn&rsquo;t the villain — we sell an honest one below, for engineers
+              who only want the drill bank. Renting just shouldn&rsquo;t be the only way
+              you&rsquo;re allowed to study.
+            </p>
+          </Card>
+        </Reveal>
       </Container>
 
       <Divider />

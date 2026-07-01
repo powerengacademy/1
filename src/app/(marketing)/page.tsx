@@ -97,7 +97,7 @@ const LADDER = [
     price: `From $${paperPassPrice('4th')}`,
     cadence: 'one-time · until you pass',
     blurb:
-      "The paper you're writing — every lesson, the full question bank, the exam simulator, and your tutor. One payment, no monthly clock.",
+      "The paper you're writing — every lesson, the full audited bank, the open-book exam simulator, and your tutor. One payment, no monthly clock — and if you fail the sitting, your access reopens free.",
     // Highest-intent click → straight into the paper picker (no extra /pricing hop).
     cta: 'Choose your paper',
     href: '/onboarding',
@@ -150,11 +150,10 @@ export default function HomePage() {
             Everyone else hands you a question bank. We built you a teacher.
           </h2>
           <p className="max-w-prose text-body-lg text-text-secondary">
-            A question bank tests what you already know and leaves you to find the gaps alone. The
-            Chief teaches — it reads every answer, finds every weak spot, and rebuilds it with the
-            methods learning science proved decades ago but no one in this trade ever shipped. Then
-            it tells you, honestly, when you&apos;re ready. You pay once and keep it until you pass —
-            a subscription profits while you&apos;re stuck; we&apos;re built to get you out.
+            A question bank tests what you already know and leaves you to close the gaps alone. The
+            Chief teaches — it reads every answer, finds the weak spot behind it, and rebuilds it
+            with the learning science no one in this trade ever shipped. Then it tells you, honestly,
+            when you&apos;re ready. One payment, yours until you pass — we only win when you do.
           </p>
         </Reveal>
         <RevealGroup className="mx-auto mt-12 grid max-w-3xl gap-5 sm:grid-cols-2">
@@ -214,9 +213,9 @@ export default function HomePage() {
       <Container as="section" className="py-6 sm:py-8">
         <RevealGroup className="mx-auto grid max-w-3xl grid-cols-1 gap-5 sm:grid-cols-3">
           {[
-            { value: `$${(INCUMBENT_THIRD_CLASS_CAD - PRICES_CAD.LEVEL_PASS['3rd']).toLocaleString()}`, label: 'Saved vs competitors · 3rd Class', tone: 'live' as const },
-            { value: 'Live', label: 'Adaptive engine tracks your readiness', tone: 'live' as const },
-            { value: 'One payment', label: 'Yours until you pass — fail it, the next window is on us', tone: 'live' as const },
+            { value: `$${(INCUMBENT_THIRD_CLASS_CAD - PRICES_CAD.LEVEL_PASS['3rd']).toLocaleString()}`, label: 'Saved vs competing 3rd-Class prep — with the teaching included', tone: 'live' as const },
+            { value: `$${EXTERNAL_REFERENCE_FEES.absaReExamFeePerPaperCad.toFixed(2)}`, label: "ABSA's fee to rewrite one paper. Fail here and your access reopens free", tone: 'live' as const },
+            { value: '$0', label: 'To start — first full lesson and placement diagnostic, no card', tone: 'live' as const },
           ].map((s) => (
             <Reveal key={s.label}>
               <Card padding="lg" className="flex h-full items-center justify-center">
@@ -292,6 +291,28 @@ export default function HomePage() {
             </Reveal>
           ))}
         </RevealGroup>
+      </Container>
+
+      {/* Free, ungated tooling — reciprocity proof that we give before we ask,
+          placed right before the money anchor. */}
+      <Container as="section" className="py-6 sm:py-8">
+        <Reveal standalone>
+          <Card padding="lg" className="flex flex-col items-center gap-5 text-center sm:flex-row sm:items-center sm:justify-between sm:text-left">
+            <div className="flex max-w-xl flex-col gap-1.5">
+              <span className="font-mono text-label uppercase tracking-label text-accent">Free · no signup</span>
+              <h3 className="font-serif text-card-h3 font-semibold text-text">
+                The Instrument Bench — steam tables and formulas, open to every engineer.
+              </h3>
+              <p className="text-body text-text-secondary">
+                Use it tonight, bookmark it for shift. No account, no catch — it&apos;s the standard
+                everything here is built to.
+              </p>
+            </div>
+            <Button asChild variant="ghost" size="lg">
+              <Link href="/tools">Open the Bench</Link>
+            </Button>
+          </Card>
+        </Reveal>
       </Container>
 
       <Hairline />
@@ -378,7 +399,7 @@ export default function HomePage() {
           align="center"
           eyebrow="Built to get you through"
           title="Rigorous preparation, honest results"
-          sub="Every question independently audited. Every lesson written to the real SOPEEC syllabus. Your readiness tracked in real time."
+          sub="Every question independently audited by a third party. Every lesson written to the real SOPEEC syllabus. The whole bank signed off by a 1st-class chief power engineer — the highest ticket in the trade."
           className="mx-auto"
         />
         <Reveal standalone className="mx-auto mt-12 flex max-w-xl flex-col items-center gap-1.5 text-center">

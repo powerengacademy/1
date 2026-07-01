@@ -4,6 +4,7 @@ import * as React from 'react';
 import Link from 'next/link';
 import { motion } from 'framer-motion';
 import { useReducedMotionSafe } from '@/lib/motion/use-reduced-motion-safe';
+import { CONTENT_FACTS, formatCount } from '@/contracts';
 
 /**
  * Animated hero content for the homepage dark section. Client component so
@@ -97,15 +98,37 @@ export function HeroEntrance() {
           </Link>
         </motion.div>
 
-        <motion.p
+        {/* Proof strip — the two hardest checkable numbers + the #1 pricing
+            differentiator, machined INTO the panel as a mono readout (their hero
+            floats stat cards; ours reads like a nameplate). Single source of
+            truth via CONTENT_FACTS so the counts can never drift. */}
+        <motion.div
           custom={4}
           variants={variants}
           initial="hidden"
           animate="visible"
-          className="font-mono text-[12px] uppercase tracking-label text-on-iron-muted"
+          className="mt-2 flex w-full flex-col gap-3"
         >
-          One payment · access until you pass · no card to start
-        </motion.p>
+          <div className="flex w-full items-stretch gap-5 border-t border-on-iron/15 pt-4">
+            {[
+              { value: formatCount(CONTENT_FACTS.questionCount), label: 'audited questions' },
+              { value: formatCount(CONTENT_FACTS.lessonCount), label: 'guided lessons' },
+              { value: '1 payment', label: 'yours until you pass' },
+            ].map((s) => (
+              <div key={s.label} className="flex flex-1 flex-col gap-1">
+                <span className="whitespace-nowrap font-mono text-[15px] font-bold leading-none text-white sm:text-[17px]">
+                  {s.value}
+                </span>
+                <span className="font-mono text-[10px] uppercase tracking-label text-on-iron-muted">
+                  {s.label}
+                </span>
+              </div>
+            ))}
+          </div>
+          <p className="font-mono text-[12px] uppercase tracking-label text-on-iron-muted">
+            No card to start
+          </p>
+        </motion.div>
       </div>
     </div>
   );

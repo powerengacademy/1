@@ -53,11 +53,14 @@ export function ExamSelectStep({
   const dateError = examDate && examDate < today ? 'Pick today or a date in the future.' : undefined;
   const canSubmit = Boolean(selectedPaper) && name.trim().length > 0 && !dateError && !pending;
 
+  // "real exam question" was an honesty leak (implies we hold SOPEEC content —
+  // we ship original SOPEEC-STYLE questions); the dynamic paper code makes the
+  // next-step reward specific to the paper just picked (goal-gradient).
   const ctaLabel = !selectedPaper
-    ? 'Choose your paper'
+    ? 'Pick your paper above'
     : !name.trim()
       ? 'Enter your name to continue'
-      : 'See a real exam question →';
+      : `Try a ${selectedPaper}-style exam question →`;
 
   const displayClasses: ClassLevel[] = ['4th', '3rd'];
   const allPapers = displayClasses.flatMap((cls) => (PAPERS_BY_CLASS[cls] ?? []) as PaperCode[]);

@@ -4,6 +4,7 @@ import { Button, Card, Container, Eyebrow, SectionHeading, Stat } from '@/compon
 import { Reveal, RevealGroup } from '@/components/marketing';
 import { CONTENT_FACTS, SITE, formatCount } from '@/contracts';
 import { JsonLd, absoluteUrl, organizationJsonLd } from '@/modules/marketing';
+import { EXTERNAL_REFERENCE_FEES } from '@/modules/payments/pricing';
 
 export const metadata: Metadata = {
   title: 'The science of learning',
@@ -41,6 +42,24 @@ const METHODS = [
   },
 ] as const;
 
+/** The chain of custody every served question passes through — real, checkable
+ *  provenance (original authorship, 1st-class chief sign-off, independent
+ *  third-party answer-key audit). No claims beyond what we have done. */
+const VERIFICATION_GATES = [
+  {
+    title: 'Written to the syllabus',
+    body: 'Every question is original, written to the published SOPEEC syllabus and its real exam weightings. Nothing is scraped from forums, recycled from an old bank, or lifted from a textbook.',
+  },
+  {
+    title: 'Signed off by a chief',
+    body: 'A 1st-class chief power engineer — the highest ticket in the trade — reviews the bank and puts that ticket behind it. Not an anonymous "subject-matter expert": a rank you can weigh.',
+  },
+  {
+    title: 'Audited by an outsider',
+    body: 'An independent third party audited the answer keys question by question, and every error the audit caught was corrected before that question could reach a learner. One bad key silently teaches you the wrong answer until exam day — so we do not grade our own homework.',
+  },
+] as const;
+
 export default function SciencePage() {
   return (
     <div className="contents">
@@ -74,6 +93,32 @@ export default function SciencePage() {
         </RevealGroup>
       </Container>
 
+      {/* Verification provenance — the chain of custody behind every question.
+          Named gates, in order, that a skeptical reader can interrogate — the
+          honest counter to anonymous "SME reviewed" badges. */}
+      <Container as="section" id="verification" className="scroll-mt-24 py-12 sm:py-16">
+        <SectionHeading
+          align="center"
+          eyebrow="How a question earns its place"
+          title="Three gates before a question ever reaches you"
+          sub="Wrong answers in this trade have consequences, so the bank is built like plant equipment: specified, inspected, and signed off."
+          className="mx-auto"
+        />
+        <RevealGroup className="mt-12 grid gap-5 sm:grid-cols-3">
+          {VERIFICATION_GATES.map((gate, i) => (
+            <Reveal key={gate.title} className="h-full">
+              <Card padding="lg" className="flex h-full flex-col gap-3">
+                <span className="font-mono text-label uppercase tracking-label text-accent">
+                  Gate 0{i + 1}
+                </span>
+                <h3 className="font-serif text-card-h3 font-semibold text-text">{gate.title}</h3>
+                <p className="text-body text-text-secondary">{gate.body}</p>
+              </Card>
+            </Reveal>
+          ))}
+        </RevealGroup>
+      </Container>
+
       {/* Rigor — the verified proof, no claims we haven't earned. */}
       <Container as="section" className="py-12 sm:py-16">
         <Reveal standalone>
@@ -90,6 +135,60 @@ export default function SciencePage() {
               <Stat value="Independent" label="Third-party answer-key audit" tone="success" align="center" />
               <Stat value={formatCount(CONTENT_FACTS.lessonCount)} label="Guided lessons" align="center" />
             </div>
+          </Card>
+        </Reveal>
+      </Container>
+
+      {/* Radical transparency — the anti-testimonial. We cannot outnumber anyone's
+          reviews honestly yet, so we out-honest them: say why the section is empty
+          and exactly what will fill it. No fabricated social proof, ever. */}
+      <Container as="section" className="py-12 sm:py-16">
+        <Reveal standalone>
+          <Card padding="lg" className="mx-auto flex max-w-3xl flex-col gap-4">
+            <Eyebrow>What we won&apos;t show you</Eyebrow>
+            <h2 className="font-serif text-display-2 font-semibold leading-tight text-text">
+              No testimonials. No invented pass rate. Not yet.
+            </h2>
+            <p className="text-body text-text-secondary">
+              We&apos;re the new academy in this trade. Every glowing review you could read here
+              today would be one we wrote ourselves — and if we&apos;d fake a testimonial, you
+              shouldn&apos;t trust our answer keys either. So this section stays empty until it can
+              be filled honestly.
+            </p>
+            <p className="text-body text-text-secondary">
+              The deal we&apos;ll keep: learners report their real exam results inside the platform,
+              and once enough papers have been sat we&apos;ll publish the true pass rate — whatever
+              it turns out to be. Until then, judge us on what you can check right now: the three
+              gates above, and a first lesson that costs nothing.
+            </p>
+            <p className="text-body text-text-secondary">
+              And the line other sites bury in the footer, in plain sight:{' '}
+              {SITE.notAffiliatedDisclaimer} Nobody accredits us and nobody sponsors us — the only
+              way we win is if you pass.
+            </p>
+            <p className="font-mono text-label uppercase tracking-label text-text-muted">
+              Reviews written by us: 0 · Reviews paid for: 0 · Numbers published before they&apos;re
+              real: 0
+            </p>
+          </Card>
+        </Reveal>
+      </Container>
+
+      {/* Risk reversal — the guarantee carries the trust load testimonials would. */}
+      <Container as="section" className="py-12 sm:py-16">
+        <Reveal standalone>
+          <Card variant="feature" padding="lg" className="flex flex-col items-center gap-4 text-center">
+            <Eyebrow>The guarantee</Eyebrow>
+            <p className="max-w-2xl font-serif text-display-2 font-semibold leading-tight text-text">
+              Fail the paper, and your access reopens free.
+            </p>
+            <p className="max-w-prose text-body text-text-secondary">
+              Complete the program and sit your exam; if you fall short anyway, your full access
+              reopens free until you pass — no second payment, no arguing. ABSA&apos;s published
+              re-write fee is ${EXTERNAL_REFERENCE_FEES.absaReExamFeePerPaperCad.toFixed(2)} a paper
+              and the next sitting can be months away. Your prep should carry some of that risk.
+              Ours does.
+            </p>
           </Card>
         </Reveal>
       </Container>

@@ -58,7 +58,7 @@ export function HookQuestionStep({
           ? `Here's the kind of question you'll face, ${name}.`
           : "Here's the kind of question you'll face."
       }
-      subtitle="Answer honestly — this isn't scored. It's a preview of what's on the real exam."
+      subtitle="Answer honestly — this isn't scored. It's the standard your real paper will hold you to."
       footer={
         <>
           <Button
@@ -141,6 +141,14 @@ export function HookQuestionStep({
                 {distractorNote}
               </p>
             )}
+
+            {/* Name what they just experienced — the per-distractor note IS the
+                product demo (the one thing a static sample question can't match). */}
+            <p className="text-[14px] leading-normal text-text-muted">
+              {correct
+                ? 'The real paper stacks harder ones behind it — the free placement finds which topics would catch you.'
+                : "That note answered the exact option you chose — not a generic explanation. That's how the Chief teaches."}
+            </p>
           </motion.div>
         )}
       </AnimatePresence>
