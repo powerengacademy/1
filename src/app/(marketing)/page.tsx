@@ -97,7 +97,13 @@ export default function HomePage() {
           clear-right); a bottom vignette anchors the lower copy + buttons; and the copy
           carries a soft text-shadow (in HeroEntrance) so nothing washes out on bright frames. */}
       <section className="relative min-h-[86vh] overflow-hidden bg-iron">
-        <HeroVideoBackground src="/PEP.Mainpage.BGVideo.mp4" />
+        {/* Video = desktop texture only. On mobile it sat 90% hidden behind the
+            old hero card and only cost contrast — the fold rebuild puts copy
+            directly on solid cast-iron there (maximum figure-ground, faster LCP);
+            the founder's plant footage keeps its full presence on desktop. */}
+        <div aria-hidden="true" className="absolute inset-0 hidden sm:block">
+          <HeroVideoBackground src="/PEP.Mainpage.BGVideo.mp4" />
+        </div>
         <div
           aria-hidden="true"
           className="absolute inset-0 bg-gradient-to-r from-[rgba(26,22,17,0.94)] via-[rgba(26,22,17,0.74)] to-[rgba(26,22,17,0.20)]"
