@@ -151,7 +151,7 @@ function ReferenceResult({ entry }: { entry: Extract<CodeLookupEntry, { kind: 'r
 // Entry card — collapsible
 // ---------------------------------------------------------------------------
 
-function EntryCard({ entry }: { entry: CodeLookupEntry }) {
+export function EntryCard({ entry }: { entry: CodeLookupEntry }) {
   const [expanded, setExpanded] = React.useState(false);
 
   return (

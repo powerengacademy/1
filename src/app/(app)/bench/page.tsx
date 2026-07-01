@@ -1,15 +1,19 @@
 import type { Metadata } from 'next';
-import { ComingSoon } from '@/components/coming-soon';
+import { BenchClient } from './bench-client';
 
-export const metadata: Metadata = { title: 'The Instrument Bench' };
+export const metadata: Metadata = {
+  title: 'The Instrument Bench',
+  description:
+    'Steam & refrigerant property tables, a searchable formula reference, and a map of where every topic lives in the codes — the reference bench for SOPEEC exam prep.',
+};
 export const dynamic = 'force-dynamic';
 
+/**
+ * The Tools zone's real surface (feature roadmap #11/#12) — replaces the bare
+ * Coming-Soon stub. Tables + formulas + code map ship from the existing
+ * verified-flagged dataset; working calculators + the jurisdiction navigator
+ * hold honest SOON slots inside the page.
+ */
 export default function BenchPage() {
-  return (
-    <ComingSoon
-      eyebrow="Tools"
-      title="The Instrument Bench"
-      description="Steam & refrigerant tables, working calculators (boiler efficiency, combustion & excess-air, PRV capacity, refrigeration COP, pump head), and a mastery-aware formula reference — each one shows its work and hands you straight into a drill. Plus a province-by-province jurisdiction navigator for booking your exam. Landing soon."
-    />
-  );
+  return <BenchClient />;
 }

@@ -1,4 +1,5 @@
-import { Card, CardHeader, CardTitle, ProgressRing, Stat, Callout } from '@/components/ui';
+import Link from 'next/link';
+import { Button, Card, CardHeader, CardTitle, ProgressRing, Stat, Callout } from '@/components/ui';
 import { studyPlanMessage, type StudyPlan } from '../study-plan';
 
 /**
@@ -53,6 +54,13 @@ export function StudyPlanCard({
       <Callout tone={ready ? 'live' : 'amber'} className="mt-4">
         {message}
       </Callout>
+
+      {/* One steering action: route to the ONE home (/learn), where the flow
+          engine serves the actual next step. This is a pointer, not a second
+          home — the message above says what to do; this is how you go do it. */}
+      <Button asChild variant="ghost" className="mt-4 w-full">
+        <Link href="/learn">{ready ? 'Keep it sharp — open your rounds' : "Go to today's session →"}</Link>
+      </Button>
     </Card>
   );
 }

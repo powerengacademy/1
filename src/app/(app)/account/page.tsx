@@ -9,6 +9,7 @@ import { MyCourses } from '@/modules/academy/components/my-courses';
 import { getBillingStatus } from '@/modules/payments/portal';
 import { getFocusOptions } from '@/modules/learning/focus-data';
 import { FocusSelector } from '@/modules/learning/components/focus-selector';
+import { GuaranteeLedger } from '@/modules/payments/components/guarantee-ledger';
 import { ReportProblem } from '@/components/feedback/report-problem';
 import { reportServerError } from '@/lib/monitoring/report';
 
@@ -125,6 +126,11 @@ export default async function AccountPage({
             />
           )}
         </Card>
+
+        {/* Access-until-you-pass ledger — the pricing promise made visible, exactly
+            where a subscription rival would be showing a renewal invoice. Self-hides
+            for learners with no one-time Pass. */}
+        <GuaranteeLedger />
 
         {/* Focused paper — only renders for learners with 2+ papers in their class.
             Switching focus is free and never touches another paper's progress. */}

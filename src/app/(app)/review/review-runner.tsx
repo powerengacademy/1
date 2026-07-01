@@ -104,12 +104,19 @@ export function ReviewRunner({ cards, topicTitles, isSample }: ReviewRunnerProps
     return (
       <EmptyState
         icon={CheckCircle2}
-        title="All caught up"
-        description="You have no reviews due today. Spaced repetition will resurface cards as they come due — check back tomorrow."
+        title="Nothing fading today"
+        description="Your review queue is clear — everything you've learned is holding. The scheduler resurfaces each card at the exact moment it starts to fade, so an empty queue is the system working, not a day off."
         action={
-          <Button asChild>
-            <Link href="/learn">Back to today&apos;s plan</Link>
-          </Button>
+          // The most-seen daily state deserves real forward paths, not a lone
+          // back-link: continue the plan, or bank extra reps while fresh.
+          <div className="flex flex-wrap items-center justify-center gap-3">
+            <Button asChild>
+              <Link href="/learn">Continue today&apos;s plan</Link>
+            </Button>
+            <Button asChild variant="ghost">
+              <Link href="/practice">Drill ahead instead</Link>
+            </Button>
+          </div>
         }
       />
     );

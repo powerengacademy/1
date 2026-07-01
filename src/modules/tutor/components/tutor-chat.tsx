@@ -551,9 +551,27 @@ export function TutorChat({
                 'Ready when you are.'
               )}
             </p>
-            <p className="mt-1 text-body text-text-muted">
-              Ask a question — or just say &ldquo;quiz me&rdquo; to start a drill.
-            </p>
+            {/* Quick-start actions — the empty state used to INSTRUCT ("just say
+                quiz me") instead of offering a button. One tap starts the session;
+                each chip sends a real first message through the normal pipeline. */}
+            <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+              {[
+                { label: 'Quiz me', message: 'Quiz me — one question at a time.' },
+                { label: 'Teach me this from the top', message: 'Teach me this objective from the top, one chunk at a time.' },
+                { label: 'Show me a worked example', message: 'Walk me through a worked example on this objective, step by step.' },
+              ].map((chip) => (
+                <button
+                  key={chip.label}
+                  type="button"
+                  onClick={() => void send(chip.message)}
+                  disabled={streaming || capHit}
+                  className="inline-flex min-h-[44px] items-center rounded-pill border border-accent-line bg-accent-soft px-4 text-body-sm font-medium text-accent transition-colors duration-fast hover:border-accent focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-accent focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50"
+                >
+                  {chip.label}
+                </button>
+              ))}
+            </div>
+            <p className="mt-3 text-body-sm text-text-muted">Or type any question below.</p>
           </motion.div>
         ) : (
           // Each turn fades/rises in as it lands (smooth send + receive).

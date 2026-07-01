@@ -19,10 +19,13 @@ export function ContextBar({ account }: { account: React.ReactNode }) {
         <Link
           href="/learn"
           aria-label="Power Eng Academy — home"
-          className="flex shrink-0 items-center gap-2 font-saira text-base font-semibold tracking-logo text-text"
+          className="flex shrink-0 items-center gap-2 whitespace-nowrap font-saira text-sm font-semibold tracking-logo text-text sm:text-base"
         >
           <span className="inline-block h-2 w-2 rounded-full bg-accent" aria-hidden="true" />
-          <span className="hidden sm:inline">Power Eng Academy</span>
+          {/* Always show the wordmark — below sm this used to collapse to a bare,
+              unlabeled dot (the app's only brand mark on mobile). The Jump pill is
+              flex-1 min-w-0, so it absorbs the width. */}
+          Power Eng Academy
         </Link>
         <button
           type="button"
