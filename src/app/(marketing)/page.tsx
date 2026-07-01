@@ -97,9 +97,9 @@ const LADDER = [
     cadence: 'one-time · until you pass',
     blurb:
       "The paper you're writing — every lesson, the full question bank, the exam simulator, and your tutor. One payment, no monthly clock.",
-    // Papers pick their class/paper in the funnel → keep these on the pricing page.
-    cta: 'See pricing',
-    href: '/pricing',
+    // Highest-intent click → straight into the paper picker (no extra /pricing hop).
+    cta: 'Choose your paper',
+    href: '/onboarding',
     priceKey: null,
     featured: true,
   },
@@ -160,7 +160,7 @@ export default function HomePage() {
                   <h3 className="font-serif text-card-h3 font-semibold text-text">{tier.tier}</h3>
                   {tier.featured && (
                     <Badge tone="live" mono>
-                      POPULAR
+                      RECOMMENDED
                     </Badge>
                   )}
                 </div>
@@ -234,7 +234,7 @@ export default function HomePage() {
           {[
             { value: `$${(INCUMBENT_THIRD_CLASS_CAD - PRICES_CAD.LEVEL_PASS['3rd']).toLocaleString()}`, label: 'Saved vs competitors · 3rd Class', tone: 'live' as const },
             { value: 'Live', label: 'Adaptive engine tracks your readiness', tone: 'live' as const },
-            { value: '∞', label: 'Access until you pass', tone: 'live' as const },
+            { value: 'One payment', label: 'Yours until you pass — fail it, the next window is on us', tone: 'live' as const },
           ].map((s) => (
             <Reveal key={s.label}>
               <Card padding="lg" className="flex h-full items-center justify-center">
