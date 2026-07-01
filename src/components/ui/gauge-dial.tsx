@@ -217,12 +217,19 @@ export function GaugeDial({
       aria-valuemax={100}
       aria-valuetext={valuetext}
       aria-label={label}
-      className={cn('inline-block', className)}
+      className={cn('mx-auto block w-full', className)}
+      style={{ maxWidth: svgW }}
       {...rest}
     >
       {/* Top headroom for the upper label; marker gauges add bottom room (svgH) so
           the PASS/READY end-labels don't clip. Width unchanged → no horizontal rescale. */}
-      <svg width={svgW} height={svgH} viewBox={`${-sidePad} ${-topPad} ${svgW} ${svgH}`} aria-hidden="true">
+      <svg
+        width={svgW}
+        height={svgH}
+        viewBox={`${-sidePad} ${-topPad} ${svgW} ${svgH}`}
+        className="block h-auto w-full"
+        aria-hidden="true"
+      >
         {ticks}
         <path d={semicircle} stroke={TRACK_COLOR} strokeWidth={arcW} strokeLinecap="round" fill="none" />
         {pct > 0 &&
