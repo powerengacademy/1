@@ -40,9 +40,15 @@ export async function checkRateLimit(
   const windowMs = windowSeconds * 1000;
   const windowStartMs = Math.floor(Date.now() / windowMs) * windowMs;
   const resetAt = windowStartMs + windowMs;
-  // No service role (keyless dev/CI): the limiter can't run, so it can't enforce.
-  // Allow — local/dev/test must work, and there's no real abuse surface there.
+  // No service role. In PRODUCTION this must never happen (env.server refuses to
+  // boot without the key — audit P0-2); if we somehow reach here in prod, FAIL
+  // CLOSED rather than silently disable the limiter and wave abuse through. In
+  // keyless dev/CI/preview the limiter can't run and there's no abuse surface, so
+  // allow — local/dev/test must work.
   if (!isAdminConfigured()) {
+    if (process.env.NODE_ENV === 'production') {
+      return { allowed: false, count: limit + 1, limit, resetAt };
+    }
     return { allowed: true, count: 0, limit, resetAt };
   }
   // Used when the limiter errors while configured: FAIL CLOSED (abuse prevention).

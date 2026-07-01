@@ -414,6 +414,7 @@ export type Database = {
           expires_at: string | null;
           pass_guarantee_until: string | null;
           stripe_payment_id: string | null;
+          last_event_at: number | null;
           created_at: string;
         };
         Insert: {
@@ -427,6 +428,7 @@ export type Database = {
           expires_at?: string | null;
           pass_guarantee_until?: string | null;
           stripe_payment_id?: string | null;
+          last_event_at?: number | null;
           created_at?: string;
         };
         Update: {
@@ -440,6 +442,7 @@ export type Database = {
           expires_at?: string | null;
           pass_guarantee_until?: string | null;
           stripe_payment_id?: string | null;
+          last_event_at?: number | null;
           created_at?: string;
         };
         Relationships: [
@@ -1403,6 +1406,7 @@ export type Database = {
           cancel_at_period_end: boolean;
           course_id: string | null;
           paper_id: string | null;
+          last_event_at: number | null;
           created_at: string;
           updated_at: string;
         };
@@ -1418,6 +1422,7 @@ export type Database = {
           cancel_at_period_end?: boolean;
           course_id?: string | null;
           paper_id?: string | null;
+          last_event_at?: number | null;
           created_at?: string;
           updated_at?: string;
         };
@@ -1433,6 +1438,7 @@ export type Database = {
           cancel_at_period_end?: boolean;
           course_id?: string | null;
           paper_id?: string | null;
+          last_event_at?: number | null;
           created_at?: string;
           updated_at?: string;
         };
@@ -1678,6 +1684,24 @@ export type Database = {
             referencedColumns: ["id"];
           },
         ];
+      };
+      webhook_events: {
+        Row: {
+          event_id: string;
+          event_type: string | null;
+          processed_at: string;
+        };
+        Insert: {
+          event_id: string;
+          event_type?: string | null;
+          processed_at?: string;
+        };
+        Update: {
+          event_id?: string;
+          event_type?: string | null;
+          processed_at?: string;
+        };
+        Relationships: [];
       };
     };
     Views: { [_ in never]: never };

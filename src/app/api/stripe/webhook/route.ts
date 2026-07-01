@@ -17,6 +17,7 @@ import {
   revokeSubscriptionByCustomer,
 } from '@/modules/payments/fulfillment';
 import { captureServerEvent } from '@/lib/analytics/capture';
+import { createAdminClient, isAdminConfigured } from '@/lib/supabase/admin';
 import { PRICE_KEYS } from '@/contracts';
 
 /**
@@ -92,6 +93,25 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ received: true, ignored: event.type });
   }
 
+  // Idempotency ledger (audit P0-1): short-circuit any event id already fulfilled.
+  // Reprocessing is safe by construction (idempotent-by-key + the monotonicity
+  // guard below), so this is a fast-path/safety-net rather than the sole defense:
+  // on a transient fulfillment failure we intentionally do NOT record the id, so
+  // Stripe's retry re-processes it. Only runs when the admin client is available
+  // (production always is — see the boot assertion in env.server).
+  const admin = isAdminConfigured() ? createAdminClient() : null;
+  const eventCreatedAt = event.created; // Stripe event.created — unix seconds.
+  if (admin) {
+    const { data: seen } = await admin
+      .from('webhook_events')
+      .select('event_id')
+      .eq('event_id', event.id)
+      .maybeSingle();
+    if (seen) {
+      return NextResponse.json({ received: true, duplicate: true });
+    }
+  }
+
   try {
     switch (event.type) {
       case 'checkout.session.completed': {
@@ -110,7 +130,7 @@ export async function POST(req: NextRequest) {
             priceKey: session.metadata?.priceKey,
             stripePaymentId: paymentIntentId(session.payment_intent),
           });
-          if (grant) await applyEnrollmentGrant(grant);
+          if (grant) await applyEnrollmentGrant(grant, eventCreatedAt);
           // Practice subscription is PER-PAPER: scope the learner's focus to the paper
           // they bought (it grants via tier, not an enrollment, so it's handled here).
           if (
@@ -159,7 +179,7 @@ export async function POST(req: NextRequest) {
           priceKey: session.metadata?.priceKey,
           stripePaymentId: paymentIntentId(session.payment_intent),
         });
-        if (grant) await applyEnrollmentGrant(grant);
+        if (grant) await applyEnrollmentGrant(grant, eventCreatedAt);
         break;
       }
       case 'customer.subscription.created':
@@ -169,7 +189,7 @@ export async function POST(req: NextRequest) {
         const upsert = subscriptionUpsertFromStripe(parseSubscription(sub));
         if (upsert) {
           // A deleted subscription is reported with its terminal status by Stripe.
-          await applySubscriptionUpsert(upsert);
+          await applySubscriptionUpsert(upsert, eventCreatedAt);
         } else {
           console.warn('[stripe/webhook] subscription event missing userId metadata', sub.id);
         }
@@ -189,10 +209,10 @@ export async function POST(req: NextRequest) {
           // A subscription charge carries an invoice -> revoke the subscription; a one-time
           // Pass charge has no invoice -> revoke its enrollment by payment intent.
           if (charge.invoice && typeof charge.customer === 'string') {
-            await revokeSubscriptionByCustomer(charge.customer);
+            await revokeSubscriptionByCustomer(charge.customer, eventCreatedAt);
           } else {
             const pi = paymentIntentId(charge.payment_intent as string | { id: string } | null);
-            if (pi) await revokeEnrollmentsByPayment(pi);
+            if (pi) await revokeEnrollmentsByPayment(pi, eventCreatedAt);
           }
         }
         break;
@@ -201,14 +221,24 @@ export async function POST(req: NextRequest) {
         // A chargeback revokes the granted access immediately (risk decision).
         const dispute = event.data.object as Stripe.Dispute;
         const pi = paymentIntentId(dispute.payment_intent as string | { id: string } | null);
-        if (pi) await revokeEnrollmentsByPayment(pi);
+        if (pi) await revokeEnrollmentsByPayment(pi, eventCreatedAt);
         break;
       }
     }
   } catch (err) {
     console.error('[stripe/webhook] fulfillment failed', event.type, err);
-    // 500 -> Stripe retries; fulfillment is idempotent so retries are safe.
+    // 500 -> Stripe retries; fulfillment is idempotent + monotonic so retries are
+    // safe. We deliberately did NOT record this event id, so the retry reprocesses.
     return NextResponse.json({ error: 'Fulfillment failed.' }, { status: 500 });
+  }
+
+  // Fulfillment succeeded — record the event id so redeliveries short-circuit.
+  // Best-effort: a duplicate (23505) just means a concurrent delivery beat us to
+  // it and the resulting state is identical; nothing to undo.
+  if (admin) {
+    await admin
+      .from('webhook_events')
+      .insert({ event_id: event.id, event_type: event.type });
   }
 
   return NextResponse.json({ received: true });

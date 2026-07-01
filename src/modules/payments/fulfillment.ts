@@ -12,8 +12,18 @@ import type { ClassLevel } from '@/contracts';
  * stripe_subscription_id / (user_id, course_id) so Stripe redeliveries are safe.
  */
 
-/** Upsert a subscription row from a verified webhook event. */
-export async function applySubscriptionUpsert(upsert: SubscriptionUpsert): Promise<void> {
+/**
+ * Upsert a subscription row from a verified webhook event.
+ *
+ * `eventCreatedAt` is the Stripe event.created (unix seconds). It powers the
+ * monotonicity guard (audit P0-1): an OLDER event must never overwrite a NEWER
+ * state, so a delayed retry of subscription.updated(active) that lands after
+ * subscription.deleted can't resurrect a canceled subscription.
+ */
+export async function applySubscriptionUpsert(
+  upsert: SubscriptionUpsert,
+  eventCreatedAt?: number,
+): Promise<void> {
   const admin = createAdminClient();
 
   const payload = {
@@ -27,6 +37,7 @@ export async function applySubscriptionUpsert(upsert: SubscriptionUpsert): Promi
     cancel_at_period_end: upsert.cancelAtPeriodEnd,
     course_id: upsert.courseId,
     paper_id: upsert.paperId,
+    last_event_at: eventCreatedAt ?? null,
     updated_at: new Date().toISOString(),
   };
 
@@ -34,23 +45,30 @@ export async function applySubscriptionUpsert(upsert: SubscriptionUpsert): Promi
   if (upsert.stripeSubscriptionId) {
     const { data: existing } = await admin
       .from('subscriptions')
-      .select('id, tier, course_id, paper_id')
+      .select('id, tier, course_id, paper_id, last_event_at')
       .eq('stripe_subscription_id', upsert.stripeSubscriptionId)
       .maybeSingle();
 
     if (existing) {
+      const ex = existing as {
+        id: string;
+        tier: string | null;
+        course_id: string | null;
+        paper_id: string | null;
+        last_event_at: number | null;
+      };
+      // Monotonicity guard (audit P0-1): skip a stale/out-of-order event that is
+      // older than the last one applied to this row. Stripe redelivers and can
+      // reorder; without this a late retry flips a canceled sub back to active.
+      if (eventCreatedAt != null && ex.last_event_at != null && eventCreatedAt < ex.last_event_at) {
+        return;
+      }
       // A paid $49 paper-switch updates this row's course_id/paper_id directly, but the
       // Stripe subscription's metadata still carries the ORIGINAL paper (the switch is a
       // one-time payment with no subscription.* event). So a later customer.subscription.*
       // event would re-derive the stale paper and REVERT the switch. The bound paper is
       // authoritative in the DB once set — preserve an existing practice scope rather than
       // clobbering it from stale metadata. (A null existing scope is still backfilled.)
-      const ex = existing as {
-        id: string;
-        tier: string | null;
-        course_id: string | null;
-        paper_id: string | null;
-      };
       if (ex.tier === 'practice' && ex.paper_id) {
         payload.course_id = ex.course_id;
         payload.paper_id = ex.paper_id;
@@ -115,7 +133,10 @@ export async function applyPracticePaperSwitch(input: {
  * papers in a class (each a Paper Pass) plus possibly a whole-class Class Pass,
  * so the paper scope is part of the key.
  */
-export async function applyEnrollmentGrant(grant: EnrollmentGrant): Promise<void> {
+export async function applyEnrollmentGrant(
+  grant: EnrollmentGrant,
+  eventCreatedAt?: number,
+): Promise<void> {
   const admin = createAdminClient();
 
   // Bound the access window (founder-confirmed model): 6 months, extended to
@@ -134,13 +155,19 @@ export async function applyEnrollmentGrant(grant: EnrollmentGrant): Promise<void
   // the right existing row so we never collide a paper grant with a class grant.
   let query = admin
     .from('enrollments')
-    .select('id')
+    .select('id, last_event_at')
     .eq('user_id', grant.userId)
     .eq('course_id', grant.courseId);
   query = grant.paperId ? query.eq('paper_id', grant.paperId) : query.is('paper_id', null);
   const { data: existing } = await query.maybeSingle();
 
   if (existing) {
+    const ex = existing as { id: string; last_event_at: number | null };
+    // Monotonicity guard (audit P0-1): a replayed/older checkout event must not
+    // re-activate an enrollment that a NEWER refund/dispute event deactivated.
+    if (eventCreatedAt != null && ex.last_event_at != null && eventCreatedAt < ex.last_event_at) {
+      return;
+    }
     await admin
       .from('enrollments')
       .update({
@@ -148,8 +175,9 @@ export async function applyEnrollmentGrant(grant: EnrollmentGrant): Promise<void
         source: grant.source,
         expires_at: expiresAt,
         stripe_payment_id: grant.stripePaymentId,
+        last_event_at: eventCreatedAt ?? ex.last_event_at,
       })
-      .eq('id', existing.id);
+      .eq('id', ex.id);
     return;
   }
 
@@ -161,6 +189,7 @@ export async function applyEnrollmentGrant(grant: EnrollmentGrant): Promise<void
     active: true,
     expires_at: expiresAt,
     stripe_payment_id: grant.stripePaymentId,
+    last_event_at: eventCreatedAt ?? null,
   });
 }
 
@@ -170,12 +199,18 @@ export async function applyEnrollmentGrant(grant: EnrollmentGrant): Promise<void
  * chargeback removes exactly the access that payment granted — no more "refund
  * and keep the library forever".
  */
-export async function revokeEnrollmentsByPayment(paymentIntentId: string): Promise<void> {
+export async function revokeEnrollmentsByPayment(
+  paymentIntentId: string,
+  eventCreatedAt?: number,
+): Promise<void> {
   if (!paymentIntentId) return;
   const admin = createAdminClient();
+  // Stamp last_event_at so a later-arriving OLDER grant event can't re-activate
+  // this enrollment via the monotonicity guard (audit P0-1). Refund/dispute
+  // events always post AFTER the grant, so this is the newer event.
   await admin
     .from('enrollments')
-    .update({ active: false })
+    .update({ active: false, last_event_at: eventCreatedAt ?? null })
     .eq('stripe_payment_id', paymentIntentId);
 }
 
@@ -186,12 +221,21 @@ export async function revokeEnrollmentsByPayment(paymentIntentId: string): Promi
  * customer's live subscription(s) canceled so the resolver excludes them immediately; a later
  * customer.subscription.* event re-syncs the authoritative status (e.g. if the dispute is won).
  */
-export async function revokeSubscriptionByCustomer(stripeCustomerId: string): Promise<void> {
+export async function revokeSubscriptionByCustomer(
+  stripeCustomerId: string,
+  eventCreatedAt?: number,
+): Promise<void> {
   if (!stripeCustomerId) return;
   const admin = createAdminClient();
+  // Stamp last_event_at so a stale subscription.updated(active) retry that is
+  // OLDER than this revoke can't flip the row back to active (audit P0-1).
   await admin
     .from('subscriptions')
-    .update({ status: 'canceled', updated_at: new Date().toISOString() })
+    .update({
+      status: 'canceled',
+      last_event_at: eventCreatedAt ?? null,
+      updated_at: new Date().toISOString(),
+    })
     .eq('stripe_customer_id', stripeCustomerId)
     .in('status', ['active', 'trialing', 'past_due']);
 }

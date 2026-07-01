@@ -44,3 +44,29 @@ export const serverEnv = serverSchema.parse({
   RESEND_API_KEY: process.env.RESEND_API_KEY,
   EMAIL_FROM: process.env.EMAIL_FROM,
 });
+
+/**
+ * P0-2 (audit) — FAIL CLOSED on a mis-provisioned production runtime.
+ *
+ * If Supabase is configured (NEXT_PUBLIC_SUPABASE_URL set) but the service-role
+ * key is missing, the whole rate-limit + AI-cost defense silently fails OPEN:
+ * the limiter waves every request through and the tutor daily cap reads usage as
+ * 0, so any account can stream unlimited (billable) model turns and brute-force
+ * throttled endpoints. That must never happen in production. We throw here so the
+ * server refuses to boot loudly instead of running unprotected.
+ *
+ * Scoped intentionally: skipped during `next build` (secrets may be absent while
+ * compiling) and when Supabase is unconfigured (keyless dev/CI/preview — there is
+ * no real abuse surface and local/test must run).
+ */
+const isProdRuntime =
+  process.env.NODE_ENV === 'production' &&
+  process.env.NEXT_PHASE !== 'phase-production-build';
+const isSupabaseConfigured = Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL);
+if (isProdRuntime && isSupabaseConfigured && !serverEnv.SUPABASE_SERVICE_ROLE_KEY) {
+  throw new Error(
+    '[env.server] SUPABASE_SERVICE_ROLE_KEY is required in production when Supabase ' +
+      'is configured — without it the rate limiter and AI-cost cap fail OPEN. ' +
+      'Refusing to boot. Set SUPABASE_SERVICE_ROLE_KEY in the deployment environment.',
+  );
+}
