@@ -108,4 +108,11 @@ deep on day one.
 - ✅ #21 (partial) ⌘K palette → shipped (nav jump; semantic search pending)
 - ✅ Zone slots: Tools `/bench` + Community `/plant-floor` in nav with SOON states (2026-06-30)
 - ✅ #20 (partial) Resend transactional sender primitive + weekly-report cron wired (2026-07-01)
+- ✅ #11/#12 (first slice) The Instrument Bench → `/bench` real build: searchable property
+  tables + formula reference + code map from code-lookup-data.ts; calculators + jurisdiction
+  navigator hold in-page SOON slots (2026-07-01)
+- ✅ #19 Access-Until-Pass Guarantee Ledger → on `/account` (2026-07-01)
+- ✅ #2 (partial) Dashboard steering: weak-area DRILL→ affordances + path-to-exam-ready action
+  (full Control-Room reimagining still open) (2026-07-01)
+- ✅ Tutor quick-start chips (Quiz me / Teach me / Worked example) in the empty state (2026-07-01)
 - _(update this list as features land)_
