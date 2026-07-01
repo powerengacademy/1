@@ -46,27 +46,31 @@ export const serverEnv = serverSchema.parse({
 });
 
 /**
- * P0-2 (audit) — FAIL CLOSED on a mis-provisioned production runtime.
+ * P0-2 (audit) — LOUD alarm on a mis-provisioned production runtime.
  *
  * If Supabase is configured (NEXT_PUBLIC_SUPABASE_URL set) but the service-role
- * key is missing, the whole rate-limit + AI-cost defense silently fails OPEN:
- * the limiter waves every request through and the tutor daily cap reads usage as
- * 0, so any account can stream unlimited (billable) model turns and brute-force
- * throttled endpoints. That must never happen in production. We throw here so the
- * server refuses to boot loudly instead of running unprotected.
+ * key is missing, the rate-limit + AI-cost defense would otherwise fail OPEN. The
+ * ACTUAL enforcement lives in lib/security/rate-limit.ts, which now FAILS CLOSED
+ * (denies) in production when the admin client is unconfigured — so every abuse
+ * surface (tutor burst, tutor daily backstop, exam-grade, auth throttle,
+ * analytics) is protected even with the key absent. We deliberately do NOT throw
+ * here: a hard boot failure would black out the entire site (marketing, SEO, the
+ * whole funnel) over a single missing env var, which is a worse outcome than the
+ * already-closed abuse gap. Instead we log a loud, greppable alarm so the missing
+ * key is obvious in the deployment logs and the wakeup checklist.
  *
- * Scoped intentionally: skipped during `next build` (secrets may be absent while
- * compiling) and when Supabase is unconfigured (keyless dev/CI/preview — there is
- * no real abuse surface and local/test must run).
+ * Scoped: skipped during `next build` (secrets may be absent while compiling) and
+ * when Supabase is unconfigured (keyless dev/CI/preview — no real abuse surface).
  */
 const isProdRuntime =
   process.env.NODE_ENV === 'production' &&
   process.env.NEXT_PHASE !== 'phase-production-build';
 const isSupabaseConfigured = Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL);
 if (isProdRuntime && isSupabaseConfigured && !serverEnv.SUPABASE_SERVICE_ROLE_KEY) {
-  throw new Error(
-    '[env.server] SUPABASE_SERVICE_ROLE_KEY is required in production when Supabase ' +
-      'is configured — without it the rate limiter and AI-cost cap fail OPEN. ' +
-      'Refusing to boot. Set SUPABASE_SERVICE_ROLE_KEY in the deployment environment.',
+  // eslint-disable-next-line no-console
+  console.error(
+    '[env.server] ALARM: SUPABASE_SERVICE_ROLE_KEY is missing in a configured ' +
+      'production runtime. Abuse-protected endpoints are FAILING CLOSED (denying) ' +
+      'until it is set. Set SUPABASE_SERVICE_ROLE_KEY in the deployment environment.',
   );
 }
