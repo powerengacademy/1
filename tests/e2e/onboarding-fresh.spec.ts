@@ -34,7 +34,7 @@ test.beforeAll(async () => {
   admin = createClient(env.NEXT_PUBLIC_SUPABASE_URL!, env.SUPABASE_SERVICE_ROLE_KEY!, {
     auth: { autoRefreshToken: false, persistSession: false },
   });
-  email = `e2e-fresh-${Date.now()}@powerenguni.test`;
+  email = `e2e-fresh-${Date.now()}@powerengacademy.test`;
   const { data, error } = await admin.auth.admin.createUser({
     email,
     password: PASSWORD,
@@ -91,7 +91,7 @@ test('Start Free: /signup always surfaces a visible outcome (never silently noth
   // never silently dead-ends. (This project requires email confirmation, so a
   // real submit returns the "check your email" status; see the founder LOG for
   // the immediate-start gap, which is an auth/config decision.)
-  const signupEmail = `e2e-signup-${Date.now()}@powerenguni.test`;
+  const signupEmail = `e2e-signup-${Date.now()}@powerengacademy.test`;
   createdEmails.push(signupEmail);
 
   await page.goto('/signup');

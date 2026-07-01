@@ -7,7 +7,7 @@ import { test as setup, expect } from '@playwright/test';
  * lands on the focused learning hub (/learn) or the dashboard.
  */
 const authFile = 'tests/e2e/.auth/user.json';
-const EMAIL = process.env.E2E_EMAIL ?? 'e2e@powerenguni.test';
+const EMAIL = process.env.E2E_EMAIL ?? 'e2e@powerengacademy.test';
 const PASSWORD = process.env.E2E_PASSWORD ?? 'Test-Passw0rd1!';
 
 setup('authenticate', async ({ page }) => {

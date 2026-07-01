@@ -1,4 +1,4 @@
-# Power Eng Uni — Visual Direction V2 (Indigo / Bright / Animated)
+# Power Eng Academy — Visual Direction V2 (Indigo / Bright / Animated)
 
 **This redefines the look, not the structure.** Same token *names* as the existing
 `UI_DESIGN_SPEC.md` (so components don't need rewiring — only the values change), same

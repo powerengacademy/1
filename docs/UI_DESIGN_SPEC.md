@@ -1,4 +1,4 @@
-# Power Eng Uni — UI / Experience Spec (for a UI design engineer)
+# Power Eng Academy — UI / Experience Spec (for a UI design engineer)
 
 The target state by the end of the learning-space reorg (Stages 1–7). Describes the
 design language, navigation/IA, every page, the learning space, the motion system, and

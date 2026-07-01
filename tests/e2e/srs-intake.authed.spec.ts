@@ -35,7 +35,7 @@ test('practice serves real content; the review queue shows real due cards (never
     auth: { persistSession: false },
   });
   const { data: users } = await admin.auth.admin.listUsers({ perPage: 200 });
-  const uid = users.users.find((u) => u.email === 'e2e@powerenguni.test')?.id;
+  const uid = users.users.find((u) => u.email === 'e2e@powerengacademy.test')?.id;
   test.skip(!uid, 'e2e user not found');
 
   // Clean slate for this user's SRS cards.

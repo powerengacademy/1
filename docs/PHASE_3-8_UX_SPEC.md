@@ -1,10 +1,10 @@
-<!-- Auto-generated read-only UX & learning-architecture audit (Power Eng Uni). Generated 2026-06-23. Static-code analysis only; no product/app code was modified to produce this document. -->
+<!-- Auto-generated read-only UX & learning-architecture audit (Power Eng Academy). Generated 2026-06-23. Static-code analysis only; no product/app code was modified to produce this document. -->
 
-# Power Eng Uni — Definitive UX & Learning-Architecture Audit
+# Power Eng Academy — Definitive UX & Learning-Architecture Audit
 
 ## Executive Summary
 
-Power Eng Uni is, at its engine level, a genuinely well-built product: the diagnostic actually varies the learner's readiness, strong/weak topics, and pacing; the mastery bands, SRS scheduling, and exam-weighting assembly are researched and correct; the design system has a coherent shared motion language and a serious accessibility baseline (roving-tabindex radiogroups, skip links, reduced-motion gating, labeled inputs). The honesty engine is largely holding — inflated counts and the retired `$850` claim are deliberately absent. The problems are not foundational; they are integrity gaps between strong parts that were built by different hands and never reconciled.
+Power Eng Academy is, at its engine level, a genuinely well-built product: the diagnostic actually varies the learner's readiness, strong/weak topics, and pacing; the mastery bands, SRS scheduling, and exam-weighting assembly are researched and correct; the design system has a coherent shared motion language and a serious accessibility baseline (roving-tabindex radiogroups, skip links, reduced-motion gating, labeled inputs). The honesty engine is largely holding — inflated counts and the retired `$850` claim are deliberately absent. The problems are not foundational; they are integrity gaps between strong parts that were built by different hands and never reconciled.
 
 The single most damaging theme is **incoherence across surfaces about the two things that matter most: how ready the learner is, and what the product even is.** Four different surfaces (`/onboarding/plan`, `/academy`, `/dashboard`, `/learn`) express "how ready am I" as four different numbers against three different thresholds (65% SOPEEC pass, 80% mastery, mocks-gated readiness, raw class mastery). The same syllabus tier is labeled six-to-seven ways ("Paper," "Curriculum," "section," "objective," "unit," "topic," "Mastery"). And the instructor is sold as a "personal instructor" / first-person human on marketing and onboarding, but is an AI ("the Chief") in the product. A founder must pick one readiness definition, one vocabulary, and one honest instructor identity, then enforce each in shared code — these are the highest-leverage fixes because they touch trust on every screen.
 
@@ -1066,7 +1066,7 @@ These are contradictions no single-surface agent could see.
 ---
 
 # COURSE ORGANIZATION REDESIGN SPEC
-## Power Eng Uni — Course Map, Navigation & the Learning Ladder
+## Power Eng Academy — Course Map, Navigation & the Learning Ladder
 
 This is the implementation spec for the learning-space architecture: the course map, the canonical IA/labeling, the visible assessment ladder, and true continue/next-best-action. It builds directly on the shipped engine (`@/modules/learning`), the V2 indigo design system, and the existing UI primitives. Everything below is buildable against the current data contracts — where a contract must extend, the extension is named explicitly.
 
@@ -1444,7 +1444,7 @@ No breaking changes: every addition is additive to shipped contracts, and the en
 
 ---
 
-# ANIMATION REDESIGN SPEC — Power Eng Uni (V2 "Indigo / Bright / Animated")
+# ANIMATION REDESIGN SPEC — Power Eng Academy (V2 "Indigo / Bright / Animated")
 
 A buildable Framer Motion specification. It consolidates every motion constant into one source of truth, fixes the four off-system physics drifts found in Surface 10.C, replaces the raw-CSS transitions from 10.D, animates the dead-pop surfaces from 10.B, and defines one reduced-motion contract. All values are concrete and code-shaped.
 

@@ -1,4 +1,4 @@
-# Power Eng Uni — Platform Overhaul: Synthesis, Architecture & Decision Log
+# Power Eng Academy — Platform Overhaul: Synthesis, Architecture & Decision Log
 
 > **Status:** living document. Written 2026-06-27 at the start of the full-platform optimization pass (branch `opus-platform-overhaul`). This is deliverable #1 (synthesis) + the architecture + the running founder-decision log + the resume checkpoint. Updated as work lands.
 >

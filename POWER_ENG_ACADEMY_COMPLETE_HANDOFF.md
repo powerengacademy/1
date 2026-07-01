@@ -1,11 +1,11 @@
-# POWER ENG UNI — COMPLETE PROJECT HANDOFF
+# POWER ENG ACADEMY — COMPLETE PROJECT HANDOFF
 *Everything. From day one to now. For a new Claude Code advisor window.*
 
 ---
 
 # PART 1 — WHAT THIS IS
 
-**Power Eng Uni** (powerenguni.ca) is an AI-native exam-prep academy for Canadian power-engineering certification (SOPEEC exams — 4th class and 3rd class, scaling toward 1st). It is a one-person company built by **Nidal**, a certified 4th-class power engineer studying for his 3rd, with rare founder-market-fit (he is his own customer). A **1st-class chief engineer (his uncle)** is the SME reviewer and has already reviewed the content, found nothing wrong, and said the AI does it better.
+**Power Eng Academy** (powerengacademy.com) is an AI-native exam-prep academy for Canadian power-engineering certification (SOPEEC exams — 4th class and 3rd class, scaling toward 1st). It is a one-person company built by **Nidal**, a certified 4th-class power engineer studying for his 3rd, with rare founder-market-fit (he is his own customer). A **1st-class chief engineer (his uncle)** is the SME reviewer and has already reviewed the content, found nothing wrong, and said the AI does it better.
 
 **The original mandate (day one, 2026-06-15):** "Build a superior competitor to powerengineering101.com and a marketing plan to overtake them."
 
@@ -15,7 +15,7 @@
 - Reeds books, Quizlet decks, scattered practice-exam apps. All materials-not-teaching.
 - Provincial institutes (BCIT, SAIT, NAIT) — formal, expensive (~$600-850/paper).
 
-**THE WEDGE (the whole strategic thesis):** incumbents sell *materials* (a dry textbook + practice exams, $600+/paper). Power Eng Uni sells *teaching* — guided, science-based, adaptive, with an adaptive tutor the moment you're stuck — at a disruptive monthly price. The differentiation is defensible by *quality* (better teaching) rather than a copyable moat.
+**THE WEDGE (the whole strategic thesis):** incumbents sell *materials* (a dry textbook + practice exams, $600+/paper). Power Eng Academy sells *teaching* — guided, science-based, adaptive, with an adaptive tutor the moment you're stuck — at a disruptive monthly price. The differentiation is defensible by *quality* (better teaching) rather than a copyable moat.
 
 **THE DEEPEST TRUTH:** the entire value, moat, and survival rest on two NON-CODE things: (1) does the content actually TEACH (provable only by real exam pass rates + SME scrutiny), and (2) is it HONEST to a skeptical professional audience (one overclaim breaches it). Everything else — the UI, the funnel, the engine — is the vessel; content + honesty are the water.
 
@@ -138,7 +138,7 @@ Already baked into the template, all evidence-based: segmentation/one-idea-per-b
 - **Stripe + business entity + bank account** (required to charge).
 - **Anthropic API key** (live adaptive tutor; needed before cost-cap enforcement).
 - **Terms of Service + Privacy + pass-guarantee terms** (consumer-protection; the "access until you pass" guarantee has no defined terms and there's no /terms page).
-- **Deploy to powerenguni.ca** (a localhost-canonical SEO poisoning bug was already fixed — prod guard so localhost can't be the canonical).
+- **Deploy to powerengacademy.com** (a localhost-canonical SEO poisoning bug was already fixed — prod guard so localhost can't be the canonical).
 - **IP-lawyer gut-check** — BUT the PanGlobal Creative Commons release (2025) may moot this; verify the license (likely CC-BY = attribution). Nidal also states written permission obtained.
 - Already-shipped integrity fixes (don't redo): killed the false "first" claim in founder metadata; replaced the wrong "$850/exam-paper" stat (real ABSA fee ~$113; it conflated a course price) with the sourced "$600+/paper for a textbook + practice exam" competitor contrast; fixed two offline-tutor grading bugs (graded-wrong-question + accepted-any-substring); added skip-link + single canonical URL helper.
 

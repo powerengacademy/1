@@ -13,7 +13,7 @@ npm run build && npm run start      # production build, published content, port 
 # open http://localhost:3000
 ```
 
-Sign in with your own account (or the seeded `e2e@powerenguni.test`). A brand-new account walks the **anonymous funnel** first (`/onboarding`) and the account is created at the END (peak investment) — email+password after the pathway reveal.
+Sign in with your own account (or the seeded `e2e@powerengacademy.test`). A brand-new account walks the **anonymous funnel** first (`/onboarding`) and the account is created at the END (peak investment) — email+password after the pathway reveal.
 
 ---
 

@@ -35,7 +35,7 @@ auto-confirm, magic-link/OTP onboarding, or a clear "confirm your email" interst
 (Not changed — it's an auth/config decision.)
 
 ## 🟠 3. E2E user has no entitlement
-`e2e@powerenguni.test` has 0 enrollments / 0 subscriptions, so it can't exercise the
+`e2e@powerengacademy.test` has 0 enrollments / 0 subscriptions, so it can't exercise the
 real paywalled content path. Phase C needs a seeded entitlement (Level Pass or
 All-Access) for that user to prove the verified/RLS path once content is published.
 

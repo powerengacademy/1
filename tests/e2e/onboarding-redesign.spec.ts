@@ -31,7 +31,7 @@ const env = loadEnv();
 const PASSWORD = 'Anon-Funnel-Passw0rd1!';
 let admin: SupabaseClient;
 // A fresh random email per run — the account is created BY the funnel at the end.
-const newEmail = `e2e-anon-${Date.now()}@powerenguni.test`;
+const newEmail = `e2e-anon-${Date.now()}@powerengacademy.test`;
 
 test.beforeAll(async () => {
   test.skip(

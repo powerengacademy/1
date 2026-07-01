@@ -31,7 +31,7 @@ test.beforeAll(async () => {
   admin = createClient(env.NEXT_PUBLIC_SUPABASE_URL!, env.SUPABASE_SERVICE_ROLE_KEY!, {
     auth: { autoRefreshToken: false, persistSession: false },
   });
-  email = `e2e-signout-${Date.now()}@powerenguni.test`;
+  email = `e2e-signout-${Date.now()}@powerengacademy.test`;
   const { data, error } = await admin.auth.admin.createUser({
     email,
     password: PASSWORD,

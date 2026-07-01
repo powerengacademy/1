@@ -15,7 +15,7 @@ import {
  *
  * Gated behind RUN_DB_TESTS so the default `npm test` stays offline + fast. Run:
  *   RUN_DB_TESTS=1 npx vitest run src/modules/practice/__tests__/persistence.integration.test.ts
- * Requires the e2e user (e2e@powerenguni.test) to exist (admin-created).
+ * Requires the e2e user (e2e@powerengacademy.test) to exist (admin-created).
  */
 
 function loadDotEnv(): Record<string, string> {
@@ -36,7 +36,7 @@ const fileEnv = loadDotEnv();
 const URL = process.env.NEXT_PUBLIC_SUPABASE_URL ?? fileEnv.NEXT_PUBLIC_SUPABASE_URL;
 const ANON = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? fileEnv.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 const SERVICE = process.env.SUPABASE_SERVICE_ROLE_KEY ?? fileEnv.SUPABASE_SERVICE_ROLE_KEY;
-const EMAIL = 'e2e@powerenguni.test';
+const EMAIL = 'e2e@powerengacademy.test';
 const PASSWORD = 'Test-Passw0rd1!';
 
 const RUN = process.env.RUN_DB_TESTS === '1' && !!URL && !!ANON && !!SERVICE;

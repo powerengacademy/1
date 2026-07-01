@@ -1,6 +1,6 @@
 # Architecture & Module Contracts
 
-**Power Eng Uni** — the orchestrator's record of how the codebase is structured
+**Power Eng Academy** — the orchestrator's record of how the codebase is structured
 and the **exact interface contracts** every parallel module agent must honor.
 Pairs with `CLAUDE.md` (the build brief / source of truth) and
 `reference/prototype.html` (the visual reference).

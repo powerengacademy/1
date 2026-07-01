@@ -1,4 +1,4 @@
-# Power Eng Uni — PROJECT STATE (pause snapshot)
+# Power Eng Academy — PROJECT STATE (pause snapshot)
 
 > Consolidated state so the build survives the pause. Authoritative as of 2026-06-24. Main build resumes next week. Founder: Nidal (4th-class power engineer). One editor at a time.
 

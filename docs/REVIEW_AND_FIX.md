@@ -1,8 +1,8 @@
-# REVIEW_AND_FIX.md — Power Eng Uni, full pre-launch defect & improvement pass
+# REVIEW_AND_FIX.md — Power Eng Academy, full pre-launch defect & improvement pass
 
 > **To:** Sonnet (the engineer who will fix everything below).
 > **From:** the final review pass — QA, UI/UX, accessibility, and conversion copy, on both canvases (375px mobile and 1280px+ desktop).
-> **Standard judged against:** `docs/COMPLETE_EXPERIENCE_SPEC.md` + its DECISIONS LEDGER, **with two deliberate exceptions that are NOT defects:** (1) the brand stays **"Power Eng Uni" / "academy"** — Closing C.7 (rename to "Power Eng Academy") was intentionally not executed; (2) a short list of known-not-yet-built features (real `readiness_snapshots` data, server-side RLS/paywall, the prerequisite graph, per-distractor rationales, confidence-calibration persistence, the paper-scoped Practice switch flow) are noted as gaps, not bugs.
+> **Standard judged against:** `docs/COMPLETE_EXPERIENCE_SPEC.md` + its DECISIONS LEDGER, **with two deliberate exceptions that are NOT defects:** (1) the brand stays **"Power Eng Academy" / "academy"** — Closing C.7 (rename to "Power Eng Academy") was intentionally not executed; (2) a short list of known-not-yet-built features (real `readiness_snapshots` data, server-side RLS/paywall, the prerequisite graph, per-distractor rationales, confidence-calibration persistence, the paper-scoped Practice switch flow) are noted as gaps, not bugs.
 > **Baseline confirmed before review:** `npx tsc --noEmit` is **clean (exit 0)** and **462 unit tests pass** (+1 skipped). The codebase compiles and its logic is unit-sound; every defect below is the runtime/visual/UX/consistency/honesty class that the test suite does not reach.
 > **How findings are tagged:** `[area-N]` IDs are stable. Each has Where / Problem / Expected / Fix (+ Evidence). 200 findings total: **12 CRITICAL, 38 HIGH, 92 MEDIUM, 58 LOW** across 12 areas, plus the full landing rewrite in §4.
 
@@ -2656,7 +2656,7 @@ These are not style notes. They are honesty-moat / factual breaks shipping right
 
 1. **Hero** — recognition + the "writing the same paper" wedge + free first lesson.
 2. **The Problem** *(NEW)* — the $1,400 book that can't teach; studying alone.
-3. **Contrast** — old way / Power Eng Uni (re-anchored).
+3. **Contrast** — old way / Power Eng Academy (re-anchored).
 4. **How it teaches** *(rebuilt from the method cards)* — 3–4 concrete capabilities, framed as the superpower.
 5. **Proof** — 2,927 audited / 0 wrong keys · 227 lessons · 1st-class chief reviewed · pass rate "—".
 6. **The honest math** — $1,400 book + $113.10 re-exam → the $8,000–15,000+/yr raise dwarfs the price.
@@ -2733,7 +2733,7 @@ Body:
 - Eyebrow `Why this academy is different` — filler ("different" is the most over-claimed word in edtech).
 - H2 `Not a question bank. An instructor.` — the *idea* is right, but "An instructor" collides with the moat: the tutor persona is **the Chief**, never a generic "instructor" (169). Reframe.
 - Old-way bullets: `$600+ per paper — with no teaching included` understates the real anchor (incumbent is $675/$875; the book is $1,400–1,500). The other three bullets are fine and true.
-- Power Eng Uni bullets are decent but abstract ("Adaptive instruction — one focused question at a time").
+- Power Eng Academy bullets are decent but abstract ("Adaptive instruction — one focused question at a time").
 
 **(b) Copy.**
 
@@ -2750,14 +2750,14 @@ Old-way card (header keeps mono uppercase muted):
 > - A PDF and a static bank that emails you a score
 > - No idea *why* you got it wrong — just "incorrect"
 
-Power Eng Uni card (header keeps mono uppercase accent):
-> POWER ENG UNI
+Power Eng Academy card (header keeps mono uppercase accent):
+> POWER ENG ACADEMY
 > - The Chief teaches on your exact miss — one focused question at a time, the way a chief teaches on the floor
 > - Access until you pass — one payment, no clock, no second bill
 > - Every wrong answer explains the misconception that led you there
 > - Real SOPEEC paper weightings — 54% of your 3A1 is thermo, and you'll know it cold
 
-**(c) Structural / visual.** Keep the two-card grid (`sm:grid-cols-2`), accent ring on the right card. 375px: cards stack, Power Eng Uni card second (the "after"). Keep the `ring-1 ring-accent` on ours — but note that's currently `ring-accent` which should resolve to indigo; confirm only **one** indigo focus per screen rule isn't broken by also ringing other cards (it isn't — this is the one emphasized element here).
+**(c) Structural / visual.** Keep the two-card grid (`sm:grid-cols-2`), accent ring on the right card. 375px: cards stack, Power Eng Academy card second (the "after"). Keep the `ring-1 ring-accent` on ours — but note that's currently `ring-accent` which should resolve to indigo; confirm only **one** indigo focus per screen rule isn't broken by also ringing other cards (it isn't — this is the one emphasized element here).
 
 ---
 
@@ -2903,7 +2903,7 @@ Email capture (demoted to a single secondary line below the CTA):
 > [EmailCaptureForm — ctaLabel: "Send me tips"]
 
 Footer disclaimer (keep, unchanged):
-> Power Eng Uni is independent and not affiliated with SOPEEC or any provincial authority.
+> Power Eng Academy is independent and not affiliated with SOPEEC or any provincial authority.
 
 **(c) Structural / visual.** One `Button size="lg"` (the decision) as the hero of the band; `EmailCaptureForm` shrinks to a one-line secondary control beneath. `max-w-2xl` centered, `Reveal standalone`. 375px: CTA full-width; email field full-width below. Keep `notAffiliatedDisclaimer` at the very bottom.
 
@@ -2911,7 +2911,7 @@ Footer disclaimer (keep, unchanged):
 
 ### 3. THE CARDS — card-by-card
 
-**Contrast cards (2):** *Old way* needs the **real** pain numbers — $1,400+ in books, $113.10 re-exam, "emails you a score," "just 'incorrect'." *Power Eng Uni* needs to name **the Chief** and a **concrete** differentiator the reader can picture (teaching on the miss; the 54%-thermo specificity). Today both are abstract; the rewrite makes the contrast a *story* (alone-and-guessing vs. taught-on-your-miss). See §2.3.
+**Contrast cards (2):** *Old way* needs the **real** pain numbers — $1,400+ in books, $113.10 re-exam, "emails you a score," "just 'incorrect'." *Power Eng Academy* needs to name **the Chief** and a **concrete** differentiator the reader can picture (teaching on the miss; the 54%-thermo specificity). Today both are abstract; the rewrite makes the contrast a *story* (alone-and-guessing vs. taught-on-your-miss). See §2.3.
 
 **Stat cards (3 "proof"):** All three currently fail as proof of *us*: `$901 saved` (a weak subtraction off a stale anchor), `65% pass mark` (the regulator's bar, not our achievement), `∞` (a gimmick glyph, and it implies a guarantee the moat won't let you make). Replace with the four checkable trust facts (2,927 / 0 / 227 / pass-rate "—"). The ambitious engineer reads "0 wrong keys" and "1st-class chief reviewed" as *this was built by someone who sweats accuracy like I do.* See §2.5.
 

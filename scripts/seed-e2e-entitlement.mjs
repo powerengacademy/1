@@ -21,7 +21,7 @@ const admin = createClient(env.NEXT_PUBLIC_SUPABASE_URL, env.SUPABASE_SERVICE_RO
   auth: { autoRefreshToken: false, persistSession: false },
 });
 
-const EMAIL = process.env.E2E_EMAIL ?? 'e2e@powerenguni.test';
+const EMAIL = process.env.E2E_EMAIL ?? 'e2e@powerengacademy.test';
 const { data: users, error: uerr } = await admin.auth.admin.listUsers({ perPage: 200 });
 if (uerr) throw uerr;
 const user = users.users.find((u) => u.email === EMAIL);

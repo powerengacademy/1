@@ -7,7 +7,7 @@
  * Persisted in localStorage; no PII, no fingerprinting.
  */
 export const ANON_ID_KEY = 'pep_anon_id';
-/** Retired key (the old "Power Eng Uni" / peu_ brand) — migrated forward once if present. */
+/** Retired pre-rebrand key (peu_) — migrated forward once so early anon attribution isn't orphaned. */
 const LEGACY_ANON_ID_KEY = 'peu_anon_id';
 
 export function getOrCreateAnonId(): string | undefined {

@@ -1,6 +1,6 @@
 -- ============================================================================
 -- 0001 — Extensions + shared trigger helpers
--- Power Eng Uni schema. Apply in numeric order. RLS is enabled in 0012.
+-- Power Eng Academy schema. Apply in numeric order. RLS is enabled in 0012.
 -- ============================================================================
 
 create extension if not exists pgcrypto;   -- gen_random_uuid()

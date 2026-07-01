@@ -1,6 +1,6 @@
 # Power Eng Academy — Complete Experience Specification
 
-> **Brand:** the product is **Power Eng Academy** (renamed from "Power Eng Uni"). See Closing **C.7** for the full rename instruction Sonnet executes across code, copy, and config. Throughout this spec, wherever older text says "Power Eng Uni" / "academy" / "Uni", read **Power Eng Academy**.
+> **Brand:** the product is **Power Eng Academy** (renamed from "Power Eng Academy"). See Closing **C.7** for the full rename instruction Sonnet executes across code, copy, and config. Throughout this spec, wherever older text says "Power Eng Academy" / "academy" / "Uni", read **Power Eng Academy**.
 
 > **The build bible.** The complete journey from the instant an engineer logs in to the moment they are exam-ready, specified to the intent of every pixel. This document is implemented exactly as written. Author: Opus (architecture). Implementer: Sonnet 4.6. Status: **COMPLETE — Part 0 (foundations) + all nine scope areas + the founder-review closing, written incrementally and kept coherent via the DECISIONS LEDGER.**
 >
@@ -14,7 +14,7 @@
 
 > The running source of truth for coherence across the nine areas. Detail lives in Part 0; this is the at-a-glance contract. Updated whenever a new cross-cutting decision is made.
 
-- **Brand:** the product is **Power Eng Academy** (renamed from "Power Eng Uni"; the "academy/Uni/university" framing is retired). The tutor persona is **"the Chief" / "Ask the Chief."** New domain is founder-provided (placeholder until then). Full rename instruction: Closing **C.7**.
+- **Brand:** the product is **Power Eng Academy** (renamed from "Power Eng Academy"; the "academy/Uni/university" framing is retired). The tutor persona is **"the Chief" / "Ask the Chief."** New domain is founder-provided (placeholder until then). Full rename instruction: Closing **C.7**.
 
 - **Hierarchy vocabulary (UI, never deviate) — RESOLVED against the real SOPEEC syllabus (`docs/SOPEEC_SYLLABUS_STRUCTURE.md`):** **Class › Paper › Unit › [Chapter] › Objective › Lesson.** The SOPEEC exam has **one always-present grouping level = the Competency Area**, which is the **Unit** (the named subject: "Boilers", "Thermodynamics", "Refrigeration"). **Chapter is an OPTIONAL intermediate** present only where the syllabus sub-divides a large Unit — i.e. **3rd class** (the lettered sub-topics under a numbered area); **4th class is flat (Unit → Objective, no Chapter).** Objective = one Lesson. Retired from UI: topic, module, "section" (engine-internal only). **Data note:** the DB's existing top-level "section" = the **Unit**; the **Chapter** tier (3rd class only) is the net-new optional level to add. The renderer treats **Chapter as optional** (render Unit › Objective when absent). **Node states (exact words):** Locked · In preparation · Not started · In progress · Mastered · Review due.
 - **Color-state system (one meaning everywhere — exam map, mastery grid, course map, all progress):**
@@ -1556,9 +1556,9 @@ Per-distractor misconception rationales · question **angle** tags + ≥2–3-an
 6. **Apply migrations, wire analytics events into the new surfaces, account-sharing sessions, the founder dashboard, legal pages, perf/a11y pass** — the launch-mandatory foundations. 
 Each step green (build/lint/tsc/tests) before the next, mobile-first, honoring the DECISIONS LEDGER.
 
-## C.7 — REBRAND: "Power Eng Uni" → "Power Eng Academy" (Sonnet executes across the codebase)
+## C.7 — REBRAND: "Power Eng Academy" → "Power Eng Academy" (Sonnet executes across the codebase)
 
-The product is renamed **Power Eng Uni → Power Eng Academy**. The tutor persona ("the Chief" / "Ask the Chief") is unchanged. Execute the rename comprehensively, keep everything green, and honor the honesty moat. Note that "Power Eng Academy" is **not** a university/academy — so the "Uni / academy / university / academic-pioneer" framing must go too (not just the two-word name).
+The product is renamed **Power Eng Academy → Power Eng Academy**. The tutor persona ("the Chief" / "Ask the Chief") is unchanged. Execute the rename comprehensively, keep everything green, and honor the honesty moat. Note that "Power Eng Academy" is **not** a university/academy — so the "Uni / academy / university / academic-pioneer" framing must go too (not just the two-word name).
 
 **1. The single source of truth — update first:** `src/contracts/constants.ts` `SITE`:
 - `name: 'Power Eng Academy'`
@@ -1568,33 +1568,33 @@ The product is renamed **Power Eng Uni → Power Eng Academy**. The tutor person
 
 **2. Replace every HARDCODED brand literal** (these don't read from `SITE` today) — prefer `SITE.name` where a component can, else the literal string:
 - `src/components/shell/nav-bar.tsx` (wordmark), `src/components/shell/marketing-header.tsx` (wordmark).
-- `src/app/(marketing)/page.tsx` (the wordmark ~L128 + the founder-band line ~L243), `src/app/(marketing)/founder/page.tsx` (metadata title + body ×2), `src/app/(marketing)/blog/page.tsx` (eyebrow "The Power Eng Uni blog"), `src/app/(app)/tutor/page.tsx` (title), `src/app/(app)/dashboard/page.tsx` (title), and every page `<title>`/metadata template that hardcodes the name.
-- `src/lib/weekly-report.ts` (subject lines, signature "— The Chief at Power Eng Uni", the https URLs, the unsubscribe URL).
+- `src/app/(marketing)/page.tsx` (the wordmark ~L128 + the founder-band line ~L243), `src/app/(marketing)/founder/page.tsx` (metadata title + body ×2), `src/app/(marketing)/blog/page.tsx` (eyebrow "The Power Eng Academy blog"), `src/app/(app)/tutor/page.tsx` (title), `src/app/(app)/dashboard/page.tsx` (title), and every page `<title>`/metadata template that hardcodes the name.
+- `src/lib/weekly-report.ts` (subject lines, signature "— The Chief at Power Eng Academy", the https URLs, the unsubscribe URL).
 - `src/modules/payments/stripe.ts` (`appInfo.name`/`url`).
-- `src/modules/marketing/seo.ts` (the two FAQ question strings "How much does Power Eng Uni cost?" / "Is Power Eng Uni accredited…", the meta description, the de-index canonical comment), and the JSON-LD `Organization.name`.
+- `src/modules/marketing/seo.ts` (the two FAQ question strings "How much does Power Eng Academy cost?" / "Is Power Eng Academy accredited…", the meta description, the de-index canonical comment), and the JSON-LD `Organization.name`.
 - `src/modules/tutor/prompts.ts` `TUTOR_PERSONA` ("the master chief-engineer instructor at {SITE.name}…" already interpolates `SITE.name` — good; just fix the "Canada's power-engineering academy" phrase there).
 - `src/app/globals.css` header comment.
 
 **3. Domain, emails, handles:**
-- All `powerenguni.ca` → the new domain. Emails `hello@`, `teams@`, `chief@`, the `mailto:` links, the unsubscribe URL.
+- All `powerengacademy.com` → the new domain. Emails `hello@`, `teams@`, `chief@`, the `mailto:` links, the unsubscribe URL.
 - `src/modules/marketing/seo.ts` localhost-canonical fallback → the new production origin.
 
 **4. Identifiers / config:**
-- `package.json` `name` ("powerenguni" → "power-engineer-pro").
+- `package.json` `name` ("powerengacademy" → "power-eng-academy").
 - `src/lib/analytics/anon-id.ts` `ANON_ID_KEY` ('peu_anon_id' → 'pep_anon_id'; safe pre-launch, no live ids to orphan).
-- The E2E user `e2e@powerenguni.test` → `e2e@powerengineerpro.test` (update `auth.setup.ts`, the seed script, and the integration test) + re-seed.
+- The E2E user `e2e@powerengacademy.test` → `e2e@powerengacademy.test` (update `auth.setup.ts`, the seed script, and the integration test) + re-seed.
 
 **5. Positioning copy (the "academy/Uni/first" cleanup — honesty-critical):**
 - Remove "academy", "university", "Uni", and the "academic pioneer" / "first AI-native academy" narrative everywhere; reframe to "Power Eng Academy" as focused exam-prep built by a power engineer.
 - **Bundle in a honesty-moat FIX:** `src/components/marketing/hero-entrance.tsx` currently says "Canada's **first** AI-native power-engineering academy" — that violates the no-superlative ("first") and the no-"AI"-framing rules. Replace with an honest line, e.g.: "Power engineering exam prep, built in the open by a working, certified power engineer." (founder-approve).
 
 **6. Tests + docs:**
-- Update tests that assert the old name/domain (`seo.test.ts` stubs `https://powerenguni.ca`; any copy assertions). Keep the suite green.
+- Update tests that assert the old name/domain (`seo.test.ts` stubs `https://powerengacademy.com`; any copy assertions). Keep the suite green.
 - Update forward-looking docs (this spec, `OVERHAUL_PLAN.md`, `STRIPE_SETUP.md`, `README.md`) to the new name; historical commit messages and the `peu-audit-tmp` artifacts can stay as-is.
 
-**7. Founder tasks (flag — cannot be delegated):** choose + acquire the new **domain** (recommend `powerengineerpro.com` and/or `.ca`); set up the email addresses on it; do a **trademark/handle search** for "Power Eng Academy"; approve the new **tagline** + the reframed positioning copy (steps 1 & 5). Until the domain is provided, leave `SITE.domain`/`url` as a clearly-marked placeholder and do not deploy public canonical URLs against it.
+**7. Founder tasks (flag — cannot be delegated):** choose + acquire the new **domain** (recommend `powerengacademy.com` and/or `.ca`); set up the email addresses on it; do a **trademark/handle search** for "Power Eng Academy"; approve the new **tagline** + the reframed positioning copy (steps 1 & 5). Until the domain is provided, leave `SITE.domain`/`url` as a clearly-marked placeholder and do not deploy public canonical URLs against it.
 
-**Acceptance:** a repo-wide search for `Power Eng Uni`, `powerenguni`, `peu_`, "academy", "Uni" returns only intentional historical references (commit log, audit artifacts); the running app, emails, SEO, Stripe, and tests all say **Power Eng Academy**; build/lint/tsc/tests green.
+**Acceptance:** a repo-wide search for `Power Eng Academy`, `powerengacademy`, `peu_`, "academy", "Uni" returns only intentional historical references (commit log, audit artifacts); the running app, emails, SEO, Stripe, and tests all say **Power Eng Academy**; build/lint/tsc/tests green.
 
 ## C.8 — SOPEEC structure resolved + paper subjects corrected
 

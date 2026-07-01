@@ -2,7 +2,7 @@
 
 **Audience for this document:** the implementing engineer (Sonnet).
 **Status:** Build only after the founder has approved `docs/MARKETING_CHANGES_SUMMARY.md`. The founder may strike or edit any change; treat the summary's final numbered list as the work order.
-**Supersedes:** the older `docs/MARKETING_FUNNEL_BLUEPRINT.md` for every surface covered here. That blueprint predates the rename (it still says "Power Eng Uni / powerenguni.ca"), uses the old subscription pricing model, calls the tutor an "AI tutor" at 150 questions/day, and cites conflicting anchors ($165 re-exam, $12,000–$18,000 raise). **Ignore it; build from this guide.** Recommend the founder archive/delete the old blueprint to avoid stale specs (see §9-11).
+**Supersedes:** the older `docs/MARKETING_FUNNEL_BLUEPRINT.md` for every surface covered here. That blueprint predates the rename (it still says "Power Eng Academy / powerengacademy.com"), uses the old subscription pricing model, calls the tutor an "AI tutor" at 150 questions/day, and cites conflicting anchors ($165 re-exam, $12,000–$18,000 raise). **Ignore it; build from this guide.** Recommend the founder archive/delete the old blueprint to avoid stale specs (see §9-11).
 **Goal:** the highest-converting, fully honest version of the Power Eng Academy marketing site and onboarding funnel — copy and UI/UX as one integrated redesign — for an exhausted, skeptical Canadian power engineer on a phone after a 12-hour shift.
 
 This guide is exhaustive on purpose. Every section gives you: **what it replaces → the principle → exact copy (blockquoted, verbatim) → mobile + desktop layout → motion → compliance notes.** Implement section by section; each is an isolated, walkable change. You should not need to invent a single word.

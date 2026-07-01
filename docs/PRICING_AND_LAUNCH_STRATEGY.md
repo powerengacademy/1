@@ -1,4 +1,4 @@
-# Power Eng Uni — Pricing & Launch Strategy
+# Power Eng Academy — Pricing & Launch Strategy
 
 ### The decision: stop renting months. Start selling papers.
 

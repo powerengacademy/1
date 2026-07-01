@@ -1,5 +1,5 @@
-# Power Eng Uni — Marketing Website & Conversion Funnel Blueprint
-### powerenguni.ca · A build-ready conversion architecture spec
+# Power Eng Academy — Marketing Website & Conversion Funnel Blueprint
+### powerengacademy.com · A build-ready conversion architecture spec
 
 **Purpose.** A developer and copywriter can implement this tomorrow without a clarifying question. Every customer-facing line is final copy (in blockquotes). Every design choice carries its psychological rationale.
 
@@ -1753,7 +1753,7 @@ The ordering below is the canonical sequence. Each element lists its surface, it
 
 ### The Canadian Advantage — The Central Trust Layer
 
-Every competitor's materials were built either generically or for one province's regulator. Power Eng Uni was built for the SOPEEC system itself — the exact paper structure (4A/4B/3A1/3A2/3B1/3B2) used in every SOPEEC province — on Canadian institutional materials, by a Canadian engineer who writes the same exams under the same body. A generic global platform doesn't compete on this axis. It can't. It would have to be rebuilt from the curriculum up.
+Every competitor's materials were built either generically or for one province's regulator. Power Eng Academy was built for the SOPEEC system itself — the exact paper structure (4A/4B/3A1/3A2/3B1/3B2) used in every SOPEEC province — on Canadian institutional materials, by a Canadian engineer who writes the same exams under the same body. A generic global platform doesn't compete on this axis. It can't. It would have to be rebuilt from the curriculum up.
 
 **Where it appears:**
 - Homepage: a dedicated Canadian-advantage section directly below the hero proof band, before pricing.
@@ -1789,7 +1789,7 @@ Every competitor's materials were built either generically or for one province's
 > Left column — "A global platform that also covers SOPEEC":
 > Built for a worldwide market. SOPEEC is one syllabus among many. Mapped to your paper after the fact. Doesn't know what 3A1 is until you tell it.
 
-> Right column — "Power Eng Uni":
+> Right column — "Power Eng Academy":
 > Built around 4A/4B/3A1/3A2/3B1/3B2 from the first lesson. Grounded in NAIT/SAIT/BCIT materials. Written SAIT permission. Built by a Canadian PE who writes these exams.
 
 > Closing line under the contrast:
@@ -1856,7 +1856,7 @@ The signals that say "we'd rather tell you the truth than close you." For a buye
 **Not affiliated — the disclaimer that proves we don't hide disclaimers.**
 
 > Footer (site-wide) + one-time first-run `Callout`:
-> Power Eng Uni is not affiliated with SOPEEC, ABSA, or any provincial regulatory authority. We prepare you for the exams. We don't administer them or grant certification.
+> Power Eng Academy is not affiliated with SOPEEC, ABSA, or any provincial regulatory authority. We prepare you for the exams. We don't administer them or grant certification.
 
 - **Trigger — voluntary disclosure signals honesty everywhere:** Stating a limit nobody forced us to state makes every other claim more believable. If we'll tell you what we're not, you'll believe what we say we are.
 - **Trigger — defusing the accreditation question up front:** A careful engineer will ask "are they official?" Answering it plainly, before they have to dig, removes a doubt that would otherwise stall the decision.

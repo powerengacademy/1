@@ -1,5 +1,5 @@
 # Supabase local development config. Run `supabase start` (needs Docker).
-project_id = "powerenguni"
+project_id = "powerengacademy"
 
 [api]
 enabled = true

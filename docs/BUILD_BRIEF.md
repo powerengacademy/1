@@ -1,5 +1,5 @@
-# Power Eng Uni — Master Build Brief
-### powerenguni.ca · Canada's AI-native power-engineering academy
+# Power Eng Academy — Master Build Brief
+### powerengacademy.com · Canada's AI-native power-engineering academy
 **Source of truth for Claude Code. Read this in full before writing any code.**
 
 ---
@@ -18,7 +18,7 @@
 
 ## 1. Vision & positioning
 
-**Power Eng Uni is the definitive place Canadians learn power engineering — from a first 5th-class ticket to chief engineer — taught by an AI instructor designed to be the best teacher in the world, inside an experience engineered with Apple-grade interface psychology.**
+**Power Eng Academy is the definitive place Canadians learn power engineering — from a first 5th-class ticket to chief engineer — taught by an AI instructor designed to be the best teacher in the world, inside an experience engineered with Apple-grade interface psychology.**
 
 This is **not** "another quiz site." It is positioned as an **academic pioneer**: Canada's first AI-native power-engineering academy. The incumbent, powerengineering101.com, owns SEO and accreditation but ships a 2016-era WordPress course with quizzes that *email* a score on a 6-month meter. We win by being a genuinely superior *learning institution* and *brand*, not by cloning their accredited-course business. Beachhead: the modern, self-directed, mobile-first candidate and the 3rd→1st class climbers (where accreditation matters least and their content is thinnest). Then expand toward accreditation.
 
@@ -28,7 +28,7 @@ This is **not** "another quiz site." It is positioned as an **academic pioneer**
 
 ## 2. Brand & ownership strategy
 
-**Brand:** *Power Eng Uni* (institution) at **powerenguni.ca**. Voice: an academy run by a master chief engineer — authoritative, rigorous, plain-spoken, plant-floor real, never corporate. The AI instructor is a **named persona** within the brand (suggest a name like "The Chief" / "Chief Instructor"; final call is the founder's). "STEAM" from the prototype can become the name of the *learning method/engine* or be retired — founder's call.
+**Brand:** *Power Eng Academy* (institution) at **powerengacademy.com**. Voice: an academy run by a master chief engineer — authoritative, rigorous, plain-spoken, plant-floor real, never corporate. The AI instructor is a **named persona** within the brand (suggest a name like "The Chief" / "Chief Instructor"; final call is the founder's). "STEAM" from the prototype can become the name of the *learning method/engine* or be retired — founder's call.
 
 **The "academic pioneer in Canada" narrative** (thread it everywhere): first AI-native academy for the trade; outcomes-driven (published pass rates); built by a working, certified power engineer; **bilingual-ready (English now, French next)** for national and academic credibility; partnerships with trade schools and unions on the roadmap; thought-leadership content.
 
@@ -153,7 +153,7 @@ Dependencies: A (design system) and the schema/contracts must exist before B–G
 
 ### Phase 1 — Foundation & contracts (orchestrator only)
 ```
-You are the lead architect for Power Eng Uni (powerenguni.ca), an AI-native power-engineering academy. Read CLAUDE.md in full and treat it as the source of truth; study /reference/prototype.html for the visual and interaction language.
+You are the lead architect for Power Eng Academy (powerengacademy.com), an AI-native power-engineering academy. Read CLAUDE.md in full and treat it as the source of truth; study /reference/prototype.html for the visual and interaction language.
 
 Phase 1 — build ONLY the foundation and contracts, no features yet:
 - Scaffold Next.js 14 (App Router) + TypeScript + Tailwind, structured per §7 (single app with strict module boundaries or a light monorepo).
@@ -198,7 +198,7 @@ Phase 4 — build the content authoring pipeline and seed the bank. Create an ad
 ### Phase 5 — Brand, SEO & Apple-grade HMI polish
 ```
 Phase 5 — make it sell and feel world-class.
-BRAND/GROWTH: implement the full Power Eng Uni identity and the "academic pioneer in Canada" narrative; conversion funnels with ethical pricing psychology (anchor against $850/paper incumbent, transparent pricing, goal-gradient onboarding); SEO to out-rank powerengineering101.com — programmatic class/topic pages, schema.org Course/FAQ/Organization, sitemap/robots, fast ISR, MDX blog; referral + lifecycle email; the founder build-in-public surface; social proof + pass-rate counters + "not affiliated" transparency.
+BRAND/GROWTH: implement the full Power Eng Academy identity and the "academic pioneer in Canada" narrative; conversion funnels with ethical pricing psychology (anchor against $850/paper incumbent, transparent pricing, goal-gradient onboarding); SEO to out-rank powerengineering101.com — programmatic class/topic pages, schema.org Course/FAQ/Organization, sitemap/robots, fast ISR, MDX blog; referral + lifecycle email; the founder build-in-public surface; social proof + pass-rate counters + "not affiliated" transparency.
 HMI: do a full Apple-HIG pass — clarity/deference/depth, one primary action per screen, Hick's/Fitts's/Zeigarnik/goal-gradient applied, 60fps motion with prefers-reduced-motion, WCAG AA throughout, and the flow engine surfacing the single next best action everywhere.
 ```
 

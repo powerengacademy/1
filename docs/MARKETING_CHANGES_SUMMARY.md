@@ -164,4 +164,4 @@ Tell me, e.g., "do 1–11, 19, 24, 25; skip 14; reword 10."
 ---
 
 ## One housekeeping note
-There's an **older marketing doc in the repo** (`docs/MARKETING_FUNNEL_BLUEPRINT.md`) from before the rename — it still says "Power Eng Uni," uses the old monthly-subscription pricing, calls the tutor an "AI tutor," and lists different numbers (a **$165** re-exam fee and a **$12,000–$18,000** raise). My two docs replace it for these pages. I'd recommend deleting/archiving it so nobody builds from it — and the one thing to settle is **$113.10 vs $165** (item C).
+There's an **older marketing doc in the repo** (`docs/MARKETING_FUNNEL_BLUEPRINT.md`) from before the rename — it still says "Power Eng Academy," uses the old monthly-subscription pricing, calls the tutor an "AI tutor," and lists different numbers (a **$165** re-exam fee and a **$12,000–$18,000** raise). My two docs replace it for these pages. I'd recommend deleting/archiving it so nobody builds from it — and the one thing to settle is **$113.10 vs $165** (item C).
