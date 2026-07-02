@@ -280,7 +280,7 @@ export function LearningExamRunner({
         </p>
         {examKind === 'mock' && (
           <p className="text-label text-accent font-semibold">
-            Passing mocks at 70%+ under the clock is how you prove you&apos;re ready.
+            Score 85+ under the clock and you&apos;re ready everywhere.
           </p>
         )}
         <div className="flex flex-wrap gap-3">
