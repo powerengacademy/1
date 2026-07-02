@@ -26,13 +26,21 @@ export const dynamic = 'force-dynamic';
  *
  * Returning learner: the Continue card + CourseMap.
  */
-export default async function LearnPage() {
+export default async function LearnPage({
+  searchParams,
+}: {
+  searchParams?: { checkout?: string };
+}) {
   const [overview, profile, streak] = await Promise.all([
     getLearningOverview(),
     getProfile(),
     getCurrentStreak(),
   ]);
   const { path, readiness, today, week, course, gateIncludesDraft } = overview;
+
+  // Stripe Checkout success returns HERE (the first-lesson moment), not to
+  // account settings — a buyer's next screen must be the thing they bought.
+  const checkoutConfirmed = searchParams?.checkout === 'success';
 
   if (!course) {
     return (
@@ -77,10 +85,29 @@ export default async function LearnPage() {
   const classLabel = overview.focusedPaperCode ? `${course.title} · ${overview.focusedPaperCode}` : course.title;
   const summitLabel = `${classLabel} — Exam-Ready`;
 
+  // Payment acknowledgment — shown on BOTH render paths (a fresh buyer is
+  // usually still in the first-login state). One calm confirmation, then the
+  // room itself is the receipt: everything below is what they just bought.
+  const checkoutBanner = checkoutConfirmed ? (
+    <div
+      role="status"
+      className="mb-6 flex flex-wrap items-baseline gap-x-3 gap-y-1 rounded-xl border border-success-border bg-success-soft px-4 py-3"
+    >
+      <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-success-text">
+        Payment confirmed
+      </span>
+      <span className="text-body text-text">
+        Your access is active — this is your classroom, and your first session is ready below.
+      </span>
+    </div>
+  ) : null;
+
   // --- FIRST-LOGIN ACHIEVABILITY MOMENT ---
   if (isFirstLogin) {
     return (
-      <FirstLoginPage
+      <>
+        {checkoutBanner}
+        <FirstLoginPage
         firstName={firstName}
         classLabel={classLabel}
         summitLabel={summitLabel}
@@ -96,6 +123,7 @@ export default async function LearnPage() {
         solidCount={path.solidObjectives}
         gateIncludesDraft={gateIncludesDraft}
       />
+      </>
     );
   }
 
@@ -103,6 +131,7 @@ export default async function LearnPage() {
   return (
     <section className="pb-16 pt-4">
       <div className="flex flex-col gap-6">
+        {checkoutBanner}
         {/* Return greeting — warm, acknowledges away duration (Part 4.3). Full width. */}
         {profile?.lastSeenAt !== undefined && (
           <ReturnGreeting

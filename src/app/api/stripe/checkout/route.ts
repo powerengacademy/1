@@ -202,7 +202,10 @@ export async function POST(req: NextRequest) {
       paperId,
       stripeCustomerId: sub?.stripe_customer_id ?? null,
       customerEmail: user.email ?? null,
-      successUrl: `${origin}/account?checkout=success`,
+      // Land the buyer in the CLASSROOM they just bought (the first-lesson
+      // moment), never on account settings — /learn acknowledges the payment
+      // via ?checkout=success and serves the next best action immediately.
+      successUrl: `${origin}/learn?checkout=success`,
       cancelUrl: `${origin}/pricing?checkout=cancelled`,
       promoCode: validatedPromo?.code ?? null,
       acceptedTermsVersion: parsed.termsVersion ?? TERMS_VERSION,
