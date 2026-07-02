@@ -31,7 +31,7 @@ export function LoginForm({ next, hadError }: { next?: string; hadError?: boolea
     <div className="flex flex-col gap-6">
       <header className="flex flex-col gap-1 text-center">
         <h1 className="font-serif text-display-2 font-semibold text-text">Welcome back</h1>
-        <p className="text-body text-text-secondary">Sign in to continue your studies.</p>
+        <p className="text-body text-text-secondary">Sign in — pick up exactly where you left off.</p>
       </header>
 
       {hadError && (
@@ -94,6 +94,10 @@ export function LoginForm({ next, hadError }: { next?: string; hadError?: boolea
             error={errors.password?.message}
           />
           <SubmitButton fullWidth>Sign in</SubmitButton>
+          {/* The contract printed under the one action (Control Room pattern). */}
+          <p className="text-center font-mono text-xs leading-relaxed text-text-muted">
+            Your progress is saved to your account — pick up on any device.
+          </p>
           <div className="flex flex-col items-center">
             {/* Persistent underline (not hover-only) — these read as static
                 captions at rest otherwise, easy to miss on a scan. */}

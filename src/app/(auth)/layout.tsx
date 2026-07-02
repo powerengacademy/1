@@ -20,7 +20,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
         <span aria-hidden="true" className="inline-block h-3 w-[3px] rounded-sm bg-danger" />
         {SITE.name}
       </Link>
-      <div className="w-full max-w-sm rounded-2xl border border-border bg-surface-1 p-8 shadow-card">
+      <div className="w-full max-w-sm rounded-2xl border border-border bg-surface-1 p-8 shadow-lg">
         {children}
       </div>
     </main>
