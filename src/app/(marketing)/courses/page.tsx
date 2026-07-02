@@ -57,8 +57,8 @@ export default async function CoursesPage() {
             align="center"
           />
           <Stat
-            value="Independent"
-            label="Third-party answer-key audit"
+            value="Audited"
+            label="Answer keys — corrections logged"
             tone="success"
             align="center"
           />
@@ -176,7 +176,7 @@ export default async function CoursesPage() {
                   </p>
                   <ul className="flex flex-col gap-1.5 pt-1 text-body-sm text-text-secondary">
                     <li>
-                      {formatCount(CONTENT_FACTS.questionCount)} questions, independently audited answer keys
+                      {formatCount(CONTENT_FACTS.questionCount)} questions, every answer key audited
                     </li>
                     <li>
                       Unlimited practice + the {CONTENT_FACTS.examSimQuestions}-question simulator

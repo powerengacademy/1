@@ -392,7 +392,7 @@ export default function HomePage() {
             align="center"
             eyebrow="Built to get you through"
             title="Rigorous preparation, honest results"
-            sub="Every question independently audited by a third party. Every lesson written to the real SOPEEC syllabus. The whole bank signed off by a 1st-class chief power engineer — the highest ticket in the trade."
+            sub="Every question original and written to the real SOPEEC syllabus. Every answer key audited through a documented audit-and-remediation pipeline — every flagged item corrected and logged before it could reach you."
             className="mx-auto"
           />
         </Reveal>
@@ -415,7 +415,7 @@ export default function HomePage() {
             </span>
           </Reveal>
         </div>
-        {/* The two COUNTS roll up on first view (CounterRoll); "Independent" is
+        {/* The two COUNTS roll up on first view (CounterRoll); "Audited" is
             a claim, not a count — it stays static. */}
         <RevealGroup variant="plate" count={3} className="mx-auto mt-10 grid max-w-3xl grid-cols-1 gap-5 sm:grid-cols-3">
           {[
@@ -423,12 +423,12 @@ export default function HomePage() {
               // No format prop: functions can't cross the server→client boundary;
               // CounterRoll's default IS formatCount (en-CA separators).
               value: <CounterRoll value={CONTENT_FACTS.questionCount} />,
-              label: 'Original questions, every one independently audited',
+              label: 'Original questions, every answer key audited',
               tone: 'default' as const,
             },
             {
-              value: 'Independent',
-              label: 'Third-party answer-key audit',
+              value: 'Audited',
+              label: 'Every correction logged, not buried',
               tone: 'success' as const,
             },
             {

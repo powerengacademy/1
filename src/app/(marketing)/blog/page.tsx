@@ -10,7 +10,7 @@ import { absoluteUrl } from '@/modules/marketing/seo';
 export const metadata: Metadata = {
   title: 'Blog — exam prep, study guides & the trade',
   description:
-    'Practical power engineering study guides, SOPEEC exam breakdowns, and career insight from a 1st-class chief power engineer.',
+    'Practical power engineering study guides, SOPEEC exam breakdowns, and career insight from a working, certified power engineer.',
   alternates: { canonical: absoluteUrl('/blog') },
 };
 

@@ -17,7 +17,7 @@ import { EXTERNAL_REFERENCE_FEES } from '@/modules/payments/pricing';
 export const metadata: Metadata = {
   title: 'The science of learning',
   description:
-    'How Power Eng Academy is built: spaced repetition, active recall, adaptive mastery, interleaving, and plant-floor anchoring — the proven methods that make knowledge hold until exam day. Reviewed by a 1st-class chief power engineer, built to real SOPEEC weightings.',
+    'How Power Eng Academy is built: spaced repetition, active recall, adaptive mastery, interleaving, and plant-floor anchoring — the proven methods that make knowledge hold until exam day. Built by a working, certified power engineer to real SOPEEC weightings.',
   alternates: { canonical: absoluteUrl('/science') },
 };
 
@@ -57,20 +57,20 @@ const METHODS = [
 ] as const;
 
 /** The chain of custody every served question passes through — real, checkable
- *  provenance (original authorship, 1st-class chief sign-off, independent
- *  third-party answer-key audit). No claims beyond what we have done. */
+ *  provenance (original authorship, a documented audit-and-remediation pass,
+ *  a standing error-report loop). No claims beyond what we have done. */
 const VERIFICATION_GATES = [
   {
     title: 'Written to the syllabus',
     body: 'Every question is original, written to the published SOPEEC syllabus and its real exam weightings. Nothing is scraped from forums, recycled from an old bank, or lifted from a textbook.',
   },
   {
-    title: 'Signed off by a chief',
-    body: 'A 1st-class chief power engineer — the highest ticket in the trade — reviews the bank and puts that ticket behind it. Not an anonymous "subject-matter expert": a rank you can weigh.',
+    title: 'Audited, key by key',
+    body: 'Every answer key went through a documented audit-and-remediation pass, question by question, and every error it caught was corrected — and logged — before that question could reach a learner. One bad key silently teaches you the wrong answer until exam day.',
   },
   {
-    title: 'Audited by an outsider',
-    body: 'An independent third party audited the answer keys question by question, and every error the audit caught was corrected before that question could reach a learner. One bad key silently teaches you the wrong answer until exam day — so we do not grade our own homework.',
+    title: 'Answerable after it ships',
+    body: 'Every question carries a report-a-problem control. Flag anything that reads wrong and a certified power engineer investigates it; a confirmed error is corrected and entered in the correction log. Fixes happen on the record — never quietly.',
   },
 ] as const;
 
@@ -151,14 +151,14 @@ export default function SciencePage() {
           <Card variant="feature" padding="lg" className="flex flex-col items-center gap-6 text-center">
             <Eyebrow>Rigour you can check</Eyebrow>
             <p className="max-w-3xl font-serif text-display-2 font-semibold leading-tight text-text">
-              Every question independently audited. Every lesson written to the real SOPEEC exam
-              weightings. The whole bank reviewed and signed off by a 1st-class chief power engineer
-              — the highest ticket in the trade — because &ldquo;SME reviewed&rdquo; means nothing
-              when no one stands behind it.
+              Every question original. Every lesson written to the real SOPEEC exam weightings.
+              Every answer key audited and corrected through a documented pipeline — with the
+              correction log to show for it — because &ldquo;expert reviewed&rdquo; means nothing
+              when no one shows the work.
             </p>
             <div className="grid w-full max-w-2xl grid-cols-1 gap-5 sm:grid-cols-3">
               <Stat value={formatCount(CONTENT_FACTS.questionCount)} label="Questions, audited" align="center" />
-              <Stat value="Independent" label="Third-party answer-key audit" tone="success" align="center" />
+              <Stat value="Audited" label="Every answer key, corrections logged" tone="success" align="center" />
               <Stat value={formatCount(CONTENT_FACTS.lessonCount)} label="Guided lessons" align="center" />
             </div>
           </Card>

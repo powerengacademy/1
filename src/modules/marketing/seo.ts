@@ -160,14 +160,14 @@ export const LANDING_FAQ: readonly FaqEntry[] = [
   },
   {
     question: "Wouldn't a bigger question bank prepare me better?",
-    answer: `Your exam is roughly ${CONTENT_FACTS.examSimQuestions} questions drawn from a defined syllabus — you pass by mastering the syllabus, not by grinding the biggest pile. Volume is cheap to generate and expensive to verify: before you trust a five-figure bank, ask who checked every answer key, and what their ticket was. We hold ours at ${formatCount(CONTENT_FACTS.questionCount)} original questions precisely so every key could be independently audited and the whole bank signed off by a 1st-class chief power engineer. One wrong key silently teaches you the wrong answer until exam day — in a safety-critical trade, a checked question beats ten unchecked ones.`,
+    answer: `Your exam is roughly ${CONTENT_FACTS.examSimQuestions} questions drawn from a defined syllabus — you pass by mastering the syllabus, not by grinding the biggest pile. Volume is cheap to generate and expensive to verify: before you trust a five-figure bank, ask who checked every answer key, and what their ticket was. We hold ours at ${formatCount(CONTENT_FACTS.questionCount)} original questions precisely so every key could be audited and corrected through a documented remediation pipeline — with the correction log kept, not buried. One wrong key silently teaches you the wrong answer until exam day — in a safety-critical trade, a checked question beats ten unchecked ones.`,
   },
   {
     question: 'Can I really pass with an online tool?',
-    answer: 'We make no inflated claims. Every question is independently audited, every lesson is written to the real SOPEEC syllabus, and your readiness score is a genuine prediction — not a vanity number. We build the kind of prep we would want ourselves.',
+    answer: 'We make no inflated claims. Every answer key is audited through a documented remediation pipeline, every lesson is written to the real SOPEEC syllabus, and your readiness score is a genuine prediction — not a vanity number. We build the kind of prep we would want ourselves.',
   },
   {
     question: 'Why are there no testimonials on this site?',
-    answer: 'Because we would have to write them ourselves, and we refuse. We are the new academy in this trade; real reviews take real students through real exam sittings. Learners report their actual exam outcomes inside the platform, and once enough papers have been sat we will publish our true pass rate — whatever the number turns out to be. Until then we show you what can be checked today: an independent answer-key audit, sign-off by a 1st-class chief power engineer, and a first lesson that costs nothing. If we would fake a review, you should not trust our answer keys either.',
+    answer: 'Because we would have to write them ourselves, and we refuse. We are the new academy in this trade; real reviews take real students through real exam sittings. Learners report their actual exam outcomes inside the platform, and once enough papers have been sat we will publish our true pass rate — whatever the number turns out to be. Until then we show you what can be checked today: a documented answer-key audit with its correction log, a report-a-problem control on every question, and a first lesson that costs nothing. If we would fake a review, you should not trust our answer keys either.',
   },
 ];

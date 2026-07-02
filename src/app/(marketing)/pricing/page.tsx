@@ -252,8 +252,8 @@ export default function PricingPage() {
             </h2>
             <p className="max-w-prose text-body text-text-secondary">
               Already have your materials and just want a fully audited question bank —{' '}
-              {formatCount(CONTENT_FACTS.questionCount)} original questions with independently
-              audited answer keys? Get the full bank, unlimited practice exams, and the{' '}
+              {formatCount(CONTENT_FACTS.questionCount)} original questions, every answer key
+              audited and correction-logged? Get the full bank, unlimited practice exams, and the{' '}
               {CONTENT_FACTS.examSimQuestions}-question simulator for $
               {PRICES_CAD.PRACTICE_MONTHLY}/month — with elaborated feedback that explains every
               wrong answer. No guided lessons, no tutor. Cancel anytime, or upgrade to a Paper Pass
