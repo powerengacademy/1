@@ -36,24 +36,40 @@ const STEP_TYPE_LABEL: Record<SessionItem['type'], string> = {
  */
 export function SessionPlanCard({ plan, weekMessage }: SessionPlanCardProps) {
   if (plan.items.length === 0) {
+    // Designed zero-state — never a dead line; the map anchor lights the path.
     return (
-      <Card padding="lg" className="flex flex-col gap-2">
-        <Eyebrow>Today&apos;s session</Eyebrow>
-        <p className="text-body text-text-secondary">
-          Nothing queued — open a section below to start your path.
+      <Card padding="lg" className="flex flex-col gap-3">
+        <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-text-muted">
+          Today&apos;s session
         </p>
+        <h2 className="font-serif text-h3 font-semibold text-text">Nothing queued yet.</h2>
+        <p className="text-body text-text-secondary">
+          Open your map below — the first objective you start lights this plan.
+        </p>
+        <Button asChild variant="ghost" className="min-h-[44px] w-fit">
+          <Link href="#course-map">Open the map ↓</Link>
+        </Button>
       </Card>
     );
   }
 
   const firstItem = plan.items[0]!;
 
+  // /learn's ONE glowing object — the Control Room action card grown into a
+  // card: hot top edge, engraved header, serif focus headline, the contract
+  // printed under the unchanged CTA.
   return (
-    <Card variant="feature" padding="lg" className="flex flex-col gap-4">
+    <Card variant="feature" padding="lg" className="relative flex flex-col gap-4 overflow-hidden shadow-lg">
+      <div aria-hidden="true" className="absolute inset-x-0 top-0 h-[3px] bg-accent-bright" />
       <div className="flex items-center justify-between gap-3">
-        <Eyebrow>Today&apos;s session</Eyebrow>
-        <span className="font-mono text-label text-text-muted">~{plan.estMinutes} min</span>
+        <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-text-muted">
+          Today&apos;s session — next best action
+        </p>
+        <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-text-muted">
+          ~{plan.estMinutes} min · {plan.items.length} step{plan.items.length === 1 ? '' : 's'}
+        </span>
       </div>
+      <h2 className="font-serif text-h3 font-semibold tracking-tight text-text">{plan.focusLabel}</h2>
 
       {/* Step list */}
       <ol className="flex flex-col gap-2">
@@ -106,8 +122,8 @@ export function SessionPlanCard({ plan, weekMessage }: SessionPlanCardProps) {
         </Link>
       </Button>
 
-      {/* Honest note (spec 6.5) */}
-      <p className="text-label text-text-muted">
+      {/* The contract, printed under the one action (honest note, spec 6.5). */}
+      <p className="font-mono text-xs leading-relaxed text-text-muted">
         Built from what moves your readiness most.
         {plan.note ? ` ${plan.note}` : ''}
         {plan.reviewOverflow > 0 && ` +${plan.reviewOverflow} more reviews later.`}

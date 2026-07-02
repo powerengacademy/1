@@ -144,6 +144,20 @@ export default async function LearnPage({
           <Badge tone="amber">Founder preview — serving draft content (not yet verified)</Badge>
         )}
 
+        {/* THE CLASS HOME BAND — a slim iron greeting that reads real state.
+            NO action on it: the session card below owns the room's one CTA. */}
+        <ClassHomeBand
+          classLabel={classLabel}
+          firstName={firstName}
+          streak={streak}
+          behind={today.behind}
+          hasReviews={today.items.some((i) => i.type === 'review')}
+          readinessScore={readiness.score}
+          solid={readiness.solidObjectives}
+          total={readiness.totalObjectives}
+          planMinutes={today.estMinutes}
+        />
+
         {/* Two-column on desktop. NOT sticky (founder): "Your class" and "Today's
             session" scroll together as one page — the old sticky rail made the
             columns move independently. Single stacked column on mobile. */}
@@ -153,27 +167,15 @@ export default async function LearnPage({
             it. Desktop uses explicit grid placement: identity left (spans both
             rows), plan row 1 right, map row 2 right. */}
         <div className="flex flex-col gap-6 lg:grid lg:grid-cols-[minmax(0,360px)_minmax(0,1fr)] lg:gap-8">
-          {/* IDENTITY + READINESS — scrolls with the page. */}
+          {/* READINESS — one docked instrument panel (identity lives in the band). */}
           <div className="order-2 lg:col-start-1 lg:row-start-1 lg:row-span-2">
-            <div className="flex flex-col gap-5">
-              <div className="flex min-w-0 flex-col gap-1.5">
-                <Eyebrow>Your class</Eyebrow>
-                <h1 className="font-serif text-display-2 font-semibold text-text">{classLabel}</h1>
-                {streak >= 2 && (
-                  <span className="mt-0.5 inline-flex w-fit items-center gap-1.5 rounded-full bg-accent-soft px-2.5 py-0.5 text-label font-medium text-accent">
-                    🔥 {streak}-day streak
-                  </span>
-                )}
-              </div>
-
-              <div className="flex justify-center lg:justify-start">
+            <div className="flex flex-col gap-4 rounded-2xl border border-border bg-surface-1 p-6 shadow-lg">
+              <Eyebrow>Readiness</Eyebrow>
+              <div className="flex justify-center">
                 <ReadinessRing score={readiness.score} ready={readiness.ready} size={200} />
               </div>
-
-              {/* Readiness stats */}
-              <Card padding="lg" className="flex flex-col gap-4">
+              <div className="flex flex-col gap-4 border-t border-border pt-4">
                 <div className="flex flex-col gap-3">
-                  <Eyebrow>Readiness</Eyebrow>
                   <div className="flex flex-wrap gap-4">
                     <Stat value={`${readiness.score}%`} label="Readiness" />
                     <Stat
@@ -256,7 +258,7 @@ export default async function LearnPage({
                     ? '🎓 Exam-ready — get your certificate'
                     : 'Your path to the certificate →'}
                 </Link>
-              </Card>
+              </div>
             </div>
           </div>
 
@@ -276,8 +278,9 @@ export default async function LearnPage({
                 open from the map as you clear sections.
               </p>
               <div className="flex flex-wrap gap-3">
-                {/* Mock exams is the readiness-driving action → primary. */}
-                <Button asChild className="min-h-[44px]">
+                {/* Both ghost: ONE primary per screen — the session CTA above
+                    is it; the copy already explains mocks drive the gate. */}
+                <Button asChild variant="ghost" className="min-h-[44px]">
                   <Link href="/learn/mock">Mock exams</Link>
                 </Button>
                 <Button asChild variant="ghost" className="min-h-[44px]">
@@ -289,12 +292,15 @@ export default async function LearnPage({
 
           {/* COURSE MAP — its own block so mobile can push it below readiness. */}
           {path.sections.length > 0 && (
-            <div className="order-3 flex min-w-0 flex-col gap-3 lg:col-start-2 lg:row-start-2">
+            <div
+              id="course-map"
+              className="order-3 flex min-w-0 scroll-mt-24 flex-col gap-3 lg:col-start-2 lg:row-start-2"
+            >
               <div className="flex items-center justify-between gap-3">
                 <h2 className="font-serif text-h3 font-semibold text-text">
                   Your path to {classLabel}
                 </h2>
-                <span className="font-mono text-micro uppercase tracking-wide text-text-muted">
+                <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-text-muted">
                   {path.solidObjectives} / {path.totalObjectives} solid
                 </span>
               </div>
@@ -326,4 +332,92 @@ async function getCurrentStreak(): Promise<number> {
   } catch {
     return 0;
   }
+}
+
+/** Headline states for the class-home band — first match wins (all real data). */
+function bandHeadline({
+  firstName,
+  streak,
+  behind,
+  hasReviews,
+}: {
+  firstName: string | null;
+  streak: number;
+  behind: boolean;
+  hasReviews: boolean;
+}): { lead: string; em: string; tail: string } {
+  if (behind) return { lead: "Behind pace — today's plan is ", em: 'pure catch-up', tail: '.' };
+  if (hasReviews)
+    return {
+      lead: firstName ? `${firstName}, your reviews are due — ` : 'Your reviews are due — ',
+      em: 'the needle slips',
+      tail: ' if you wait.',
+    };
+  if (streak >= 2) return { lead: `Day ${streak} on shift — `, em: 'keep the chain', tail: '.' };
+  return { lead: 'Back at the bench — ', em: 'one session', tail: ' moves the dial.' };
+}
+
+/** Slim iron greeting band — reads real state, carries NO action (the session
+ *  card below owns the room's one CTA). File-local (Direction A). */
+function ClassHomeBand({
+  classLabel,
+  firstName,
+  streak,
+  behind,
+  hasReviews,
+  readinessScore,
+  solid,
+  total,
+  planMinutes,
+}: {
+  classLabel: string;
+  firstName: string | null;
+  streak: number;
+  behind: boolean;
+  hasReviews: boolean;
+  readinessScore: number;
+  solid: number;
+  total: number;
+  planMinutes: number;
+}) {
+  const h = bandHeadline({ firstName, streak, behind, hasReviews });
+  return (
+    <section
+      aria-labelledby="class-home-heading"
+      className="overflow-hidden rounded-2xl bg-iron text-on-iron shadow-lg"
+    >
+      <div className="p-5 md:p-7">
+        <p className="flex items-center gap-2.5 font-mono text-[11px] uppercase tracking-[0.22em] text-on-iron-muted">
+          <span aria-hidden="true" className="h-[3px] w-3.5 bg-danger" />
+          Class home — {classLabel}
+        </p>
+        <h1
+          id="class-home-heading"
+          className="mt-3 max-w-[26ch] font-serif text-[26px] font-semibold leading-[1.1] tracking-tight text-on-iron sm:text-[30px] [text-wrap:balance]"
+        >
+          {h.lead}
+          <em className="not-italic text-accent-bright">{h.em}</em>
+          {h.tail}
+        </h1>
+      </div>
+      <dl className="grid grid-cols-2 border-t border-on-iron/15 bg-iron-800 lg:grid-cols-4">
+        <BandCell label="Streak">{streak > 0 ? `${streak} day${streak === 1 ? '' : 's'}` : '—'}</BandCell>
+        <BandCell label="Objectives solid">{`${solid}/${total}`}</BandCell>
+        <BandCell label="Readiness">{`${readinessScore} / 100`}</BandCell>
+        <BandCell label="Today's plan">{`~${planMinutes} min`}</BandCell>
+      </dl>
+    </section>
+  );
+}
+
+function BandCell({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div className="border-t border-on-iron/10 px-6 py-3.5 first:border-t-0 lg:border-t-0 lg:[&+&]:border-l lg:[&+&]:border-on-iron/10">
+      <dt className="sr-only">{label}</dt>
+      <dd className="font-mono text-[11px] uppercase tracking-[0.14em] text-on-iron-muted">
+        {label}{' '}
+        <span className="font-semibold normal-case tracking-normal text-on-iron">{children}</span>
+      </dd>
+    </div>
+  );
 }

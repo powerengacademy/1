@@ -87,7 +87,7 @@ const NODE_STYLE: Record<
   },
   needs_review: {
     base: 'bg-surface-1 text-accent border-2 border-accent',
-    ring: 'ring-1 ring-amber-400',
+    ring: 'ring-1 ring-warning',
   },
   in_progress: {
     base: 'bg-surface-1 text-accent border-2 border-accent',
@@ -194,7 +194,7 @@ function ClimbNode({
         />
         {/* Needs-review amber pip */}
         {state === 'needs_review' && (
-          <span className="absolute -top-0.5 -right-0.5 h-3 w-3 rounded-full bg-amber-400 ring-2 ring-bg" />
+          <span className="absolute -top-0.5 -right-0.5 h-3 w-3 rounded-full bg-warning ring-2 ring-bg" />
         )}
       </span>
       {/* Visible caption (sweep #5): an unlabeled circle forced a tap just to
@@ -272,17 +272,18 @@ function ClimbSectionBand({ title }: { title: string }) {
 // ---------------------------------------------------------------------------
 
 function SummitBadge({ label }: { label: string }) {
+  // The goal-gradient endpoint as an iron TICKET PLATE — the product's own
+  // forge language instead of an emoji.
   return (
     <div
-      className="mx-auto mb-2 flex items-center gap-2 rounded-xl border border-border bg-surface-2 px-5 py-3 shadow-card"
+      className="mx-auto mb-2 flex items-center gap-2.5 rounded-xl bg-iron px-5 py-3 shadow-lg"
       aria-label={`Summit: ${label}`}
     >
-      <span className="text-lg" aria-hidden="true">
-        &#127963;
+      <span aria-hidden="true" className="h-[3px] w-3.5 bg-danger" />
+      <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-on-iron-muted">
+        Summit
       </span>
-      <span className="font-serif text-base font-semibold tracking-tight text-text-secondary">
-        {label}
-      </span>
+      <span className="font-serif text-base font-semibold tracking-tight text-on-iron">{label}</span>
     </div>
   );
 }
@@ -433,7 +434,7 @@ function MapTile({
       <Icon size={20} strokeWidth={state === 'mastered' ? 2.5 : 2} />
       {/* Needs-review amber pip */}
       {state === 'needs_review' && (
-        <span className="absolute -top-0.5 -right-0.5 h-2.5 w-2.5 rounded-full bg-amber-400 ring-2 ring-bg" />
+        <span className="absolute -top-0.5 -right-0.5 h-2.5 w-2.5 rounded-full bg-warning ring-2 ring-bg" />
       )}
     </div>
   );
@@ -494,7 +495,7 @@ function MapTile({
             >
               <Icon size={20} strokeWidth={state === 'mastered' ? 2.5 : 2} />
               {state === 'needs_review' && (
-                <span className="absolute -top-0.5 -right-0.5 h-2.5 w-2.5 rounded-full bg-amber-400 ring-2 ring-bg" />
+                <span className="absolute -top-0.5 -right-0.5 h-2.5 w-2.5 rounded-full bg-warning ring-2 ring-bg" />
               )}
             </motion.div>
             {o.isResume && (
