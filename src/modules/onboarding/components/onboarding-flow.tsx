@@ -428,6 +428,7 @@ export function OnboardingFlow({ initial, today, plans: _plans }: OnboardingFlow
             weeksToReady={weeksToReady}
             targetClassName={targetClassName}
             targetClass={targetClass}
+            paperCode={paperCode}
             onSelectPlan={handleSelectPlan}
           />
         )}

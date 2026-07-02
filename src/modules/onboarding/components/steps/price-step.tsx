@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import Link from 'next/link';
 import { Check } from 'lucide-react';
 import { Badge, Button } from '@/components/ui';
 import { CONTENT_FACTS, PRICES_CAD, formatCount } from '@/contracts';
@@ -40,10 +41,12 @@ interface PriceStepProps {
   weeksToReady: number;
   targetClassName: string;
   targetClass?: ClassLevel | null;
+  /** The exact paper they picked in step 1 — the promise is about PASSING IT. */
+  paperCode?: string | null;
   onSelectPlan: (plan: 'free' | 'paid') => void;
 }
 
-export function PriceStep({ weeksToReady, targetClassName, targetClass, onSelectPlan }: PriceStepProps) {
+export function PriceStep({ weeksToReady, targetClassName, targetClass, paperCode, onSelectPlan }: PriceStepProps) {
   // Paper Pass price by class (4th = $399, 3rd = $449, fallback $399).
   const paperPassPrice =
     targetClass && targetClass in PRICES_CAD.PAPER_PASS
@@ -56,15 +59,40 @@ export function PriceStep({ weeksToReady, targetClassName, targetClass, onSelect
     <StepShell
       stepIndex={6}
       eyebrow="Your plan"
+      // The promise names what they actually chose: passing THEIR paper —
+      // "your {class} ticket" was false for a single-paper purchase (founder).
       title={
-        <>
-          You&apos;re <em className="not-italic text-accent-bright">{weeksToReady} weeks</em> from
-          your {targetClassName} ticket.
-        </>
+        paperCode ? (
+          <>
+            You&apos;re <em className="not-italic text-accent-bright">{weeksToReady} weeks</em> from
+            passing Paper {paperCode}.
+          </>
+        ) : (
+          <>
+            You&apos;re <em className="not-italic text-accent-bright">{weeksToReady} weeks</em> from
+            passing your {targetClassName} exam.
+          </>
+        )
       }
       subtitle="Choose how you want to start. No credit card required."
     >
       <AnchorStrip paperPassPrice={paperPassPrice} />
+
+      {/* MICRO-SEGMENTATION (one question, not a quiz): drill-only intent
+          branches to the Practice Subscription BEFORE parsing the tiers —
+          placed right after the anchor teaches cost, before the choice-set.
+          Quiet mono row: it must never compete with the one hot action. */}
+      <Link
+        href="/subscribe"
+        className="flex min-h-[52px] flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-xl border border-on-iron/15 bg-on-iron/5 px-4 py-2.5 transition-colors hover:bg-on-iron/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-bright"
+      >
+        <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-on-iron-muted">
+          Just want practice questions, not the full paper?
+        </span>
+        <span className="text-[14px] font-medium text-on-iron">
+          The Practice Subscription — ${PRICES_CAD.PRACTICE_MONTHLY}/mo →
+        </span>
+      </Link>
 
       {/* Plates — DOM order PAID FIRST: mobile shows Paper Pass on top (primacy +
           first keyboard stop); sm:flex-row-reverse keeps Free-left/Paid-right. */}
