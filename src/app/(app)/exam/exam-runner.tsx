@@ -52,6 +52,8 @@ interface ExamRunnerProps {
   examAttemptId: string;
   topicTitles: Record<string, string>;
   isSample: boolean;
+  /** Display-only paper label for the briefing eyebrow (e.g. "4A"). */
+  paperCode?: string | null;
 }
 
 function formatClock(totalSeconds: number): string {
@@ -79,6 +81,7 @@ export function ExamRunner({
   examAttemptId: initialAttemptId,
   topicTitles,
   isSample,
+  paperCode = null,
 }: ExamRunnerProps) {
   const reduced = useReducedMotionSafe();
   // Effective question set + attempt id: the props are the freshly-sampled set
@@ -247,38 +250,77 @@ export function ExamRunner({
     const h = Math.floor(totalMin / 60);
     const m = totalMin % 60;
     const durationLabel = h >= 1 ? (m > 0 ? `${h}h ${m}m` : `${h}h`) : `${m} min`;
+    // THE PRE-START BRIEFING — cast iron, full content width, ONE unmissable
+    // action with its contract printed under it ("Not now" demoted to a text
+    // link: Hick's law, one button on this screen).
     return (
-      <Card variant="feature" padding="lg" className="flex max-w-lg flex-col gap-5 mx-auto">
-        <div className="flex flex-col gap-2">
-          <h2 className="font-serif text-display-2 font-semibold text-text">Full exam simulation</h2>
-          <p className="font-mono text-label text-text-muted">
-            {q} questions · {durationLabel} · open-book for codes · {Math.round(config.passMark * 100)}% to pass
-          </p>
+      <section
+        aria-labelledby="exam-briefing-heading"
+        className="overflow-hidden rounded-2xl bg-iron text-on-iron shadow-lg"
+      >
+        <div className="grid items-center gap-8 p-6 md:p-8 lg:grid-cols-[minmax(0,1fr)_340px]">
+          <div>
+            <p className="flex items-center gap-2.5 font-mono text-[11px] uppercase tracking-[0.22em] text-on-iron-muted">
+              <span aria-hidden="true" className="h-[3px] w-3.5 bg-danger" />
+              Pre-start briefing{paperCode ? ` — Paper ${paperCode}` : ''}
+            </p>
+            <h2
+              id="exam-briefing-heading"
+              className="mt-4 max-w-[20ch] font-serif text-[28px] font-semibold leading-[1.1] tracking-tight text-on-iron sm:text-[34px] [text-wrap:balance]"
+            >
+              Full exam simulation. <em className="not-italic text-accent-bright">The real sitting.</em>
+            </h2>
+            <p className="mt-3 max-w-[52ch] text-[15px] leading-relaxed text-on-iron-muted">
+              This is the real format and pacing. Treat it like exam day — no notes you
+              wouldn&apos;t have, no interruptions. You won&apos;t see answers until you submit.
+            </p>
+            <p className="mt-3 font-mono text-xs leading-relaxed text-on-iron-muted">
+              Aim higher than the pass mark — clearing{' '}
+              <b className="font-semibold text-on-iron">70%+</b> under the clock is how you prove
+              you&apos;re ready.
+            </p>
+          </div>
+          <div className="rounded-xl border border-on-iron/15 bg-on-iron/5 p-5">
+            <h3 className="font-mono text-[10px] uppercase tracking-[0.22em] text-on-iron-muted">
+              When you&apos;re ready
+            </h3>
+            <Button
+              size="lg"
+              fullWidth
+              className="mt-3"
+              onClick={() => {
+                startRef.current = Date.now();
+                setStarted(true);
+                trackEvent('exam_started');
+              }}
+            >
+              Start the {durationLabel} clock →
+            </Button>
+            <p className="mt-3 font-mono text-xs leading-relaxed text-on-iron-muted">
+              No feedback until you submit. Blanks count wrong. The clock does not pause.
+            </p>
+            <Link
+              href="/learn"
+              className="mt-3 inline-flex min-h-[44px] items-center text-[13px] font-medium text-on-iron/85 underline underline-offset-4 hover:text-on-iron"
+            >
+              Not now — back to your path
+            </Link>
+          </div>
         </div>
-        <p className="text-body text-text-secondary">
-          This is the real format and pacing. Treat it like exam day — no notes you
-          wouldn&apos;t have, no interruptions. You won&apos;t see answers until you submit.
-        </p>
-        <p className="text-label text-accent font-semibold">
-          Aim higher than the pass mark — clearing 70%+ under the clock is how you prove
-          you&apos;re ready.
-        </p>
-        <div className="flex flex-wrap gap-3">
-          <Button
-            size="lg"
-            onClick={() => {
-              startRef.current = Date.now();
-              setStarted(true);
-              trackEvent('exam_started');
-            }}
-          >
-            Start the {durationLabel} clock →
-          </Button>
-          <Button variant="ghost" asChild>
-            <Link href="/learn">Not now</Link>
-          </Button>
+        <dl className="grid grid-cols-2 border-t border-on-iron/15 bg-iron-800 sm:grid-cols-4">
+          <BriefingStripCell label="Questions">{q}</BriefingStripCell>
+          <BriefingStripCell label="Time">{durationLabel}</BriefingStripCell>
+          <BriefingStripCell label="Open book">Codes</BriefingStripCell>
+          <BriefingStripCell label="Pass">{Math.round(config.passMark * 100)}%</BriefingStripCell>
+        </dl>
+        {/* The line to beat, drawn on the panel's edge. */}
+        <div aria-hidden="true" className="relative h-[3px] bg-iron-700">
+          <div
+            className="absolute inset-y-0 w-[3px] bg-danger"
+            style={{ left: `${config.passMark * 100}%` }}
+          />
         </div>
-      </Card>
+      </section>
     );
   }
 
@@ -325,34 +367,59 @@ export function ExamRunner({
           while scrolling a long paper. One short row so it doesn't eat the mobile
           viewport (a 4-row stack pinned + the NavBar swallowed ~half the screen).
           -mx-5 px-5 bleeds it to the gutter edges that <main> now owns. */}
-      <div className="sticky top-12 z-30 -mx-5 flex items-center justify-between gap-3 border-b border-border bg-[rgba(253,252,250,0.85)] px-5 py-2.5 backdrop-blur-nav lg:top-0">
-        {/* Timer: calm (>15 min) → secondary; amber (≤15 min) → warning. Never red. */}
-        <div className="flex items-center gap-2">
-          <span className="sr-only">Time remaining:</span>
-          <span
-            className={cn(
-              'font-mono text-xl font-semibold tabular-nums sm:text-2xl',
-              nearEnd ? 'text-warning-text' : 'text-text-secondary',
+      {/* THE INSTRUMENT BAR — iron, pinned: the sacred clock (left), the
+          answered readout with its redline progress edge (goal-gradient,
+          always visible while scrolling), and Submit as a docked paper chip. */}
+      <div className="sticky top-12 z-30 -mx-5 bg-iron px-5 text-on-iron shadow-md lg:top-0">
+        <div className="relative flex h-14 items-center justify-between gap-3">
+          {/* Timer: calm (>15 min) → on-iron; amber (≤15 min) → bezel chip. Never red. */}
+          <div className="flex items-center gap-2">
+            <span className="sr-only">Time remaining:</span>
+            {nearEnd ? (
+              <span className="rounded-md bg-warning-soft px-2.5 py-1 font-mono text-xl font-semibold tabular-nums text-warning-text sm:text-2xl">
+                {formatClock(remaining)}
+              </span>
+            ) : (
+              <span className="font-mono text-xl font-semibold tabular-nums text-on-iron sm:text-2xl">
+                {formatClock(remaining)}
+              </span>
             )}
-          >
-            {formatClock(remaining)}
+            {twoMin && <Badge tone="amber">2 min</Badge>}
+          </div>
+          <span className="hidden font-mono text-[11px] uppercase tracking-[0.14em] text-on-iron-muted sm:inline">
+            Answered{' '}
+            <b className="font-semibold text-on-iron">
+              {answeredCount}/{questions.length}
+            </b>
+            {flagged.size > 0 ? (
+              <>
+                {' '}
+                · Flagged <b className="font-semibold text-on-iron">{flagged.size}</b>
+              </>
+            ) : null}
           </span>
-          {twoMin && <Badge tone="amber">2 min</Badge>}
+          <Button
+            variant="ghost"
+            className="focus-visible:ring-accent-bright"
+            onClick={() => {
+              const blankCount = questions.length - Object.keys(answers).length;
+              if (blankCount > 0) {
+                setBlankConfirmOpen(true);
+              } else {
+                void submit();
+              }
+            }}
+            loading={grading}
+          >
+            Submit exam
+          </Button>
+          <div aria-hidden="true" className="absolute inset-x-0 bottom-0 h-[3px] bg-iron-700">
+            <div
+              className="h-full bg-accent-bright transition-[width] duration-med ease-standard motion-reduce:transition-none"
+              style={{ width: `${(answeredCount / questions.length) * 100}%` }}
+            />
+          </div>
         </div>
-        <Button
-          variant="ghost"
-          onClick={() => {
-            const blankCount = questions.length - Object.keys(answers).length;
-            if (blankCount > 0) {
-              setBlankConfirmOpen(true);
-            } else {
-              void submit();
-            }
-          }}
-          loading={grading}
-        >
-          Submit exam
-        </Button>
       </div>
 
       {warnedFifteenRef.current && nearEnd && !twoMin && (
@@ -361,33 +428,24 @@ export function ExamRunner({
         </span>
       )}
 
-      <ProgressBar value={(answeredCount / questions.length) * 100} label="Exam progress" />
-
-      {/* Secondary controls — NOT pinned, so the sticky bar stays one row. */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <Stat value={`${answeredCount}/${questions.length}`} label="Answered" tone="default" />
-        <Button
-          variant="ghost"
-          onClick={() => setCodeLookupOpen(true)}
-          aria-label="Open code lookup"
-        >
-          Code lookup
-        </Button>
-      </div>
-
       {error && (
         <Callout tone="fault" role="alert">
           {error}
         </Callout>
       )}
 
+      {/* TWO-ZONE CHAMBER: the question is the hero (left), the navigator is
+          the sticky instrument sidebar at 1440 — desktop finally uses its width. */}
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_300px] lg:items-start">
       {/* Question — rises in on each navigator jump (no hard snap). */}
-      <motion.div key={current.id} variants={chunk} initial="initial" animate="enter">
+      <motion.div key={current.id} variants={chunk} initial="initial" animate="enter" className="lg:order-1">
         <Card as="section">
           <div className="mb-4 flex items-center justify-between gap-2">
-            <Badge tone="amber">
-              Question {index + 1} of {questions.length}
-            </Badge>
+            {/* Engraved readout, not an amber badge — amber was a competing
+                saturation on every single screen. */}
+            <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-text-muted">
+              Question <b className="font-semibold text-text">{index + 1}</b> of {questions.length}
+            </span>
             <div className="flex items-center gap-2">
               <Badge tone="neutral">{current.difficulty}</Badge>
               <button
@@ -406,8 +464,8 @@ export function ExamRunner({
               </button>
             </div>
           </div>
-          {/* BIG legible question — sans, generous spacing (V2 §6). */}
-          <h2 className="mb-6 font-sans text-[22px] font-semibold leading-snug text-text sm:text-[24px]">
+          {/* The STEM — Archivo display voice, the same register as practice. */}
+          <h2 className="mb-7 max-w-[36ch] font-serif text-[22px] font-semibold leading-[1.3] tracking-tight text-text sm:text-[26px]">
             {current.stem}
           </h2>
 
@@ -418,13 +476,15 @@ export function ExamRunner({
                 optionKey={OPTION_KEYS[pos] ?? String(pos + 1)}
                 selected={answers[current.id] === origIdx}
                 onClick={() => setAnswers((a) => ({ ...a, [current.id]: origIdx }))}
+                className="min-h-[56px] sm:py-4"
               >
                 {current.options[origIdx]}
               </OptionButton>
             ))}
           </OptionGroup>
 
-          <div className="mt-6 flex items-center justify-between">
+          {/* ONE forward action, wide thumb target at 375; Previous stays quiet. */}
+          <div className="mt-6 flex items-center gap-3">
             <Button
               variant="ghost"
               onClick={() => setIndex((i) => Math.max(0, i - 1))}
@@ -433,11 +493,17 @@ export function ExamRunner({
               Previous
             </Button>
             {index < questions.length - 1 ? (
-              <Button onClick={() => setIndex((i) => Math.min(questions.length - 1, i + 1))}>
+              <Button
+                size="lg"
+                className="ml-auto flex-1 sm:flex-none"
+                onClick={() => setIndex((i) => Math.min(questions.length - 1, i + 1))}
+              >
                 Next
               </Button>
             ) : (
               <Button
+                size="lg"
+                className="ml-auto flex-1 sm:flex-none"
                 onClick={() => {
                   const blankCount = questions.length - Object.keys(answers).length;
                   if (blankCount > 0) setBlankConfirmOpen(true);
@@ -452,10 +518,10 @@ export function ExamRunner({
         </Card>
       </motion.div>
 
-      {/* Question map — BELOW the question (founder: the 100-tile wall above it
-          buried the actual exam), compact 36px tiles, capped to ~3 scrollable
-          rows at every breakpoint. The question is the page; the map is a tool. */}
-      <div className="flex flex-col gap-2">
+      {/* Question map — the instrument sidebar at 1440 (sticky, clears the h-14
+          iron bar), below the question at 375 where it stays capped so the
+          question remains the page. The map is a tool, not the page. */}
+      <div className="flex flex-col gap-2 lg:order-2 lg:sticky lg:top-20">
         <div className="flex items-center justify-between gap-2">
           <span className="font-mono text-label text-text-muted">
             Question map · {answeredCount}/{questions.length} answered
@@ -476,7 +542,7 @@ export function ExamRunner({
         </div>
         <nav
           aria-label="Question navigator"
-          className="flex max-h-36 flex-wrap gap-1.5 overflow-y-auto rounded-lg border border-border bg-surface-1 p-2"
+          className="flex max-h-36 flex-wrap gap-1.5 overflow-y-auto rounded-lg border border-border bg-surface-1 p-2 lg:max-h-[440px]"
         >
           {questions.map((q, i) => {
             const isAnswered = q.id in answers;
@@ -512,6 +578,17 @@ export function ExamRunner({
             );
           })}
         </nav>
+        {/* Open-book reference lives with the instruments (relocated from the
+            deleted secondary-controls row — same handler + aria-label). */}
+        <Button
+          variant="ghost"
+          fullWidth
+          onClick={() => setCodeLookupOpen(true)}
+          aria-label="Open code lookup"
+        >
+          Code lookup
+        </Button>
+      </div>
       </div>
 
       {/* Open-book code lookup panel (spec 8.4). Timer keeps running — it's open-book. */}
@@ -599,52 +676,75 @@ function ExamResults({
 
   return (
     <div className="flex flex-col gap-8">
-      {/* Score header — spec 5.5 exact copy */}
-      <Card variant={result.passed ? 'feature' : 'default'} as="section">
-        <div className="flex flex-wrap items-center gap-6">
-          <GaugeDial
-            value={pct}
-            size={120}
-            label="Exam score"
-            valueUnit="percent score"
-            zoneMode="score"
-            summitValue={Math.round(result.passMark * 100)}
-            live
-          />
-          <div className="flex flex-col gap-2">
-            <p className="font-mono text-3xl font-bold tabular-nums">
-              {pct}<span className="text-text-muted">%</span>
-              {' — '}
-              <span className={result.passed ? 'text-success-text' : 'text-warning-text'}>
-                {result.passed ? 'Pass' : 'Not yet'}
-              </span>
+      {/* THE VERDICT BAND — the graded result on iron, the score instrument
+          docked on paper (Direction A: verdict on iron, work on paper). */}
+      <section className="overflow-hidden rounded-2xl bg-iron text-on-iron shadow-lg">
+        <div className="grid items-center gap-8 p-6 md:p-8 lg:grid-cols-[auto_minmax(0,1fr)]">
+          <div className="mx-auto w-fit rounded-2xl bg-surface-1 px-6 pb-4 pt-5 shadow-lg">
+            <GaugeDial
+              value={pct}
+              size={150}
+              label="Exam score"
+              valueUnit="percent score"
+              zoneMode="score"
+              summitValue={Math.round(result.passMark * 100)}
+              live
+            />
+            <p className="mt-2 text-center font-mono text-[10px] uppercase tracking-[0.18em] text-text-secondary">
+              {pct} of 100 · pass {Math.round(result.passMark * 100)}
             </p>
-            <p className="text-body text-text-secondary">
+          </div>
+          <div>
+            <p className="flex items-center gap-2.5 font-mono text-[11px] uppercase tracking-[0.22em] text-on-iron-muted">
+              <span aria-hidden="true" className="h-[3px] w-3.5 bg-danger" />
+              Graded result
+            </p>
+            <p className="mt-4 font-serif text-[30px] font-semibold leading-[1.08] tracking-tight text-on-iron sm:text-[36px]">
+              {pct}% —{' '}
+              <em className="not-italic text-accent-bright">{result.passed ? 'Pass.' : 'Not yet.'}</em>
+            </p>
+            <p className="mt-3 max-w-[52ch] text-[15px] leading-relaxed text-on-iron-muted">
               {result.passed
                 ? "That's a pass. Do it twice and you're exam-ready."
                 : `${result.correct} of ${result.total} correct — not yet. Here's exactly where the marks went.`}
             </p>
-            <p className="text-label text-text-muted">
-              Pass mark {Math.round(result.passMark * 100)}%
-              {result.passMark !== PASS_MARK ? ` (${Math.round(PASS_MARK * 100)}% SOPEEC)` : ''}
-            </p>
           </div>
         </div>
-      </Card>
+        <dl className="grid grid-cols-2 border-t border-on-iron/15 bg-iron-800 sm:grid-cols-3">
+          <BriefingStripCell label="Correct">
+            {result.correct}/{result.total}
+          </BriefingStripCell>
+          <BriefingStripCell label="Pass mark">
+            {Math.round(result.passMark * 100)}%
+            {result.passMark !== PASS_MARK ? ` (${Math.round(PASS_MARK * 100)}% SOPEEC)` : ''}
+          </BriefingStripCell>
+          <BriefingStripCell label="Time used">{formatClock(result.durationSeconds)}</BriefingStripCell>
+        </dl>
+        <div aria-hidden="true" className="relative h-[3px] bg-iron-700">
+          <div className="h-full bg-accent-bright" style={{ width: `${pct}%` }} />
+          <div
+            className="absolute inset-y-0 w-[3px] bg-danger"
+            style={{ left: `${result.passMark * 100}%` }}
+          />
+        </div>
+      </section>
 
       <section className="flex flex-col gap-3">
         <h2 className="font-serif text-h3 font-semibold text-text">By objective</h2>
-        {result.breakdown.map((b) => (
-          <div key={b.topicId} className="flex flex-col gap-1.5">
-            <div className="flex items-center justify-between text-body">
-              <span>{topicTitles[b.topicId] ?? b.title}</span>
-              <span className="font-mono tabular-nums text-text-secondary">
-                {b.correct}/{b.total} · {Math.round(b.score * 100)}%
-              </span>
+        {/* Two columns at 1440 so this isn't a single skinny bar column. */}
+        <div className="grid gap-x-10 gap-y-3 lg:grid-cols-2">
+          {result.breakdown.map((b) => (
+            <div key={b.topicId} className="flex flex-col gap-1.5">
+              <div className="flex items-center justify-between text-body">
+                <span>{topicTitles[b.topicId] ?? b.title}</span>
+                <span className="font-mono tabular-nums text-text-secondary">
+                  {b.correct}/{b.total} · {Math.round(b.score * 100)}%
+                </span>
+              </div>
+              <ProgressBar value={b.score * 100} gradient label={`${b.title} score`} />
             </div>
-            <ProgressBar value={b.score * 100} gradient label={`${b.title} score`} />
-          </div>
-        ))}
+          ))}
+        </div>
       </section>
 
       <motion.section
@@ -803,6 +903,19 @@ function ExamResults({
           </Link>
         </div>
       </section>
+    </div>
+  );
+}
+
+/** Engraved readout cell for the iron briefing/verdict strips (Direction A). */
+function BriefingStripCell({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div className="border-t border-on-iron/10 px-4 py-3 first:border-t-0 sm:border-t-0 [&+&]:sm:border-l [&+&]:sm:border-on-iron/10">
+      <dt className="sr-only">{label}</dt>
+      <dd className="font-mono text-[11px] uppercase tracking-[0.14em] text-on-iron-muted">
+        {label}{' '}
+        <span className="font-semibold normal-case tracking-normal text-on-iron">{children}</span>
+      </dd>
     </div>
   );
 }

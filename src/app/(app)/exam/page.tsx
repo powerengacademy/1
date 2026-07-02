@@ -1,7 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import type { Metadata } from 'next';
+import type { ReactNode } from 'react';
 import Link from 'next/link';
-import { SectionHeading, Button } from '@/components/ui';
+import { Button, GaugeDial } from '@/components/ui';
 import type { ExamConfig } from '@/contracts';
 import { PASS_MARK, SERVE_LIMITS } from '@/contracts';
 import { toPublicQuestions } from '@/modules/practice';
@@ -25,6 +26,41 @@ export const dynamic = 'force-dynamic';
 
 const SAMPLE_COURSE_ID = '00000000-0000-4000-8000-0000000000c0';
 const SECONDS_PER_QUESTION = 90;
+
+/** Designed zero-state for the simulator (Direction A) — see practice/page.tsx. */
+function ChamberNotice({
+  eyebrow,
+  title,
+  sub,
+  action,
+}: {
+  eyebrow: string;
+  title: ReactNode;
+  sub: string;
+  action: ReactNode;
+}) {
+  return (
+    <section className="grid items-center gap-8 rounded-2xl bg-iron p-6 text-on-iron shadow-lg md:p-8 lg:grid-cols-[minmax(0,1fr)_auto]">
+      <div>
+        <p className="flex items-center gap-2.5 font-mono text-[11px] uppercase tracking-[0.22em] text-on-iron-muted">
+          <span aria-hidden="true" className="h-[3px] w-3.5 bg-danger" />
+          {eyebrow}
+        </p>
+        <h1 className="mt-4 max-w-[24ch] font-serif text-[26px] font-semibold leading-[1.1] tracking-tight text-on-iron sm:text-[32px] [text-wrap:balance]">
+          {title}
+        </h1>
+        <p className="mt-3 max-w-[52ch] text-[15px] leading-relaxed text-on-iron-muted">{sub}</p>
+        <div className="mt-6">{action}</div>
+      </div>
+      <div aria-hidden="true" className="mx-auto w-fit rounded-2xl bg-surface-1 px-6 pb-4 pt-5 shadow-lg">
+        <GaugeDial value={0} size={140} />
+        <p className="mt-2 text-center font-mono text-[10px] uppercase tracking-[0.18em] text-text-secondary">
+          First reading pending
+        </p>
+      </div>
+    </section>
+  );
+}
 
 /**
  * Timed exam simulator (CLAUDE.md §5.5). Server component loads the trusted bank,
@@ -52,29 +88,28 @@ export default async function ExamPage({
   // no courseId returns the global cross-class bank, so guard here.
   if (!course) {
     return (
-      <div className="flex flex-col gap-8">
-        <SectionHeading
-          as="h1"
-          eyebrow="Exam Simulator"
-          title={profile?.targetClass ? `${profile.targetClass} Class — coming soon` : 'Choose your class first'}
-          sub={
-            profile?.targetClass
-              ? "We're preparing the verified content for your class — the exam simulator opens for it shortly."
-              : 'Set your target class in onboarding, then your exam simulator is scoped to it.'
-          }
-        />
-        <div>
-          {profile?.targetClass ? (
-            <Button asChild variant="ghost">
+      <ChamberNotice
+        eyebrow="Exam simulator"
+        title={
+          profile?.targetClass ? `${profile.targetClass} Class — coming soon` : 'Choose your class first'
+        }
+        sub={
+          profile?.targetClass
+            ? "We're preparing the verified content for your class — the exam simulator opens for it shortly."
+            : 'Set your target class in onboarding, then your exam simulator is scoped to it.'
+        }
+        action={
+          profile?.targetClass ? (
+            <Button asChild size="lg">
               <Link href="/learn">Back to your path</Link>
             </Button>
           ) : (
-            <Button asChild>
+            <Button asChild size="lg">
               <Link href="/onboarding">Set your class</Link>
             </Button>
-          )}
-        </div>
-      </div>
+          )
+        }
+      />
     );
   }
   // PAPER SELECTION (founder: "where do I select the paper in exam sim?") — the
@@ -86,34 +121,59 @@ export default async function ExamPage({
   const wholeClass = paperParam === 'all' || papers.length <= 1;
 
   if (papers.length > 1 && !selectedPaper && !wholeClass) {
+    // THE BRIEFING — a full-width cast-iron picker where the paper choice IS
+    // the action (Hick: no competing CTA on this screen); a live attempt is
+    // the loudest object on it (Zeigarnik).
     return (
-      <div className="flex flex-col gap-8">
-        <SectionHeading
-          as="h1"
-          eyebrow="Exam Simulator"
-          title="Which paper are you sitting?"
-          sub="The real exam is one paper at a time — pick yours and the simulator assembles it at the real weightings. Or rehearse the whole class mixed."
-        />
-        {/* Live-attempt notice — an in-progress snapshot would be silently
-            discarded by starting a different paper; surface it first. */}
-        <ExamResumeRow papers={papers.map((p) => ({ id: p.id, code: p.code }))} />
-        <div className="flex max-w-xl flex-col gap-3">
-          {papers.map((p) => (
-            <Button key={p.id} asChild variant="ghost" className="justify-start">
-              <Link href={`/exam?paper=${encodeURIComponent(p.id)}`}>
-                <span className="font-mono font-bold">{p.code}</span>
-                <span className="ml-2 truncate">{p.title}</span>
+      <section className="overflow-hidden rounded-2xl bg-iron text-on-iron shadow-lg">
+        <div className="p-6 md:p-8">
+          <p className="flex items-center gap-2.5 font-mono text-[11px] uppercase tracking-[0.22em] text-on-iron-muted">
+            <span aria-hidden="true" className="h-[3px] w-3.5 bg-danger" />
+            Exam simulator — {profile?.targetClass} Class
+          </p>
+          <h1 className="mt-4 max-w-[22ch] font-serif text-[28px] font-semibold leading-[1.08] tracking-tight text-on-iron sm:text-[36px] [text-wrap:balance]">
+            Which paper are you <em className="not-italic text-accent-bright">sitting</em>?
+          </h1>
+          <p className="mt-3 max-w-[52ch] text-[15px] leading-relaxed text-on-iron-muted">
+            The real exam is one paper at a time — pick yours and the simulator assembles it at the
+            real weightings. Or rehearse the whole class mixed.
+          </p>
+          {/* Live-attempt notice — an in-progress snapshot would be silently
+              discarded by starting a different paper; surface it first. */}
+          <div className="mt-5">
+            <ExamResumeRow papers={papers.map((p) => ({ id: p.id, code: p.code }))} />
+          </div>
+          <div className="mt-6 grid gap-3 sm:grid-cols-2">
+            {papers.map((p) => (
+              <Link
+                key={p.id}
+                href={`/exam?paper=${encodeURIComponent(p.id)}`}
+                className="group flex min-h-[76px] items-center justify-between gap-4 rounded-xl bg-surface-1 p-5 shadow-lg transition-transform duration-fast hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-bright motion-reduce:transition-none motion-reduce:hover:translate-y-0"
+              >
+                <span className="flex min-w-0 flex-col">
+                  <span className="font-mono text-xl font-bold tabular-nums text-text">{p.code}</span>
+                  <span className="mt-0.5 truncate text-[14px] text-text-secondary">{p.title}</span>
+                </span>
+                <span aria-hidden="true" className="font-mono text-accent">
+                  →
+                </span>
               </Link>
-            </Button>
-          ))}
-          <Button asChild variant="ghost" className="justify-start">
-            <Link href="/exam?paper=all">
-              <span className="font-mono font-bold">MIX</span>
-              <span className="ml-2">Whole class, every paper mixed</span>
-            </Link>
-          </Button>
+            ))}
+          </div>
+          <Link
+            href="/exam?paper=all"
+            className="mt-4 flex min-h-[56px] items-center gap-3 rounded-xl border border-on-iron/15 bg-on-iron/5 px-5 text-on-iron transition-colors hover:bg-on-iron/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-bright"
+          >
+            <span className="font-mono text-[11px] font-bold uppercase tracking-[0.18em] text-on-iron-muted">
+              MIX
+            </span>
+            <span className="text-[14px] text-on-iron">Whole class, every paper mixed</span>
+          </Link>
         </div>
-      </div>
+        <div aria-hidden="true" className="h-[3px] bg-iron-700">
+          <div className="h-full w-12 bg-accent-bright" />
+        </div>
+      </section>
     );
   }
 
@@ -141,19 +201,16 @@ export default async function ExamPage({
   // Honest empty state — never assemble a "demo exam" from unverified content for a payer.
   if (questions.length === 0) {
     return (
-      <div className="flex flex-col gap-8">
-        <SectionHeading
-          as="h1"
-          eyebrow="Exam Simulator"
-          title="Your exam bank is being prepared"
-          sub="The verified question bank for your class is not available right now. This is usually brief — please check back shortly."
-        />
-        <div>
-          <Button asChild variant="ghost">
+      <ChamberNotice
+        eyebrow="Exam simulator"
+        title="Your exam bank is being prepared"
+        sub="The verified question bank for your class is not available right now. This is usually brief — please check back shortly."
+        action={
+          <Button asChild size="lg">
             <Link href="/learn">Back to your path</Link>
           </Button>
-        </div>
-      </div>
+        }
+      />
     );
   }
   // Assemble a bounded, topic-balanced exam (SOPEEC ~100) instead of shipping the
@@ -175,29 +232,30 @@ export default async function ExamPage({
   const examAttemptId = randomUUID();
 
   return (
-    <div className="flex flex-col gap-8">
-      <SectionHeading
-        as="h1"
-        eyebrow="Exam Simulator"
-        title={selectedPaper ? `Timed exam — Paper ${selectedPaper.code}` : 'Timed exam'}
-        sub="Real format, live countdown, jump between questions freely. No feedback until you submit — then a full pass/fail, per-objective breakdown, and answer review."
-      />
-      {papers.length > 1 && (
-        <p className="-mt-4">
+    <div className="flex flex-col gap-5">
+      {/* Chrome recedes while working: the page header collapses to a mono
+          eyebrow line — the briefing/exam below IS the page. */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="flex items-center gap-2.5 font-mono text-[11px] uppercase tracking-[0.22em] text-text-muted">
+          <span aria-hidden="true" className="h-[3px] w-3.5 bg-danger" />
+          Exam simulator{selectedPaper ? ` — Paper ${selectedPaper.code}` : ''}
+        </h1>
+        {papers.length > 1 && (
           <Link
             href="/exam"
             className="inline-flex min-h-[44px] items-center font-mono text-label text-accent underline-offset-4 hover:underline"
           >
             ← {selectedPaper ? `Switch paper (${selectedPaper.code})` : 'Choose a single paper instead'}
           </Link>
-        </p>
-      )}
+        )}
+      </div>
       <ExamRunner
         questions={publicQuestions}
         config={config}
         examAttemptId={examAttemptId}
         topicTitles={topicTitles}
         isSample={isSample}
+        paperCode={selectedPaper?.code ?? null}
       />
     </div>
   );

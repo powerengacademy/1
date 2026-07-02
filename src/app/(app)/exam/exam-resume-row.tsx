@@ -41,15 +41,26 @@ export function ExamResumeRow({ papers }: ExamResumeRowProps) {
 
   if (!resume) return null;
 
+  // An amber ANNUNCIATOR tile — a live attempt is an alarm, not a link; it
+  // must read as the loudest object on the picker (Zeigarnik). warning-soft is
+  // a paper-family surface, self-contained AA on the iron briefing panel.
   return (
     <Link
       href={resume.href}
-      className="flex min-h-[44px] w-fit max-w-full items-center gap-2 rounded-lg border border-accent-line bg-accent-soft px-4 py-2.5 text-label font-semibold text-accent transition-colors duration-fast hover:bg-accent/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-bg"
+      className="flex w-full max-w-xl items-center justify-between gap-4 rounded-xl border border-warning-border border-l-4 border-l-warning bg-warning-soft px-4 py-3 transition-colors duration-fast hover:brightness-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-bright"
     >
-      <span className="truncate">
-        Resume your in-progress {resume.label} exam — {resume.left} left
+      <span className="min-w-0">
+        <span className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.18em] text-warning-text">
+          <span aria-hidden="true" className="h-2 w-2 rounded-full bg-warning motion-safe:animate-pulse" />
+          Live attempt — {resume.label} · {resume.left} left
+        </span>
+        <span className="mt-1 block text-[14px] font-semibold text-warning-text">
+          Resume your in-progress exam
+        </span>
       </span>
-      <span aria-hidden="true">&rarr;</span>
+      <span aria-hidden="true" className="font-mono text-warning-text">
+        &rarr;
+      </span>
     </Link>
   );
 }
