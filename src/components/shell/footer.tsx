@@ -19,6 +19,9 @@ export function Footer() {
           <Link href="/science" className="inline-flex min-h-[44px] items-center hover:text-text">
             Science
           </Link>
+          <Link href="/tools" className="inline-flex min-h-[44px] items-center hover:text-text">
+            Tools
+          </Link>
           <Link href="/glossary" className="inline-flex min-h-[44px] items-center hover:text-text">
             Glossary
           </Link>

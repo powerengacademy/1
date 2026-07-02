@@ -50,7 +50,7 @@ const CALCULATORS_SOON = [
   { name: 'Pump head & NPSH', blurb: 'Suction-side safety margins' },
 ] as const;
 
-export function BenchClient() {
+export function BenchClient({ helpHref = '/help' }: { helpHref?: string } = {}) {
   const [query, setQuery] = React.useState('');
 
   const groups = React.useMemo(() => {
@@ -199,8 +199,10 @@ export function BenchClient() {
             regulator. In the forge now; until it lands, your provincial regulator&rsquo;s official
             site is the authoritative source for fees and sitting dates.
           </p>
+          {/* helpHref: /help is auth-gated — the public /tools route passes a
+              mailto so an anonymous visitor is never bounced to /login. */}
           <Link
-            href="/help"
+            href={helpHref}
             className="inline-flex min-h-[44px] w-fit items-center gap-2 font-medium text-accent underline underline-offset-4"
           >
             Questions about your jurisdiction? Ask us

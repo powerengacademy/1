@@ -178,6 +178,16 @@ export default function PricingPage() {
             <Banknote aria-hidden className="size-4 shrink-0" /> All prices in CAD
           </span>
         </div>
+        {/* Audit provenance one click from the ladder — the buyer deciding on
+            $399 shouldn't have to hunt for how the bank is verified. */}
+        <p className="mt-6 text-center">
+          <Link
+            href="/science#verification"
+            className="inline-flex min-h-[44px] items-center gap-1.5 font-medium text-accent underline underline-offset-4"
+          >
+            How every question is verified →
+          </Link>
+        </p>
       </Container>
 
       <Divider />

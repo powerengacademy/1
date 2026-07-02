@@ -93,7 +93,7 @@ export default async function CoursesPage() {
                 that's ~2 screens of blank catalog, and on short viewports the
                 threshold could never fire at all. Each card now reveals itself. */}
             <div role="list" className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-              {courses.map((course) => (
+              {courses.map((course, courseIndex) => (
                 <Reveal standalone variant="plate" key={course.id} role="listitem" className="h-full">
                   <Card padding="lg" className="flex h-full flex-col gap-3">
                     <div className="flex items-center justify-between gap-2">
@@ -153,13 +153,47 @@ export default async function CoursesPage() {
                           />
                         )}
                       </div>
-                      <PulseCta href="/onboarding" label="Start free" srLabel={`Start the ${course.title} free`} />
+                      {/* Cadence law: one pulse per viewport — only the flagship
+                          first card pulses; the rest render still. */}
+                      <PulseCta
+                        href="/onboarding"
+                        label="Start free"
+                        srLabel={`Start the ${course.title} free`}
+                        pulse={courseIndex === 0}
+                      />
                     </div>
                   </Card>
                 </Reveal>
               ))}
 
-              {/* Practice-only subscription — a real way into the catalog. */}
+              {/* 2nd + 1st class — in production. Mid-grid, not last: the ladder
+                  continues between the live classes and the alternate way in, and
+                  the fit page never ends on absence (peak-end). */}
+              {(['2nd', '1st'] as const).map((cl) => (
+                <Reveal standalone variant="plate" key={cl} role="listitem" className="h-full">
+                  <Card variant="dashed" padding="lg" className="flex h-full flex-col gap-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <Badge tone="neutral" mono>
+                        {cl}
+                      </Badge>
+                      <span className="font-mono text-xs text-text-muted">{cl} Class</span>
+                    </div>
+                    <h2 className="font-serif text-card-h3 font-semibold text-text-secondary">
+                      {cl} Class
+                    </h2>
+                    <p className="text-body text-text-secondary">
+                      In production now — the full syllabus tree, adaptive lessons, and the timed
+                      simulator, built to the same bar as the classes above.
+                    </p>
+                    <div className="mt-auto pt-3">
+                      <Badge tone="amber">Coming soon</Badge>
+                    </div>
+                  </Card>
+                </Reveal>
+              ))}
+
+              {/* Practice-only subscription — a real way into the catalog; the
+                  grid closes on a purchasable product. */}
               <Reveal standalone variant="plate" role="listitem" className="h-full">
                 <Card padding="lg" className="flex h-full flex-col gap-3">
                   <div className="flex items-center justify-between gap-2">
@@ -185,35 +219,28 @@ export default async function CoursesPage() {
                   </ul>
                   <div className="mt-auto flex flex-col gap-3 pt-3">
                     <Stat label="Monthly" value={`$${PRICES_CAD.PRACTICE_MONTHLY}/mo`} />
-                    <PulseCta href="/subscribe" label="Start now" srLabel="Start the Practice-only plan" />
+                    <PulseCta
+                      href="/subscribe"
+                      label="Start now"
+                      srLabel="Start the Practice-only plan"
+                      pulse={false}
+                    />
                   </div>
                 </Card>
               </Reveal>
-
-              {/* 2nd + 1st class — in production. */}
-              {(['2nd', '1st'] as const).map((cl) => (
-                <Reveal standalone variant="plate" key={cl} role="listitem" className="h-full">
-                  <Card variant="dashed" padding="lg" className="flex h-full flex-col gap-3">
-                    <div className="flex items-center justify-between gap-2">
-                      <Badge tone="neutral" mono>
-                        {cl}
-                      </Badge>
-                      <span className="font-mono text-xs text-text-muted">{cl} Class</span>
-                    </div>
-                    <h2 className="font-serif text-card-h3 font-semibold text-text-secondary">
-                      {cl} Class
-                    </h2>
-                    <p className="text-body text-text-secondary">
-                      In production now — the full syllabus tree, adaptive lessons, and the timed
-                      simulator, built to the same bar as the classes above.
-                    </p>
-                    <div className="mt-auto pt-3">
-                      <Badge tone="amber">Coming soon</Badge>
-                    </div>
-                  </Card>
-                </Reveal>
-              ))}
             </div>
+
+            {/* Closing band — the fit page never dead-ends after the grid. */}
+            <Reveal standalone variant="plate" className="mt-12">
+              <div className="flex flex-wrap items-center justify-center gap-3">
+                <Button asChild size="lg">
+                  <Link href="/onboarding">Start free</Link>
+                </Button>
+                <Button asChild size="lg" variant="ghost">
+                  <Link href="/pricing">See plans &amp; pricing</Link>
+                </Button>
+              </div>
+            </Reveal>
             <script
               type="application/ld+json"
               // eslint-disable-next-line react/no-danger -- static, server-generated JSON-LD

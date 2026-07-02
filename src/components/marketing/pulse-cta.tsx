@@ -19,6 +19,7 @@ export function PulseCta({
   priceKey,
   variant = 'primary',
   srLabel,
+  pulse = true,
 }: {
   label: string;
   href?: string;
@@ -27,15 +28,19 @@ export function PulseCta({
   /** Distinct accessible name for the link when several CTAs share the same visible
    *  label (e.g. multiple "Start now" buttons) — WCAG 2.4.4. */
   srLabel?: string;
+  /** Cadence law: max ONE pulsing element per viewport — grids pass pulse only
+   *  to their flagship card and render the rest still. */
+  pulse?: boolean;
 }) {
   const reduced = useReducedMotionSafe();
+  const still = reduced || !pulse;
   return (
     <motion.div
       // Two pulses draw the eye; forever is noise (an unpaused infinite loop
       // also breaches the 5s auto-motion budget, WCAG 2.2.2). repeat:1 = two
       // cycles, 4s total, then rest.
-      animate={reduced ? {} : { scale: [1, 1.035, 1] }}
-      transition={reduced ? {} : { duration: 2, repeat: 1, ease: 'easeInOut' }}
+      animate={still ? {} : { scale: [1, 1.035, 1] }}
+      transition={still ? {} : { duration: 2, repeat: 1, ease: 'easeInOut' }}
     >
       {priceKey ? (
         <CheckoutButton priceKey={priceKey} label={label} highlighted={variant === 'primary'} />

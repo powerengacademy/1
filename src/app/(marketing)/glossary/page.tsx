@@ -36,13 +36,24 @@ export default function GlossaryPage() {
         sub="Plain-language definitions of the jargon that trips up newcomers — so a term in a lesson never stops you cold. Built for SOPEEC 4th- and 3rd-class students."
       />
       <GlossaryList />
-      <p className="text-label text-text-muted">
-        Studying for your ticket?{' '}
-        <Link href="/pricing" className="text-accent underline-offset-2 hover:underline">
-          See the plans
-        </Link>
-        .
-      </p>
+      {/* Coldest SEO traffic routes to BELIEF first (/#sample); the pricing line
+          stays for readers further along. */}
+      <div className="flex flex-col gap-1.5">
+        <p className="text-label text-text-muted">
+          New to the trade?{' '}
+          <Link href="/#sample" className="text-accent underline-offset-2 hover:underline">
+            Try a sample question
+          </Link>
+          .
+        </p>
+        <p className="text-label text-text-muted">
+          Studying for your ticket?{' '}
+          <Link href="/pricing" className="text-accent underline-offset-2 hover:underline">
+            See the plans
+          </Link>
+          .
+        </p>
+      </div>
       <JsonLd data={jsonLd} />
     </Container>
   );

@@ -16,6 +16,7 @@ import {
 import { absoluteUrl } from '@/modules/marketing';
 import { SyllabusTree } from '@/modules/catalog/components/syllabus-tree';
 import { EmptyState } from '@/modules/catalog/components/empty-state';
+import { paperPassPrice } from '@/modules/payments/pricing';
 
 // Course detail reads request-bound, RLS-scoped Supabase data; render per request.
 export const dynamic = 'force-dynamic';
@@ -75,6 +76,11 @@ export default async function CourseDetailPage({ params }: PageProps) {
         <Stat label="Study time" value={studyHoursLabel(course.estStudyHours)} />
         {questions && <Stat label="Exam" value={questions} />}
         <Stat label="Pass mark" value={`${Math.round(course.passMark * 100)}%`} />
+        {/* Same price the index cards teach — the fit decision completes here
+            without a bounce to /pricing. */}
+        {paperPassPrice(course.classLevel) != null && (
+          <Stat label="Per paper — one-time" value={`$${paperPassPrice(course.classLevel)}`} />
+        )}
       </div>
 
       <section aria-labelledby="syllabus-heading" className="mt-10">
@@ -93,13 +99,20 @@ export default async function CourseDetailPage({ params }: PageProps) {
           <>
             <SyllabusTree groups={groups} courseSlug={course.slug} />
             {/* Conversion CTA — the syllabus is the highest-intent moment; never dead-end it. */}
-            <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
-              <Button asChild size="lg">
-                <Link href="/onboarding">Start free</Link>
-              </Button>
-              <Button asChild variant="ghost">
-                <Link href="/pricing">See Paper &amp; Class Pass pricing</Link>
-              </Button>
+            <div className="mt-8 flex flex-col items-center gap-3">
+              <div className="flex flex-wrap items-center justify-center gap-3">
+                <Button asChild size="lg">
+                  <Link href="/onboarding">Start free</Link>
+                </Button>
+                <Button asChild variant="ghost">
+                  <Link href="/pricing">See Paper &amp; Class Pass pricing</Link>
+                </Button>
+              </div>
+              {/* Guarantee adjacency (trust law 0.4) — same sentence the catalog
+                  cards carry. */}
+              <p className="text-center text-body-sm text-text-secondary">
+                One payment, yours until you pass — a failed exam reopens your access free
+              </p>
             </div>
           </>
         ) : (

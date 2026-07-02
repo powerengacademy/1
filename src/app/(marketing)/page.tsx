@@ -266,6 +266,71 @@ export default function HomePage() {
         </Reveal>
       </Container>
 
+      <Hairline />
+
+      {/* Platform proof — moved ABOVE the money story (authority-then-commitment):
+          the audit proof and the "Guaranteed." risk reversal must precede the
+          $399 ask, not trail it. */}
+      <Container as="section" className="py-20 sm:py-24">
+        <Reveal standalone variant="engrave">
+          <SectionHeading
+            align="center"
+            eyebrow="Built to get you through"
+            title="Rigorous preparation, honest results"
+            sub="Every question original and written to the real SOPEEC syllabus. Every answer key audited through a documented audit-and-remediation pipeline — every flagged item corrected and logged before it could reach you."
+            className="mx-auto"
+          />
+        </Reveal>
+        {/* A serif "Guaranteed." — NOT a giant green "100%": the numeral styled as
+            a stat scanned as a too-good-to-be-true pass-rate claim (round-2 skeptic
+            finding), the one element that tripped alarms on an otherwise honest
+            page. The promise reads as a promise, with its condition attached. */}
+        <div className="mx-auto mt-12 flex max-w-xl flex-col items-center gap-1.5 text-center">
+          {/* The ONE stamp on the site — it descends, compresses, settles dead;
+              the condition engraves in underneath a beat later. */}
+          <StampReveal>
+            <span className="font-serif text-display-1 font-semibold leading-none text-success-text">
+              Guaranteed.
+            </span>
+          </StampReveal>
+          <Reveal standalone variant="engrave">
+            <span className="block max-w-sm text-[15px] text-text-secondary">
+              Complete the program and you pass — or you keep training free until you do. Fail the
+              sitting, show us the result, and your access reopens free.
+            </span>
+          </Reveal>
+        </div>
+        {/* The two COUNTS roll up on first view (CounterRoll); "Audited" is
+            a claim, not a count — it stays static. */}
+        <RevealGroup variant="plate" count={3} className="mx-auto mt-10 grid max-w-3xl grid-cols-1 gap-5 sm:grid-cols-3">
+          {[
+            {
+              // No format prop: functions can't cross the server→client boundary;
+              // CounterRoll's default IS formatCount (en-CA separators).
+              value: <CounterRoll value={CONTENT_FACTS.questionCount} />,
+              label: 'Original questions, every answer key audited',
+              tone: 'default' as const,
+            },
+            {
+              value: 'Audited',
+              label: 'Every correction logged, not buried',
+              tone: 'success' as const,
+            },
+            {
+              value: <CounterRoll value={CONTENT_FACTS.lessonCount} />,
+              label: 'Guided lessons',
+              tone: 'default' as const,
+            },
+          ].map((s) => (
+            <Reveal key={s.label} variant="plate">
+              <Card padding="lg" className="flex h-full items-center justify-center">
+                <Stat value={s.value} label={s.label} tone={s.tone} align="center" />
+              </Card>
+            </Reveal>
+          ))}
+        </RevealGroup>
+      </Container>
+
       {/* Free, ungated tooling — reciprocity proof that we give before we ask,
           placed right before the money anchor. */}
       <Container as="section" className="py-6 sm:py-8">
@@ -385,69 +450,6 @@ export default function HomePage() {
 
       <Hairline />
 
-      {/* Platform proof points */}
-      <Container as="section" className="py-20 sm:py-24">
-        <Reveal standalone variant="engrave">
-          <SectionHeading
-            align="center"
-            eyebrow="Built to get you through"
-            title="Rigorous preparation, honest results"
-            sub="Every question original and written to the real SOPEEC syllabus. Every answer key audited through a documented audit-and-remediation pipeline — every flagged item corrected and logged before it could reach you."
-            className="mx-auto"
-          />
-        </Reveal>
-        {/* A serif "Guaranteed." — NOT a giant green "100%": the numeral styled as
-            a stat scanned as a too-good-to-be-true pass-rate claim (round-2 skeptic
-            finding), the one element that tripped alarms on an otherwise honest
-            page. The promise reads as a promise, with its condition attached. */}
-        <div className="mx-auto mt-12 flex max-w-xl flex-col items-center gap-1.5 text-center">
-          {/* The ONE stamp on the site — it descends, compresses, settles dead;
-              the condition engraves in underneath a beat later. */}
-          <StampReveal>
-            <span className="font-serif text-display-1 font-semibold leading-none text-success-text">
-              Guaranteed.
-            </span>
-          </StampReveal>
-          <Reveal standalone variant="engrave">
-            <span className="block max-w-sm text-[15px] text-text-secondary">
-              Complete the program and you pass — or you keep training free until you do. Fail the
-              sitting, show us the result, and your access reopens free.
-            </span>
-          </Reveal>
-        </div>
-        {/* The two COUNTS roll up on first view (CounterRoll); "Audited" is
-            a claim, not a count — it stays static. */}
-        <RevealGroup variant="plate" count={3} className="mx-auto mt-10 grid max-w-3xl grid-cols-1 gap-5 sm:grid-cols-3">
-          {[
-            {
-              // No format prop: functions can't cross the server→client boundary;
-              // CounterRoll's default IS formatCount (en-CA separators).
-              value: <CounterRoll value={CONTENT_FACTS.questionCount} />,
-              label: 'Original questions, every answer key audited',
-              tone: 'default' as const,
-            },
-            {
-              value: 'Audited',
-              label: 'Every correction logged, not buried',
-              tone: 'success' as const,
-            },
-            {
-              value: <CounterRoll value={CONTENT_FACTS.lessonCount} />,
-              label: 'Guided lessons',
-              tone: 'default' as const,
-            },
-          ].map((s) => (
-            <Reveal key={s.label} variant="plate">
-              <Card padding="lg" className="flex h-full items-center justify-center">
-                <Stat value={s.value} label={s.label} tone={s.tone} align="center" />
-              </Card>
-            </Reveal>
-          ))}
-        </RevealGroup>
-      </Container>
-
-      <Hairline />
-
       {/* FAQ — objection handling, also emitted as FAQPage JSON-LD at the top. */}
       <Container as="section" className="py-20 sm:py-24">
         <Reveal standalone variant="engrave">
@@ -488,6 +490,9 @@ export default function HomePage() {
             <Button asChild size="lg">
               <Link href="/onboarding">Take the first lesson free</Link>
             </Button>
+            {/* Trust adjacency (0.4): the final ask keeps a trust surface in its
+                own viewport; the email form below leans on the Footer's copy. */}
+            <p className="text-[14px] text-text-secondary">{SITE.notAffiliatedDisclaimer}</p>
           </Card>
         </Reveal>
       </Container>
@@ -503,7 +508,6 @@ export default function HomePage() {
             className="mx-auto"
           />
           <EmailCaptureForm source="landing-footer" ctaLabel="Subscribe" className="w-full" />
-          <p className="text-[14px] text-text-secondary">{SITE.notAffiliatedDisclaimer}</p>
         </Reveal>
       </Container>
     </div>

@@ -143,6 +143,13 @@ export default function SciencePage() {
             </Reveal>
           ))}
         </RevealGroup>
+        {/* Credibility's native ask is "check it yourself" — the one mid-page
+            momentum link on an otherwise CTA-silent stretch (cadence 0.3d). */}
+        <Reveal standalone variant="engrave" className="mt-8 text-center">
+          <Button asChild variant="ghost" size="lg">
+            <Link href="/tools">Open the Bench</Link>
+          </Button>
+        </Reveal>
       </Container>
 
       {/* Rigor — the verified proof, no claims we haven't earned. */}
@@ -226,6 +233,10 @@ export default function SciencePage() {
           </h2>
           <Button asChild size="lg">
             <Link href="/onboarding">Take the first lesson free</Link>
+          </Button>
+          {/* Credibility-convinced readers' next gate is SAFETY — hand momentum on. */}
+          <Button asChild variant="ghost">
+            <Link href="/pricing">See Paper &amp; Class Pass pricing</Link>
           </Button>
           <p className="text-[14px] text-text-secondary">{SITE.notAffiliatedDisclaimer}</p>
         </Reveal>
