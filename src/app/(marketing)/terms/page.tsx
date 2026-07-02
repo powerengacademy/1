@@ -50,15 +50,27 @@ function renderBody(body: string, key: string): React.ReactNode {
   return out;
 }
 
+/** Slugify a legal heading ("7. No Affiliation; …" → "no-affiliation-"…) for anchors. */
+function slugifyHeading(heading: string): string {
+  return heading
+    .toLowerCase()
+    .replace(/^\d+\.\s*/, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+}
+
+const SECTIONS = TERMS_SECTIONS.map((s) => ({ id: slugifyHeading(s.heading), heading: s.heading }));
+
 export default function TermsPage() {
   return (
     <LegalPage
       title="Terms of Service"
       lastUpdated={TERMS_EFFECTIVE}
       intro={`These terms govern your use of ${LEGAL.brand} (the "Service"). Please read them carefully — by creating an account or making a purchase, you agree to them.`}
+      sections={SECTIONS}
     >
       {TERMS_SECTIONS.map((s) => (
-        <section key={s.heading}>
+        <section key={s.heading} id={slugifyHeading(s.heading)} className="scroll-mt-24">
           <h2>{s.heading}</h2>
           {renderBody(s.body, s.heading)}
         </section>

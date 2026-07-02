@@ -243,6 +243,36 @@
   }
 }
 
+/* Zero-JS instrument beats (404, maintenance, auth) — motion-gated at the
+   call site via the utility classes below. */
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+@keyframes annunciate {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  25%,
+  75% {
+    opacity: 0.25;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .fx-rise {
+    animation: rise 420ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+  /* Two blinks, then steady — under 5s, non-looping (WCAG 2.2.2/2.3.3). */
+  .fx-annunciate {
+    animation: annunciate 1.2s ease-in-out 2;
+  }
+}
+
 /* ── KaTeX display math overflow (spec Part 0.9): never overflow horizontally.
    Horizontally scroll with momentum on touch; right-edge fade signals scrollability. */
 .katex-display {

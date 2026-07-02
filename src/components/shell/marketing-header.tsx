@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { Button } from '@/components/ui';
 import { MARKETING_NAV } from './nav-config';
 import { MobileNav } from './mobile-nav';
+import { HeaderScrollFX } from './header-scroll-fx';
 
 /**
  * Public marketing header — the EXPRESSIVE, brand-forward chrome (V2 §5.2/§5.3).
@@ -15,7 +16,14 @@ import { MobileNav } from './mobile-nav';
  */
 export function MarketingHeader() {
   return (
-    <header className="sticky top-0 z-40 border-b border-border bg-[rgba(253,252,250,0.85)] backdrop-blur-nav">
+    // Scrolled state (data-scrolled via HeaderScrollFX): opacity/shadow-only
+    // deltas, no height change — zero CLS. At rest this is pixel-identical to
+    // the founder-approved chrome.
+    <header
+      id="marketing-header"
+      className="sticky top-0 z-40 border-b border-border bg-[rgba(253,252,250,0.85)] backdrop-blur-nav transition-[background-color,box-shadow] duration-200 data-[scrolled=true]:bg-[rgba(253,252,250,0.96)] data-[scrolled=true]:shadow-card motion-reduce:transition-none"
+    >
+      <HeaderScrollFX />
       <div className="relative mx-auto grid h-16 max-w-content grid-cols-[1fr_auto] items-center gap-4 px-5 md:grid-cols-[1fr_auto_1fr]">
         {/* Brand wordmark — bigger, serif, more presence than the app logo. Sized
             down + non-wrapping on mobile: at the full text-2xl the wordmark didn't

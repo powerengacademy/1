@@ -14,7 +14,8 @@ export const PostFrontmatter = z.object({
   title: z.string().min(1),
   description: z.string().min(1),
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Expected YYYY-MM-DD'),
-  author: z.string().min(1).default('The Chief'),
+  // Institutional byline — never a credential the team doesn't hold.
+  author: z.string().min(1).default('Power Eng Academy'),
   tags: z.array(z.string()).default([]),
   locale: Locale.default('en'),
   draft: z.boolean().default(false),
@@ -70,4 +71,29 @@ export function isPublished(post: BlogPost, isDev = process.env.NODE_ENV !== 'pr
 /** True if a slug is a safe, route-able identifier (guards path traversal). */
 export function isValidSlug(slug: string): boolean {
   return /^[a-z0-9-]+$/i.test(slug);
+}
+
+/**
+ * Derived reading time at 225 wpm — a computed fact, not a claim. Strips code
+ * fences and any frontmatter remnants before counting. Always at least 1.
+ */
+export function readingTimeMinutes(content: string): number {
+  const stripped = content
+    .replace(/^---[\s\S]*?---/, '')
+    .replace(/```[\s\S]*?```/g, ' ');
+  const words = stripped.split(/\s+/).filter(Boolean).length;
+  return Math.max(1, Math.round(words / 225));
+}
+
+/**
+ * Neighbours of `slug` in a newest-first list: `prev` is the NEWER post,
+ * `next` the older one (reading forward through the log). Pure.
+ */
+export function adjacentInList<T extends { slug: string }>(
+  posts: T[],
+  slug: string,
+): { prev: T | null; next: T | null } {
+  const i = posts.findIndex((p) => p.slug === slug);
+  if (i === -1) return { prev: null, next: null };
+  return { prev: posts[i - 1] ?? null, next: posts[i + 1] ?? null };
 }

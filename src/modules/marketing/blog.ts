@@ -2,6 +2,7 @@ import 'server-only';
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import {
+  adjacentInList,
   isMdxFile,
   isPublished,
   isValidSlug,
@@ -67,4 +68,12 @@ export async function getPostBySlug(slug: string): Promise<BlogPost | null> {
 export async function getAllPostSlugs(): Promise<string[]> {
   const posts = await getAllPosts();
   return posts.map((p) => p.slug);
+}
+
+/** Neighbouring entries in the newest-first log — for the continue-the-log ledger. */
+export async function getAdjacentPosts(
+  slug: string,
+): Promise<{ prev: BlogPostMeta | null; next: BlogPostMeta | null }> {
+  const posts = await getAllPosts();
+  return adjacentInList(posts, slug);
 }

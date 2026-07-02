@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import type { Metadata } from 'next';
-import { Container, SectionHeading } from '@/components/ui';
+import { Container } from '@/components/ui';
+import { IronMasthead } from '@/components/marketing/iron-masthead';
 import { JsonLd, absoluteUrl } from '@/modules/marketing';
 import { GLOSSARY } from '@/data/glossary';
 import { GlossaryList } from './glossary-list';
@@ -28,14 +29,14 @@ export default function GlossaryPage() {
     })),
   };
   return (
-    <Container className="flex flex-col gap-10 py-12">
-      <SectionHeading
-        as="h1"
+    <div className="contents">
+      <IronMasthead
         eyebrow="Reference"
         title="Power engineering glossary"
         sub="Plain-language definitions of the jargon that trips up newcomers — so a term in a lesson never stops you cold. Built for SOPEEC 4th- and 3rd-class students."
       />
-      <GlossaryList />
+      <Container className="flex flex-col gap-10 py-12">
+        <GlossaryList />
       {/* Coldest SEO traffic routes to BELIEF first (/#sample); the pricing line
           stays for readers further along. */}
       <div className="flex flex-col gap-1.5">
@@ -54,7 +55,8 @@ export default function GlossaryPage() {
           .
         </p>
       </div>
-      <JsonLd data={jsonLd} />
-    </Container>
+        <JsonLd data={jsonLd} />
+      </Container>
+    </div>
   );
 }

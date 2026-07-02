@@ -4,9 +4,13 @@ import type { Metadata } from 'next';
 import { format } from 'date-fns';
 import { MDXRemote } from 'next-mdx-remote/rsc';
 import remarkGfm from 'remark-gfm';
-import { Badge, Button, Card, Container } from '@/components/ui';
+import { Badge, Button, Container } from '@/components/ui';
+import { Reveal } from '@/components/marketing';
+import { MDX_PLATES } from '@/components/marketing/mdx-plates';
+import { ReadingRedline } from '@/components/marketing/reading-redline';
 import { SITE } from '@/contracts';
-import { getAllPostSlugs, getPostBySlug } from '@/modules/marketing/blog';
+import { getAdjacentPosts, getAllPostSlugs, getPostBySlug } from '@/modules/marketing/blog';
+import { readingTimeMinutes } from '@/modules/marketing/blog-utils';
 import { JsonLd, absoluteUrl, blogPostingJsonLd } from '@/modules/marketing';
 
 interface PageProps {
@@ -56,6 +60,11 @@ export default async function BlogPostPage({ params }: PageProps) {
   if (!post) notFound();
 
   const { title, description, date, author, tags } = post.frontmatter;
+  const minutes = readingTimeMinutes(post.content);
+  const { prev, next } = await getAdjacentPosts(post.slug);
+  const neighbours = [prev, next].filter(
+    (p): p is NonNullable<typeof p> => p !== null,
+  );
 
   return (
     <div className="contents">
@@ -70,6 +79,9 @@ export default async function BlogPostPage({ params }: PageProps) {
         })}
       />
 
+      {/* Scroll-progress redline under the sticky header — long-read instrument. */}
+      <ReadingRedline />
+
       <Container as="article" className="pb-16 pt-10 sm:pt-14">
         <div className="mx-auto max-w-2xl">
           <Link
@@ -80,44 +92,99 @@ export default async function BlogPostPage({ params }: PageProps) {
           </Link>
 
           <header className="mt-6 flex flex-col gap-3">
+            {/* H1 is the LCP element — never animation-gated. */}
             <h1 className="font-serif text-display-2 font-semibold leading-tight text-text">{title}</h1>
-            <p className="font-mono text-micro uppercase tracking-wide text-text-muted">
-              {formatDate(date)} · {author}
-            </p>
-            {tags.length > 0 && (
-              <div className="flex flex-wrap gap-2">
-                {tags.map((tag) => (
-                  <Badge key={tag} tone="neutral" mono>
-                    {tag}
-                  </Badge>
-                ))}
+            {/* The byline plate — the logbook stamp (below the H1, so it may Reveal). */}
+            <Reveal standalone variant="plate">
+              <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-border bg-surface-1 px-5 py-4 shadow-card">
+                <span
+                  aria-hidden="true"
+                  className="inline-block h-3 w-[3px] rounded-sm bg-danger"
+                />
+                <span className="font-mono text-micro uppercase tracking-wide text-text-muted">
+                  {formatDate(date)} · {author} · {minutes} min read
+                </span>
+                {tags.length > 0 && (
+                  <span className="flex flex-wrap gap-2">
+                    {tags.map((tag) => (
+                      <Badge key={tag} tone="neutral" mono>
+                        {tag}
+                      </Badge>
+                    ))}
+                  </span>
+                )}
               </div>
-            )}
+            </Reveal>
           </header>
 
           <div className="prose mt-8 max-w-none text-body-lg text-text prose-headings:font-serif prose-headings:text-text prose-p:text-text-secondary prose-strong:text-text prose-a:text-accent prose-li:text-text-secondary">
             <MDXRemote
               source={post.content}
+              components={MDX_PLATES}
               options={{ mdxOptions: { remarkPlugins: [remarkGfm] } }}
             />
           </div>
 
-          {/* End-of-article conversion CTA — every SEO read funnels forward (audit). */}
-          <Card
-            variant="feature"
-            padding="lg"
-            className="mt-12 flex flex-col items-center gap-4 text-center"
-          >
-            <h2 className="font-serif text-card-h3 font-semibold text-text">
-              Put this into practice
-            </h2>
-            <p className="text-body text-text-secondary">
-              Take your first lesson and placement diagnostic free — no card required.
-            </p>
-            <Button asChild size="lg">
-              <Link href="/onboarding">Start free</Link>
-            </Button>
-          </Card>
+          {/* End-of-post next-action band — every SEO read funnels forward. */}
+          <Reveal standalone variant="plate">
+            <div className="mt-12 overflow-hidden rounded-2xl bg-iron text-on-iron">
+              <div className="flex flex-col items-start gap-4 p-6 sm:p-8">
+                <p className="flex items-center gap-2 font-mono text-label uppercase tracking-label text-on-iron-muted">
+                  <span aria-hidden="true" className="inline-block h-3 w-[3px] rounded-sm bg-danger" />
+                  Next action
+                </p>
+                <h2 className="font-serif text-h2 font-semibold text-on-iron">
+                  Put this into practice
+                </h2>
+                <p className="text-body text-on-iron-muted">
+                  Take your first lesson and placement diagnostic free — no card required.
+                </p>
+                <div className="flex flex-wrap items-center gap-4">
+                  <Button asChild size="lg">
+                    <Link href="/onboarding">Start free</Link>
+                  </Button>
+                  <Link
+                    href="/#sample"
+                    className="inline-flex min-h-[44px] items-center font-medium text-accent-bright underline underline-offset-4"
+                  >
+                    Try a sample question
+                  </Link>
+                </div>
+              </div>
+              <div aria-hidden="true" className="h-[3px] bg-iron-700">
+                <div className="h-full w-full bg-accent-bright" />
+              </div>
+            </div>
+          </Reveal>
+
+          {/* Continue the log — adjacent entries (internal linking). */}
+          {neighbours.length > 0 && (
+            <nav aria-label="More from the log" className="mt-10">
+              <p className="pb-2 font-mono text-[10px] uppercase tracking-[0.18em] text-text-muted">
+                More from the log
+              </p>
+              <div className="divide-y divide-border border-y border-border">
+                {neighbours.map((p) => (
+                  <Link
+                    key={p.slug}
+                    href={`/blog/${p.slug}`}
+                    className="group relative grid gap-1 py-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-bg sm:grid-cols-[140px_1fr] sm:gap-6 sm:pl-4"
+                  >
+                    <span
+                      aria-hidden="true"
+                      className="absolute left-0 top-0 hidden h-full w-[3px] origin-top scale-y-0 bg-accent transition-transform duration-200 group-hover:scale-y-100 sm:block"
+                    />
+                    <span className="font-mono text-micro uppercase tracking-wide text-text-muted [font-variant-numeric:tabular-nums]">
+                      {formatDate(p.frontmatter.date)}
+                    </span>
+                    <span className="font-serif text-card-h3 font-semibold text-text transition-colors group-hover:text-accent">
+                      {p.frontmatter.title}
+                    </span>
+                  </Link>
+                ))}
+              </div>
+            </nav>
+          )}
         </div>
       </Container>
     </div>
