@@ -3,9 +3,16 @@
 import * as React from 'react';
 import Link from 'next/link';
 import { Search, Wrench, FlaskConical, ArrowRight } from 'lucide-react';
-import { Card, Eyebrow, SectionHeading } from '@/components/ui';
+import { Button, Card, Eyebrow } from '@/components/ui';
 import { EntryCard } from '@/modules/learning/components/code-lookup';
 import { CODE_LOOKUP_DATA, type CodeLookupEntry } from '@/data/code-lookup-data';
+
+/** Real per-kind entry counts for the band's engraved strip. */
+const KIND_COUNTS = {
+  table: CODE_LOOKUP_DATA.filter((e) => e.kind === 'table').length,
+  formula: CODE_LOOKUP_DATA.filter((e) => e.kind === 'formula').length,
+  reference: CODE_LOOKUP_DATA.filter((e) => e.kind === 'reference').length,
+} as const;
 
 /**
  * The Instrument Bench — the Tools zone's real surface (roadmap #11/#12).
@@ -63,47 +70,86 @@ export function BenchClient() {
 
   return (
     <div className="flex flex-col gap-10 pb-16">
-      <div className="flex flex-col gap-4">
-        <SectionHeading
-          as="h1"
-          eyebrow="The Instrument Bench"
-          title="Tables, formulas, and the code map"
-          sub="The reference bench a working engineer keeps within reach — searchable, exam-honest, and free to use. On exam day you'll use the real code books; here you build the lookup-and-apply skill."
-        />
-        {/* Search — same multi-word matching the in-exam lookup uses. */}
-        <div className="relative max-w-xl">
-          <Search
-            size={18}
-            aria-hidden="true"
-            className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-text-muted"
-          />
-          <input
-            type="search"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search — 'saturated steam 1000 kPa', 'safety valve', 'B31.1'…"
-            aria-label="Search the bench"
-            className="min-h-[48px] w-full rounded-lg border border-border-strong bg-surface-1 pl-10 pr-4 text-body text-text placeholder:text-text-muted focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-bg"
-            autoComplete="off"
-            spellCheck={false}
-          />
+      {/* THE BENCH BAND — cast iron; the docked instrument is the SEARCH field
+          (this room's one primary focus object). */}
+      <section aria-labelledby="bench-heading" className="overflow-hidden rounded-2xl bg-iron text-on-iron shadow-lg">
+        <div className="p-6 md:p-8">
+          <p className="flex items-center gap-2.5 font-mono text-[11px] uppercase tracking-[0.22em] text-on-iron-muted">
+            <span aria-hidden="true" className="h-[3px] w-3.5 bg-danger" />
+            The Instrument Bench — reference
+          </p>
+          <h1
+            id="bench-heading"
+            className="mt-3 max-w-[24ch] font-serif text-[28px] font-semibold leading-[1.1] tracking-tight text-on-iron sm:text-[34px] [text-wrap:balance]"
+          >
+            Tables, formulas, and <em className="not-italic text-accent-bright">the code map</em>.
+          </h1>
+          <p className="mt-3 max-w-[60ch] text-[15px] leading-relaxed text-on-iron-muted">
+            The reference bench a working engineer keeps within reach — searchable, exam-honest,
+            and free to use. On exam day you&apos;ll use the real code books; here you build the
+            lookup-and-apply skill.
+          </p>
+          {/* Search — same multi-word matching the in-exam lookup uses. */}
+          <div className="relative mt-6 max-w-2xl rounded-xl bg-surface-1 shadow-lg">
+            <Search
+              size={18}
+              aria-hidden="true"
+              className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-text-muted"
+            />
+            <input
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Search — 'saturated steam 1000 kPa', 'safety valve', 'B31.1'…"
+              aria-label="Search the bench"
+              className="min-h-[48px] w-full rounded-lg border border-transparent bg-transparent pl-10 pr-4 text-body text-text placeholder:text-text-muted focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-iron"
+              autoComplete="off"
+              spellCheck={false}
+            />
+          </div>
+          <p className="mt-2 font-mono text-[11px] uppercase tracking-[0.14em] text-on-iron-muted">
+            Search by pressure, component, or code number
+          </p>
         </div>
-      </div>
+        <dl className="grid grid-cols-1 divide-y divide-on-iron/10 border-t border-on-iron/15 bg-iron-800 sm:grid-cols-3 sm:divide-y-0">
+          <BenchStripCell label="Property tables">{KIND_COUNTS.table}</BenchStripCell>
+          <BenchStripCell label="Formulas">{KIND_COUNTS.formula}</BenchStripCell>
+          <BenchStripCell label="Code references">{KIND_COUNTS.reference}</BenchStripCell>
+        </dl>
+      </section>
 
       {groups.length === 0 ? (
-        <Card padding="lg" className="text-center">
+        <Card padding="lg" className="flex flex-col items-center gap-3 text-center">
+          <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-text-muted">
+            No matches on the bench
+          </p>
           <p className="text-body text-text-secondary">
             No results for &ldquo;{query}&rdquo;. Try a different term — e.g. a pressure, a
             component, or a code number.
           </p>
+          <Button type="button" variant="ghost" className="min-h-[44px]" onClick={() => setQuery('')}>
+            Clear search
+          </Button>
         </Card>
       ) : (
-        groups.map((group) => (
-          <section key={group.kind} aria-label={KIND_LABELS[group.kind]} className="flex flex-col gap-3">
-            <div className="flex flex-col gap-1">
-              <h2 className="font-serif text-h3 font-semibold text-text">{KIND_LABELS[group.kind]}</h2>
-              <p className="max-w-prose text-body-sm text-text-secondary">{KIND_SUBS[group.kind]}</p>
+        groups.map((group, index) => (
+          <section
+            key={group.kind}
+            aria-label={KIND_LABELS[group.kind]}
+            className="flex flex-col gap-3 rounded-2xl border border-border bg-surface-1 p-5 shadow-card md:p-6"
+          >
+            <div className="flex items-baseline justify-between gap-3">
+              <div className="flex flex-col gap-1">
+                <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-text-muted">
+                  Drawer 0{index + 1}
+                </p>
+                <h2 className="font-serif text-h3 font-semibold text-text">{KIND_LABELS[group.kind]}</h2>
+              </div>
+              <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-text-muted">
+                {group.entries.length} entr{group.entries.length === 1 ? 'y' : 'ies'}
+              </span>
             </div>
+            <p className="max-w-prose text-body-sm text-text-secondary">{KIND_SUBS[group.kind]}</p>
             <div className="flex flex-col gap-2">
               {group.entries.map((entry) => (
                 <EntryCard key={entry.id} entry={entry} />
@@ -170,6 +216,19 @@ export function BenchClient() {
         use the actual code books — this bench trains the skill of finding and applying what they
         contain.
       </p>
+    </div>
+  );
+}
+
+/** Engraved readout cell for the bench band strip (ControlBand recipe). */
+function BenchStripCell({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div className="px-6 py-3.5 sm:[&+&]:border-l sm:[&+&]:border-on-iron/10">
+      <dt className="sr-only">{label}</dt>
+      <dd className="font-mono text-[11px] uppercase tracking-[0.14em] text-on-iron-muted">
+        {label}{' '}
+        <span className="font-semibold normal-case tracking-normal text-on-iron">{children}</span>
+      </dd>
     </div>
   );
 }
