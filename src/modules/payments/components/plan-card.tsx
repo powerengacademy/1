@@ -23,12 +23,21 @@ export function PlanCard({ plan }: { plan: PricingPlan }) {
         : `${plan.priceFrom ? 'From ' : ''}$${plan.priceCad}`;
 
   return (
+    // Instrument panel (Direction A): the highlighted plan carries a redline
+    // top edge + ring — a raised paper panel, never an amber wash (one heat
+    // accent per screen).
     <Card
       as="article"
-      variant={plan.highlighted ? 'feature' : 'default'}
+      variant="default"
       padding="lg"
-      className={cn('flex h-full flex-col gap-5', plan.highlighted && 'ring-1 ring-accent')}
+      className={cn(
+        'relative flex h-full flex-col gap-5 overflow-hidden',
+        plan.highlighted && 'shadow-lg ring-1 ring-accent',
+      )}
     >
+      {plan.highlighted && (
+        <span aria-hidden className="absolute inset-x-0 top-0 h-[3px] bg-accent-bright" />
+      )}
       <div className="flex items-center justify-between gap-2">
         <CardTitle>{plan.name}</CardTitle>
         {plan.highlighted && <Badge tone="live">Recommended</Badge>}
@@ -36,16 +45,18 @@ export function PlanCard({ plan }: { plan: PricingPlan }) {
 
       <div className="flex flex-col gap-1">
         <div className="flex items-baseline gap-1.5">
-          <span className="font-serif text-display-2 font-bold text-text">{price}</span>
+          <span className="font-mono text-[32px] font-bold leading-none tabular-nums text-text">
+            {price}
+          </span>
         </div>
-        <span className="text-label uppercase tracking-label text-text-muted">
+        <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-text-muted">
           {plan.priceCaption}
         </span>
       </div>
 
       <CardDescription>{plan.tagline}</CardDescription>
 
-      <ul className="flex flex-col gap-2.5" aria-label={`${plan.name} features`}>
+      <ul className="flex flex-col gap-2.5 border-t border-border pt-4" aria-label={`${plan.name} features`}>
         {plan.features.map((f) => (
           <li
             key={f.text}
@@ -67,7 +78,7 @@ export function PlanCard({ plan }: { plan: PricingPlan }) {
         ))}
       </ul>
 
-      <div className="mt-auto pt-2">
+      <div className="mt-auto border-t border-border pt-4">
         {/* Class Pass picks its class inline (price differs per class); subscription
             plans get the promo code input; free / one-time / corporate use the plain button. */}
         {plan.id === 'practice_sub' ? (

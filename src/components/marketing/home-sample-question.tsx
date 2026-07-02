@@ -51,8 +51,11 @@ export function HomeSampleQuestion() {
     selected !== null && !correct ? QUESTION.distractorNotes[selected] : null;
 
   return (
-    <div className="mx-auto flex w-full max-w-2xl flex-col gap-5 rounded-2xl border border-border bg-surface-1 p-6 shadow-card sm:p-8">
-      <div className="flex flex-wrap items-center justify-between gap-2">
+    // A CASED INSTRUMENT (Direction A): machined header strip carrying the
+    // spec-plate legend, raised body — the same hardware language as the
+    // Control Room's instrument docks.
+    <div className="mx-auto flex w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-border bg-surface-1 shadow-lg">
+      <div className="flex min-h-[44px] flex-wrap items-center justify-between gap-2 border-b border-border bg-surface-2 px-5 py-2.5 sm:px-6">
         <span className="font-mono text-label uppercase tracking-label text-text-muted">
           Paper 4A · SOPEEC-style sample
         </span>
@@ -68,6 +71,7 @@ export function HomeSampleQuestion() {
         )}
       </div>
 
+      <div className="flex flex-col gap-5 p-5 sm:p-8">
       <p className="text-body-lg font-semibold text-text" id="home-sample-stem">
         {QUESTION.stem}
       </p>
@@ -170,6 +174,7 @@ export function HomeSampleQuestion() {
           Tap an answer — wrong answers teach here, they don&apos;t just score.
         </p>
       )}
+      </div>
     </div>
   );
 }
