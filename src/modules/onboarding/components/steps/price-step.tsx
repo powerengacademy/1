@@ -5,7 +5,10 @@ import { Check } from 'lucide-react';
 import { Badge, Button } from '@/components/ui';
 import { CONTENT_FACTS, PRICES_CAD, formatCount } from '@/contracts';
 import type { ClassLevel } from '@/contracts';
-import { INCUMBENT_PRICE_PER_PAPER_CAD } from '@/modules/payments/pricing';
+import {
+  INCUMBENT_PRICE_PER_PAPER_CAD,
+  INCUMBENT_THIRD_CLASS_CAD,
+} from '@/modules/payments/pricing';
 import { StepShell } from '../step-shell';
 
 /**
@@ -53,39 +56,23 @@ export function PriceStep({ weeksToReady, targetClassName, targetClass, onSelect
     <StepShell
       stepIndex={6}
       eyebrow="Your plan"
-      title={`You're ${weeksToReady} weeks from your ${targetClassName} ticket.`}
+      title={
+        <>
+          You&apos;re <em className="not-italic text-accent-bright">{weeksToReady} weeks</em> from
+          your {targetClassName} ticket.
+        </>
+      }
       subtitle="Choose how you want to start. No credit card required."
     >
-      {/* Cards — mobile: stacked. Desktop: side by side */}
-      <div className="flex flex-col gap-6 sm:flex-row sm:items-stretch sm:gap-5">
-        {/* Free card */}
-        <div className="flex flex-1 flex-col gap-5 rounded-2xl border border-border bg-surface-1 p-6">
-          <div className="flex flex-col gap-1">
-            <span className="font-mono text-label uppercase tracking-label text-text-muted">
-              Free
-            </span>
-            <p className="font-mono text-4xl font-bold text-text">$0</p>
-            <p className="text-label text-text-muted">no card required</p>
-          </div>
+      <AnchorStrip paperPassPrice={paperPassPrice} />
 
-          <ul className="flex flex-1 flex-col gap-2">
-            {FREE_FEATURES.map((f) => (
-              <li key={f} className="flex items-start gap-2 text-body text-text-secondary">
-                <Check aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-text-muted" />
-                {f}
-              </li>
-            ))}
-          </ul>
-
-          <Button variant="ghost" fullWidth onClick={() => onSelectPlan('free')}>
-            Start free &rarr;
-          </Button>
-        </div>
-
-        {/* Paper Pass card — highlighted */}
+      {/* Plates — DOM order PAID FIRST: mobile shows Paper Pass on top (primacy +
+          first keyboard stop); sm:flex-row-reverse keeps Free-left/Paid-right. */}
+      <div className="flex flex-col gap-6 sm:flex-row-reverse sm:items-stretch sm:gap-5">
+        {/* Paper Pass plate — THE lit instrument, the one hot action. */}
         <div
           className={[
-            'relative flex flex-1 flex-col gap-5 rounded-2xl border-2 border-accent bg-surface-1 px-6 pb-6 pt-8',
+            'relative flex flex-1 flex-col gap-5 rounded-2xl border-2 border-accent bg-surface-1 px-6 pb-0 pt-8',
             'shadow-[0_0_0_4px_var(--color-accent-soft),0_4px_24px_rgba(194,65,12,0.15)]',
           ].join(' ')}
         >
@@ -106,11 +93,6 @@ export function PriceStep({ weeksToReady, targetClassName, targetClass, onSelect
               <p className="font-mono text-4xl font-bold text-text">${paperPassPrice}</p>
             </div>
             <p className="text-label text-text-muted">one payment · no monthly clock</p>
-            {/* Sourced conversion anchor (rank 11) — from a constant, never a literal. */}
-            <p className="text-micro text-text-secondary">
-              Competing prep runs ~${INCUMBENT_PRICE_PER_PAPER_CAD}+ per paper — for a textbook, no
-              teaching, no help when you stall.
-            </p>
           </div>
 
           <ul className="flex flex-1 flex-col gap-2">
@@ -122,15 +104,80 @@ export function PriceStep({ weeksToReady, targetClassName, targetClass, onSelect
             ))}
           </ul>
 
-          <Button fullWidth onClick={() => onSelectPlan('paid')}>
+          <Button fullWidth size="lg" onClick={() => onSelectPlan('paid')}>
             Get the Paper Pass &rarr;
           </Button>
+
+          {/* The guarantee engraved into the hardware — the promise already
+              published on the marketing page, closing the plate's bottom edge. */}
+          <div className="-mx-6 mt-1 rounded-b-xl border-t border-border bg-surface-2 px-6 py-3">
+            <p className="font-mono text-[10px] uppercase leading-relaxed tracking-[0.16em] text-text-secondary">
+              Fail the sitting? Show us the result —{' '}
+              <span className="text-success-text">access reopens free.</span>
+            </p>
+          </div>
+        </div>
+
+        {/* Free plate — demoted to a quiet iron inset; one saturation on screen. */}
+        <div className="flex flex-1 flex-col gap-5 rounded-2xl border border-on-iron/15 bg-on-iron/5 p-6">
+          <div className="flex flex-col gap-1">
+            <span className="font-mono text-label uppercase tracking-label text-on-iron-muted">
+              Free
+            </span>
+            <p className="font-mono text-3xl font-bold text-on-iron">$0</p>
+            <p className="text-label text-on-iron-muted">no card required</p>
+          </div>
+
+          <ul className="flex flex-1 flex-col gap-2">
+            {FREE_FEATURES.map((f) => (
+              <li key={f} className="flex items-start gap-2 text-[14px] text-on-iron-muted">
+                <Check aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-on-iron-muted" />
+                {f}
+              </li>
+            ))}
+          </ul>
+
+          <button
+            type="button"
+            onClick={() => onSelectPlan('free')}
+            className="h-12 w-full rounded-btn border border-on-iron/25 font-medium text-on-iron transition-colors hover:border-accent-bright focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-bright focus-visible:ring-offset-2 focus-visible:ring-offset-iron"
+          >
+            Start free &rarr;
+          </button>
         </div>
       </div>
 
-      <p className="text-center text-[14px] leading-normal text-text-muted">
+      <p className="text-center text-[14px] leading-normal text-on-iron-muted">
         Start free — see your path and try a real lesson before you pay anything.
       </p>
     </StepShell>
+  );
+}
+
+/**
+ * The price anchor engraved on iron ABOVE the ask — all three figures from
+ * constants, nothing fabricated. (ControlBand StripCell pattern.)
+ */
+function AnchorStrip({ paperPassPrice }: { paperPassPrice: number }) {
+  return (
+    <dl className="grid border-y border-on-iron/10 sm:grid-cols-3">
+      {(
+        [
+          ['Elsewhere', `$${INCUMBENT_PRICE_PER_PAPER_CAD}+ / paper`, false],
+          ['A full 3rd class', `$${INCUMBENT_THIRD_CLASS_CAD.toLocaleString('en-CA')} in textbooks`, false],
+          ['Here', `$${paperPassPrice} · until you pass`, true],
+        ] as const
+      ).map(([label, value, hot]) => (
+        <div
+          key={label}
+          className="border-t border-on-iron/10 px-1 py-3 font-mono text-[11px] uppercase tracking-[0.14em] text-on-iron-muted first:border-t-0 sm:border-t-0 sm:[&+div]:border-l sm:[&+div]:border-on-iron/10"
+        >
+          <dt className="inline">{label} </dt>
+          <dd className={`inline font-semibold ${hot ? 'text-accent-bright' : 'text-on-iron'}`}>
+            {value}
+          </dd>
+        </div>
+      ))}
+    </dl>
   );
 }

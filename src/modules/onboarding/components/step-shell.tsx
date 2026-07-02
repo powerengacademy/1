@@ -3,7 +3,6 @@
 import * as React from 'react';
 import { motion } from 'framer-motion';
 import { cn } from '@/lib/utils';
-import { Eyebrow } from '@/components/ui';
 import {
   stepVariants,
   itemVariants,
@@ -56,15 +55,25 @@ export function StepProgress({ stepIndex, eyebrow }: { stepIndex: number; eyebro
   return (
     <div className="flex flex-col gap-2.5">
       <div className="flex items-center justify-between">
-        {eyebrow ? <Eyebrow>{eyebrow}</Eyebrow> : <span />}
+        {eyebrow ? (
+          <p className="flex items-center gap-2.5 font-mono text-[11px] uppercase tracking-[0.22em] text-on-iron-muted">
+            <span aria-hidden="true" className="h-[3px] w-3.5 bg-danger" />
+            {eyebrow}
+          </p>
+        ) : (
+          <span />
+        )}
         {/* shrink-0 + nowrap: long eyebrows ("Calibrating your baseline") squeezed
             this counter into a wrapped "3 /\n7" at 375px. */}
-        <span className="shrink-0 whitespace-nowrap pl-3 font-mono text-label uppercase tracking-label text-text-muted">
-          {clamped}&nbsp;/&nbsp;{RAIL_STOPS}
+        <span className="shrink-0 whitespace-nowrap pl-3 font-mono text-[11px] uppercase tracking-[0.18em] text-on-iron-muted">
+          Step {clamped}&nbsp;/&nbsp;{RAIL_STOPS}
         </span>
       </div>
+      {/* The redline rail — 3px machined edge, no rounding: the accent-bright fill
+          advances over engraved stop ticks, one per step (ControlBand's bottom-edge
+          language). */}
       <div
-        className="h-1 w-full overflow-hidden rounded-pill bg-surface-2"
+        className="relative h-[3px] w-full overflow-hidden bg-iron-700"
         role="progressbar"
         aria-valuenow={pct}
         aria-valuemin={0}
@@ -76,12 +85,28 @@ export function StepProgress({ stepIndex, eyebrow }: { stepIndex: number; eyebro
           // between orange and green desaturates through a muddy brown midpoint (a
           // known near-complementary-hue artifact), and this is a STEP counter, not
           // a mastery/success indicator, so a single brand color reads more correctly.
-          className="h-full rounded-pill bg-accent"
+          className="h-full bg-accent-bright"
           initial={animateIn ? { width: 0 } : false}
           animate={{ width: `${pct}%` }}
           transition={reduced ? { duration: 0 } : { duration: 0.5, ease: [0.2, 0.6, 0.2, 1] }}
         />
+        <RailStops />
       </div>
+    </div>
+  );
+}
+
+/** Engraved stop ticks the redline passes — one cell per rail stop. */
+function RailStops() {
+  return (
+    <div
+      aria-hidden="true"
+      className="absolute inset-0 grid"
+      style={{ gridTemplateColumns: `repeat(${RAIL_STOPS}, 1fr)` }}
+    >
+      {Array.from({ length: RAIL_STOPS }, (_, i) => (
+        <div key={i} className="border-r border-iron/60 last:border-r-0" />
+      ))}
     </div>
   );
 }
@@ -103,6 +128,8 @@ export interface StepShellProps {
    * (e.g. the email step autofocuses its email input) pass `false`.
    */
   focusTitleOnMount?: boolean;
+  /** Engraved mono readout rail, lg-only, sits right of the title. */
+  meta?: React.ReactNode;
 }
 
 export function StepShell({
@@ -114,6 +141,7 @@ export function StepShell({
   footer,
   className,
   focusTitleOnMount = true,
+  meta,
 }: StepShellProps) {
   const reduced = useReducedMotionSafe();
   const mounted = useHasMounted();
@@ -139,15 +167,24 @@ export function StepShell({
         <StepProgress stepIndex={stepIndex} eyebrow={eyebrow} />
       </motion.div>
 
-      <motion.div variants={reduced ? undefined : itemVariants} className="flex flex-col gap-2">
-        <h1
-          ref={titleRef}
-          tabIndex={-1}
-          className="font-serif text-2xl font-semibold leading-snug text-text outline-none focus:outline-none sm:text-[28px]"
-        >
-          {title}
-        </h1>
-        {subtitle && <p className="text-body text-text-secondary">{subtitle}</p>}
+      <motion.div
+        variants={reduced ? undefined : itemVariants}
+        className="flex flex-col gap-2 lg:grid lg:grid-cols-[1fr_auto] lg:items-end lg:gap-10"
+      >
+        {/* Explicit text-on-iron: globals paints h1 in ink, invisible on iron. */}
+        <div className="flex flex-col gap-2">
+          <h1
+            ref={titleRef}
+            tabIndex={-1}
+            className="max-w-[24ch] font-serif text-[26px] font-semibold leading-[1.12] tracking-tight text-on-iron outline-none focus:outline-none sm:text-[32px] [text-wrap:balance]"
+          >
+            {title}
+          </h1>
+          {subtitle && (
+            <p className="max-w-[52ch] text-[15px] leading-relaxed text-on-iron-muted">{subtitle}</p>
+          )}
+        </div>
+        {meta && <div className="hidden lg:block">{meta}</div>}
       </motion.div>
 
       {/* Bottom padding on mobile reserves room for the sticky footer below, so the
@@ -172,8 +209,8 @@ export function StepShell({
           // read as a rendering glitch. The fade now lives in its own thin strip
           // ABOVE the solid footer.
           className={cn(
-            'fixed inset-x-0 bottom-0 z-30 flex flex-col gap-3 bg-bg px-6 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-3',
-            'before:pointer-events-none before:absolute before:inset-x-0 before:-top-6 before:h-6 before:bg-gradient-to-t before:from-bg before:to-transparent',
+            'fixed inset-x-0 bottom-0 z-30 flex flex-col gap-3 bg-iron px-6 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-3',
+            'before:pointer-events-none before:absolute before:inset-x-0 before:-top-6 before:h-6 before:bg-gradient-to-t before:from-iron before:to-transparent',
             'sm:static sm:mt-1 sm:bg-transparent sm:p-0 sm:before:hidden',
           )}
         >

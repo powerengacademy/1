@@ -67,7 +67,6 @@ export function EmailStep({
 
   const isFree = plan === 'free';
 
-  const heading = isFree ? 'Create your free account.' : 'Create your account.';
   const sub = isFree
     ? 'Your learning path and diagnostic results will be saved here.'
     : "Set something you'll remember — you'll use this to access your lessons.";
@@ -91,20 +90,34 @@ export function EmailStep({
     <StepShell
       stepIndex={7}
       eyebrow="Your account"
-      title={heading}
+      title={
+        <>
+          Create your{' '}
+          <em className="not-italic text-accent-bright">{isFree ? 'free account' : 'account'}</em>.
+        </>
+      }
       subtitle={sub}
       // Fix 8: focus the email input (below), not the heading, on mount.
       focusTitleOnMount={false}
       footer={
-        <p className="text-center text-label text-text-muted">
+        <p className="text-center text-label text-on-iron-muted">
           Already have an account?{' '}
-          <Link href="/login" className="font-semibold text-accent underline underline-offset-2">
+          {/* accent-bright, not accent — plain accent fails AA on iron. */}
+          <Link
+            href="/login"
+            className="font-semibold text-accent-bright underline underline-offset-2"
+          >
             Sign in &rarr;
           </Link>
         </p>
       }
     >
-      <form className="flex flex-col gap-4" onSubmit={submit}>
+      {/* The commitment plate — the whole logbook docked as one lit paper object. */}
+      <div className="rounded-2xl bg-surface-1 p-5 shadow-lg sm:p-6">
+        <p className="border-b border-border pb-3 font-mono text-[10px] uppercase tracking-[0.2em] text-text-muted">
+          The logbook — {isFree ? 'free start' : 'paper pass'}
+        </p>
+        <form className="mt-4 flex flex-col gap-4" onSubmit={submit}>
         <Input
           label="Email"
           type="email"
@@ -170,16 +183,21 @@ export function EmailStep({
           </Callout>
         )}
 
-        <Button
-          size="lg"
-          fullWidth
-          type="submit"
-          loading={accountPending}
-          disabled={!email.trim() || password.length < 8 || !agreedTerms || accountPending}
-        >
-          Create account &rarr;
-        </Button>
-      </form>
+          <Button
+            size="lg"
+            fullWidth
+            type="submit"
+            loading={accountPending}
+            disabled={!email.trim() || password.length < 8 || !agreedTerms || accountPending}
+          >
+            Create account &rarr;
+          </Button>
+          {/* The contract — true: the flow routes straight to /learn on creation. */}
+          <p className="text-center font-mono text-[11px] leading-relaxed tracking-[0.08em] text-text-secondary">
+            No verification wall — you land in your first lesson immediately.
+          </p>
+        </form>
+      </div>
     </StepShell>
   );
 }

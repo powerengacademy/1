@@ -2,8 +2,9 @@
 
 import * as React from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { CheckCircle } from 'lucide-react';
-import { Button } from '@/components/ui';
+import { Check, CheckCircle } from 'lucide-react';
+import { Button, GaugeDial } from '@/components/ui';
+import { DIAGNOSTIC_QUESTIONS } from '@/modules/auth/diagnostic';
 import { StepProgress } from '../step-shell';
 import { useReducedMotionSafe, useFocusOnMount } from '../motion';
 
@@ -60,11 +61,23 @@ export function AnalyzingStep({
   );
 }
 
-/** Phase 1 — color wave + label */
+/** Phase 1 — the instrument warming: an honest full-sweep calibration test. */
 function WavePhase() {
   // Fix 2: focus the phase heading on mount so SR/keyboard users aren't dropped
   // to <body> when the analyzing beat appears.
   const headingRef = useFocusOnMount<HTMLHeadingElement>();
+  // The needle sweeps up and back like a real gauge's startup deflection test —
+  // no fake reading is ever displayed (showValue is off).
+  const [sweep, setSweep] = React.useState(0);
+  React.useEffect(() => {
+    const up = setTimeout(() => setSweep(100), 150);
+    const back = setTimeout(() => setSweep(0), 1900);
+    return () => {
+      clearTimeout(up);
+      clearTimeout(back);
+    };
+  }, []);
+
   return (
     <motion.div
       key="wave-inner"
@@ -77,26 +90,72 @@ function WavePhase() {
       <h1
         ref={headingRef}
         tabIndex={-1}
-        className="font-serif text-2xl font-semibold text-text outline-none focus:outline-none"
+        className="font-serif text-2xl font-semibold text-on-iron outline-none focus:outline-none"
       >
-        Architecting your learning path…
+        Setting your first reading…
       </h1>
 
-      {/* Horizontal gradient wave */}
-      <div className="relative h-2 w-full max-w-xs overflow-hidden rounded-full bg-surface-2">
-        <motion.div
-          className="absolute top-0 h-full"
-          style={{
-            width: '80%',
-            background:
-              'linear-gradient(to right, transparent, var(--color-accent), transparent)',
-          }}
-          initial={{ x: '-100%' }}
-          animate={{ x: '160%' }}
-          transition={{ duration: 1.4, ease: 'linear', repeat: Infinity }}
+      {/* The warming instrument on its paper dock. */}
+      <div className="mx-auto w-fit rounded-2xl bg-surface-1 px-6 pb-4 pt-5 shadow-lg">
+        <GaugeDial
+          value={sweep}
+          size={176}
+          showValue={false}
+          zoneMode="readiness"
+          aria-label="Calibration sweep — no reading yet"
         />
+        <p className="mt-2 text-center font-mono text-[10px] uppercase tracking-[0.18em] text-text-secondary">
+          Full-sweep test — no reading yet
+        </p>
       </div>
+
+      <WarmingLedger />
     </motion.div>
+  );
+}
+
+/**
+ * The status ledger — three rows ticking through the three things the code
+ * actually does in buildRevealFromAnswers. Honest, no invented telemetry.
+ */
+function WarmingLedger() {
+  const [done, setDone] = React.useState(0);
+  React.useEffect(() => {
+    const timers = [1000, 2000, 3000].map((ms, i) => setTimeout(() => setDone(i + 1), ms));
+    return () => timers.forEach(clearTimeout);
+  }, []);
+
+  const rows = [
+    `Reading your ${DIAGNOSTIC_QUESTIONS.length} answers`,
+    'Weighing strong areas against weak',
+    'Setting your starting needle',
+  ];
+
+  return (
+    <div className="flex flex-col items-start gap-2" role="status" aria-label="Analyzing your diagnostic">
+      {rows.map((label, i) => {
+        const rowDone = done > i;
+        return (
+          <p
+            key={label}
+            className={`flex items-center gap-2.5 font-mono text-[11px] uppercase tracking-[0.14em] ${
+              rowDone ? 'text-on-iron' : 'text-on-iron-muted'
+            }`}
+          >
+            {/* Fixed slot — the check fades in without shifting the row text
+                (opacity only; no layout movement). */}
+            <span className="inline-flex h-3.5 w-3.5 shrink-0 items-center justify-center">
+              {rowDone && (
+                <motion.span initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.2 }}>
+                  <Check className="h-3.5 w-3.5 text-success" aria-hidden="true" />
+                </motion.span>
+              )}
+            </span>
+            {label}
+          </p>
+        );
+      })}
+    </div>
   );
 }
 
@@ -137,26 +196,32 @@ function ResultPhase({
         />
       </motion.div>
 
-      <div className="flex flex-col gap-2">
-        <h1
-          ref={headingRef}
-          tabIndex={-1}
-          className="font-serif text-2xl font-semibold text-text outline-none focus:outline-none sm:text-[30px]"
-        >
-          Diagnostic complete.
-        </h1>
-        <p className="text-body text-text-secondary">
-          {`You're ready to begin studying ${targetClassName}.`}
-        </p>
-        <p className="text-body text-text-secondary">
-          Your learning path covers every SOPEEC objective for {targetClassName}, starting
-          from the foundations and building to exam readiness.
+      <div className="flex w-full max-w-sm flex-col items-center gap-6">
+        <div className="flex flex-col gap-2">
+          <h1
+            ref={headingRef}
+            tabIndex={-1}
+            className="font-serif text-2xl font-semibold text-on-iron outline-none focus:outline-none sm:text-[30px]"
+          >
+            Diagnostic complete.
+          </h1>
+          <p className="text-body text-on-iron-muted">
+            {`You're ready to begin studying ${targetClassName}.`}
+          </p>
+          <p className="text-body text-on-iron-muted">
+            Your learning path covers every SOPEEC objective for {targetClassName}, starting
+            from the foundations and building to exam readiness.
+          </p>
+        </div>
+
+        <Button size="lg" fullWidth onClick={onDone}>
+          See your path &rarr;
+        </Button>
+        {/* The open loop — exactly what RevealStep renders. */}
+        <p className="font-mono text-[11px] tracking-[0.08em] text-on-iron-muted">
+          Next: your needle, your strongest area, your first focus
         </p>
       </div>
-
-      <Button size="lg" fullWidth onClick={onDone}>
-        See your path &rarr;
-      </Button>
     </motion.div>
   );
 }

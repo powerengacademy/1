@@ -124,10 +124,13 @@ export function RevealStep({
           investment pay off with THEIR needle on THE instrument, right before
           the price ask. The path below stays identical for everyone (Fix 6) —
           the reading is personal; the route is the curriculum. */}
+      {/* On the iron stage a bg-iron box has invisible edges — re-seated as the
+          raised iron instrument panel (ControlBand's action-box language). Every
+          child inside is untouched. */}
       {(data.strong.length > 0 || data.weak.length > 0) && (
         <section
           aria-label="Your first reading"
-          className="overflow-hidden rounded-2xl bg-iron p-5 text-on-iron sm:p-6"
+          className="overflow-hidden rounded-2xl border border-on-iron/15 bg-on-iron/5 p-5 text-on-iron sm:p-6"
         >
           <div className="flex flex-col items-center gap-5 sm:flex-row">
             <div className="shrink-0 rounded-xl bg-surface-1 px-4 pb-2 pt-3 text-text shadow-lg">
@@ -197,23 +200,28 @@ export function RevealStep({
           scales to 100% width with full, legible labels (no side-scroll, no 9px
           truncation); the horizontal subway strip is reserved for sm+ where it fits. */}
       <div className="flex flex-col gap-3">
-        <span className="font-mono text-label uppercase tracking-label text-text-muted">
+        <span className="font-mono text-label uppercase tracking-label text-on-iron-muted">
           Your route to the ticket
         </span>
-        <div className="sm:hidden">
-          <PathViz milestones={routeMilestones(chapters)} />
+        {/* The route renderers' CSS-var colors are paper-calibrated — they need
+            the paper face. */}
+        <div className="rounded-2xl bg-surface-1 p-4 shadow-lg sm:p-5">
+          <div className="sm:hidden">
+            <PathViz milestones={routeMilestones(chapters)} />
+          </div>
+          <div className="hidden sm:block">
+            <HorizontalRoute chapters={chapters} reduced={reduced} />
+          </div>
         </div>
-        <div className="hidden sm:block">
-          <HorizontalRoute chapters={chapters} reduced={reduced} />
-        </div>
-        <p className="text-[14px] leading-normal text-text-secondary">
+        <p className="text-[14px] leading-normal text-on-iron-muted">
           {chapters.length} chapters &middot; {totalObjectives} objectives &middot; Your adaptive
           tutor at every step
         </p>
       </div>
 
-      {/* Fix 3: Pace selection with corrected calculation */}
-      <div className="flex flex-col gap-4">
+      {/* Fix 3: Pace selection with corrected calculation — the whole block is
+          ONE paper instrument panel (its tokens are paper-toned inside). */}
+      <div className="flex flex-col gap-4 rounded-2xl bg-surface-1 p-5 shadow-lg sm:p-6">
         <div className="flex flex-col gap-1">
           <h2 className="font-serif text-xl font-semibold text-text">Set your pace</h2>
           <p className="text-body text-text-secondary">
@@ -352,9 +360,10 @@ function RevealEmailSave({ readiness }: { readiness: number }) {
   };
 
   return (
-    <form onSubmit={submit} className="rounded-xl border border-border bg-surface-1 p-4">
-      <p className="text-body font-semibold text-text">Not finishing tonight?</p>
-      <p className="mt-1 text-[13px] leading-relaxed text-text-secondary">
+    // Quiet iron inset — the rescue must never compete with the one CTA.
+    <form onSubmit={submit} className="rounded-xl border border-on-iron/15 bg-on-iron/5 p-4">
+      <p className="text-body font-semibold text-on-iron">Not finishing tonight?</p>
+      <p className="mt-1 text-[13px] leading-relaxed text-on-iron-muted">
         Leave your email and we&rsquo;ll follow up with your path and how to pick it back up. No
         spam — unsubscribe anytime.
       </p>
@@ -366,18 +375,19 @@ function RevealEmailSave({ readiness }: { readiness: number }) {
           onChange={(e) => setEmail(e.target.value)}
           placeholder="you@example.com"
           aria-label="Email address"
-          className="h-11 min-w-0 flex-1 rounded-lg border border-border bg-bg px-3 text-body text-text placeholder:text-text-muted focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-accent"
+          className="h-11 min-w-0 flex-1 rounded-lg border border-on-iron/25 bg-bg px-3 text-body text-text placeholder:text-text-muted focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-accent"
         />
         <button
           type="submit"
           disabled={status === 'pending'}
-          className="h-11 shrink-0 rounded-lg border border-border px-4 font-semibold text-text transition-colors duration-fast hover:border-accent disabled:opacity-60"
+          className="h-11 shrink-0 rounded-lg border border-on-iron/25 px-4 font-semibold text-on-iron transition-colors duration-fast hover:border-accent-bright focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-bright focus-visible:ring-offset-2 focus-visible:ring-offset-iron disabled:opacity-60"
         >
           {status === 'pending' ? 'Saving…' : 'Save my path'}
         </button>
       </div>
       {error && (
-        <p role="alert" className="mt-2 text-[13px] text-danger-text">
+        // Contrast owned by the soft plate — danger-text isn't AA on raw iron.
+        <p role="alert" className="mt-2 rounded-md bg-danger-soft px-3 py-2 text-[13px] text-danger-text">
           {error}
         </p>
       )}
