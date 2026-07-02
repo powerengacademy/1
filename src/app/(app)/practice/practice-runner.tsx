@@ -197,13 +197,13 @@ export function PracticeRunner({
 
   return (
     <motion.div
-      className="flex flex-col gap-6"
+      className="flex flex-col gap-5 lg:grid lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start lg:gap-8"
       variants={container}
       initial="initial"
       animate="enter"
     >
       {sessionExpired && (
-        <motion.div variants={item}>
+        <motion.div variants={item} className="lg:col-span-2">
           <Callout tone="fault" role="alert">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span>Your session expired — answers since then were not saved.</span>
@@ -216,7 +216,7 @@ export function PracticeRunner({
       )}
 
       {saveFailed && !sessionExpired && (
-        <motion.div variants={item}>
+        <motion.div variants={item} className="lg:col-span-2">
           <Callout tone="amber" role="status">
             We couldn&apos;t save your last answer — your connection may have dropped. Your gauge
             re-syncs to your saved progress when the next answer goes through.
@@ -225,7 +225,7 @@ export function PracticeRunner({
       )}
 
       {isSample && (
-        <motion.div variants={item}>
+        <motion.div variants={item} className="lg:col-span-2">
           <Callout tone="amber">
             <strong className="font-serif">Demo questions (not verified).</strong> No questions are
             seeded yet, so this session uses a small in-memory sample set to demonstrate the
@@ -235,49 +235,22 @@ export function PracticeRunner({
         </motion.div>
       )}
 
-      {/* Instrument row — gauge + mono tabular readouts. */}
-      <motion.div variants={item} className="flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-center gap-4">
-          <GaugeDial value={currentMastery} size={84} label={`${topicTitle} mastery`} />
-          <div>
-            <p className="font-mono text-micro uppercase tracking-wide text-text-muted">
-              Estimated mastery
-            </p>
-            {/* Name the objective this readout is for. text-sm + leading-snug
-                (sweep #16): the 11px/lineHeight-1 label token inside line-clamp's
-                overflow-hidden shaved descenders on desktop and clipped mid-word
-                on mobile with only a hover tooltip — unreachable on touch. */}
-            <p
-              className="line-clamp-3 max-w-[15rem] text-sm leading-snug text-text-secondary sm:max-w-xs"
-              title={topicTitle}
-            >
-              {topicTitle}
-            </p>
-            {/* Syllabus context (sweep #4): which paper + PanGlobal unit this
-                objective belongs to — a bare title is ambiguous across a class. */}
-            {topicGroups?.[current.topicId] && (
-              <p className="max-w-[15rem] truncate font-mono text-[11px] uppercase tracking-wide text-text-muted sm:max-w-xs">
-                {topicGroups[current.topicId]}
-              </p>
-            )}
-            <p
-              className={`font-mono text-xl font-bold tabular-nums ${MASTERY_TEXT_TONE[masteryTone(currentMastery)]}`}
-            >
-              {currentMastery}
-              <span className="text-text-muted">/100</span>
-            </p>
-          </div>
-        </div>
-        <div className="flex gap-6">
-          <Stat value={stats.answered} label="Answered" tone="default" />
-          <Stat value={stats.correct} label="Correct" tone="live" />
-        </div>
+      {/* The chamber's instrument stack — iron sidebar at 1440 (kills the dead
+          zone), compact strip above the question at 375. */}
+      <motion.div variants={item} className="lg:order-2 lg:sticky lg:top-6">
+        <InstrumentPanel
+          mastery={currentMastery}
+          topicTitle={topicTitle}
+          topicGroup={topicGroups?.[current.topicId]}
+          answered={stats.answered}
+          correct={stats.correct}
+        />
       </motion.div>
 
       {/* Question card — keyed on the question id so each new question mounts fresh
           and RISES in (no hard snap). Keying (vs. AnimatePresence exit) keeps the
           DOM swap instant, so the new question's options are immediately live. */}
-      <motion.div variants={item}>
+      <motion.div variants={item} className="lg:order-1">
         {(() => {
           const chunk = reduced ? reduce(chunkTransition) : chunkTransition;
           return (
@@ -289,8 +262,9 @@ export function PracticeRunner({
                 <div className="mb-4 flex flex-wrap items-center gap-2">
                   <Badge tone="neutral">{current.difficulty}</Badge>
                 </div>
-                {/* BIG legible question — sans, generous spacing (V2 §6). */}
-                <h2 className="mb-6 font-sans text-[22px] font-semibold leading-snug text-text sm:text-[24px]">
+                {/* The STEM is the chamber's dominant object — Archivo display
+                    voice, same register as the hero and the Control Room. */}
+                <h2 className="mb-7 max-w-[36ch] font-serif text-[22px] font-semibold leading-[1.3] tracking-tight text-text sm:text-[26px]">
                   {current.stem}
                 </h2>
 
@@ -309,6 +283,7 @@ export function PracticeRunner({
                         state={state}
                         disabled={revealed}
                         onClick={() => setSelected(origIdx)}
+                        className="min-h-[56px] sm:py-4"
                       >
                         {current!.options[origIdx]}
                       </OptionButton>
@@ -326,14 +301,24 @@ export function PracticeRunner({
                   />
                 )}
 
-                <div className="mt-6 flex items-center justify-between gap-3">
+                {/* ONE primary action, thumb-anchored at 375 (full-width lg
+                    button at the card bottom); ReportProblem stays quiet. */}
+                <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
                   <ReportProblem kind="question" itemId={current.id} />
                   {!revealed ? (
-                    <Button onClick={submit} disabled={selected === null || checking} loading={checking}>
+                    <Button
+                      size="lg"
+                      className="w-full sm:w-auto"
+                      onClick={submit}
+                      disabled={selected === null || checking}
+                      loading={checking}
+                    >
                       Check answer
                     </Button>
                   ) : (
-                    <Button onClick={nextQuestion}>Next question</Button>
+                    <Button size="lg" className="w-full sm:w-auto" onClick={nextQuestion}>
+                      Next question
+                    </Button>
                   )}
                 </div>
               </Card>
@@ -342,5 +327,92 @@ export function PracticeRunner({
         })()}
       </motion.div>
     </motion.div>
+  );
+}
+
+/**
+ * InstrumentPanel — the practice chamber's iron instrument stack (Direction A).
+ * Mobile: a compact strip above the question so the stem stays above the fold.
+ * Desktop: the sticky right column — gauge docked on a raised paper chip, mono
+ * readouts, the session count (an open loop that only grows), and a redline
+ * mastery edge. Tone is carried by the gauge needle/zones, never text color
+ * (the paper-tuned mastery tones are not AA on iron).
+ */
+function InstrumentPanel({
+  mastery,
+  topicTitle,
+  topicGroup,
+  answered,
+  correct,
+}: {
+  mastery: number;
+  topicTitle: string;
+  topicGroup?: string;
+  answered: number;
+  correct: number;
+}) {
+  return (
+    <aside aria-label="Practice instruments" className="overflow-hidden rounded-2xl bg-iron text-on-iron shadow-lg">
+      <div className="flex items-center gap-4 p-4 lg:flex-col lg:items-stretch lg:p-5">
+        <h3 className="hidden items-center gap-2.5 font-mono text-[10px] uppercase tracking-[0.22em] text-on-iron-muted lg:flex">
+          <span aria-hidden="true" className="h-[3px] w-3.5 bg-danger" />
+          Instruments
+        </h3>
+        <div className="w-fit shrink-0 rounded-xl bg-surface-1 p-2 shadow-lg lg:mx-auto lg:mt-4 lg:rounded-2xl lg:px-6 lg:pb-3 lg:pt-4">
+          <div className="lg:hidden">
+            <GaugeDial value={mastery} size={64} label={`${topicTitle} mastery`} />
+          </div>
+          <div className="hidden lg:block">
+            <GaugeDial value={mastery} size={148} label={`${topicTitle} mastery`} />
+          </div>
+        </div>
+        <div className="min-w-0 flex-1 lg:mt-3 lg:text-center">
+          <p className="font-mono text-2xl font-semibold tabular-nums text-on-iron">
+            {mastery}
+            <span className="text-base text-on-iron-muted">/100</span>
+          </p>
+          <p className="mt-1 font-mono text-[10px] uppercase tracking-[0.18em] text-on-iron-muted">
+            Estimated mastery
+          </p>
+          <p
+            className="mt-1.5 line-clamp-2 text-[13px] leading-snug text-on-iron-muted lg:mx-auto lg:max-w-[26ch]"
+            title={topicTitle}
+          >
+            <span className="text-on-iron">{topicTitle}</span>
+          </p>
+          {topicGroup && (
+            <p className="truncate font-mono text-[10px] uppercase tracking-[0.14em] text-on-iron-muted">
+              {topicGroup}
+            </p>
+          )}
+          <p className="mt-4 hidden text-xs leading-relaxed text-on-iron-muted lg:block">
+            Each question is matched to your current mastery. Answer, see the rationale, and watch
+            the gauge climb.
+          </p>
+        </div>
+      </div>
+      <dl className="grid grid-cols-2 border-t border-on-iron/15 bg-iron-800">
+        <PanelStripCell label="Answered">{answered}</PanelStripCell>
+        <PanelStripCell label="Correct">{correct}</PanelStripCell>
+      </dl>
+      <div aria-hidden="true" className="h-[3px] bg-iron-700">
+        <div
+          className="h-full bg-accent-bright"
+          style={{ width: `${Math.min(100, Math.max(0, mastery))}%` }}
+        />
+      </div>
+    </aside>
+  );
+}
+
+function PanelStripCell({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div className="border-t border-on-iron/10 px-4 py-3 first:border-t-0 lg:border-t-0 [&+&]:border-l [&+&]:border-on-iron/10">
+      <dt className="sr-only">{label}</dt>
+      <dd className="font-mono text-[11px] uppercase tracking-[0.14em] text-on-iron-muted">
+        {label}{' '}
+        <span className="font-semibold normal-case tracking-normal text-on-iron">{children}</span>
+      </dd>
+    </div>
   );
 }
