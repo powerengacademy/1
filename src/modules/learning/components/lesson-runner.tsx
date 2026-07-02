@@ -30,6 +30,13 @@ import type { Question } from '@/contracts';
 import { recordPracticeAnswer, recordMissedForReview } from '@/modules/practice/persistence';
 import { remediationFor } from '@/modules/learning';
 import type { LessonFlow, LessonStep, TeachStep } from '@/modules/learning/lesson-flow';
+import { clearLessonPosition, saveLessonPosition } from '@/modules/learning/lesson-progress';
+import {
+  chooseResumePosition,
+  readLessonSnapshot,
+  type LessonPhase as Phase,
+  type PersistedPhase,
+} from '@/modules/learning/lesson-resume';
 import { getMoment, type MotivatorMoment, type MotivatorMomentType } from '@/lib/motivator';
 import { trackEvent } from '@/lib/analytics/track-event';
 import { MotivatorCard } from '@/components/learning/MotivatorCard';
@@ -44,6 +51,9 @@ import { MotivatorCard } from '@/components/learning/MotivatorCard';
 
 const MASTERY_PASS = 0.7;
 
+/** Collapses rapid advances (e.g. skimming chunks) into one server position write. */
+const POSITION_SAVE_DEBOUNCE_MS = 800;
+
 interface LessonRunnerProps {
   objectiveId: string;
   objectiveTitle: string;
@@ -54,18 +64,8 @@ interface LessonRunnerProps {
   isSample: boolean;
   /** Approximate exam marks for this objective — used in the quantified-mastery celebration. */
   examMarks?: number | null;
-}
-
-type Phase = 'orient' | 'teach' | 'practice' | 'mastery' | 'done';
-
-interface PersistedPhase {
-  phase: Phase;
-  stepIndex: number;
-  practiceIndex: number;
-  masteryIndex: number;
-  masteryCorrect: number;
-  lessonCorrect: number;
-  lessonAnswered: number;
+  /** Server-saved resume position (cross-device) — merged with the per-tab snapshot. */
+  serverPosition?: PersistedPhase | null;
 }
 
 const md = (text: string) => (
@@ -267,19 +267,17 @@ function LessonStepRail({ active, onJump }: { active: 0 | 1 | 2; onJump?: (step:
 }
 
 export function LessonRunner(props: LessonRunnerProps) {
-  const { flow, questionsById, objectiveId, objectiveTitle, sectionTitle, isSample, examMarks } = props;
+  const { flow, questionsById, objectiveId, objectiveTitle, sectionTitle, isSample, examMarks, serverPosition } = props;
   const storageKey = `lesson-phase-${objectiveId}`;
 
-  // Restore in-progress state from sessionStorage so progress survives a
-  // mid-lesson re-auth (session expiry → login → return to lesson).
-  const saved = React.useMemo<PersistedPhase | null>(() => {
-    try {
-      const raw = sessionStorage.getItem(storageKey);
-      return raw ? (JSON.parse(raw) as PersistedPhase) : null;
-    } catch {
-      return null;
-    }
-  }, [storageKey]);
+  // Restore in-progress state: the per-tab sessionStorage snapshot (survives a
+  // mid-lesson re-auth round-trip) merged with the account's server-saved
+  // position (follows the learner across devices). The server wins only when
+  // strictly AHEAD of local — a tab already mid-lesson is never yanked back.
+  const saved = React.useMemo<PersistedPhase | null>(
+    () => chooseResumePosition(readLessonSnapshot(storageKey), serverPosition ?? null),
+    [storageKey, serverPosition],
+  );
 
   const [phase, setPhase] = React.useState<Phase>(saved?.phase ?? 'orient');
   const [stepIndex, setStepIndex] = React.useState(saved?.stepIndex ?? 0);
@@ -317,21 +315,38 @@ export function LessonRunner(props: LessonRunnerProps) {
 
   const dismissMoment = React.useCallback(() => setActiveMoment(null), []);
 
-  // Persist phase state to sessionStorage on every change so a re-auth round-
-  // trip can restore exactly where the learner left off.
+  const positionSaveTimer = React.useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // Persist phase state on every change: sessionStorage synchronously (so a
+  // re-auth round-trip restores exactly where the learner left off in THIS tab)
+  // plus a debounced, best-effort server upsert so the position follows the
+  // account to other devices. Never blocks the UI; a dropped save just means
+  // the other device resumes from the previous checkpoint.
   React.useEffect(() => {
     if (phase === 'done') {
       try { sessionStorage.removeItem(storageKey); } catch { /* noop */ }
+      if (positionSaveTimer.current) clearTimeout(positionSaveTimer.current);
+      // Terminal 'done' marker (RLS has no DELETE) — no device offers a resume.
+      void clearLessonPosition({ objectiveId, isSample });
       return;
     }
+    const state: PersistedPhase = {
+      phase, stepIndex, practiceIndex, masteryIndex,
+      masteryCorrect, lessonCorrect, lessonAnswered,
+    };
     try {
-      const state: PersistedPhase = {
-        phase, stepIndex, practiceIndex, masteryIndex,
-        masteryCorrect, lessonCorrect, lessonAnswered,
-      };
       sessionStorage.setItem(storageKey, JSON.stringify(state));
     } catch { /* noop — storage quota exceeded or private mode */ }
-  }, [storageKey, phase, stepIndex, practiceIndex, masteryIndex, masteryCorrect, lessonCorrect, lessonAnswered]);
+    // ORIENT is where a fresh mount lands anyway — not worth a server round-trip.
+    if (phase === 'orient') return;
+    if (positionSaveTimer.current) clearTimeout(positionSaveTimer.current);
+    positionSaveTimer.current = setTimeout(() => {
+      void saveLessonPosition({ objectiveId, position: state, isSample });
+    }, POSITION_SAVE_DEBOUNCE_MS);
+    return () => {
+      if (positionSaveTimer.current) clearTimeout(positionSaveTimer.current);
+    };
+  }, [storageKey, objectiveId, isSample, phase, stepIndex, practiceIndex, masteryIndex, masteryCorrect, lessonCorrect, lessonAnswered]);
 
   // Fire a motivator card on key phase transitions.
   React.useEffect(() => {

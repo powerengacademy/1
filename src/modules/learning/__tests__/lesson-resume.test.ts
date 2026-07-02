@@ -1,0 +1,165 @@
+import { describe, it, expect } from 'vitest';
+import {
+  chooseResumePosition,
+  isAhead,
+  lessonPositionFromRow,
+  parseLessonSnapshot,
+  sanitizeLessonPosition,
+  type PersistedPhase,
+} from '../lesson-resume';
+
+function pos(partial: Partial<PersistedPhase>): PersistedPhase {
+  return {
+    phase: 'orient',
+    stepIndex: 0,
+    practiceIndex: 0,
+    masteryIndex: 0,
+    masteryCorrect: 0,
+    lessonCorrect: 0,
+    lessonAnswered: 0,
+    ...partial,
+  };
+}
+
+describe('sanitizeLessonPosition (FAIL-SAFE)', () => {
+  it('round-trips a valid snapshot in every phase', () => {
+    for (const phase of ['orient', 'teach', 'practice', 'mastery', 'done'] as const) {
+      const p = pos({ phase, stepIndex: 3, lessonAnswered: 5 });
+      expect(sanitizeLessonPosition(p)).toEqual(p);
+    }
+  });
+  it('rejects non-objects and null', () => {
+    expect(sanitizeLessonPosition(null)).toBeNull();
+    expect(sanitizeLessonPosition('teach')).toBeNull();
+    expect(sanitizeLessonPosition(42)).toBeNull();
+  });
+  it('rejects an unknown or missing phase', () => {
+    expect(sanitizeLessonPosition(pos({ phase: 'review' as never }))).toBeNull();
+    expect(sanitizeLessonPosition({ ...pos({}), phase: undefined })).toBeNull();
+  });
+  it('rejects negative, fractional, non-finite, and missing counters', () => {
+    expect(sanitizeLessonPosition(pos({ stepIndex: -1 }))).toBeNull();
+    expect(sanitizeLessonPosition(pos({ practiceIndex: 1.5 }))).toBeNull();
+    expect(sanitizeLessonPosition(pos({ masteryIndex: Number.NaN }))).toBeNull();
+    expect(sanitizeLessonPosition(pos({ lessonCorrect: Number.POSITIVE_INFINITY }))).toBeNull();
+    expect(sanitizeLessonPosition({ ...pos({}), lessonAnswered: undefined })).toBeNull();
+    expect(sanitizeLessonPosition({ ...pos({}), masteryCorrect: '2' })).toBeNull();
+  });
+  it('drops unknown extra fields', () => {
+    expect(sanitizeLessonPosition({ ...pos({ phase: 'teach' }), extra: 'x' })).toEqual(
+      pos({ phase: 'teach' }),
+    );
+  });
+});
+
+describe('parseLessonSnapshot', () => {
+  it('parses a valid JSON snapshot', () => {
+    const p = pos({ phase: 'practice', practiceIndex: 2 });
+    expect(parseLessonSnapshot(JSON.stringify(p))).toEqual(p);
+  });
+  it('returns null for null / corrupt / malformed JSON', () => {
+    expect(parseLessonSnapshot(null)).toBeNull();
+    expect(parseLessonSnapshot('')).toBeNull();
+    expect(parseLessonSnapshot('not json')).toBeNull();
+    expect(parseLessonSnapshot(JSON.stringify({ phase: 'teach' }))).toBeNull();
+  });
+});
+
+describe('lessonPositionFromRow', () => {
+  it('maps a snake_case lesson_progress row to a snapshot', () => {
+    expect(
+      lessonPositionFromRow({
+        phase: 'mastery',
+        step_index: 4,
+        practice_index: 2,
+        mastery_index: 1,
+        mastery_correct: 1,
+        lesson_correct: 5,
+        lesson_answered: 6,
+      }),
+    ).toEqual(
+      pos({
+        phase: 'mastery',
+        stepIndex: 4,
+        practiceIndex: 2,
+        masteryIndex: 1,
+        masteryCorrect: 1,
+        lessonCorrect: 5,
+        lessonAnswered: 6,
+      }),
+    );
+  });
+  it('returns null for a missing or invalid row', () => {
+    expect(lessonPositionFromRow(null)).toBeNull();
+    expect(lessonPositionFromRow(undefined)).toBeNull();
+    expect(
+      lessonPositionFromRow({
+        phase: 'bogus',
+        step_index: 0,
+        practice_index: 0,
+        mastery_index: 0,
+        mastery_correct: 0,
+        lesson_correct: 0,
+        lesson_answered: 0,
+      }),
+    ).toBeNull();
+  });
+});
+
+describe('isAhead', () => {
+  it('orders phases orient < teach < practice < mastery < done', () => {
+    expect(isAhead(pos({ phase: 'teach' }), pos({ phase: 'orient' }))).toBe(true);
+    expect(isAhead(pos({ phase: 'practice' }), pos({ phase: 'teach', stepIndex: 99 }))).toBe(true);
+    expect(isAhead(pos({ phase: 'mastery' }), pos({ phase: 'practice', practiceIndex: 9 }))).toBe(true);
+    expect(isAhead(pos({ phase: 'done' }), pos({ phase: 'mastery', masteryIndex: 9 }))).toBe(true);
+    expect(isAhead(pos({ phase: 'orient' }), pos({ phase: 'teach' }))).toBe(false);
+  });
+  it("compares the ACTIVE phase's cursor within one phase", () => {
+    expect(isAhead(pos({ phase: 'teach', stepIndex: 3 }), pos({ phase: 'teach', stepIndex: 2 }))).toBe(true);
+    expect(
+      isAhead(pos({ phase: 'practice', practiceIndex: 2 }), pos({ phase: 'practice', practiceIndex: 3 })),
+    ).toBe(false);
+    expect(
+      isAhead(pos({ phase: 'mastery', masteryIndex: 1 }), pos({ phase: 'mastery', masteryIndex: 0 })),
+    ).toBe(true);
+    // Stale cursors from EARLIER phases never decide "ahead".
+    expect(
+      isAhead(
+        pos({ phase: 'practice', practiceIndex: 1, stepIndex: 0 }),
+        pos({ phase: 'practice', practiceIndex: 1, stepIndex: 9 }),
+      ),
+    ).toBe(false);
+  });
+  it('is strict — an identical position is not ahead of itself', () => {
+    const p = pos({ phase: 'teach', stepIndex: 2 });
+    expect(isAhead(p, p)).toBe(false);
+  });
+});
+
+describe('chooseResumePosition (the cross-device merge)', () => {
+  const local = pos({ phase: 'teach', stepIndex: 2 });
+  const serverAhead = pos({ phase: 'practice', practiceIndex: 1 });
+  const serverBehind = pos({ phase: 'teach', stepIndex: 1 });
+
+  it('uses the server position when local is empty (fresh device)', () => {
+    expect(chooseResumePosition(null, serverAhead)).toEqual(serverAhead);
+  });
+  it('uses local when the server has nothing', () => {
+    expect(chooseResumePosition(local, null)).toEqual(local);
+    expect(chooseResumePosition(null, null)).toBeNull();
+  });
+  it('prefers the server ONLY when strictly ahead of local', () => {
+    expect(chooseResumePosition(local, serverAhead)).toEqual(serverAhead);
+    expect(chooseResumePosition(local, serverBehind)).toEqual(local);
+  });
+  it('keeps local on an exact tie (the in-flight tab is the source of truth)', () => {
+    const serverTie = pos({ phase: 'teach', stepIndex: 2, lessonAnswered: 99 });
+    expect(chooseResumePosition(local, serverTie)).toBe(local);
+  });
+  it("treats a 'done' snapshot on either side as nothing-to-resume", () => {
+    const done = pos({ phase: 'done' });
+    expect(chooseResumePosition(done, serverBehind)).toEqual(serverBehind);
+    expect(chooseResumePosition(local, done)).toEqual(local);
+    expect(chooseResumePosition(done, done)).toBeNull();
+  });
+});

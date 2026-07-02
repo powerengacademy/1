@@ -11,6 +11,10 @@ vi.mock('@/modules/practice/persistence', () => ({
   recordPracticeAnswer: vi.fn(async () => ({ ok: true })),
   recordMissedForReview: vi.fn(async () => ({ ok: true })),
 }));
+vi.mock('@/modules/learning/lesson-progress', () => ({
+  saveLessonPosition: vi.fn(async () => ({ ok: true })),
+  clearLessonPosition: vi.fn(async () => ({ ok: true })),
+}));
 vi.mock('@/components/feedback/report-problem', () => ({
   ReportProblem: () => <button type="button">Report a problem</button>,
 }));

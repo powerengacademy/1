@@ -651,6 +651,66 @@ export type Database = {
           },
         ];
       };
+      lesson_progress: {
+        Row: {
+          id: string;
+          user_id: string;
+          topic_id: string;
+          phase: string;
+          step_index: number;
+          practice_index: number;
+          mastery_index: number;
+          mastery_correct: number;
+          lesson_correct: number;
+          lesson_answered: number;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          topic_id: string;
+          phase: string;
+          step_index?: number;
+          practice_index?: number;
+          mastery_index?: number;
+          mastery_correct?: number;
+          lesson_correct?: number;
+          lesson_answered?: number;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          user_id?: string;
+          topic_id?: string;
+          phase?: string;
+          step_index?: number;
+          practice_index?: number;
+          mastery_index?: number;
+          mastery_correct?: number;
+          lesson_correct?: number;
+          lesson_answered?: number;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "lesson_progress_topic_id_fkey";
+            columns: ["topic_id"];
+            isOneToOne: false;
+            referencedRelation: "topics";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "lesson_progress_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       lessons: {
         Row: {
           id: string;

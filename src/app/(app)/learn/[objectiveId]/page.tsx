@@ -12,6 +12,8 @@ import { FirstBeginMoment } from '@/components/learning/FirstBeginMoment';
 import { loadLessonAccess } from '@/modules/payments/access';
 import { UpgradeWall } from '@/modules/payments/components/upgrade-wall';
 import { SOLID_MASTERY } from '@/modules/learning/bands';
+import { loadLessonPosition } from '@/modules/learning/lesson-progress-db';
+import type { PersistedPhase } from '@/modules/learning/lesson-resume';
 import { createClient, getCachedUser } from '@/lib/supabase/server';
 import { isSupabaseConfigured } from '@/lib/env';
 
@@ -35,11 +37,12 @@ export default async function ObjectiveLessonPage({
   params: { objectiveId: string };
   searchParams: { mode?: string };
 }) {
-  const [view, firstLessonBegun, profile, objectiveMastery] = await Promise.all([
+  const [view, firstLessonBegun, profile, objectiveMastery, savedPosition] = await Promise.all([
     loadGuidedLesson(params.objectiveId),
     getFirstLessonBegun(),
     getProfile(),
     getObjectiveMastery(params.objectiveId),
+    getSavedLessonPosition(params.objectiveId),
   ]);
   if (!view) notFound();
 
@@ -143,6 +146,7 @@ export default async function ObjectiveLessonPage({
           questionsById={view.questionsById}
           isSample={view.isSample}
           examMarks={view.examMarks}
+          serverPosition={savedPosition}
         />
       )}
     </article>
@@ -163,6 +167,22 @@ async function getFirstLessonBegun(): Promise<boolean> {
     return data?.first_lesson_begun ?? false;
   } catch {
     return true;
+  }
+}
+
+/**
+ * This learner's server-saved in-lesson position (cross-device resume);
+ * null when none, signed-out, or the lesson was completed.
+ */
+async function getSavedLessonPosition(objectiveId: string): Promise<PersistedPhase | null> {
+  if (!isSupabaseConfigured) return null;
+  try {
+    const user = await getCachedUser();
+    if (!user) return null;
+    const supabase = createClient();
+    return await loadLessonPosition(supabase, user.id, objectiveId);
+  } catch {
+    return null;
   }
 }
 
