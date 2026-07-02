@@ -139,6 +139,25 @@ export const accessResolver: AccessResolver = (
   paperId?: string | null,
 ) => resolveAccess(set, courseId, paperId);
 
+/**
+ * Which of a course's papers this set covers: 'all' for class-wide access
+ * (Class Pass / all-access / corporate), otherwise the owned subset (possibly
+ * empty). The single source of truth for focused-paper gating — every surface
+ * that lists per-paper content filters through this so a Paper Pass never
+ * leaks another paper's content.
+ */
+export function coveredPapers(
+  set: EntitlementSet,
+  courseId: string,
+  paperIds: string[],
+  options: ResolveOptions = {},
+): 'all' | Set<string> {
+  const owned = new Set(
+    paperIds.filter((pid) => resolveAccess(set, courseId, pid, options).hasAccess),
+  );
+  return owned.size === paperIds.length ? 'all' : owned;
+}
+
 /** Convenience: does this set grant access to ANY course right now? */
 export function hasAnyAccess(set: EntitlementSet, options: ResolveOptions = {}): boolean {
   const now = options.now ?? Date.now();

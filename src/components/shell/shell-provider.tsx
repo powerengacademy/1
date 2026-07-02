@@ -41,8 +41,8 @@ export function useShell(): ShellContext {
  * bottom-nav is suppressed so a timed paid exam has no one-tap escape and the
  * thumb-zone is free for the runner's own primary / the tutor composer. The
  * persistent ContextBar (brand → /learn + the ⌘K Jump palette) still provides a
- * way out, so this never traps the learner. The mock PICKER (/learn/mock) stays
- * navigable; only an active run (/learn/mock/<paperId>) is immersive.
+ * way out, so this never traps the learner. (The old /learn/mock room merged
+ * into /exam — the redirect never renders, so no rule is needed for it.)
  *
  * /review is deliberately EXCLUDED: unlike practice/exam (always an active
  * session when visited), review's due-today queue is legitimately EMPTY on
@@ -54,10 +54,7 @@ export function useShell(): ShellContext {
  */
 function routeIsImmersive(pathname: string): boolean {
   const prefixes = ['/exam', '/practice', '/tutor'];
-  return (
-    prefixes.some((p) => pathname === p || pathname.startsWith(`${p}/`)) ||
-    pathname.startsWith('/learn/mock/')
-  );
+  return prefixes.some((p) => pathname === p || pathname.startsWith(`${p}/`));
 }
 
 function persist(mode: NavMode) {

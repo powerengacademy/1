@@ -1,6 +1,6 @@
 import 'server-only';
 import type { AccessCheck } from '@/contracts';
-import { hasAnyAccess, resolveAccess } from './access-resolver';
+import { coveredPapers, hasAnyAccess, resolveAccess } from './access-resolver';
 import { loadEntitlementSet } from './data';
 
 /**
@@ -46,4 +46,17 @@ export async function loadAccessForPaper(
   paperId: string,
 ): Promise<AccessCheck> {
   return resolveAccess(await loadEntitlementSet(), courseId, paperId);
+}
+
+/**
+ * Which of a course's papers the current user's plan covers: 'all' for
+ * class-wide access, otherwise the owned subset (possibly empty). Surfaces
+ * that list per-paper content (exam picker, practice bank, tutor targeting,
+ * the learn path) gate through this — a Paper Pass shows only its paper.
+ */
+export async function loadCoveredPaperIds(
+  courseId: string,
+  paperIds: string[],
+): Promise<'all' | Set<string>> {
+  return coveredPapers(await loadEntitlementSet(), courseId, paperIds);
 }

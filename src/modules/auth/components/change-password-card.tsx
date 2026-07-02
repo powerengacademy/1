@@ -37,7 +37,9 @@ export function ChangePasswordCard() {
           {state.error}
         </Callout>
       )}
-      <form action={action} className="flex max-w-sm flex-col gap-4" noValidate>
+      {/* Full card width — a max-w-sm form left the input/button ragged against
+          the header inside the account grid (founder alignment report). */}
+      <form action={action} className="flex flex-col gap-4" noValidate>
         <Input
           label="New password"
           type="password"

@@ -169,7 +169,7 @@ export function planTodaySession(input: CoachInput, budgetMin: number = SESSION_
     items.push({
       type: 'mock',
       label: 'Timed mock conditions',
-      href: '/learn/mock',
+      href: '/exam',
       reason: `Exam in ${input.daysUntilExam} day${input.daysUntilExam === 1 ? '' : 's'} — rehearse under the clock to convert knowledge into a pass.`,
       estMinutes: 20,
     });
@@ -195,7 +195,7 @@ export function planTodaySession(input: CoachInput, budgetMin: number = SESSION_
     items.push({
       type: 'mock',
       label: 'Sit a timed mock',
-      href: '/learn/mock',
+      href: '/exam',
       reason:
         'No open gaps and nothing due — prove it under the clock. Passing timed mocks at 70%+ is what makes you exam-ready.',
       estMinutes: 25,

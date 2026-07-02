@@ -53,7 +53,7 @@ function resolveNavTier(set: EntitlementSet): NavTier {
 /**
  * AppShell — chrome for the authenticated app (the (app) route group). The FORGE
  * "Control Rail+" shell: a persistent labeled instrument rail on desktop (lg+) that
- * collapses to a 72px icon rail with hover-peek; a slim persistent ContextBar + a
+ * collapses to a 72px icon rail (button-toggled only); a slim persistent ContextBar + a
  * thumb-zone BottomNav below lg; and a ⌘K Quick-Jump palette mounted once. The rail's
  * committed density is read from the `pep_nav` cookie on the SERVER so it paints at the
  * right width on first byte (no layout flash).

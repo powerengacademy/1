@@ -607,10 +607,13 @@ export function TutorChat({
       className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto rounded-2xl border border-border bg-surface-1 p-4 shadow-card sm:p-6"
     >
       {messages.length === 0 ? (
+        // my-auto: the staffed greeting centers in the room instead of
+        // stranding at the top of a tall blank card (founder UI report).
         <motion.div
           variants={reduced ? reduce(listItem) : listItem}
           initial="initial"
           animate="enter"
+          className="my-auto"
         >
           {/* THE STAFFED ROOM — a real greeting from the Chief, never a dead panel. */}
           <ChatBubble role="assistant" avatarLabel="CH">
@@ -729,8 +732,12 @@ export function TutorChat({
       variants={reduced ? reduce(listItem) : listItem}
     >
       <ReportProblem kind="other" itemRef={activeTopicId ?? selectedValue} label="Report a problem" />
+      {/* The band's meter/strip owns the quota readout — this line only speaks
+          up when fuel runs LOW (was a triplicate "60 of 60" on every view). */}
       <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-text-muted" aria-live="polite">
-        {quota ? `${remaining} of ${quota.cap} turns left today` : 'Grounded in the verified bank'}
+        {quota && remaining !== null && remaining / quota.cap <= 0.2
+          ? `${remaining} of ${quota.cap} turns left today`
+          : 'Grounded in the verified bank'}
       </p>
     </motion.div>
   );

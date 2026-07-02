@@ -10,9 +10,10 @@ import { assembleBoundedExam } from '@/modules/practice/sampling';
 import { loadQuestions } from '@/modules/practice/data/questions';
 import { getProfile } from '@/modules/auth';
 import { getPublishedCourseByClass, listPapersForCourse, listTopicsForCourse } from '@/modules/catalog';
+import { Lock } from 'lucide-react';
 import { ExamRunner } from './exam-runner';
 import { ExamResumeRow } from './exam-resume-row';
-import { loadAnyAccess } from '@/modules/payments/access';
+import { loadAnyAccess, loadCoveredPaperIds } from '@/modules/payments/access';
 import { UpgradeWall } from '@/modules/payments/components/upgrade-wall';
 
 export const metadata: Metadata = {
@@ -118,9 +119,25 @@ export default async function ExamPage({
   const papers = await listPapersForCourse(course.id);
   const paperParam = typeof searchParams?.paper === 'string' ? searchParams.paper : null;
   const selectedPaper = papers.find((p) => p.id === paperParam) ?? null;
-  const wholeClass = paperParam === 'all' || papers.length <= 1;
+  // FOCUSED-PAPER GATING (founder): a Paper Pass covers ONE paper — other
+  // papers are visible but locked, and the whole-class mix needs class-wide
+  // access (it would otherwise leak every other paper's questions).
+  const covered = await loadCoveredPaperIds(course.id, papers.map((p) => p.id));
+  const ownsPaper = (id: string) => covered === 'all' || covered.has(id);
+  const ownsWholeClass = covered === 'all';
+  const wholeClass = (paperParam === 'all' || papers.length <= 1) && ownsWholeClass;
 
-  if (papers.length > 1 && !selectedPaper && !wholeClass) {
+  // A deep link to a paper the plan doesn't cover walls honestly — never runs.
+  if (selectedPaper && !ownsPaper(selectedPaper.id)) {
+    return (
+      <UpgradeWall
+        feature={`Paper ${selectedPaper.code} exam simulation`}
+        reason="Your pass covers a different paper. Add this paper to sit its timed exam — your progress on your current paper is untouched."
+      />
+    );
+  }
+
+  if ((papers.length > 1 && !selectedPaper && !wholeClass) || (paperParam === 'all' && !ownsWholeClass)) {
     // THE BRIEFING — a full-width cast-iron picker where the paper choice IS
     // the action (Hick: no competing CTA on this screen); a live attempt is
     // the loudest object on it (Zeigarnik).
@@ -144,36 +161,70 @@ export default async function ExamPage({
             <ExamResumeRow papers={papers.map((p) => ({ id: p.id, code: p.code }))} />
           </div>
           <div className="mt-6 grid gap-3 sm:grid-cols-2">
-            {papers.map((p) => (
-              <Link
-                key={p.id}
-                href={`/exam?paper=${encodeURIComponent(p.id)}`}
-                className="group flex min-h-[76px] items-center justify-between gap-4 rounded-xl bg-surface-1 p-5 shadow-lg transition-transform duration-fast hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-bright motion-reduce:transition-none motion-reduce:hover:translate-y-0"
-              >
-                <span className="flex min-w-0 flex-col">
-                  <span className="font-mono text-xl font-bold tabular-nums text-text">{p.code}</span>
-                  <span className="mt-0.5 truncate text-[14px] text-text-secondary">{p.title}</span>
-                </span>
-                <span aria-hidden="true" className="font-mono text-accent">
-                  →
-                </span>
-              </Link>
-            ))}
+            {papers.map((p) =>
+              ownsPaper(p.id) ? (
+                <Link
+                  key={p.id}
+                  href={`/exam?paper=${encodeURIComponent(p.id)}`}
+                  className="group flex min-h-[76px] items-center justify-between gap-4 rounded-xl bg-surface-1 p-5 shadow-lg transition-transform duration-fast hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-bright motion-reduce:transition-none motion-reduce:hover:translate-y-0"
+                >
+                  <span className="flex min-w-0 flex-col">
+                    <span className="font-mono text-xl font-bold tabular-nums text-text">{p.code}</span>
+                    <span className="mt-0.5 truncate text-[14px] text-text-secondary">{p.title}</span>
+                  </span>
+                  <span aria-hidden="true" className="font-mono text-accent">
+                    →
+                  </span>
+                </Link>
+              ) : (
+                // Not in the plan — visible, honest, one tap from unlocking.
+                <Link
+                  key={p.id}
+                  href="/upgrade"
+                  aria-label={`Paper ${p.code} — not in your plan; unlock it`}
+                  className="flex min-h-[76px] items-center justify-between gap-4 rounded-xl border border-on-iron/15 bg-on-iron/5 p-5 transition-colors hover:bg-on-iron/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-bright"
+                >
+                  <span className="flex min-w-0 flex-col">
+                    <span className="font-mono text-xl font-bold tabular-nums text-on-iron-muted">
+                      {p.code}
+                    </span>
+                    <span className="mt-0.5 truncate text-[14px] text-on-iron-muted">{p.title}</span>
+                  </span>
+                  <span className="flex shrink-0 items-center gap-1.5 font-mono text-[11px] uppercase tracking-[0.14em] text-on-iron-muted">
+                    <Lock size={13} aria-hidden="true" /> Unlock
+                  </span>
+                </Link>
+              ),
+            )}
           </div>
-          <Link
-            href="/exam?paper=all"
-            className="mt-4 flex min-h-[56px] items-center gap-3 rounded-xl border border-on-iron/15 bg-on-iron/5 px-5 text-on-iron transition-colors hover:bg-on-iron/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-bright"
-          >
-            <span className="font-mono text-[11px] font-bold uppercase tracking-[0.18em] text-on-iron-muted">
-              MIX
-            </span>
-            <span className="text-[14px] text-on-iron">Whole class, every paper mixed</span>
-          </Link>
+          {ownsWholeClass && (
+            <Link
+              href="/exam?paper=all"
+              className="mt-4 flex min-h-[56px] items-center gap-3 rounded-xl border border-on-iron/15 bg-on-iron/5 px-5 text-on-iron transition-colors hover:bg-on-iron/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-bright"
+            >
+              <span className="font-mono text-[11px] font-bold uppercase tracking-[0.18em] text-on-iron-muted">
+                MIX
+              </span>
+              <span className="text-[14px] text-on-iron">Whole class, every paper mixed</span>
+            </Link>
+          )}
         </div>
         <div aria-hidden="true" className="h-[3px] bg-iron-700">
           <div className="h-full w-12 bg-accent-bright" />
         </div>
       </section>
+    );
+  }
+
+  // Fail closed: past the picker with neither class-wide access nor a covered
+  // selected paper (e.g. entitlements for a different course), never assemble
+  // from the full bank.
+  if (!wholeClass && !selectedPaper) {
+    return (
+      <UpgradeWall
+        feature="The timed exam simulator"
+        reason="Your plan doesn't cover this class's papers yet. Unlock a paper to sit its timed exam."
+      />
     );
   }
 

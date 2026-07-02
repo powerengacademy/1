@@ -168,16 +168,25 @@ export function ExamRunner({
     }
   }, [buildSubmission, config, examAttemptId, grading, isSample, submitted]);
 
-  // Countdown timer — only runs once the learner clicks "Start the clock" (pre-start screen).
+  // Countdown timer — only runs once the learner clicks "Start the clock".
+  // Derived from ABSOLUTE time every tick (never `r - 1`): browsers throttle
+  // background-tab intervals, and a decrementing clock silently pauses while
+  // the tab is hidden — free extra time on a timed, paid exam. Absolute math
+  // means the clock is honest the instant the tab refocuses.
   React.useEffect(() => {
     if (!started || submitted) return;
-    if (remaining <= 0) {
-      void submit();
-      return;
-    }
-    const id = setInterval(() => setRemaining((r) => r - 1), 1000);
+    const tick = () => {
+      setRemaining(config.durationSeconds - Math.round((Date.now() - startRef.current) / 1000));
+    };
+    tick();
+    const id = setInterval(tick, 1000);
     return () => clearInterval(id);
-  }, [started, remaining, submitted, submit]);
+  }, [started, submitted, config.durationSeconds]);
+
+  // Auto-submit the moment the absolute clock hits zero.
+  React.useEffect(() => {
+    if (started && !submitted && remaining <= 0) void submit();
+  }, [started, submitted, remaining, submit]);
 
   // ---- In-progress persistence (spec 8): a refresh must not wipe the exam ----
   // Restore ONCE on mount, and ONLY from a well-formed, non-expired snapshot —
@@ -398,6 +407,11 @@ export function ExamRunner({
               </>
             ) : null}
           </span>
+          {/* Compact readout at 375 — progress must never vanish on mobile. */}
+          <span className="font-mono text-[12px] tabular-nums text-on-iron-muted sm:hidden">
+            <span className="sr-only">Answered </span>
+            <b className="font-semibold text-on-iron">{answeredCount}</b>/{questions.length}
+          </span>
           <Button
             variant="ghost"
             className="focus-visible:ring-accent-bright"
@@ -443,7 +457,7 @@ export function ExamRunner({
           <div className="mb-4 flex items-center justify-between gap-2">
             {/* Engraved readout, not an amber badge — amber was a competing
                 saturation on every single screen. */}
-            <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-text-muted">
+            <span className="whitespace-nowrap font-mono text-[11px] uppercase tracking-[0.14em] text-text-muted">
               Question <b className="font-semibold text-text">{index + 1}</b> of {questions.length}
             </span>
             <div className="flex items-center gap-2">

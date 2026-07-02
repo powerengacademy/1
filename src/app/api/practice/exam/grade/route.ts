@@ -10,7 +10,7 @@ import { selectRows, upsertRows } from '@/modules/auth/db';
 import { persistExamSubmission, intakeReviewCard } from '@/modules/practice/persistence-db';
 import { loadAnyAccess } from '@/modules/payments/access';
 import { getProfile } from '@/modules/auth';
-import { getPublishedCourseByClass } from '@/modules/catalog';
+import { getPublishedCourseByClass, listTopicsForCourse } from '@/modules/catalog';
 import { enforceRateLimit, clientIp } from '@/lib/security/rate-limit';
 import { heldResponse } from '@/lib/security/account-integrity';
 
@@ -77,10 +77,6 @@ export async function POST(request: Request) {
     ? await getPublishedCourseByClass(profile.targetClass)
     : null;
   const courseId = serverCourse?.id ?? config.courseId;
-  // The generic simulator is CLASS-WIDE, not a per-paper qualifying mock — record NO paper
-  // so readiness never mis-credits it as one (only /mock-exam, which carries a paper,
-  // counts toward the exam-ready gate).
-  const paperId = null;
 
   // Reload the trusted bank server-side (verified+published, or demo fallback).
   const submittedIds = new Set(submission.answers.map((a) => a.questionId));
@@ -102,6 +98,33 @@ export async function POST(request: Request) {
       { error: 'We could not grade this exam — no matching questions were found. Please retry.' },
       { status: 400 },
     );
+  }
+
+  // ONE exam room (founder: sim vs mock was redundant): a per-paper sitting IS
+  // the qualifying mock. Derive the paper from the SERVER's syllabus mapping
+  // over the actually-submitted questions — never the client's config. Exactly
+  // one known paper covering every submitted question → record it (counts
+  // toward the exam-ready gate); any mix or unknown topic → null (the
+  // class-wide dress rehearsal, which never mis-credits the gate).
+  let paperId: string | null = null;
+  if (serverCourse) {
+    try {
+      const topics = await listTopicsForCourse(serverCourse.id);
+      const sectionPaper = new Map(
+        topics.filter((t) => t.parentTopicId === null).map((t) => [t.id, t.paperId]),
+      );
+      const topicPaper = new Map(
+        topics
+          .filter((t) => t.parentTopicId !== null)
+          .map((t) => [t.id, sectionPaper.get(t.parentTopicId as string) ?? null]),
+      );
+      const papersCovered = new Set(examQuestions.map((q) => topicPaper.get(q.topicId) ?? null));
+      if (papersCovered.size === 1) {
+        paperId = [...papersCovered][0] ?? null;
+      }
+    } catch {
+      // stay null — a dress rehearsal, never a mis-credited mock
+    }
   }
 
   const result = gradeExam(examQuestions, submission, {

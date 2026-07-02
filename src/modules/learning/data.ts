@@ -24,6 +24,7 @@ import { classifyObjective, effectiveMastery } from './bands';
 import { computeReadiness, type MockRecord, type Readiness, type ReadinessObjective } from './readiness';
 import { planTodaySession, planWeek, type CoachObjective, type SessionPlan, type WeeklyPlan } from './coach';
 import { resolveFocusedPaper } from './focus';
+import { loadCoveredPaperIds } from '@/modules/payments/access';
 
 /**
  * @module modules/learning/data (server-only)
@@ -184,19 +185,31 @@ export async function getLearningOverview(): Promise<LearningOverview> {
     supabase,
     course.id,
   );
+  // ENTITLEMENT SCOPE (founder: only the bought paper's content is available):
+  // a Paper Pass covers one paper — the path, readiness, and coach never show
+  // another paper's objectives. Class-wide access ('all') leaves everything.
+  const covered = await loadCoveredPaperIds(course.id, [...papersById.keys()]);
+  const accessibleSections =
+    covered === 'all'
+      ? allSections
+      : allSections.filter((s) => s.paper_id !== null && covered.has(s.paper_id));
+  // Fail-open ONLY when the plan covers nothing paper-shaped (e.g. no purchase
+  // yet — the free first lesson still needs a visible path).
+  const entitled = accessibleSections.length > 0 ? accessibleSections : allSections;
+
   // Persistent focus (Wave 2 #6): when the learner has focused one paper of a
   // multi-paper class, scope the whole overview + readiness to that paper. Other
   // papers' progress is untouched and one focus-switch away. resolveFocusedPaper
   // ignores a focus that isn't in this class; focus never widens access (RLS
-  // still gates content).
+  // still gates content) — and it can only narrow WITHIN the entitled papers.
   const focusedPaperId = resolveFocusedPaper(profile?.targetPaper, new Set(papersById.keys()));
   const focusedSections = focusedPaperId
-    ? allSections.filter((s) => s.paper_id === focusedPaperId)
-    : allSections;
+    ? entitled.filter((s) => s.paper_id === focusedPaperId)
+    : entitled;
   // Fallback: a focused paper with no sections yet (a content gap) would otherwise show
-  // the learner an EMPTY path — fall back to the full class instead of nothing.
+  // the learner an EMPTY path — fall back to the entitled class scope instead of nothing.
   const usingFocus = focusedPaperId !== null && focusedSections.length > 0;
-  const sections = usingFocus ? focusedSections : allSections;
+  const sections = usingFocus ? focusedSections : entitled;
   const focusedSectionIds = usingFocus ? new Set(sections.map((s) => s.id)) : null;
   const objectives = focusedSectionIds
     ? allObjectives.filter((o) => focusedSectionIds.has(o.parent_topic_id as string))

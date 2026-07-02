@@ -20,10 +20,18 @@ export interface TutorTopicOption {
   group: string;
 }
 
-/** Every targetable unit in the learner's current class, grouped + ordered. */
+/** Every targetable unit in the learner's current class, grouped + ordered —
+ *  scoped to the entitled/focused path (a Paper Pass never targets another
+ *  paper's objectives). */
 export async function loadTutorTopicOptions(): Promise<TutorTopicOption[]> {
   const overview = await getLearningOverview();
   const course = overview.course;
   if (!course) return [];
-  return loadObjectiveOptions(course.id);
+  const options = await loadObjectiveOptions(course.id);
+  // The overview's path is already entitlement- and focus-scoped — mirror it.
+  const allowed = new Set(
+    overview.path.sections.flatMap((s) => s.objectives.map((o) => o.objectiveId)),
+  );
+  const scoped = options.filter((o) => allowed.has(o.id));
+  return scoped.length > 0 ? scoped : options;
 }

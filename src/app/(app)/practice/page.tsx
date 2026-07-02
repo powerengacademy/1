@@ -12,7 +12,8 @@ import { loadAverageMastery, loadMasteryByTopic } from '@/modules/practice/data/
 import { loadObjectiveOptions } from '@/modules/catalog/objective-groups';
 import { PracticeRunner } from './practice-runner';
 import { TopicPicker, type TopicOption } from './topic-picker';
-import { loadAnyAccess, loadLessonAccess } from '@/modules/payments/access';
+import { loadAnyAccess, loadCoveredPaperIds, loadLessonAccess } from '@/modules/payments/access';
+import { listPapersForCourse } from '@/modules/catalog';
 import { UpgradeWall } from '@/modules/payments/components/upgrade-wall';
 
 export const metadata: Metadata = {
@@ -114,7 +115,25 @@ export default async function PracticePage({
       />
     );
   }
-  const { questions, topicTitles, isSample } = await loadQuestions(course.id);
+  const { questions: bankQuestions, topicTitles, isSample } = await loadQuestions(course.id);
+
+  // FOCUSED-PAPER GATING (founder): a Paper Pass covers ONE paper — the
+  // practice bank, the drill picker, and the adaptive pool are scoped to the
+  // covered papers via the syllabus mapping. Skipped for the demo sample set
+  // (unmapped by construction). objectiveGroups is loaded here since the
+  // mapping doubles as the picker's group labels below.
+  const objectiveGroups = await loadObjectiveOptions(course.id);
+  let questions = bankQuestions;
+  if (!isSample) {
+    const papers = await listPapersForCourse(course.id);
+    const covered = await loadCoveredPaperIds(course.id, papers.map((p) => p.id));
+    if (covered !== 'all') {
+      const coveredTopicIds = new Set(
+        objectiveGroups.filter((o) => o.paperId && covered.has(o.paperId)).map((o) => o.id),
+      );
+      questions = bankQuestions.filter((q) => coveredTopicIds.has(q.topicId));
+    }
+  }
 
   // Honest empty state — the verified bank for this class is empty or briefly unavailable.
   // NEVER fall through to demo content for a paying learner.
@@ -147,23 +166,21 @@ export default async function PracticePage({
   // explain it instead of confusing a learner who clicked "drill this objective".
   const requestedButEmpty = Boolean(topic) && scoped.length === 0;
 
-  // Picker options = the units that actually have servable questions, derived
-  // from the loaded pool (never offers a dead-end unit), each labeled with its
-  // "Paper · PanGlobal section" group so bare objective titles aren't ambiguous
-  // across the class (founder). Grouped-syllabus order, then title.
-  const objectiveGroups = await loadObjectiveOptions(course.id);
+  // Picker options = the objectives that actually have servable questions,
+  // each labeled with its "Paper · PanGlobal section" group so bare titles
+  // aren't ambiguous across the class (founder). PRESERVE the loader's true
+  // syllabus order (paper → unit → objective) — never re-sort alphabetically.
   const groupById = new Map(objectiveGroups.map((o) => [o.id, o.group]));
-  const topicOptions: TopicOption[] = Array.from(new Set(questions.map((q) => q.topicId)))
-    .map((id) => ({
-      id,
-      title: topicTitles[id] ?? 'Untitled objective',
-      group: groupById.get(id),
-    }))
-    .sort((a, b) =>
-      (a.group ?? '') === (b.group ?? '')
-        ? a.title.localeCompare(b.title)
-        : (a.group ?? '').localeCompare(b.group ?? ''),
-    );
+  const servable = new Set(questions.map((q) => q.topicId));
+  const topicOptions: TopicOption[] = objectiveGroups
+    .filter((o) => servable.has(o.id))
+    .map((o) => ({ id: o.id, title: topicTitles[o.id] ?? o.title, group: o.group }));
+  // Servable topics missing from the syllabus mapping still get offered (flat).
+  for (const id of servable) {
+    if (!topicOptions.some((t) => t.id === id)) {
+      topicOptions.push({ id, title: topicTitles[id] ?? 'Untitled objective' });
+    }
+  }
 
   const [avgMastery, initialMasteryByTopic, tutorAccess] = await Promise.all([
     loadAverageMastery(),

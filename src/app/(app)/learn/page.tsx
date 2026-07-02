@@ -85,6 +85,15 @@ export default async function LearnPage({
   const classLabel = overview.focusedPaperCode ? `${course.title} · ${overview.focusedPaperCode}` : course.title;
   const summitLabel = `${classLabel} — Exam-Ready`;
 
+  // The coach needs signal before it can plan honestly (founder): today's
+  // session stays quiet until at least two objectives carry real readings —
+  // before that, the one next action is simply the next lesson on the path.
+  const touchedObjectives = path.sections.reduce(
+    (n, s) => n + s.objectives.filter((o) => o.mastery > 0).length,
+    0,
+  );
+  const planReady = touchedObjectives >= 2;
+
   // Payment acknowledgment — shown on BOTH render paths (a fresh buyer is
   // usually still in the first-login state). One calm confirmation, then the
   // room itself is the receipt: everything below is what they just bought.
@@ -260,34 +269,39 @@ export default async function LearnPage({
                 </Link>
               </div>
             </div>
-          </div>
 
-          {/* TODAY'S PLAN + EXAM ROOM — first on mobile (primary action). */}
-          <div className="order-1 flex min-w-0 flex-col gap-6 lg:col-start-2 lg:row-start-1">
-            {/* TODAY — Adaptive session plan card (spec Part 6.5) */}
-            <SessionPlanCard plan={today} weekMessage={week.message} />
-
-            {/* Exam room */}
-            <Card padding="lg" className="flex flex-col gap-3">
+            {/* EXAM ROOM — docked directly under the readiness instrument it
+                feeds (founder): pass timed papers at 70%+ and the gate above
+                moves. ONE room now — /exam owns paper choice, the mix, and the
+                qualifying-mock credit. */}
+            <Card padding="lg" className="mt-6 flex flex-col gap-3">
               <Eyebrow>Exam room</Eyebrow>
               <p className="text-body text-text-secondary">
-                Rehearse under the clock.{' '}
-                <strong className="font-semibold text-text">Timed mock papers</strong> are what move
-                your readiness gate above — pass them at 70%+ under the clock. The full simulation is a whole-class
-                dress rehearsal for confidence (it doesn&apos;t count toward the gate). Chapter exams
-                open from the map as you clear sections.
+                Rehearse under the clock. Pick your paper and a passing sitting at{' '}
+                <strong className="font-semibold text-text">70%+</strong> moves the readiness gate
+                above; the whole-class mix is a dress rehearsal. Chapter exams open from the map as
+                you clear sections.
               </p>
-              <div className="flex flex-wrap gap-3">
-                {/* Both ghost: ONE primary per screen — the session CTA above
-                    is it; the copy already explains mocks drive the gate. */}
-                <Button asChild variant="ghost" className="min-h-[44px]">
-                  <Link href="/learn/mock">Mock exams</Link>
-                </Button>
-                <Button asChild variant="ghost" className="min-h-[44px]">
-                  <Link href="/exam">Full exam simulation</Link>
-                </Button>
-              </div>
+              {/* Ghost: ONE primary per screen — the session CTA owns the room. */}
+              <Button asChild variant="ghost" className="min-h-[44px] w-fit">
+                <Link href="/exam">Sit a timed exam</Link>
+              </Button>
             </Card>
+          </div>
+
+          {/* TODAY'S PLAN — first on mobile (primary action). */}
+          <div className="order-1 flex min-w-0 flex-col gap-6 lg:col-start-2 lg:row-start-1">
+            {/* TODAY — the adaptive session plan (spec Part 6.5). It waits for
+                signal: until a couple of objectives carry real readings the
+                coach has nothing honest to build from (founder directive). */}
+            {planReady ? (
+              <SessionPlanCard plan={today} weekMessage={week.message} />
+            ) : (
+              <EarlyPathCard
+                resumeTitle={path.resume?.title ?? null}
+                resumeHref={path.resume ? `/learn/${path.resume.objectiveId}` : null}
+              />
+            )}
           </div>
 
           {/* COURSE MAP — its own block so mobile can push it below readiness. */}
@@ -407,6 +421,44 @@ function ClassHomeBand({
         <BandCell label="Today's plan">{`~${planMinutes} min`}</BandCell>
       </dl>
     </section>
+  );
+}
+
+/** Pre-signal session card — the plan waits for readings; the next lesson is
+ *  the one action until then. File-local (Direction A). */
+function EarlyPathCard({
+  resumeTitle,
+  resumeHref,
+}: {
+  resumeTitle: string | null;
+  resumeHref: string | null;
+}) {
+  return (
+    <Card variant="feature" padding="lg" className="relative flex flex-col gap-3 overflow-hidden shadow-lg">
+      <div aria-hidden="true" className="absolute inset-x-0 top-0 h-[3px] bg-accent-bright" />
+      <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-text-muted">
+        Today&apos;s session
+      </p>
+      <h2 className="font-serif text-h3 font-semibold tracking-tight text-text">
+        First readings before the plan.
+      </h2>
+      <p className="text-body text-text-secondary">
+        Your adaptive plan builds itself from what your lessons show — finish your first couple and
+        it starts coaching to your actual gaps.
+      </p>
+      {/* max-w-full + truncate: objective titles run long — the CTA must never
+          overflow the card at 375 (founder pixel report). */}
+      <Button asChild size="lg" className="w-full max-w-full sm:w-auto">
+        <Link href={resumeHref ?? '#course-map'} className="min-w-0 overflow-hidden">
+          <span className="truncate">
+            {resumeTitle ? `Continue: ${resumeTitle} →` : 'Open your map →'}
+          </span>
+        </Link>
+      </Button>
+      <p className="font-mono text-xs leading-relaxed text-text-muted">
+        Every lesson logs a reading — two readings set your first plan.
+      </p>
+    </Card>
   );
 }
 

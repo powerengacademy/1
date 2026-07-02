@@ -4,7 +4,7 @@ import * as React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { motion } from 'framer-motion';
-import { Lock } from 'lucide-react';
+import { ChevronDown, ChevronUp, Lock } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import {
   Sheet,
@@ -83,25 +83,54 @@ export function BottomNav({
   const reduced = useReducedMotionSafe();
   const { immersive } = useShell();
   const [moreOpen, setMoreOpen] = React.useState(false);
+  // Immersive routes COLLAPSE the bar (never remove it): a slim grabber stays
+  // in the thumb zone and a tap pulls the full bar back up.
+  const [pulledUp, setPulledUp] = React.useState(false);
 
   // Reflect an active overflow page on the More control so users aren't "lost".
   const moreActive = more.some((it) => isActive(pathname, it.href));
 
-  // Close the sheet whenever navigation lands on a new route.
+  // Close the sheet + re-collapse whenever navigation lands on a new route.
   React.useEffect(() => {
     setMoreOpen(false);
+    setPulledUp(false);
   }, [pathname]);
 
-  // Immersive runners/exam/tutor suppress the thumb-zone nav (blueprint #7). The
-  // ContextBar's Jump palette + brand link remain the escape, so this frees the
-  // thumb-zone for the runner primary / tutor composer without trapping anyone.
-  if (immersive) return null;
+  // Immersive runners/exam/tutor collapse the thumb-zone nav (blueprint #7) so
+  // the runner primary / tutor composer owns the thumb zone — but it must stay
+  // reachable: a grabber tab pulls it back up (founder directive: never a
+  // vanished bar).
+  if (immersive && !pulledUp) {
+    return (
+      <button
+        type="button"
+        onClick={() => setPulledUp(true)}
+        aria-label="Show navigation"
+        aria-expanded={false}
+        className="fixed bottom-0 left-1/2 z-40 -translate-x-1/2 rounded-t-lg border border-b-0 border-border bg-[rgba(244,242,238,0.92)] px-5 pb-[calc(2px+env(safe-area-inset-bottom))] pt-1 text-text-muted backdrop-blur-nav transition-colors hover:text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent md:hidden"
+      >
+        <ChevronUp size={16} aria-hidden="true" />
+      </button>
+    );
+  }
 
   return (
     <nav
       aria-label="Primary mobile"
       className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-[rgba(244,242,238,0.92)] pb-[env(safe-area-inset-bottom)] backdrop-blur-nav md:hidden"
     >
+      {/* On immersive routes the pulled-up bar carries its own collapse grabber. */}
+      {immersive && (
+        <button
+          type="button"
+          onClick={() => setPulledUp(false)}
+          aria-label="Hide navigation"
+          aria-expanded={true}
+          className="absolute -top-6 left-1/2 -translate-x-1/2 rounded-t-lg border border-b-0 border-border bg-[rgba(244,242,238,0.92)] px-5 pb-1 pt-1 text-text-muted backdrop-blur-nav transition-colors hover:text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+        >
+          <ChevronDown size={16} aria-hidden="true" />
+        </button>
+      )}
       <ul className="mx-auto flex max-w-content items-stretch justify-around">
         {primary.map((it) => {
           const Icon = NAV_ICONS[it.iconKey];
