@@ -84,6 +84,39 @@ function startPhase(): Phase {
   return 'exam_select';
 }
 
+/**
+ * Funnel persistence — a refresh or accidental navigation must never destroy
+ * up to seven steps of invested work (the exam runner already has resume; the
+ * acquisition funnel deserves at least the same). sessionStorage scopes the
+ * snapshot to the tab; the 24h freshness cap is belt-and-suspenders. The
+ * reveal object is never persisted — it is rebuilt from the saved diagnostic
+ * answers so restored state can't drift from what the answers actually say.
+ */
+const FUNNEL_STORAGE_KEY = 'pea.funnel.v1';
+
+const PHASES: readonly Phase[] = [
+  'exam_select',
+  'hook_question',
+  'calibrate',
+  'analyzing',
+  'reveal',
+  'price',
+  'email',
+];
+
+interface SavedFunnel {
+  v: 1;
+  phase: Phase;
+  firstName: string;
+  targetClass: ClassLevel | null;
+  paperCode: PaperCodeOrNull;
+  targetDate: string;
+  hoursPerWeek: number;
+  selectedPlan: 'free' | 'paid';
+  diagnosticRaw: string;
+  ts: number;
+}
+
 export function OnboardingFlow({ initial, today, plans: _plans }: OnboardingFlowProps) {
   const router = useRouter();
   const [phase, setPhase] = React.useState<Phase>(startPhase);
@@ -115,6 +148,83 @@ export function OnboardingFlow({ initial, today, plans: _plans }: OnboardingFlow
     trackEvent('funnel_started');
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // RESTORE (once, before the save effect below re-writes storage): pick the
+  // learner up exactly where the tab left them. Corrupt/stale snapshots are
+  // discarded — a broken restore must never be worse than starting fresh.
+  const restoredRef = React.useRef(false);
+  React.useEffect(() => {
+    if (restoredRef.current) return;
+    restoredRef.current = true;
+    try {
+      const raw = window.sessionStorage.getItem(FUNNEL_STORAGE_KEY);
+      if (!raw) return;
+      const s = JSON.parse(raw) as Partial<SavedFunnel>;
+      if (s.v !== 1) return;
+      if (typeof s.ts !== 'number' || Date.now() - s.ts > 24 * 3600 * 1000) return;
+      // 'analyzing' auto-advances; resuming into it would replay the wave over
+      // already-analyzed answers — land on the reveal instead.
+      const resume: Phase | undefined =
+        s.phase === 'analyzing' ? 'reveal' : PHASES.find((p) => p === s.phase);
+      if (!resume || resume === 'exam_select') return;
+
+      if (typeof s.firstName === 'string') setFirstName(s.firstName);
+      if (typeof s.targetClass === 'string') setTargetClass(s.targetClass as ClassLevel);
+      if (typeof s.paperCode === 'string') setPaperCode(s.paperCode as PaperCode);
+      if (typeof s.targetDate === 'string') setTargetDate(s.targetDate);
+      if (typeof s.hoursPerWeek === 'number') setHoursPerWeek(s.hoursPerWeek);
+      if (s.selectedPlan === 'free' || s.selectedPlan === 'paid') setSelectedPlan(s.selectedPlan);
+      const diag = typeof s.diagnosticRaw === 'string' ? s.diagnosticRaw : '[]';
+      setDiagnosticRaw(diag);
+
+      // Rebuild the reveal from the saved answers when resuming at/after it —
+      // the reveal step renders nothing without its data.
+      if (resume === 'reveal' || resume === 'price' || resume === 'email') {
+        let answers: DiagnosticAnswer[] = [];
+        try {
+          const parsed: unknown = JSON.parse(diag);
+          if (Array.isArray(parsed)) answers = parsed as DiagnosticAnswer[];
+        } catch {
+          /* unparseable answers → empty diagnostic reveal (generic path) */
+        }
+        setReveal(
+          buildRevealFromAnswers({
+            firstName: typeof s.firstName === 'string' ? s.firstName : '',
+            persona: null,
+            targetClass: (s.targetClass as ClassLevel) ?? '4th',
+            targetDate: typeof s.targetDate === 'string' && s.targetDate ? s.targetDate : null,
+            answers,
+            today,
+          }),
+        );
+      }
+      setPhase(resume);
+    } catch {
+      /* private mode / corrupt JSON — start fresh */
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // SAVE — snapshot every load-bearing field whenever it changes.
+  React.useEffect(() => {
+    try {
+      const snapshot: SavedFunnel = {
+        v: 1,
+        phase,
+        firstName,
+        targetClass,
+        paperCode,
+        targetDate,
+        hoursPerWeek,
+        selectedPlan,
+        diagnosticRaw,
+        ts: Date.now(),
+      };
+      window.sessionStorage.setItem(FUNNEL_STORAGE_KEY, JSON.stringify(snapshot));
+    } catch {
+      /* storage unavailable — the funnel still works, it just won't survive a refresh */
+    }
+  }, [phase, firstName, targetClass, paperCode, targetDate, hoursPerWeek, selectedPlan, diagnosticRaw]);
 
   // Step handlers
 
@@ -206,6 +316,13 @@ export function OnboardingFlow({ initial, today, plans: _plans }: OnboardingFlow
       // Funnel conversion endpoint — carries the anon_id (the join seam back to
       // the pre-auth chain) and now also attributes to the created user.
       trackEvent('funnel_account_created', { plan: selectedPlan });
+      // The journey is complete — clear the resume snapshot so a future visit
+      // to /onboarding starts a fresh funnel instead of resuming a finished one.
+      try {
+        window.sessionStorage.removeItem(FUNNEL_STORAGE_KEY);
+      } catch {
+        /* ignore */
+      }
       // Fix 6 (defense-in-depth): a paid selection MUST carry a paperCode for
       // checkout. The funnel always captures it in exam-select, so this is
       // unreachable — but if it ever isn't, never silently drop a Paper-Pass buyer
