@@ -59,6 +59,10 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   themeColor: '#f4f2ee',
   colorScheme: 'light',
+  // On-screen keyboard RESIZES the layout viewport (Chrome/Android) instead of
+  // overlaying it — dvh-sized rooms (the tutor chat) compress so the composer
+  // stays visible above the keyboard rather than hiding behind it.
+  interactiveWidget: 'resizes-content',
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

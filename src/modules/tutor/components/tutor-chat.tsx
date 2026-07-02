@@ -839,7 +839,9 @@ export function TutorChat({
       // The room frame: band fixed, log is the only internal scroller (flow
       // protection — chrome stays put, the work scrolls). 7rem = ContextBar 48
       // + main pt-32 + immersive pb-32; 4rem at lg where the ContextBar is gone.
-      className="flex h-[calc(100dvh-7rem)] min-h-[520px] flex-col gap-3.5 lg:h-[calc(100dvh-4rem)]"
+      // min-h 380 (was 520): the frame must COMPRESS when the on-screen
+      // keyboard resizes the viewport, or the composer lands under the keys.
+      className="flex h-[calc(100dvh-7rem)] min-h-[380px] flex-col gap-3.5 lg:h-[calc(100dvh-4rem)]"
       variants={reduced ? reduce(listContainer) : listContainer}
       initial="initial"
       animate="enter"
@@ -949,8 +951,10 @@ function ChiefBand({
         </p>
 
         <div className="mt-3 grid items-center gap-x-6 gap-y-3 lg:grid-cols-[auto_minmax(0,1fr)_260px]">
-          {/* PERSONA CHIP — compact raised-paper instrument. */}
-          <div className="flex w-fit items-center gap-3 rounded-xl bg-surface-1 px-3.5 py-2.5 text-text shadow-lg">
+          {/* PERSONA CHIP — compact raised-paper instrument. Hidden on phones:
+              the eyebrow + headline already carry the identity, and every band
+              pixel comes straight out of the chat window (founder). */}
+          <div className="hidden w-fit items-center gap-3 rounded-xl bg-surface-1 px-3.5 py-2.5 text-text shadow-lg sm:flex">
             <div
               aria-hidden="true"
               className="flex h-9 w-9 flex-none items-center justify-center rounded-md border border-accent-line bg-accent-soft font-serif text-sm font-bold text-accent"
@@ -1060,10 +1064,10 @@ function ChiefBand({
         </div>
         <div className="border-l border-on-iron/10 px-5 py-3 lg:hidden">
           <dt className="sr-only">Turns left</dt>
-          <dd className="font-mono text-[11px] uppercase tracking-[0.14em] text-on-iron-muted">
-            Turns left{' '}
+          <dd className="whitespace-nowrap font-mono text-[11px] uppercase tracking-[0.14em] text-on-iron-muted">
+            Turns{' '}
             <b className="font-semibold normal-case tracking-normal text-on-iron">
-              {quota ? `${remaining} / ${quota.cap}` : '—'}
+              {quota ? `${remaining}/${quota.cap}` : '—'}
             </b>
           </dd>
         </div>
