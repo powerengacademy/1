@@ -197,7 +197,9 @@ export function PracticeRunner({
 
   return (
     <motion.div
-      className="flex flex-col gap-5 lg:grid lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start lg:gap-8"
+      // Instrument chamber LEFT, question right (founder) — the gauges read
+      // like a control panel beside the work, not an afterthought.
+      className="flex flex-col gap-5 lg:grid lg:grid-cols-[320px_minmax(0,1fr)] lg:items-start lg:gap-8"
       variants={container}
       initial="initial"
       animate="enter"
@@ -235,9 +237,9 @@ export function PracticeRunner({
         </motion.div>
       )}
 
-      {/* The chamber's instrument stack — iron sidebar at 1440 (kills the dead
-          zone), compact strip above the question at 375. */}
-      <motion.div variants={item} className="lg:order-2 lg:sticky lg:top-6">
+      {/* The chamber's instrument stack — iron sidebar LEFT at 1440 (founder),
+          compact strip above the question at 375. */}
+      <motion.div variants={item} className="lg:order-1 lg:sticky lg:top-6">
         <InstrumentPanel
           mastery={currentMastery}
           topicTitle={topicTitle}
@@ -250,7 +252,7 @@ export function PracticeRunner({
       {/* Question card — keyed on the question id so each new question mounts fresh
           and RISES in (no hard snap). Keying (vs. AnimatePresence exit) keeps the
           DOM swap instant, so the new question's options are immediately live. */}
-      <motion.div variants={item} className="lg:order-1">
+      <motion.div variants={item} className="lg:order-2">
         {(() => {
           const chunk = reduced ? reduce(chunkTransition) : chunkTransition;
           return (
@@ -395,6 +397,15 @@ function InstrumentPanel({
         <PanelStripCell label="Answered">{answered}</PanelStripCell>
         <PanelStripCell label="Correct">{correct}</PanelStripCell>
       </dl>
+      {/* Every gauge for the units of this paper lives on Progress (founder). */}
+      <div className="border-t border-on-iron/15 px-4 py-3 lg:px-5">
+        <Link
+          href="/dashboard"
+          className="inline-flex min-h-[44px] items-center gap-1.5 font-mono text-[11px] uppercase tracking-[0.14em] text-on-iron/85 underline underline-offset-4 transition-colors hover:text-on-iron focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-bright"
+        >
+          All unit gauges →
+        </Link>
+      </div>
       <div aria-hidden="true" className="h-[3px] bg-iron-700">
         <div
           className="h-full bg-accent-bright"

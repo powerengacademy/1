@@ -841,23 +841,26 @@ function ChiefBand({
       aria-labelledby="chief-band-heading"
       className="flex-none overflow-hidden rounded-2xl bg-iron text-on-iron shadow-lg"
     >
-      <div className="p-5 md:p-7">
+      {/* COMPACT band (founder: the chat window was tiny — the conversation is
+          the page; the band is a strip, not a hero). One dense row: persona
+          chip + headline + objective/picker + quota. */}
+      <div className="p-4 md:p-5">
         <p className="flex items-center gap-2.5 font-mono text-[11px] uppercase tracking-[0.22em] text-on-iron-muted">
           <span aria-hidden="true" className="h-[3px] w-3.5 bg-danger" />
           The Chief&apos;s room{roomLabel ? ` — ${roomLabel}` : ''}
         </p>
 
-        <div className="mt-5 grid items-start gap-6 lg:grid-cols-[auto_minmax(0,1fr)_280px]">
-          {/* PERSONA PLATE — the signature raised-paper instrument. */}
-          <div className="flex items-center gap-3 rounded-2xl bg-surface-1 px-4 py-3.5 text-text shadow-lg lg:w-[220px] lg:flex-col lg:items-start lg:px-5 lg:py-5">
+        <div className="mt-3 grid items-center gap-x-6 gap-y-3 lg:grid-cols-[auto_minmax(0,1fr)_260px]">
+          {/* PERSONA CHIP — compact raised-paper instrument. */}
+          <div className="flex w-fit items-center gap-3 rounded-xl bg-surface-1 px-3.5 py-2.5 text-text shadow-lg">
             <div
               aria-hidden="true"
-              className="flex h-11 w-11 flex-none items-center justify-center rounded-md border border-accent-line bg-accent-soft font-serif text-base font-bold text-accent"
+              className="flex h-9 w-9 flex-none items-center justify-center rounded-md border border-accent-line bg-accent-soft font-serif text-sm font-bold text-accent"
             >
               CH
             </div>
             <div>
-              <p className="font-serif text-[19px] font-semibold leading-tight text-text">
+              <p className="font-serif text-[16px] font-semibold leading-tight text-text">
                 The Chief
               </p>
               <p
@@ -871,20 +874,15 @@ function ChiefBand({
             </div>
           </div>
 
-          {/* NARRATIVE + context. */}
+          {/* HEADLINE + context, one compact block. */}
           <div className="min-w-0">
             <h1
               id="chief-band-heading"
-              className="max-w-[24ch] font-serif text-[26px] font-semibold leading-[1.1] tracking-tight text-on-iron sm:text-[32px] [text-wrap:balance]"
+              className="font-serif text-[20px] font-semibold leading-tight tracking-tight text-on-iron sm:text-[22px]"
             >
               The Chief is <em className="not-italic text-accent-bright">on duty</em>.
             </h1>
-            <p className="mt-2 hidden max-w-[52ch] text-[14.5px] leading-relaxed text-on-iron-muted sm:block">
-              {initialTopicId
-                ? 'Briefed on your objective — Socratic, plant-floor coaching, every answer grounded in the verified bank and cited to source.'
-                : 'Socratic, plant-floor coaching — every answer grounded in the verified bank and cited to source.'}
-            </p>
-            <div className="mt-4 flex flex-wrap items-center gap-2">
+            <div className="mt-2 flex flex-wrap items-center gap-2">
               {initialTopicId ? (
                 <>
                   <span className="inline-flex min-h-[36px] max-w-full items-center gap-2 rounded-md border border-on-iron/15 bg-on-iron/5 px-3 py-1.5">
@@ -915,20 +913,25 @@ function ChiefBand({
             </div>
           </div>
 
-          {/* QUOTA METER — the day's fuel, desktop panel. */}
-          <div className="hidden rounded-xl border border-on-iron/15 bg-on-iron/5 p-5 lg:block">
-            <h2 className="font-mono text-[10px] uppercase tracking-[0.22em] text-on-iron-muted">
-              Turns left today
-            </h2>
-            {quota ? (
-              <p className="mt-2 font-mono text-2xl font-semibold text-on-iron">
-                {remaining}
-                <span className="text-base text-on-iron-muted"> / {quota.cap}</span>
-              </p>
-            ) : (
-              <p className="mt-2 font-mono text-2xl font-semibold text-on-iron-muted">—</p>
-            )}
-            <div aria-hidden="true" className="mt-3 flex gap-1">
+          {/* QUOTA METER — the day's fuel, compact desktop panel. */}
+          <div
+            className="hidden rounded-xl border border-on-iron/15 bg-on-iron/5 px-3.5 py-3 lg:block"
+            title={quota ? 'Resets 00:00 UTC' : 'Calibrates on your first message'}
+          >
+            <div className="flex items-baseline justify-between gap-2">
+              <h2 className="font-mono text-[10px] uppercase tracking-[0.18em] text-on-iron-muted">
+                Turns left today
+              </h2>
+              {quota ? (
+                <p className="font-mono text-lg font-semibold leading-none text-on-iron">
+                  {remaining}
+                  <span className="text-[13px] text-on-iron-muted"> / {quota.cap}</span>
+                </p>
+              ) : (
+                <p className="font-mono text-lg font-semibold leading-none text-on-iron-muted">—</p>
+              )}
+            </div>
+            <div aria-hidden="true" className="mt-2 flex gap-1">
               {Array.from({ length: 12 }, (_, i) => {
                 const filled = quota && remaining !== null ? Math.round((remaining / quota.cap) * 12) : 0;
                 const low = quota && remaining !== null && remaining / quota.cap <= 0.15;
@@ -936,16 +939,13 @@ function ChiefBand({
                   <span
                     key={i}
                     className={cn(
-                      'h-2 flex-1 rounded-sm',
+                      'h-1.5 flex-1 rounded-sm',
                       i < filled ? (low ? 'bg-warning' : 'bg-accent-bright') : 'bg-on-iron/15',
                     )}
                   />
                 );
               })}
             </div>
-            <p className="mt-2 font-mono text-[10px] uppercase tracking-[0.14em] text-on-iron-muted">
-              {quota ? 'Resets 00:00 UTC' : 'Calibrates on your first message'}
-            </p>
           </div>
         </div>
       </div>

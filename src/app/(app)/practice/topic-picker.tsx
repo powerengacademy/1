@@ -12,32 +12,30 @@ import {
   SelectValue,
 } from '@/components/ui';
 
-/** Sentinel for the default "all topics / adaptive" pool (no ?topic in the URL). */
+/** Sentinel for the default "all units / adaptive" pool (no ?unit in the URL). */
 const ALL = 'all';
 
 export interface TopicOption {
-  /** Topic id; matches a question's `topicId` and the `?topic=` query param. */
+  /** PanGlobal unit (section) id; matches the `?unit=` query param. */
   id: string;
-  /** Human title for the unit/topic. */
+  /** The unit title as PanGlobal names it. */
   title: string;
-  /** Group header: "Paper {code} · {PanGlobal section}" — objectives are
-   *  ambiguous without it (founder). Optional so callers degrade gracefully. */
+  /** Group header: "Paper {code}". Optional so callers degrade gracefully. */
   group?: string;
 }
 
 export interface TopicPickerProps {
-  /** Units/topics in the current class that actually have servable questions. */
+  /** PanGlobal units in the current class that actually have servable questions. */
   topics: TopicOption[];
-  /** Currently active topic id (from `?topic=`), or undefined for the adaptive pool. */
+  /** Currently active unit id (from `?unit=`), or undefined for the adaptive pool. */
   activeTopicId?: string;
 }
 
 /**
- * Optional unit/topic picker for adaptive practice (CLAUDE.md §5.4). Lets the
- * learner narrow practice to ONE syllabus unit instead of the auto-selected
- * adaptive pool — without changing the engine. Selecting a topic navigates to
- * `/practice?topic=<id>` (the page already scopes the pool to it); "All topics"
- * clears the param and restores the weak-area adaptive default.
+ * The drill picker (CLAUDE.md §5.4): PanGlobal UNITS grouped by paper —
+ * exactly the paper + unit structure of the real syllabus (founder). Selecting
+ * a unit navigates to `/practice?unit=<id>` (the page scopes the pool to that
+ * unit's objectives); "All units" restores the weak-area adaptive default.
  *
  * Navigation-based (not client-only state) so the choice survives a refresh and
  * shares the same server-rendered scoping the path/coach "drill this" links use.
@@ -50,7 +48,7 @@ export function TopicPicker({ topics, activeTopicId }: TopicPickerProps) {
     if (next === ALL) {
       router.push('/practice');
     } else {
-      router.push(`/practice?topic=${encodeURIComponent(next)}`);
+      router.push(`/practice?unit=${encodeURIComponent(next)}`);
     }
   }
 
@@ -64,20 +62,20 @@ export function TopicPicker({ topics, activeTopicId }: TopicPickerProps) {
         htmlFor="practice-topic"
         className="font-mono text-micro uppercase tracking-wide text-text-muted"
       >
-        Drill an objective
+        Drill a unit
       </label>
       <Select value={value} onValueChange={onChange}>
         <SelectTrigger
           id="practice-topic"
           className="w-64 bg-surface-1"
-          aria-label="Choose an objective to practice"
+          aria-label="Choose a unit to practice"
         >
-          <SelectValue placeholder="All objectives (adaptive)" />
+          <SelectValue placeholder="All units (adaptive)" />
         </SelectTrigger>
         <SelectContent>
-          <SelectItem value={ALL}>All objectives (adaptive)</SelectItem>
-          {/* Grouped under "Paper · PanGlobal section" headers; ungrouped
-              options (no syllabus context available) list flat below. */}
+          <SelectItem value={ALL}>All units (adaptive)</SelectItem>
+          {/* Grouped under "Paper {code}" headers; ungrouped options (no
+              syllabus context available) list flat below. */}
           {topics
             .filter((t) => !t.group)
             .map((t) => (

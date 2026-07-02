@@ -9,7 +9,7 @@ import { loadQuestions } from '@/modules/practice/data/questions';
 import { boundedPracticePool } from '@/modules/practice/sampling';
 import { toPublicQuestions } from '@/modules/practice';
 import { loadAverageMastery, loadMasteryByTopic } from '@/modules/practice/data/mastery';
-import { loadObjectiveOptions } from '@/modules/catalog/objective-groups';
+import { loadObjectiveOptions, loadUnitOptions } from '@/modules/catalog/objective-groups';
 import { PracticeRunner } from './practice-runner';
 import { TopicPicker, type TopicOption } from './topic-picker';
 import { loadAnyAccess, loadCoveredPaperIds, loadLessonAccess } from '@/modules/payments/access';
@@ -73,7 +73,7 @@ function ChamberNotice({
 export default async function PracticePage({
   searchParams,
 }: {
-  searchParams?: { topic?: string; mode?: string };
+  searchParams?: { topic?: string; unit?: string; mode?: string };
 }) {
   // Paywall (free = first lesson only). Gate BEFORE any loaders so a free account
   // never runs the heavy bank query — minimal compute for non-paying users.
@@ -152,35 +152,47 @@ export default async function PracticePage({
     );
   }
 
+  // THE DRILL PICKER lists PanGlobal UNITS grouped by paper (founder: "all it
+  // needs is the paper and the unit") — ?unit=<sectionId> scopes the pool to
+  // that unit's objectives. ?topic=<objectiveId> deep links (from the map /
+  // coach "drill this") keep working underneath.
+  const servable = new Set(questions.map((q) => q.topicId));
+  const allUnits = isSample ? [] : await loadUnitOptions(course.id);
+  const unitOptions = allUnits.filter((u) => u.topicIds.some((id) => servable.has(id)));
+
   const topic = typeof searchParams?.topic === 'string' ? searchParams.topic : undefined;
-  const scoped = topic ? questions.filter((q) => q.topicId === topic) : questions;
+  const unitParam = typeof searchParams?.unit === 'string' ? searchParams.unit : undefined;
+  const activeUnit = unitParam ? unitOptions.find((u) => u.id === unitParam) : undefined;
+  const unitTopicIds = activeUnit ? new Set(activeUnit.topicIds) : null;
+
+  const scoped = topic
+    ? questions.filter((q) => q.topicId === topic)
+    : unitTopicIds
+      ? questions.filter((q) => unitTopicIds.has(q.topicId))
+      : questions;
   // Bound the pool the client receives so one page load can't dump the whole
   // bank (anti-scraping). The adaptive runner still picks within this set; a
   // reload re-samples for fresh questions.
   const pool = boundedPracticePool(scoped.length > 0 ? scoped : questions, SERVE_LIMITS.PRACTICE_POOL);
-  // The active topic only "counts" when it actually scoped the pool; an unknown
-  // ?topic silently falls back to the full pool, so don't claim it's active.
+  // A scope only "counts" when it actually narrowed the pool; an unknown
+  // ?topic/?unit silently falls back to the full pool, so don't claim it.
   const activeTopicId = topic && scoped.length > 0 ? topic : undefined;
-  const topicName = activeTopicId ? topicTitles[activeTopicId] : undefined;
-  // A requested ?topic with no servable questions silently falls back to all topics;
-  // explain it instead of confusing a learner who clicked "drill this objective".
-  const requestedButEmpty = Boolean(topic) && scoped.length === 0;
+  const activeUnitId = !topic && activeUnit && scoped.length > 0 ? activeUnit.id : undefined;
+  const scopeName = activeTopicId
+    ? topicTitles[activeTopicId]
+    : activeUnitId
+      ? activeUnit?.title
+      : undefined;
+  // A requested scope with no servable questions silently falls back to everything;
+  // explain it instead of confusing a learner who clicked "drill this".
+  const requestedButEmpty = Boolean(topic || unitParam) && scoped.length === 0;
 
-  // Picker options = the objectives that actually have servable questions,
-  // each labeled with its "Paper · PanGlobal section" group so bare titles
-  // aren't ambiguous across the class (founder). PRESERVE the loader's true
-  // syllabus order (paper → unit → objective) — never re-sort alphabetically.
   const groupById = new Map(objectiveGroups.map((o) => [o.id, o.group]));
-  const servable = new Set(questions.map((q) => q.topicId));
-  const topicOptions: TopicOption[] = objectiveGroups
-    .filter((o) => servable.has(o.id))
-    .map((o) => ({ id: o.id, title: topicTitles[o.id] ?? o.title, group: o.group }));
-  // Servable topics missing from the syllabus mapping still get offered (flat).
-  for (const id of servable) {
-    if (!topicOptions.some((t) => t.id === id)) {
-      topicOptions.push({ id, title: topicTitles[id] ?? 'Untitled objective' });
-    }
-  }
+  const unitPickerOptions: TopicOption[] = unitOptions.map((u) => ({
+    id: u.id,
+    title: u.title,
+    group: u.group,
+  }));
 
   const [avgMastery, initialMasteryByTopic, tutorAccess] = await Promise.all([
     loadAverageMastery(),
@@ -201,22 +213,22 @@ export default async function PracticePage({
         <SectionHeading
           as="h1"
           eyebrow="Practice chamber"
-          title={topicName ? `Practice: ${topicName}` : 'Adaptive practice'}
+          title={scopeName ? `Practice: ${scopeName}` : 'Adaptive practice'}
         />
         <div className="w-full lg:w-auto">
-          <TopicPicker topics={topicOptions} activeTopicId={activeTopicId} />
+          <TopicPicker topics={unitPickerOptions} activeTopicId={activeUnitId} />
         </div>
       </div>
       {requestedButEmpty && (
         <Callout tone="neutral">
-          No questions are available for that objective yet — showing all objectives instead.
+          No questions are available there yet — showing your whole pool instead.
         </Callout>
       )}
       <PracticeRunner
-        // Re-mount when the drilled objective changes so the runner re-initializes its
+        // Re-mount when the drill scope changes so the runner re-initializes its
         // question from the NEW scoped pool (its `current` is a useState initializer that
         // otherwise only runs on first mount — the cause of "the question never changes").
-        key={activeTopicId ?? 'all'}
+        key={activeTopicId ?? activeUnitId ?? 'all'}
         questions={toPublicQuestions(pool)}
         topicTitles={topicTitles}
         topicGroups={Object.fromEntries(groupById)}

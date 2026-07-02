@@ -80,10 +80,11 @@ function RailLink({ item, expanded }: { item: NavItem; expanded: boolean }) {
 /**
  * ControlRail — the desktop (lg+) primary nav (FORGE "Control Rail+"). Rests EXPANDED
  * (labeled, 240px) for full information scent; the pin toggle collapses it to a 72px icon
- * rail (never fully hidden). The toggle button is the ONLY way it opens or collapses —
- * no hover/focus auto-peek (founder directive: auto open/close felt broken). The
- * committed mode is cookie-persisted + SSR-read, so there's no first-paint width flash.
- * On /exam it force-collapses (immersive) so the timer owns the viewport.
+ * rail (never fully hidden). The toggle button is the ONLY thing that opens or collapses
+ * it — no hover/focus auto-peek, no immersive force-collapse (founder: the button must
+ * show and work on EVERY page; the old immersive coupling left exam/practice/tutor with
+ * no way to expand). The committed mode is cookie-persisted + SSR-read, so there's no
+ * first-paint width flash.
  */
 export function ControlRail({
   primary,
@@ -96,9 +97,9 @@ export function ControlRail({
   account: React.ReactNode;
   admin?: NavItem | null;
 }) {
-  const { mode, toggleMode, immersive, setPaletteOpen } = useShell();
+  const { mode, toggleMode, setPaletteOpen } = useShell();
 
-  const visualExpanded = mode === 'expanded' && !immersive;
+  const visualExpanded = mode === 'expanded';
 
   return (
     <aside
@@ -146,11 +147,9 @@ export function ControlRail({
           )}
         </div>
 
-        {/* Collapsed: a centered expand control so the toggle is never lost.
-            NOT on immersive routes (sweep #2): expansion is force-suppressed
-            there, so the button looked dead while silently flipping the
-            persisted nav cookie for every other page. */}
-        {!visualExpanded && !immersive && (
+        {/* Collapsed: a centered expand control so the toggle is never lost —
+            on EVERY page, immersive included (founder). */}
+        {!visualExpanded && (
           <button
             type="button"
             onClick={toggleMode}

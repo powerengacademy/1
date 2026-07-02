@@ -22,6 +22,60 @@ export interface ObjectiveOption {
   paperCode: string | null;
 }
 
+export interface UnitOption {
+  /** Section topic UUID (the PanGlobal unit). */
+  id: string;
+  /** Unit title as PanGlobal names it. */
+  title: string;
+  /** Group header: "Paper {code}". */
+  group: string;
+  paperId: string | null;
+  paperCode: string | null;
+  /** The unit's leaf-objective topic ids — what its questions are tagged with. */
+  topicIds: string[];
+}
+
+/**
+ * The PanGlobal UNITS of a course, grouped by paper, in true syllabus order
+ * (paper → unit sortOrder). This is the drill picker's list (founder: "all it
+ * needs is the paper and the unit") — each unit carries its objective topic
+ * ids so a unit drill scopes the question pool in one set lookup.
+ */
+export async function loadUnitOptions(courseId: string): Promise<UnitOption[]> {
+  const [topics, papers] = await Promise.all([
+    listTopicsForCourse(courseId),
+    listPapersForCourse(courseId),
+  ]);
+  const paperCode = new Map(papers.map((p) => [p.id, p.code]));
+  const paperOrder = new Map(papers.map((p, i) => [p.id, i]));
+  const sections = topics.filter((t) => t.parentTopicId === null);
+  const childrenBySection = new Map<string, string[]>();
+  for (const t of topics) {
+    if (t.parentTopicId === null) continue;
+    const list = childrenBySection.get(t.parentTopicId) ?? [];
+    list.push(t.id);
+    childrenBySection.set(t.parentTopicId, list);
+  }
+  return sections
+    .map((s) => ({
+      option: {
+        id: s.id,
+        title: s.title,
+        group: s.paperId ? `Paper ${paperCode.get(s.paperId) ?? '—'}` : 'Your class',
+        paperId: s.paperId ?? null,
+        paperCode: s.paperId ? (paperCode.get(s.paperId) ?? null) : null,
+        topicIds: childrenBySection.get(s.id) ?? [],
+      },
+      paperPos: s.paperId ? (paperOrder.get(s.paperId) ?? 999) : 999,
+      unitPos: s.sortOrder ?? 999,
+    }))
+    .sort(
+      (a, b) =>
+        a.paperPos - b.paperPos || a.unitPos - b.unitPos || a.option.title.localeCompare(b.option.title),
+    )
+    .map((x) => x.option);
+}
+
 /**
  * Every leaf objective in the course, with its group label, in TRUE syllabus
  * order: paper order → PanGlobal unit (section sortOrder) → objective
