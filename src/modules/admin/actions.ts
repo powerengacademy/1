@@ -37,6 +37,29 @@ export async function verifyPassReport(formData: FormData): Promise<void> {
 }
 
 /**
+ * Rebuild the Chief's knowledge base from OUR published lessons (Phase 2 of
+ * the master blueprint — grounding). Admin-gated exactly like every action in
+ * this module; all heavy lifting (guards, chunking, embeddings, idempotent
+ * replace) lives in modules/tutor/ingest. Returns the run summary so the
+ * admin console can show what happened (or why nothing could).
+ */
+export async function reindexKnowledgeBase(): Promise<import('@/modules/tutor/ingest').IngestResult> {
+  const profile = await getProfile();
+  if (profile?.role !== 'admin') {
+    return {
+      ok: false,
+      reason: 'Not authorized.',
+      lessonsScanned: 0,
+      lessonsReindexed: 0,
+      lessonsUnchanged: 0,
+      chunksWritten: 0,
+    };
+  }
+  const { ingestLessonsToKb } = await import('@/modules/tutor/ingest');
+  return ingestLessonsToKb();
+}
+
+/**
  * EMERGENCY STOP (migration 0028). Take the public site offline instantly, or
  * restore it. Admin-gated (the service-role write bypasses RLS, so this role
  * check IS the boundary). When locking, an optional bypass password (hashed,
