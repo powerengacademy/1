@@ -1,8 +1,9 @@
 import { TutorChat } from '@/modules/tutor/components/tutor-chat';
 import { loadObjectiveLesson } from '@/modules/learning/data';
 import { loadTutorTopicOptions } from '@/modules/tutor/topics';
+import { loadTutorQuota } from '@/modules/tutor/quota';
 import { getProfile } from '@/modules/auth';
-import { getPublishedCourseByClass } from '@/modules/catalog';
+import { getPublishedCourseByClass, classLevelLabel } from '@/modules/catalog';
 import { loadLessonAccess } from '@/modules/payments/access';
 import { UpgradeWall } from '@/modules/payments/components/upgrade-wall';
 
@@ -19,7 +20,7 @@ import { UpgradeWall } from '@/modules/payments/components/upgrade-wall';
 export const dynamic = 'force-dynamic';
 
 export const metadata = {
-  title: 'Your Instructor',
+  title: 'The Chief — Your Instructor',
   description: 'Objective-targeted coaching from The Chief, with an offline practice fallback.',
 };
 
@@ -42,16 +43,21 @@ export default async function TutorPage({
     );
   }
   const topicId = typeof searchParams?.topic === 'string' ? searchParams.topic : null;
-  // Load the linked objective (if any) and the class's topic list in parallel.
-  const [view, topics] = await Promise.all([
+  // Load the linked objective (if any), the class's topic list, and the
+  // display-only daily quota (seeds the band's meter before the first send).
+  const [view, topics, quota] = await Promise.all([
     topicId ? loadObjectiveLesson(topicId) : Promise.resolve(null),
     loadTutorTopicOptions(),
+    loadTutorQuota(),
   ]);
   return (
     <TutorChat
       initialTopicId={view ? topicId : null}
       initialTopicTitle={view?.objective.title ?? null}
+      initialTopicSection={view?.objective.sectionTitle ?? null}
       topics={topics}
+      roomLabel={classLevelLabel(course.classLevel)}
+      initialQuota={quota}
     />
   );
 }

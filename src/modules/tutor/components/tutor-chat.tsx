@@ -3,7 +3,7 @@
 import * as React from 'react';
 import Link from 'next/link';
 import { AnimatePresence, motion } from 'framer-motion';
-import type { TutorChatMessage, TutorMode, TutorStreamEvent } from '@/contracts';
+import type { TutorChatMessage, TutorCitation, TutorMode, TutorStreamEvent } from '@/contracts';
 import { runOfflineCoach } from '@/modules/tutor/offline-coach';
 import type { TutorTopicOption } from '@/modules/tutor/topics';
 import { reportError } from '@/lib/monitoring/report';
@@ -11,10 +11,8 @@ import { cn } from '@/lib/utils';
 import { ReportProblem } from '@/components/feedback/report-problem';
 import {
   Button,
-  Callout,
   ChatBubble,
   Input,
-  SectionHeading,
   TypingIndicator,
   Select,
   SelectTrigger,
@@ -32,16 +30,19 @@ import {
 } from '@/components/ui';
 
 /**
- * Engine-agnostic tutor chat (CLAUDE.md §4.5). The same surface is driven by
- * either the live Anthropic engine or the deterministic offline coach — the UI
- * only knows the TutorStreamEvent contract. A non-alarming banner appears when
- * the turn is served offline, with a retry affordance.
+ * THE CHIEF'S ROOM (Direction A "Full Heat") — the crown jewel gets a room:
+ * a cast-iron ChiefBand (persona plate, status lamp, quota instrument), amber/
+ * danger annunciators, a paper work-surface log with a citation rail under the
+ * Chief's answers, and a docked composer where Send is the ONE accent action.
+ *
+ * Engine-agnostic (CLAUDE.md §4.5): the same surface is driven by the live
+ * Anthropic engine or the deterministic offline coach — the UI only knows the
+ * TutorStreamEvent contract. ALL send/stream/fallback behavior is preserved
+ * exactly from the previous composition; only the room around it changed.
  *
  * Hardening (no white screens): a streaming/API failure is announced as a calm
- * error AND degrades to the SAME deterministic offline coach the server uses
- * (src/modules/tutor/offline-coach.ts), run in-browser so the learner keeps
- * drilling even with no network. All failures are reported via reportError; a
- * "Report a problem" affordance lets the learner flag a bad turn.
+ * annunciator AND degrades to the SAME deterministic offline coach the server
+ * uses, run in-browser. All failures are reported via reportError.
  */
 
 /** Fallback topic options used ONLY when the learner has no current class yet
@@ -73,6 +74,13 @@ interface UiMessage {
   id: string;
   role: 'user' | 'assistant';
   content: string;
+  /** Grounding citations streamed for this (assistant) turn — arrive pre-token. */
+  citations?: TutorCitation[];
+}
+
+interface TutorQuotaState {
+  used: number;
+  cap: number;
 }
 
 function makeId(): string {
@@ -92,16 +100,25 @@ const messageMotion = {
 export function TutorChat({
   initialTopicId = null,
   initialTopicTitle = null,
+  initialTopicSection = null,
   topics = [],
   embedded = false,
+  roomLabel = null,
+  initialQuota = null,
 }: {
   initialTopicId?: string | null;
   initialTopicTitle?: string | null;
+  /** The pinned objective's parent section title (band context chip). */
+  initialTopicSection?: string | null;
   /** Every targetable unit in the learner's current class (QA #4). When empty,
    * the picker falls back to the built-in generic options. */
   topics?: TutorTopicOption[];
-  /** Render bare for a slide-over panel: no page Container/heading; fills height. */
+  /** Render bare for a slide-over panel: no page band; fills height. */
   embedded?: boolean;
+  /** Band eyebrow context, e.g. "4th Class". */
+  roomLabel?: string | null;
+  /** Server-seeded daily quota (display only; the route enforces). */
+  initialQuota?: TutorQuotaState | null;
 } = {}) {
   const reduced = useReducedMotionSafe();
 
@@ -152,7 +169,9 @@ export function TutorChat({
   const [streaming, setStreaming] = React.useState(false);
   const [errorMsg, setErrorMsg] = React.useState<string | null>(null);
   const [lastSubmitted, setLastSubmitted] = React.useState<string | null>(null);
-  const [quota, setQuota] = React.useState<{ used: number; cap: number } | null>(null);
+  // Server-seeded so the meter reads before the first send; the route's quota
+  // event then keeps it live (both mean "consumed so far" — monotonic).
+  const [quota, setQuota] = React.useState<TutorQuotaState | null>(initialQuota ?? null);
   const [capHit, setCapHit] = React.useState(false);
   // Set when the API blocks this tier from the tutor (403 practice_excluded) — shows
   // the upgrade path instead of falling through to the offline coach.
@@ -183,8 +202,8 @@ export function TutorChat({
         });
         setMode('offline_coach');
         setSessionId(response.sessionId);
-        // The calm offline banner now communicates the degraded state, so clear
-        // the transient fault alert to avoid stacking two banners.
+        // The calm offline annunciator now communicates the degraded state, so
+        // clear the transient fault alert to avoid stacking two banners.
         setErrorMsg(null);
         setMessages((prev) =>
           prev.map((m) => (m.id === assistantId ? { ...m, content: response.content } : m)),
@@ -330,8 +349,27 @@ export function TutorChat({
             case 'quota':
               setQuota({ used: event.used, cap: event.cap });
               break;
-            // 'assessment' and 'citation' are consumed server-side for mastery /
-            // grounding; the chat surface does not need to render them inline.
+            case 'citation':
+              // Citations arrive BEFORE tokens on the live path (service yields
+              // them first) — pin them to the pending assistant bubble so the
+              // rail shows while the Chief thinks. Dedupe by chunk id.
+              setMessages((prev) =>
+                prev.map((m) =>
+                  m.id === assistantId
+                    ? {
+                        ...m,
+                        citations: [
+                          ...(m.citations ?? []).filter(
+                            (c) => c.kbChunkId !== event.value.kbChunkId,
+                          ),
+                          event.value,
+                        ],
+                      }
+                    : m,
+                ),
+              );
+              break;
+            // 'assessment' is consumed server-side for mastery.
             default:
               break;
           }
@@ -392,231 +430,222 @@ export function TutorChat({
     if (lastSubmitted) void send(lastSubmitted);
   };
 
-  // No label when General coaching is active — the ready-state then reads
-  // simply "Ready when you are." instead of naming a pseudo-objective.
+  // No label when General coaching is active — the greeting then reads as the
+  // open room instead of naming a pseudo-objective.
   const topicLabel =
     initialTopicTitle ??
     (selected && selected.value !== GENERAL_VALUE ? selected.label : null);
   // Objective titles are full sentences and often already end in a period
   // ("...solve simple linear problems involving these terms.") — appending
-  // another one produced a visible ".." double-period in the ready-state copy.
+  // another one produced a visible ".." double-period in the greeting copy.
   const topicLabelHasPeriod = topicLabel != null && topicLabel.endsWith('.');
 
-  const body = (
-    <>
-      {!embedded && (
-        <motion.div variants={reduced ? reduce(listItem) : listItem}>
-          <SectionHeading
-            as="h1"
-            eyebrow="Your Instructor"
-            title="The Chief"
-            sub="Objective-targeted coaching with plant-floor anchoring. Ask a question or answer the drill."
-          />
-        </motion.div>
-      )}
+  const remaining = quota ? Math.max(0, quota.cap - quota.used) : null;
 
-      <motion.div
-        className="flex flex-wrap items-center gap-3 rounded-md border border-border bg-surface-2 px-4 py-2.5"
-        variants={reduced ? reduce(listItem) : listItem}
+  // Persona status lamp — priority: cap → replying → offline → on duty.
+  const status = capHit
+    ? { label: 'CAP REACHED — BACK TOMORROW', dot: 'bg-danger' }
+    : streaming
+      ? { label: 'REPLYING…', dot: 'bg-accent-bright animate-pulse motion-reduce:animate-none' }
+      : mode === 'offline_coach'
+        ? { label: 'OFFLINE COACH', dot: 'bg-warning' }
+        : { label: 'ON DUTY', dot: 'bg-success' };
+
+  const picker = initialTopicId ? null : (
+    <div className="min-w-0">
+      <label
+        htmlFor="tutor-topic"
+        className="font-mono text-[10px] uppercase tracking-[0.16em] text-on-iron-muted"
       >
-        <label
-          // Only reference the Select when it actually renders — with a pinned
-          // topic the control is a static <span>, so a htmlFor would dangle.
-          htmlFor={initialTopicId ? undefined : 'tutor-topic'}
-          className="font-mono text-micro uppercase tracking-wide text-text-muted"
-        >
-          Objective · optional
-        </label>
-        {initialTopicId ? (
-          // Objective is fixed by the lesson that linked here ("Ask the Chief").
-          // Show the fixed label whenever a topic is pinned — even without a title —
-          // so the picker never appears inert (changing it would be a silent no-op,
-          // since grounding stays on the pinned objective).
-          <span
-            className="min-w-0 max-w-full truncate text-body font-medium text-text"
-            title={initialTopicTitle ?? 'this lesson'}
+        Objective · optional
+      </label>
+      <div className="mt-1.5">
+        <Select value={selectedValue} onValueChange={setSelectedValue}>
+          <SelectTrigger
+            id="tutor-topic"
+            className="h-11 w-full min-w-0 max-w-full border-on-iron/20 bg-on-iron/5 text-on-iron sm:max-w-md [&_svg]:text-on-iron-muted"
+            aria-label="Select a topic — sharpen the Chief's grounding (optional)"
           >
-            {initialTopicTitle ?? 'this lesson'}
-          </span>
-        ) : (
-          <Select value={selectedValue} onValueChange={setSelectedValue}>
-            <SelectTrigger
-              id="tutor-topic"
-              className="w-full min-w-0 max-w-xs bg-surface-1"
-              aria-label="Target an objective (optional)"
-            >
-              <SelectValue placeholder="General coaching — any topic" />
-            </SelectTrigger>
-            <SelectContent>
-              {/* Ungrouped leads (General coaching / fallback options); class
-                  objectives group under "Paper · PanGlobal section" headers so a
-                  bare title is never ambiguous across a whole class. */}
-              {options
-                .filter((t) => !t.group)
-                .map((t) => (
+            <SelectValue placeholder="General coaching — any topic" />
+          </SelectTrigger>
+          <SelectContent>
+            {/* Ungrouped leads (General coaching / fallback options); class
+                objectives group under "Paper · PanGlobal section" headers so a
+                bare title is never ambiguous across a whole class. */}
+            {options
+              .filter((t) => !t.group)
+              .map((t) => (
+                <SelectItem key={t.value} value={t.value}>
+                  {t.label}
+                </SelectItem>
+              ))}
+            {Array.from(
+              options.reduce((m, t) => {
+                if (!t.group) return m;
+                const list = m.get(t.group) ?? [];
+                list.push(t);
+                m.set(t.group, list);
+                return m;
+              }, new Map<string, PickerOption[]>()),
+            ).map(([group, items]) => (
+              <SelectGroup key={group}>
+                <SelectLabel>{group}</SelectLabel>
+                {items.map((t) => (
                   <SelectItem key={t.value} value={t.value}>
                     {t.label}
                   </SelectItem>
                 ))}
-              {Array.from(
-                options.reduce((m, t) => {
-                  if (!t.group) return m;
-                  const list = m.get(t.group) ?? [];
-                  list.push(t);
-                  m.set(t.group, list);
-                  return m;
-                }, new Map<string, PickerOption[]>()),
-              ).map(([group, items]) => (
-                <SelectGroup key={group}>
-                  <SelectLabel>{group}</SelectLabel>
-                  {items.map((t) => (
-                    <SelectItem key={t.value} value={t.value}>
-                      {t.label}
-                    </SelectItem>
-                  ))}
-                </SelectGroup>
-              ))}
-            </SelectContent>
-          </Select>
-        )}
-      </motion.div>
+              </SelectGroup>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+    </div>
+  );
 
-      {/* Calm, non-alarming banners — they ease in rather than pop (V2 §4). */}
-      <AnimatePresence initial={false}>
-        {mode === 'offline_coach' && (
-          <motion.div
-            key="offline-banner"
-            variants={reduced ? reduce(listItem) : listItem}
-            initial="initial"
-            animate="enter"
-            exit="exit"
+  const annunciators = (
+    <AnimatePresence initial={false}>
+      {mode === 'offline_coach' && (
+        <motion.div
+          key="offline-banner"
+          variants={reduced ? reduce(listItem) : listItem}
+          initial="initial"
+          animate="enter"
+          exit="exit"
+        >
+          <Annunciator
+            code="ANN-01 · OFFLINE COACH"
+            tone="warning"
+            role="status"
+            action={
+              <Button variant="ghost" size="sm" onClick={retry} disabled={streaming || !lastSubmitted}>
+                Retry live
+              </Button>
+            }
           >
-            <Callout tone="neutral" role="status">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <span>
-                  Offline practice mode — same coaching, drilling from sample questions while the
-                  live instructor is unavailable.
-                </span>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={retry}
-                  disabled={streaming || !lastSubmitted}
-                >
-                  Retry live
-                </Button>
-              </div>
-            </Callout>
-          </motion.div>
-        )}
+            Live line is down — same coaching, drilling from sample questions until it&apos;s back.
+          </Annunciator>
+        </motion.div>
+      )}
 
-        {upgradeMsg && (
-          <motion.div
-            key="upgrade-banner"
-            variants={reduced ? reduce(listItem) : listItem}
-            initial="initial"
-            animate="enter"
-            exit="exit"
+      {upgradeMsg && (
+        <motion.div
+          key="upgrade-banner"
+          variants={reduced ? reduce(listItem) : listItem}
+          initial="initial"
+          animate="enter"
+          exit="exit"
+        >
+          <Annunciator
+            code="ANN-02 · PLAN"
+            tone="warning"
+            role="status"
+            action={
+              <Button asChild size="sm">
+                <Link href="/upgrade">See plans</Link>
+              </Button>
+            }
           >
-            <Callout tone="amber" role="status">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <span>{upgradeMsg}</span>
-                <Button asChild size="sm">
-                  <Link href="/upgrade">See plans</Link>
-                </Button>
-              </div>
-            </Callout>
-          </motion.div>
-        )}
+            {upgradeMsg}
+          </Annunciator>
+        </motion.div>
+      )}
 
-        {capHit && errorMsg && (
-          <motion.div
-            key="cap-banner"
-            variants={reduced ? reduce(listItem) : listItem}
-            initial="initial"
-            animate="enter"
-            exit="exit"
-          >
-            <Callout tone="fault" role="alert">
-              <span>{errorMsg}</span>
-            </Callout>
-          </motion.div>
-        )}
+      {capHit && errorMsg && (
+        <motion.div
+          key="cap-banner"
+          variants={reduced ? reduce(listItem) : listItem}
+          initial="initial"
+          animate="enter"
+          exit="exit"
+        >
+          <Annunciator code="ANN-03 · DAILY CAP" tone="danger" role="alert">
+            {errorMsg}{' '}
+            <span className="ml-2 font-mono text-[11px] uppercase tracking-[0.12em] text-danger-text">
+              Resets 00:00 UTC
+            </span>
+          </Annunciator>
+        </motion.div>
+      )}
 
-        {!capHit && errorMsg && (
-          <motion.div
-            key="error-banner"
-            variants={reduced ? reduce(listItem) : listItem}
-            initial="initial"
-            animate="enter"
-            exit="exit"
+      {!capHit && errorMsg && (
+        <motion.div
+          key="error-banner"
+          variants={reduced ? reduce(listItem) : listItem}
+          initial="initial"
+          animate="enter"
+          exit="exit"
+        >
+          <Annunciator
+            code="ANN-04 · FAULT"
+            tone="danger"
+            role="alert"
+            action={
+              <Button variant="ghost" size="sm" onClick={retry} disabled={streaming || !lastSubmitted}>
+                Retry
+              </Button>
+            }
           >
-            <Callout tone="fault" role="alert">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <span>{errorMsg}</span>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={retry}
-                  disabled={streaming || !lastSubmitted}
-                >
-                  Retry
-                </Button>
-              </div>
-            </Callout>
-          </motion.div>
-        )}
-      </AnimatePresence>
+            {errorMsg}
+          </Annunciator>
+        </motion.div>
+      )}
+    </AnimatePresence>
+  );
 
-      <motion.div
-        ref={logRef}
-        role="log"
-        // Silence the per-token flood while streaming (aria-live would otherwise
-        // announce every partial chunk); restore polite once the turn completes.
-        aria-live={streaming ? 'off' : 'polite'}
-        aria-atomic="false"
-        aria-busy={streaming || undefined}
-        aria-label="Tutor conversation"
-        variants={reduced ? reduce(listItem) : listItem}
-        className={cn(
-          'flex flex-col gap-3.5 overflow-y-auto rounded-lg border border-border bg-surface-1 p-5 shadow-card',
-          embedded ? 'min-h-0 flex-1' : 'max-h-[55vh] min-h-[240px]',
-        )}
-      >
-        {messages.length === 0 ? (
-          <motion.div
-            className="m-auto max-w-prose text-center"
-            variants={reduced ? reduce(listItem) : listItem}
-            initial="initial"
-            animate="enter"
-          >
-            <p className="text-body text-text-secondary">
-              {topicLabel ? (
-                <>
-                  Ready when you are on{' '}
-                  <span className="font-medium text-text">
-                    {topicLabel}
-                    {topicLabelHasPeriod ? '' : '.'}
-                  </span>
-                </>
-              ) : (
-                'Ready when you are.'
-              )}
+  const log = (
+    <motion.div
+      ref={logRef}
+      role="log"
+      // Silence the per-token flood while streaming (aria-live would otherwise
+      // announce every partial chunk); restore polite once the turn completes.
+      aria-live={streaming ? 'off' : 'polite'}
+      aria-atomic="false"
+      aria-busy={streaming || undefined}
+      aria-label="Tutor conversation"
+      variants={reduced ? reduce(listItem) : listItem}
+      className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto rounded-2xl border border-border bg-surface-1 p-4 shadow-card sm:p-6"
+    >
+      {messages.length === 0 ? (
+        <motion.div
+          variants={reduced ? reduce(listItem) : listItem}
+          initial="initial"
+          animate="enter"
+        >
+          {/* THE STAFFED ROOM — a real greeting from the Chief, never a dead panel. */}
+          <ChatBubble role="assistant" avatarLabel="CH">
+            {topicLabel ? (
+              <>
+                You&apos;re on{' '}
+                <span className="font-medium">
+                  &ldquo;{topicLabel}
+                  {topicLabelHasPeriod ? '' : '.'}&rdquo;
+                </span>{' '}
+                — I&apos;ve got the lesson open on my side. Ask me anything in it, or take the
+                drill.
+              </>
+            ) : (
+              <>
+                Room&apos;s open. Ask me anything in your class — or pick an objective above and
+                I&apos;ll ground every answer in that lesson.
+              </>
+            )}
+          </ChatBubble>
+          <div className="mt-4 pl-[40px]">
+            <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-text-muted">
+              Quick starts
             </p>
-            {/* Quick-start actions — the empty state used to INSTRUCT ("just say
-                quiz me") instead of offering a button. One tap starts the session;
-                each chip sends a real first message through the normal pipeline. */}
-            <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+            <div className="mt-2 grid gap-2 sm:grid-cols-3">
               {(topicLabel
                 ? [
-                    { label: 'Quiz me', message: 'Quiz me — one question at a time.' },
-                    { label: 'Teach me this from the top', message: 'Teach me this objective from the top, one chunk at a time.' },
-                    { label: 'Show me a worked example', message: 'Walk me through a worked example on this objective, step by step.' },
+                    { kicker: 'Drill', label: 'Quiz me', message: 'Quiz me — one question at a time.' },
+                    { kicker: 'Teach', label: 'Teach me this from the top', message: 'Teach me this objective from the top, one chunk at a time.' },
+                    { kicker: 'Example', label: 'Show me a worked example', message: 'Walk me through a worked example on this objective, step by step.' },
                   ]
                 : [
-                    { label: 'Quiz me', message: 'Quiz me — one question at a time.' },
-                    { label: 'What should I work on next?', message: 'Based on my progress, what should I work on next — and why?' },
-                    { label: 'Explain a concept', message: 'I want you to explain a concept to me. Ask me which one.' },
+                    { kicker: 'Drill', label: 'Quiz me', message: 'Quiz me — one question at a time.' },
+                    { kicker: 'Plan', label: 'What should I work on next?', message: 'Based on my progress, what should I work on next — and why?' },
+                    { kicker: 'Explain', label: 'Explain a concept', message: 'I want you to explain a concept to me. Ask me which one.' },
                   ]
               ).map((chip) => (
                 <button
@@ -624,89 +653,408 @@ export function TutorChat({
                   type="button"
                   onClick={() => void send(chip.message)}
                   disabled={streaming || capHit}
-                  className="inline-flex min-h-[44px] items-center rounded-pill border border-accent-line bg-accent-soft px-4 text-body-sm font-medium text-accent transition-colors duration-fast hover:border-accent focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-accent focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50"
+                  className="flex min-h-[44px] flex-col items-start gap-0.5 rounded-lg border border-border bg-surface-2 px-4 py-3 text-left shadow-card transition-colors duration-fast hover:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface-1 disabled:pointer-events-none disabled:opacity-50"
                 >
-                  {chip.label}
+                  <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-text-muted">
+                    {chip.kicker}
+                  </span>
+                  <span className="text-[14px] font-semibold text-text">{chip.label}</span>
                 </button>
               ))}
             </div>
-            <p className="mt-3 text-body-sm text-text-muted">Or type any question below.</p>
-          </motion.div>
-        ) : (
-          // Each turn fades/rises in as it lands (smooth send + receive).
-          <AnimatePresence initial={false}>
-            {messages.map((m) => (
-              <motion.div
-                key={m.id}
-                variants={reduced ? reduce(messageMotion) : messageMotion}
-                initial="initial"
-                animate="enter"
-              >
-                <ChatBubble role={m.role}>
-                  {m.content ||
-                    (m.role === 'assistant' && streaming ? <TypingIndicator /> : '')}
-                </ChatBubble>
-              </motion.div>
-            ))}
-          </AnimatePresence>
-        )}
-      </motion.div>
-
-      <motion.form
-        onSubmit={onSubmit}
-        className="flex items-start gap-2.5"
-        variants={reduced ? reduce(listItem) : listItem}
-      >
-        <div className="flex-1">
-          {/* Placeholder kept short enough to never clip inside a narrow mobile input —
-              the longer "or answer the drill" framing already lives in the copy above. */}
-          <Input
-            ref={inputRef}
-            value={draft}
-            onChange={(e) => setDraft(e.target.value)}
-            placeholder={capHit ? 'Daily limit reached — resets daily' : 'Ask a question…'}
-            aria-label="Message the instructor"
-            enterKeyHint="send"
-            autoComplete="off"
-            disabled={streaming || capHit}
-            className="w-full"
-          />
-        </div>
-        <Button type="submit" disabled={streaming || capHit || draft.trim().length === 0}>
-          {streaming ? 'Sending…' : 'Send'}
-        </Button>
-      </motion.form>
-
-      <div className="flex items-center justify-between">
-        <ReportProblem kind="other" itemRef={activeTopicId ?? selectedValue} label="Report a problem" />
-        {quota && (
-          <p className="font-mono text-[12px] text-text-muted" aria-live="polite">
-            {quota.cap - quota.used} / {quota.cap} messages remaining today
-          </p>
-        )}
-      </div>
-    </>
+            <p className="mt-3 text-[13px] text-text-muted">
+              Or type below — the Chief cites its sources.
+            </p>
+          </div>
+        </motion.div>
+      ) : (
+        // Each turn fades/rises in as it lands (smooth send + receive).
+        <AnimatePresence initial={false}>
+          {messages.map((m) => (
+            <motion.div
+              key={m.id}
+              variants={reduced ? reduce(messageMotion) : messageMotion}
+              initial="initial"
+              animate="enter"
+              // Measure control: bubbles cap at ~75-85% width so 1080px never
+              // reads as a skinny full-width line.
+              className={cn(m.role === 'user' ? 'lg:pl-[25%]' : 'lg:pr-[15%]')}
+            >
+              <ChatBubble role={m.role} avatarLabel={m.role === 'assistant' ? 'CH' : undefined}>
+                {m.content ||
+                  (m.role === 'assistant' && streaming ? <TypingIndicator /> : '')}
+              </ChatBubble>
+              {m.role === 'assistant' && (m.citations?.length ?? 0) > 0 && (
+                <CitationRail
+                  citations={m.citations!}
+                  pending={streaming && m.content === ''}
+                />
+              )}
+            </motion.div>
+          ))}
+        </AnimatePresence>
+      )}
+    </motion.div>
   );
 
-  return embedded ? (
-    <motion.div
-      className="flex h-full min-h-0 flex-col gap-4"
-      variants={reduced ? reduce(listContainer) : listContainer}
-      initial="initial"
-      animate="enter"
+  const composer = (
+    <motion.form
+      onSubmit={onSubmit}
+      className="flex flex-none items-end gap-2 rounded-xl border border-border bg-surface-1 p-2 shadow-lg"
+      variants={reduced ? reduce(listItem) : listItem}
     >
-      {body}
+      <div className="min-w-0 flex-1">
+        {/* Placeholder kept short enough to never clip inside a narrow mobile input. */}
+        <Input
+          ref={inputRef}
+          value={draft}
+          onChange={(e) => setDraft(e.target.value)}
+          placeholder={capHit ? 'Daily limit reached — resets daily' : 'Ask a question…'}
+          aria-label="Message the instructor"
+          enterKeyHint="send"
+          autoComplete="off"
+          disabled={streaming || capHit}
+          className="min-h-[44px] w-full border-transparent bg-surface-2"
+        />
+      </div>
+      <Button type="submit" size="lg" disabled={streaming || capHit || draft.trim().length === 0}>
+        {streaming ? 'Sending…' : 'Send'}
+      </Button>
+    </motion.form>
+  );
+
+  const contractLine = (
+    <motion.div
+      className="flex flex-none flex-wrap items-center justify-between gap-2"
+      variants={reduced ? reduce(listItem) : listItem}
+    >
+      <ReportProblem kind="other" itemRef={activeTopicId ?? selectedValue} label="Report a problem" />
+      <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-text-muted" aria-live="polite">
+        {quota ? `${remaining} of ${quota.cap} turns left today` : 'Grounded in the verified bank'}
+      </p>
     </motion.div>
-  ) : (
-    <div className="py-6">
+  );
+
+  if (embedded) {
+    // TutorSheet variant: no band, no viewport-height calc — a compact persona
+    // strip carries the presence; the sheet header already names the objective.
+    return (
       <motion.div
-        className="flex flex-col gap-5"
+        className="flex h-full min-h-0 flex-col gap-4"
         variants={reduced ? reduce(listContainer) : listContainer}
         initial="initial"
         animate="enter"
       >
-        {body}
+        <motion.div
+          className="flex flex-none items-center justify-between gap-3 rounded-lg bg-iron px-3 py-2 text-on-iron"
+          variants={reduced ? reduce(listItem) : listItem}
+        >
+          <p className="flex min-w-0 items-center gap-2 font-mono text-[10px] uppercase tracking-[0.16em] text-on-iron-muted">
+            <span
+              aria-hidden="true"
+              className="flex h-6 w-6 flex-none items-center justify-center rounded-sm border border-on-iron/20 bg-on-iron/10 font-serif text-[10px] font-bold text-on-iron"
+            >
+              CH
+            </span>
+            <span className="truncate">
+              The Chief · <span className="text-on-iron">{status.label}</span>
+            </span>
+          </p>
+          {quota && (
+            <p className="font-mono text-[10px] text-on-iron-muted">
+              {remaining}/{quota.cap}
+            </p>
+          )}
+        </motion.div>
+        {annunciators}
+        {log}
+        {composer}
+        {contractLine}
       </motion.div>
+    );
+  }
+
+  return (
+    <motion.div
+      // The room frame: band fixed, log is the only internal scroller (flow
+      // protection — chrome stays put, the work scrolls). 7rem = ContextBar 48
+      // + main pt-32 + immersive pb-32; 4rem at lg where the ContextBar is gone.
+      className="flex h-[calc(100dvh-7rem)] min-h-[520px] flex-col gap-3.5 lg:h-[calc(100dvh-4rem)]"
+      variants={reduced ? reduce(listContainer) : listContainer}
+      initial="initial"
+      animate="enter"
+    >
+      <motion.div variants={reduced ? reduce(listItem) : listItem} className="flex-none">
+        <ChiefBand
+          roomLabel={roomLabel}
+          status={status}
+          quota={quota}
+          remaining={remaining}
+          mode={mode}
+          initialTopicId={initialTopicId}
+          initialTopicTitle={initialTopicTitle}
+          initialTopicSection={initialTopicSection}
+          picker={picker}
+        />
+      </motion.div>
+      <div className="flex flex-none flex-col gap-2">{annunciators}</div>
+      {log}
+      {composer}
+      {contractLine}
+    </motion.div>
+  );
+}
+
+/* ------------------------------------------------------------------------- */
+
+/** The room's cast-iron header — persona plate, narrative, quota instrument. */
+function ChiefBand({
+  roomLabel,
+  status,
+  quota,
+  remaining,
+  mode,
+  initialTopicId,
+  initialTopicTitle,
+  initialTopicSection,
+  picker,
+}: {
+  roomLabel: string | null;
+  status: { label: string; dot: string };
+  quota: TutorQuotaState | null;
+  remaining: number | null;
+  mode: TutorMode | null;
+  initialTopicId: string | null;
+  initialTopicTitle: string | null;
+  initialTopicSection: string | null;
+  picker: React.ReactNode;
+}) {
+  return (
+    <section
+      aria-labelledby="chief-band-heading"
+      className="flex-none overflow-hidden rounded-2xl bg-iron text-on-iron shadow-lg"
+    >
+      <div className="p-5 md:p-7">
+        <p className="flex items-center gap-2.5 font-mono text-[11px] uppercase tracking-[0.22em] text-on-iron-muted">
+          <span aria-hidden="true" className="h-[3px] w-3.5 bg-danger" />
+          The Chief&apos;s room{roomLabel ? ` — ${roomLabel}` : ''}
+        </p>
+
+        <div className="mt-5 grid items-start gap-6 lg:grid-cols-[auto_minmax(0,1fr)_280px]">
+          {/* PERSONA PLATE — the signature raised-paper instrument. */}
+          <div className="flex items-center gap-3 rounded-2xl bg-surface-1 px-4 py-3.5 text-text shadow-lg lg:w-[220px] lg:flex-col lg:items-start lg:px-5 lg:py-5">
+            <div
+              aria-hidden="true"
+              className="flex h-11 w-11 flex-none items-center justify-center rounded-md border border-accent-line bg-accent-soft font-serif text-base font-bold text-accent"
+            >
+              CH
+            </div>
+            <div>
+              <p className="font-serif text-[19px] font-semibold leading-tight text-text">
+                The Chief
+              </p>
+              <p
+                role="status"
+                aria-live="polite"
+                className="mt-0.5 flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.16em] text-text-secondary"
+              >
+                <span aria-hidden="true" className={cn('h-2 w-2 rounded-full', status.dot)} />{' '}
+                {status.label}
+              </p>
+            </div>
+          </div>
+
+          {/* NARRATIVE + context. */}
+          <div className="min-w-0">
+            <h1
+              id="chief-band-heading"
+              className="max-w-[24ch] font-serif text-[26px] font-semibold leading-[1.1] tracking-tight text-on-iron sm:text-[32px] [text-wrap:balance]"
+            >
+              The Chief is <em className="not-italic text-accent-bright">on duty</em>.
+            </h1>
+            <p className="mt-2 hidden max-w-[52ch] text-[14.5px] leading-relaxed text-on-iron-muted sm:block">
+              {initialTopicId
+                ? 'Briefed on your objective — Socratic, plant-floor coaching, every answer grounded in the verified bank and cited to source.'
+                : 'Socratic, plant-floor coaching — every answer grounded in the verified bank and cited to source.'}
+            </p>
+            <div className="mt-4 flex flex-wrap items-center gap-2">
+              {initialTopicId ? (
+                <>
+                  <span className="inline-flex min-h-[36px] max-w-full items-center gap-2 rounded-md border border-on-iron/15 bg-on-iron/5 px-3 py-1.5">
+                    <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-on-iron-muted">
+                      Objective
+                    </span>
+                    <span
+                      className="truncate text-[13.5px] font-medium text-on-iron"
+                      title={initialTopicTitle ?? 'this lesson'}
+                    >
+                      {initialTopicTitle ?? 'this lesson'}
+                    </span>
+                  </span>
+                  {initialTopicSection && (
+                    <span className="inline-flex min-h-[36px] max-w-full items-center gap-2 rounded-md border border-on-iron/15 bg-on-iron/5 px-3 py-1.5">
+                      <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-on-iron-muted">
+                        Section
+                      </span>
+                      <span className="truncate text-[13.5px] font-medium text-on-iron">
+                        {initialTopicSection}
+                      </span>
+                    </span>
+                  )}
+                </>
+              ) : (
+                picker
+              )}
+            </div>
+          </div>
+
+          {/* QUOTA METER — the day's fuel, desktop panel. */}
+          <div className="hidden rounded-xl border border-on-iron/15 bg-on-iron/5 p-5 lg:block">
+            <h2 className="font-mono text-[10px] uppercase tracking-[0.22em] text-on-iron-muted">
+              Turns left today
+            </h2>
+            {quota ? (
+              <p className="mt-2 font-mono text-2xl font-semibold text-on-iron">
+                {remaining}
+                <span className="text-base text-on-iron-muted"> / {quota.cap}</span>
+              </p>
+            ) : (
+              <p className="mt-2 font-mono text-2xl font-semibold text-on-iron-muted">—</p>
+            )}
+            <div aria-hidden="true" className="mt-3 flex gap-1">
+              {Array.from({ length: 12 }, (_, i) => {
+                const filled = quota && remaining !== null ? Math.round((remaining / quota.cap) * 12) : 0;
+                const low = quota && remaining !== null && remaining / quota.cap <= 0.15;
+                return (
+                  <span
+                    key={i}
+                    className={cn(
+                      'h-2 flex-1 rounded-sm',
+                      i < filled ? (low ? 'bg-warning' : 'bg-accent-bright') : 'bg-on-iron/15',
+                    )}
+                  />
+                );
+              })}
+            </div>
+            <p className="mt-2 font-mono text-[10px] uppercase tracking-[0.14em] text-on-iron-muted">
+              {quota ? 'Resets 00:00 UTC' : 'Calibrates on your first message'}
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <dl className="grid grid-cols-2 border-t border-on-iron/15 bg-iron-800 lg:grid-cols-1">
+        <div className="px-5 py-3">
+          <dt className="sr-only">Mode</dt>
+          <dd className="font-mono text-[11px] uppercase tracking-[0.14em] text-on-iron-muted">
+            Mode{' '}
+            <b className="font-semibold normal-case tracking-normal text-on-iron">
+              {mode === 'offline_coach' ? 'Offline coach' : mode === 'live' ? 'Live' : 'Standing by'}
+            </b>
+          </dd>
+        </div>
+        <div className="border-l border-on-iron/10 px-5 py-3 lg:hidden">
+          <dt className="sr-only">Turns left</dt>
+          <dd className="font-mono text-[11px] uppercase tracking-[0.14em] text-on-iron-muted">
+            Turns left{' '}
+            <b className="font-semibold normal-case tracking-normal text-on-iron">
+              {quota ? `${remaining} / ${quota.cap}` : '—'}
+            </b>
+          </dd>
+        </div>
+      </dl>
+      <div aria-hidden="true" className="h-[3px] bg-iron-700">
+        <div
+          className="h-full bg-accent-bright"
+          style={{ width: `${quota && remaining !== null ? Math.round((remaining / quota.cap) * 100) : 0}%` }}
+        />
+      </div>
+    </section>
+  );
+}
+
+/** Amber/danger alarm tile — the mockup's annunciator language, on paper. */
+function Annunciator({
+  code,
+  tone,
+  role,
+  action,
+  children,
+}: {
+  code: string;
+  tone: 'warning' | 'danger';
+  role: 'status' | 'alert';
+  action?: React.ReactNode;
+  children: React.ReactNode;
+}) {
+  return (
+    <div
+      role={role}
+      className={cn(
+        'rounded-lg border border-l-4 p-3.5',
+        tone === 'warning'
+          ? 'border-warning-border border-l-warning bg-warning-soft'
+          : 'border-danger-border border-l-danger bg-danger-soft',
+      )}
+    >
+      <p
+        className={cn(
+          'flex items-center justify-between font-mono text-[10px] uppercase tracking-[0.18em]',
+          tone === 'warning' ? 'text-warning-text' : 'text-danger-text',
+        )}
+      >
+        {code}
+        <span
+          aria-hidden="true"
+          className={cn(
+            'h-2 w-2 rounded-full animate-pulse motion-reduce:animate-none',
+            tone === 'warning' ? 'bg-warning' : 'bg-danger',
+          )}
+        />
+      </p>
+      <div className="mt-1.5 flex flex-wrap items-center justify-between gap-3 text-[14px] leading-relaxed text-text">
+        <span>{children}</span>
+        {action}
+      </div>
+    </div>
+  );
+}
+
+/** Grounding sources under a Chief bubble — snippet disclosure chips.
+ *  (TutorCitation carries no lesson link today; when the contract gains one,
+ *  the same chip becomes a Link — never a dead href until then.) */
+function CitationRail({ citations, pending }: { citations: TutorCitation[]; pending?: boolean }) {
+  const [openId, setOpenId] = React.useState<string | null>(null);
+  const open = citations.find((c) => c.kbChunkId === openId) ?? null;
+  return (
+    <div className="mt-1.5 pl-[40px]">
+      <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-text-muted">
+        {pending ? 'Pulling from the verified bank…' : 'Sources · verified bank'}
+      </p>
+      <div className="mt-1.5 flex flex-wrap gap-2">
+        {citations.map((c) => (
+          <button
+            key={c.kbChunkId}
+            type="button"
+            aria-expanded={openId === c.kbChunkId}
+            onClick={() => setOpenId((v) => (v === c.kbChunkId ? null : c.kbChunkId))}
+            className="inline-flex min-h-[44px] max-w-full items-center gap-2 rounded-md border border-border bg-surface-2 px-3 text-[12.5px] font-medium text-text-secondary transition-colors duration-fast hover:border-accent hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface-1"
+          >
+            <span aria-hidden="true" className="font-mono text-accent">
+              §
+            </span>
+            <span className="max-w-[220px] truncate">{c.title ?? 'Verified reference'}</span>
+            <span className="rounded-sm border border-border px-1 font-mono text-[9px] uppercase tracking-[0.12em] text-text-muted">
+              KB
+            </span>
+          </button>
+        ))}
+      </div>
+      {open && (
+        <div className="mt-2 rounded-md border border-border bg-surface-2 p-3 text-[13px] leading-relaxed text-text-secondary">
+          {open.snippet}
+        </div>
+      )}
     </div>
   );
 }
