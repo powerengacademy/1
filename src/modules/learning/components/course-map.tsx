@@ -337,60 +337,53 @@ function ClimbView({
 
       {/* Trail */}
       <div className="relative flex flex-col items-center px-4 pb-8 pt-4">
-        {/* Summit badge at top */}
-        <SummitBadge label={summitLabel} />
-
-        {/* Vertical spine line — behind nodes */}
+        {/* Vertical spine line — FIRST in DOM and z-0 so it can never paint
+            over the summit plate (founder: "a line through the middle of the
+            Summit card" — the spine was later in the DOM and struck through
+            the plate). */}
         <div
-          className="pointer-events-none absolute inset-x-1/2 top-16 bottom-0 w-px -translate-x-1/2 bg-border"
+          className="pointer-events-none absolute inset-x-1/2 bottom-0 top-16 z-0 w-px -translate-x-1/2 bg-border"
           aria-hidden="true"
         />
 
-        {/* Nodes + band headings staggered in */}
-        <motion.div
-          className="relative flex w-full flex-col items-center gap-0"
-          variants={containerVariants}
-          initial="initial"
-          animate="enter"
-        >
+        {/* Summit badge at top — above the spine. */}
+        <div className="relative z-[1]">
+          <SummitBadge label={summitLabel} />
+        </div>
+
+        {/* Nodes + band headings — rendered STATIC: a staggered fade over a
+            ~120-item trail took many seconds, leaving the learner staring at
+            a bare spine line through empty space. */}
+        <div className="relative z-[1] flex w-full flex-col items-center gap-0">
           {items.map((item) => {
             if (item.kind === 'band') {
               return (
-                <motion.div
-                  key={`band-${item.sectionId}`}
-                  variants={itemVariants}
-                  className="w-full"
-                >
+                <div key={`band-${item.sectionId}`} className="w-full">
                   <ClimbSectionBand title={item.title} />
-                </motion.div>
+                </div>
               );
             }
 
             if (item.kind === 'chapter') {
               return (
-                <motion.div
-                  key={`chapter-${item.section.sectionId}`}
-                  variants={itemVariants}
-                  className="my-2 w-full max-w-xs"
-                >
+                <div key={`chapter-${item.section.sectionId}`} className="my-2 w-full max-w-xs">
                   <ChapterExamRung section={item.section} />
-                </motion.div>
+                </div>
               );
             }
 
             const { o, offset } = item;
             return (
-              <motion.div
+              <div
                 key={o.objectiveId}
-                variants={itemVariants}
                 className="relative my-3 flex items-center"
                 style={{ marginLeft: offset }}
               >
                 <ClimbNode o={o} onNodeClick={onNodeClick} />
-              </motion.div>
+              </div>
             );
           })}
-        </motion.div>
+        </div>
       </div>
     </div>
   );
