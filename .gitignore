@@ -61,7 +61,7 @@ yarn-error.log*
 # Claude Code harness/session config (incl. the bg-isolation workaround)
 .claude/
 
-# Large hero background video � serve from a CDN in prod, do not commit
+# Large hero background video � serve from a CDN in prod, do not commit
 public/*.mp4
 
 # Large/copyrighted source assets — kept LOCAL only, never committed
@@ -73,3 +73,11 @@ content/Main Page Video/
 
 # Competitor screenshots — never commit (their content, kept local for analysis only)
 COMPETITOR SITE PHOTOS/
+
+# Local screenshot/QA scratch harnesses — session tools, never commit
+/_shot.mjs
+/_shot-competitor.mjs
+/_reshoot-ours.mjs
+/_walk-funnel.mjs
+/_verify-sweep1.mjs
+/_rotate-e2e.mjs

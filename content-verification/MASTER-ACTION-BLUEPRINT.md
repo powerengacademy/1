@@ -81,7 +81,7 @@ The single organizing insight from the review: **our moat is honesty, and today 
 | 1.9 | Tokenized `/unsubscribe` route before enabling the weekly-report cron (CASL) | CODE | S | Already flagged in checklist; cron stays off until then. |
 | 1.10 | **Stripe Tax + incorporation (evidence A5 — these are launch-path, not later):** enable `automatic_tax` in `src/modules/payments/checkout.ts` (the ToS §11.2 already PROMISES place-of-supply tax collection; the code doesn't do it) + collect billing address; register for **SK PST before the first Saskatchewan sale ($0 threshold — SK is our second-biggest market)**; GST/HST at $30k trailing; **incorporate (Alberta or federal)** — `legal.ts` still says "Until incorporation…", meaning personal liability on a safety-adjacent AI product | FOUNDER + CODE S | CPA confirms the registration calendar (7.2). |
 
-**PHASE 1 EXIT CRITERIA:** a stranger can pay real money, get access, get emails, and Google is being told the truth about our domain. **Launch = Phase 0 + Phase 1 complete.** Everything after this is compounding advantage.
+**PHASE 1 EXIT CRITERIA:** a stranger can pay real money, get access, get emails, and Google is being told the truth about our domain. **Launch = Phase 0 + Phase 1 + the Phase 8-V visual-direction sign-off and rollout complete** — founder decision 2026-07-01: he will not sell on the current look, so the visual overhaul gates launch. (Do 1.1 SITE_URL today regardless — the SEO damage compounds daily and is independent of the overhaul.)
 
 ---
 
@@ -189,7 +189,18 @@ The single organizing insight from the review: **our moat is honesty, and today 
 
 ## PHASE 8 — THE 10/10 EXPERIENCE PROGRAM _(BOTH · weeks 2–10 · marketing page, funnel, and in-app UI/UX to a MEASURED 10)_
 
-> Principle: **10/10 is an earned, externally-measured state — never a self-assessment.** The measures that count: real candidates using the product, pixel-evidence audits, hard performance/accessibility numbers, and the founder's own eyes on rendered screenshots. (Design-by-panel is retired by founder call — the from-scratch panel-driven redesign was reverted; **FORGE is the identity and Phase 8 only *evolves* it**, never replaces it.) The last points are bought three ways: fixing known debt (code), showing earned proof (founder assets), and iterating against real users (evidence). Two standing method rules from hard experience: **every visual change is verified on rendered screenshots (Playwright harness at 375px + 1440px, real scroll pass), never by re-reading code** — and **no visual restructure ships without founder screenshot sign-off on the direction BEFORE building.**
+> Principle: **10/10 is an earned, externally-measured state — never a self-assessment.** The measures that count: real candidates using the product, pixel-evidence audits, hard performance/accessibility numbers, and the founder's own eyes on rendered screenshots. Design-by-panel is retired by founder call. The identity direction is chosen by the FOUNDER from rendered alternatives (8-V below) — until a new direction is signed off, FORGE stands; **no direction change is ever built before sign-off** (build-first overhauls have been reverted every time they were tried). Two standing method rules: **every visual change is verified on rendered screenshots (Playwright harness at 375px + 1440px, real scroll pass), never by re-reading code** — and **no visual restructure ships without founder screenshot sign-off on the direction BEFORE building.**
+
+### 8-V. THE OVERHAUL TRACK _(BLOCKS LAUNCH — founder decision 2026-07-01)_
+Founder verdict: the current look "just feels off" (he can't name it — that is the diagnostic starting point, not a blocker), and he will not sell on it. The process — the only overhaul process that has survived founder review:
+| Step | What | Owner |
+|---|---|---|
+| V1 | **Diagnose:** fresh full screenshot set of LIVE prod (all surfaces, 375px + 1440px) → founder markup pass ("this screen, this feeling" — even fragments help); optionally name 2–3 sites/apps anywhere that DO feel 10/10 (the taste board) | FOUNDER (~30 min) |
+| V2 | **Direction visuals BEFORE any code:** 3 genuinely distinct art directions rendered as real pixel mockups of the SAME two screens (home fold + dashboard): (a) FORGE pushed much harder, (b) and (c) further-out directions informed by V1. Standalone mockups — zero production changes | CODE (~1 day) |
+| V3 | **Founder picks or blends → direction sign-off recorded in the ledger.** Nothing builds until this line is signed | FOUNDER |
+| V4 | **Rollout surface-by-surface** in priority order (fold → home rest → pricing → funnel → learn → dashboard → practice/exam → tutor → account), each step screenshot-verified with the founder, tests green, every commit revert-cheap. **No big-bang flip, ever** | CODE |
+
+The 8A/8B/8C items below execute WITHIN the chosen direction during V4 (the debt list doesn't change; the skin it's fixed in does).
 
 ### 8A. Marketing page: 5 → 7.5 → 10
 | Step | Item | Owner |
@@ -226,10 +237,11 @@ The single organizing insight from the review: **our moat is honesty, and today 
 ## DEPENDENCIES & SEQUENCE
 
 ```
-TODAY:        1.1 SITE_URL fix (independent of everything)
-WEEK 0:       Phase 0 (code, 1–2 days) ─┬─ Phase 1 (founder hour) → LAUNCH
-                                        └─ 7.2 Stripe Tax config (during 1.5)
-WEEK 1–2:     Phase 2 (Chief) ∥ Phase 3 (integrity+conversion) ∥ 5.4 (users) ∥ 7.1 (counsel)
+TODAY:        1.1 SITE_URL fix (independent of everything) + 8-V.V1 screenshots → founder markup
+WEEK 0:       Phase 0 (code, 1–2 days) ∥ 8-V.V2 direction mockups → V3 founder sign-off
+              Phase 1 (founder hour) + 7.2 Stripe Tax config (during 1.5)
+WEEK 1–2:     8-V.V4 rollout (gates launch) ∥ Phase 2 (Chief) ∥ Phase 3 ∥ 5.4 (users) ∥ 7.1 (counsel)
+LAUNCH:       when Phase 0 + Phase 1 + 8-V are ALL green (founder decision 2026-07-01)
 WEEK 1–6:     Phase 4 (findability) ∥ 5.1–5.3, 5.5–5.6
 WEEK 4–12:    Phase 6 (global bar) — sequenced by 5.4's user findings + 7.4's economics
 QUARTERLY:    7.5 heir-watch, 7.6 CSA monitoring, 6.3 calibration reviews

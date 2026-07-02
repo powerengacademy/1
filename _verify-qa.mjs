@@ -1,4 +1,17 @@
 import { chromium } from '@playwright/test';
+import { readFileSync } from 'node:fs';
+
+// Credentials come from the environment / .env.local — never hard-code them here.
+const fileEnv = Object.fromEntries(
+  readFileSync('.env.local', 'utf8')
+    .split('\n')
+    .map((l) => l.match(/^([A-Z0-9_]+)=(.*)$/))
+    .filter(Boolean)
+    .map((m) => [m[1], m[2].trim().replace(/^["']|["']$/g, '')]),
+);
+const EMAIL = process.env.E2E_EMAIL ?? fileEnv.E2E_EMAIL ?? 'e2e@powerengacademy.test';
+const PASSWORD = process.env.E2E_PASSWORD ?? fileEnv.E2E_PASSWORD;
+if (!PASSWORD) throw new Error('E2E_PASSWORD missing — set it in .env.local');
 
 const OUT = 'C:/Users/nidal/AppData/Local/Temp/claude/C--Users-nidal/50c7cdbf-b0c7-45bd-922d-335287d6e61a/scratchpad/qa';
 const BASE = 'http://localhost:3000';
@@ -9,8 +22,8 @@ const page = await ctx.newPage();
 // Login as the fixture user.
 await page.goto(`${BASE}/login`, { waitUntil: 'domcontentloaded' });
 await page.waitForTimeout(1500);
-await page.getByLabel(/email/i).fill('e2e@powerengacademy.test');
-await page.getByLabel(/password/i).fill('Test-Passw0rd1!');
+await page.getByLabel(/email/i).fill(EMAIL);
+await page.getByLabel(/password/i).fill(PASSWORD);
 await page.getByRole('button', { name: /sign in/i }).click();
 await page.waitForURL(/academy|learn|dashboard/, { timeout: 30000 });
 console.log('logged in');

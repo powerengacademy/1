@@ -36,10 +36,10 @@ const fileEnv = loadDotEnv();
 const URL = process.env.NEXT_PUBLIC_SUPABASE_URL ?? fileEnv.NEXT_PUBLIC_SUPABASE_URL;
 const ANON = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? fileEnv.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 const SERVICE = process.env.SUPABASE_SERVICE_ROLE_KEY ?? fileEnv.SUPABASE_SERVICE_ROLE_KEY;
-const EMAIL = 'e2e@powerengacademy.test';
-const PASSWORD = 'Test-Passw0rd1!';
+const EMAIL = process.env.E2E_EMAIL ?? fileEnv.E2E_EMAIL ?? 'e2e@powerengacademy.test';
+const PASSWORD = process.env.E2E_PASSWORD ?? fileEnv.E2E_PASSWORD ?? '';
 
-const RUN = process.env.RUN_DB_TESTS === '1' && !!URL && !!ANON && !!SERVICE;
+const RUN = process.env.RUN_DB_TESTS === '1' && !!URL && !!ANON && !!SERVICE && !!PASSWORD;
 
 function todayLocal(): string {
   const d = new Date();
