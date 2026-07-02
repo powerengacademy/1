@@ -245,6 +245,30 @@ export async function POST(req: NextRequest): Promise<Response> {
       }
     }
 
+    // SPACING CUES — the learner's weakest attempted objectives, SERVER-derived
+    // from their own mastery rows (never client-supplied: this text enters the
+    // system prompt). Best-effort; never blocks the turn.
+    try {
+      const user = await getCachedUser();
+      if (user) {
+        const supabase = createClient();
+        const { data: weakRows } = await supabase
+          .from('mastery')
+          .select('score, topics(title)')
+          .eq('user_id', user.id)
+          .gt('score', 0)
+          .lt('score', 60)
+          .order('score', { ascending: true })
+          .limit(4);
+        const weakAreas = ((weakRows ?? []) as { score: number; topics: { title: string } | null }[])
+          .filter((r) => r.topics?.title)
+          .map((r) => ({ title: r.topics!.title, mastery: r.score }));
+        if (weakAreas.length > 0) context.weakAreas = weakAreas;
+      }
+    } catch (e) {
+      reportServerError(e, { boundary: 'api/tutor', stage: 'weak-areas' });
+    }
+
     const encoder = new TextEncoder();
     const usedAfterThisTurn = messagesUsedToday + 1;
     const stream = new ReadableStream<Uint8Array>({

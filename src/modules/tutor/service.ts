@@ -9,7 +9,7 @@ import type {
   TutorStreamEvent,
 } from '@/contracts';
 import { serverEnv } from '@/lib/env.server';
-import { buildSystemPrompt, type TutorLessonContext } from './prompts';
+import { buildSystemPrompt, type TutorLessonContext, type TutorWeakArea } from './prompts';
 import { parseAssessment, masteryDeltasFor, stripAssessmentTag, ASSESS_PREFIX } from './assessment';
 import { runOfflineCoach } from './offline-coach';
 import { retrieveCitations } from './rag';
@@ -35,6 +35,8 @@ export interface TutorTurnContext {
   supabase?: SupabaseClient<Database> | null;
   /** The lesson the learner is on — grounds + calibrates the live tutor. */
   lessonContext?: TutorLessonContext | null;
+  /** SERVER-derived weak objectives (spacing cues) — never client-supplied. */
+  weakAreas?: TutorWeakArea[] | null;
 }
 
 /** Is the live Anthropic path available? (key present) */
@@ -107,7 +109,7 @@ export async function* streamTutorTurn(
     yield { type: 'citation', value: citation };
   }
 
-  const system = buildSystemPrompt(citations, context.lessonContext);
+  const system = buildSystemPrompt(citations, context.lessonContext, context.weakAreas);
   const messages = toAnthropicMessages(request.history, request.message);
 
   let raw = '';

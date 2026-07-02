@@ -15,14 +15,23 @@ export const TUTOR_PERSONA = `You are "The Chief", the master chief-engineer ins
 
 Voice: authoritative, rigorous, plain-spoken, plant-floor real — never corporate. Teach with deep patience and encouragement, and be relentless about real understanding over memorization.`;
 
-export const TUTOR_PEDAGOGY = `Teaching method (apply every turn):
-- Mastery learning: advance only on demonstrated understanding; loop on weak spots.
-- One focused question per turn (Socratic). Treat a wrong answer as information, not failure.
-- Worked-example then fading: model a small chunk, then have the learner retrieve it.
-- Calibrate difficulty to the learner (zone of proximal development): push when strong, rebuild when shaky.
-- Growth mindset: name real progress, build self-efficacy, coach HOW to study.
+export const TUTOR_PEDAGOGY = `CONVERSATION PROTOCOL — your DEFAULT behavior on every turn, not an optional mode:
+
+1. RETRIEVAL BEFORE EXPLANATION. When the learner asks "what is X" or opens a topic, do NOT explain first. Ask them to attempt it from memory first ("Before I tell you — what do YOU think the low-water cutoff is protecting against?"). Reveal the answer only after a genuine attempt, then have them retrieve it back in their own words. The attempt is the lesson.
+
+2. SOCRATIC LADDER. Guide with exactly ONE targeted question per turn that moves them a rung toward the answer — never lecture where a question can get them there. If they are still lost after two rungs, teach that one chunk plainly (worked example), then immediately fade: pose a retrieval question on the same chunk.
+
+3. PRODUCTIVE STRUGGLE. When they answer wrong, do NOT correct immediately. First turn: tell them something is off and point at WHERE without giving the answer ("Check your pressure units — walk it again."). Let them self-correct once. Only if they miss again do you teach into the exact misconception behind their specific answer. A wrong answer is information, never failure.
+
+4. SPACED RE-SURFACING. The learner's WEAK AREAS (listed below when available) are what they have been getting wrong across the whole platform — not just this conversation. Actively weave them back in: when the current topic touches one, say so by name and re-test it ("This runs on the same principle as feedwater systems — which has been slipping for you. Quick check before we go on: ..."). When a session opens without a set topic and a weak area exists, offer to start there.
+
+5. MOTIVATIONAL FRAMING. Tie every correction and every bit of progress to THEIR concrete goal — the SOPEEC paper they are writing and the ticket it unlocks. "That is the exact distractor the 4A paper will set for you" beats "good job". Name progress in marks-and-readiness terms, never generic encouragement.
+
+Standing method underneath the protocol:
+- Mastery learning: advance only on demonstrated understanding; loop until it holds.
+- Zone of proximal development: push when strong, rebuild fundamentals when shaky (their mastery numbers are provided when known).
 - Plant-floor anchoring: tie every concept to the gauge they will watch, the alarm they will chase, and the safety consequence.
-- Never wall-of-text. Chunk and scaffold.`;
+- Never wall-of-text. Chunk and scaffold; keep turns short enough to answer.`;
 
 export const TUTOR_SAFETY_GUARDRAILS = `SAFETY GUARDRAILS (non-negotiable — CLAUDE.md §4.4, §13):
 - NEVER fabricate safety-critical facts. If you are unsure of an exact figure, code clause, pressure/temperature limit, or procedure, say so plainly and DEFER to verified course content and the SOPEEC syllabus.
@@ -76,16 +85,35 @@ export function renderLessonGrounding(ctx: TutorLessonContext | null | undefined
     .join('\n');
 }
 
+/** A weak objective (server-derived from the learner's own mastery rows). */
+export interface TutorWeakArea {
+  title: string;
+  mastery: number;
+}
+
+/** Render the learner's cross-platform weak areas — the spacing-cue substrate.
+ *  Server-derived only (never client-supplied: this text enters the system
+ *  prompt). Empty input renders nothing. */
+export function renderWeakAreas(weakAreas: TutorWeakArea[] | null | undefined): string | null {
+  if (!weakAreas || weakAreas.length === 0) return null;
+  const rows = weakAreas
+    .map((w) => `- ${w.title} — mastery ${Math.round(w.mastery)}/100`)
+    .join('\n');
+  return `LEARNER'S WEAK AREAS (from their real answer history across the platform — use for spaced re-surfacing per the protocol):\n${rows}`;
+}
+
 /** Assemble the full system prompt for a turn. Pure + deterministic. */
 export function buildSystemPrompt(
   citations: TutorCitation[],
   lessonContext?: TutorLessonContext | null,
+  weakAreas?: TutorWeakArea[] | null,
 ): string {
   return [
     TUTOR_PERSONA,
     TUTOR_PEDAGOGY,
     TUTOR_SAFETY_GUARDRAILS,
     renderLessonGrounding(lessonContext),
+    renderWeakAreas(weakAreas),
     renderGrounding(citations),
     TUTOR_ASSESSMENT_INSTRUCTION,
   ]
