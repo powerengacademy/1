@@ -104,15 +104,30 @@ export function ControlRail({
   const floating = peek && mode === 'rail' && !immersive; // panel floats over content
 
   const closeTimer = React.useRef<number | null>(null);
+  const openTimer = React.useRef<number | null>(null);
   const canPeek = mode === 'rail' && !immersive && !reduced;
+  // DWELL before peeking (founder: "auto-open is very buggy"): opening on raw
+  // mouseenter meant (a) any graze across the screen edge popped the 240px
+  // overlay, and (b) the collapsed expand button UNMOUNTED under the cursor
+  // before it could be clicked (hover → peek → visualExpanded → button gone).
+  // A 250ms dwell keeps deliberate hovers working while quick clicks land.
   const openPeek = React.useCallback(() => {
     if (!canPeek) return;
     if (closeTimer.current) window.clearTimeout(closeTimer.current);
+    if (openTimer.current) window.clearTimeout(openTimer.current);
+    openTimer.current = window.setTimeout(() => setPeek(true), 250);
+  }, [canPeek, setPeek]);
+  // Keyboard focus should peek IMMEDIATELY (no dwell — focus is deliberate).
+  const openPeekNow = React.useCallback(() => {
+    if (!canPeek) return;
+    if (closeTimer.current) window.clearTimeout(closeTimer.current);
+    if (openTimer.current) window.clearTimeout(openTimer.current);
     setPeek(true);
   }, [canPeek, setPeek]);
   const closePeek = React.useCallback(() => {
+    if (openTimer.current) window.clearTimeout(openTimer.current);
     if (closeTimer.current) window.clearTimeout(closeTimer.current);
-    closeTimer.current = window.setTimeout(() => setPeek(false), 150);
+    closeTimer.current = window.setTimeout(() => setPeek(false), 200);
   }, [setPeek]);
 
   return (
@@ -121,7 +136,7 @@ export function ControlRail({
       aria-label="Primary"
       onMouseEnter={openPeek}
       onMouseLeave={closePeek}
-      onFocusCapture={openPeek}
+      onFocusCapture={openPeekNow}
       onBlurCapture={(e) => {
         if (canPeek && !e.currentTarget.contains(e.relatedTarget as Node | null)) setPeek(false);
       }}
@@ -163,16 +178,23 @@ export function ControlRail({
             {visualExpanded && <span className="truncate">Power Eng Academy</span>}
           </Link>
           {visualExpanded && (
+            // While PEEKING (mode is still 'rail') this button PINS the rail
+            // open — icon/label/title must say so (they used to claim
+            // "Collapse" during peek, the opposite of what the click did).
             <button
               type="button"
               onClick={toggleMode}
               aria-expanded={mode === 'expanded'}
               aria-controls="primary-nav-region"
-              aria-label={mode === 'rail' ? 'Expand navigation' : 'Collapse navigation to a rail'}
-              title="Collapse navigation ( [ )"
+              aria-label={mode === 'rail' ? 'Pin navigation open' : 'Collapse navigation to a rail'}
+              title={mode === 'rail' ? 'Pin open ( [ )' : 'Collapse navigation ( [ )'}
               className="ml-auto grid h-9 w-9 shrink-0 place-items-center rounded-md text-text-muted transition-colors duration-fast hover:bg-surface-2 hover:text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
             >
-              <PanelLeftClose size={18} aria-hidden="true" />
+              {mode === 'rail' ? (
+                <PanelLeft size={18} aria-hidden="true" />
+              ) : (
+                <PanelLeftClose size={18} aria-hidden="true" />
+              )}
             </button>
           )}
         </div>

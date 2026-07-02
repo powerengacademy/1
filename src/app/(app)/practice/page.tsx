@@ -8,6 +8,7 @@ import { loadQuestions } from '@/modules/practice/data/questions';
 import { boundedPracticePool } from '@/modules/practice/sampling';
 import { toPublicQuestions } from '@/modules/practice';
 import { loadAverageMastery, loadMasteryByTopic } from '@/modules/practice/data/mastery';
+import { loadObjectiveOptions } from '@/modules/catalog/objective-groups';
 import { PracticeRunner } from './practice-runner';
 import { TopicPicker, type TopicOption } from './topic-picker';
 import { loadAnyAccess, loadLessonAccess } from '@/modules/payments/access';
@@ -111,11 +112,22 @@ export default async function PracticePage({
   const requestedButEmpty = Boolean(topic) && scoped.length === 0;
 
   // Picker options = the units that actually have servable questions, derived
-  // from the loaded pool (reuses the already-loaded titles — no extra fetch and
-  // never offers a dead-end unit). Ordered by title for a stable, scannable list.
+  // from the loaded pool (never offers a dead-end unit), each labeled with its
+  // "Paper · PanGlobal section" group so bare objective titles aren't ambiguous
+  // across the class (founder). Grouped-syllabus order, then title.
+  const objectiveGroups = await loadObjectiveOptions(course.id);
+  const groupById = new Map(objectiveGroups.map((o) => [o.id, o.group]));
   const topicOptions: TopicOption[] = Array.from(new Set(questions.map((q) => q.topicId)))
-    .map((id) => ({ id, title: topicTitles[id] ?? 'Untitled objective' }))
-    .sort((a, b) => a.title.localeCompare(b.title));
+    .map((id) => ({
+      id,
+      title: topicTitles[id] ?? 'Untitled objective',
+      group: groupById.get(id),
+    }))
+    .sort((a, b) =>
+      (a.group ?? '') === (b.group ?? '')
+        ? a.title.localeCompare(b.title)
+        : (a.group ?? '').localeCompare(b.group ?? ''),
+    );
 
   const [avgMastery, initialMasteryByTopic, tutorAccess] = await Promise.all([
     loadAverageMastery(),

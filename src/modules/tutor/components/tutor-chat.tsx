@@ -20,7 +20,9 @@ import {
   SelectTrigger,
   SelectValue,
   SelectContent,
+  SelectGroup,
   SelectItem,
+  SelectLabel,
   DURATION,
   EASE,
   listContainer,
@@ -52,14 +54,19 @@ const FALLBACK_TOPIC_OPTIONS = [
   { key: 'thermodynamics', label: 'Thermodynamics & steam' },
 ] as const;
 
+/** Stable select value for the no-objective default (targeting is optional). */
+const GENERAL_VALUE = '__general__';
+
 /** A topic the learner can target: a stable select value, a label, the real
- * grounding topicId (null for the fallback list), and the offline sample-bank key
- * (null for real class topics — the offline coach then uses its generic drill). */
+ * grounding topicId (null for the fallback list), the offline sample-bank key
+ * (null for real class topics — the offline coach then uses its generic drill),
+ * and an optional GROUP header ("Paper 4A · B2. Pumps and Compressors"). */
 interface PickerOption {
   value: string;
   label: string;
   topicId: string | null;
   topicKey: string | null;
+  group?: string;
 }
 
 interface UiMessage {
@@ -101,10 +108,24 @@ export function TutorChat({
   // The picker lists the learner's current-class units (real topicIds) when the
   // page supplied them; otherwise it degrades to the built-in generic options so
   // it never crashes / empties when there is no course yet.
+  //
+  // TARGETING IS OPTIONAL (founder): the Chief teaches fine without an objective
+  // — picking one only sharpens grounding. "General coaching" leads the list and
+  // is the DEFAULT, so a learner is never forced through a 100-option dropdown
+  // just to ask a question.
   const options: PickerOption[] = React.useMemo(
     () =>
       topics.length > 0
-        ? topics.map((t) => ({ value: t.id, label: t.title, topicId: t.id, topicKey: null }))
+        ? [
+            { value: GENERAL_VALUE, label: 'General coaching — any topic', topicId: null, topicKey: null },
+            ...topics.map((t) => ({
+              value: t.id,
+              label: t.title,
+              topicId: t.id,
+              topicKey: null,
+              group: t.group,
+            })),
+          ]
         : FALLBACK_TOPIC_OPTIONS.map((t) => ({
             value: t.key,
             label: t.label,
@@ -371,7 +392,11 @@ export function TutorChat({
     if (lastSubmitted) void send(lastSubmitted);
   };
 
-  const topicLabel = initialTopicTitle ?? selected?.label ?? null;
+  // No label when General coaching is active — the ready-state then reads
+  // simply "Ready when you are." instead of naming a pseudo-objective.
+  const topicLabel =
+    initialTopicTitle ??
+    (selected && selected.value !== GENERAL_VALUE ? selected.label : null);
   // Objective titles are full sentences and often already end in a period
   // ("...solve simple linear problems involving these terms.") — appending
   // another one produced a visible ".." double-period in the ready-state copy.
@@ -400,7 +425,7 @@ export function TutorChat({
           htmlFor={initialTopicId ? undefined : 'tutor-topic'}
           className="font-mono text-micro uppercase tracking-wide text-text-muted"
         >
-          Objective
+          Objective · optional
         </label>
         {initialTopicId ? (
           // Objective is fixed by the lesson that linked here ("Ask the Chief").
@@ -415,14 +440,41 @@ export function TutorChat({
           </span>
         ) : (
           <Select value={selectedValue} onValueChange={setSelectedValue}>
-            <SelectTrigger id="tutor-topic" className="w-full min-w-0 max-w-xs bg-surface-1" aria-label="Select an objective">
-              <SelectValue placeholder="Select an objective" />
+            <SelectTrigger
+              id="tutor-topic"
+              className="w-full min-w-0 max-w-xs bg-surface-1"
+              aria-label="Target an objective (optional)"
+            >
+              <SelectValue placeholder="General coaching — any topic" />
             </SelectTrigger>
             <SelectContent>
-              {options.map((t) => (
-                <SelectItem key={t.value} value={t.value}>
-                  {t.label}
-                </SelectItem>
+              {/* Ungrouped leads (General coaching / fallback options); class
+                  objectives group under "Paper · PanGlobal section" headers so a
+                  bare title is never ambiguous across a whole class. */}
+              {options
+                .filter((t) => !t.group)
+                .map((t) => (
+                  <SelectItem key={t.value} value={t.value}>
+                    {t.label}
+                  </SelectItem>
+                ))}
+              {Array.from(
+                options.reduce((m, t) => {
+                  if (!t.group) return m;
+                  const list = m.get(t.group) ?? [];
+                  list.push(t);
+                  m.set(t.group, list);
+                  return m;
+                }, new Map<string, PickerOption[]>()),
+              ).map(([group, items]) => (
+                <SelectGroup key={group}>
+                  <SelectLabel>{group}</SelectLabel>
+                  {items.map((t) => (
+                    <SelectItem key={t.value} value={t.value}>
+                      {t.label}
+                    </SelectItem>
+                  ))}
+                </SelectGroup>
               ))}
             </SelectContent>
           </Select>
@@ -555,11 +607,18 @@ export function TutorChat({
                 quiz me") instead of offering a button. One tap starts the session;
                 each chip sends a real first message through the normal pipeline. */}
             <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
-              {[
-                { label: 'Quiz me', message: 'Quiz me — one question at a time.' },
-                { label: 'Teach me this from the top', message: 'Teach me this objective from the top, one chunk at a time.' },
-                { label: 'Show me a worked example', message: 'Walk me through a worked example on this objective, step by step.' },
-              ].map((chip) => (
+              {(topicLabel
+                ? [
+                    { label: 'Quiz me', message: 'Quiz me — one question at a time.' },
+                    { label: 'Teach me this from the top', message: 'Teach me this objective from the top, one chunk at a time.' },
+                    { label: 'Show me a worked example', message: 'Walk me through a worked example on this objective, step by step.' },
+                  ]
+                : [
+                    { label: 'Quiz me', message: 'Quiz me — one question at a time.' },
+                    { label: 'What should I work on next?', message: 'Based on my progress, what should I work on next — and why?' },
+                    { label: 'Explain a concept', message: 'I want you to explain a concept to me. Ask me which one.' },
+                  ]
+              ).map((chip) => (
                 <button
                   key={chip.label}
                   type="button"

@@ -373,68 +373,6 @@ export function ExamRunner({
         </Callout>
       )}
 
-      {/* Question navigator — sliding indigo indicator, flagged = amber ring. */}
-      <div className="flex flex-col gap-2">
-        <div className="flex items-center justify-between gap-2">
-          <span className="font-mono text-label text-text-muted">
-            {answeredCount}/{questions.length} answered
-            {flagged.size > 0 ? ` · ${flagged.size} flagged` : ''}
-          </span>
-          {flagged.size > 0 && (
-            <button
-              type="button"
-              className="font-mono text-label text-accent hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-              onClick={() => {
-                const firstFlagged = questions.findIndex((q) => flagged.has(q.id));
-                if (firstFlagged >= 0) setIndex(firstFlagged);
-              }}
-            >
-              Review flagged ({flagged.size}) →
-            </button>
-          )}
-        </div>
-        {/* Capped to ~3 scrollable rows on mobile so 100 tiles don't bury the
-            question (~850px wall before); full grid on >=md. */}
-        <nav
-          aria-label="Question navigator"
-          className="flex max-h-[9.5rem] flex-wrap gap-2 overflow-y-auto p-1 md:max-h-none md:overflow-visible md:p-0"
-        >
-          {questions.map((q, i) => {
-            const isAnswered = q.id in answers;
-            const isCurrent = i === index;
-            const isFlagged = flagged.has(q.id);
-            return (
-              <button
-                key={q.id}
-                type="button"
-                onClick={() => setIndex(i)}
-                aria-current={isCurrent ? 'true' : undefined}
-                aria-label={`Question ${i + 1}${isAnswered ? ', answered' : ', unanswered'}${isFlagged ? ', flagged' : ''}`}
-                className={cn(
-                  'relative inline-flex h-11 min-h-[44px] w-11 min-w-[44px] items-center justify-center rounded-sm border font-mono text-[13px] tabular-nums transition-[color,background-color,border-color] duration-med ease-standard focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-bg',
-                  isCurrent
-                    ? 'border-accent text-text-on-accent'
-                    : isAnswered
-                      ? 'border-accent bg-accent text-text-on-accent hover:opacity-90'
-                      : 'border-border bg-surface-2 text-text-muted hover:border-accent',
-                  isFlagged && !isCurrent && 'ring-2 ring-warning ring-offset-1',
-                )}
-              >
-                {isCurrent && (
-                  <motion.span
-                    layoutId={reduced ? undefined : NAV_INDICATOR_LAYOUT_ID}
-                    transition={navIndicator}
-                    className="absolute inset-0 -z-[1] rounded-sm bg-accent"
-                    aria-hidden="true"
-                  />
-                )}
-                <span className="relative">{i + 1}</span>
-              </button>
-            );
-          })}
-        </nav>
-      </div>
-
       {/* Question — rises in on each navigator jump (no hard snap). */}
       <motion.div key={current.id} variants={chunk} initial="initial" animate="enter">
         <Card as="section">
@@ -505,6 +443,68 @@ export function ExamRunner({
           </div>
         </Card>
       </motion.div>
+
+      {/* Question map — BELOW the question (founder: the 100-tile wall above it
+          buried the actual exam), compact 36px tiles, capped to ~3 scrollable
+          rows at every breakpoint. The question is the page; the map is a tool. */}
+      <div className="flex flex-col gap-2">
+        <div className="flex items-center justify-between gap-2">
+          <span className="font-mono text-label text-text-muted">
+            Question map · {answeredCount}/{questions.length} answered
+            {flagged.size > 0 ? ` · ${flagged.size} flagged` : ''}
+          </span>
+          {flagged.size > 0 && (
+            <button
+              type="button"
+              className="min-h-[44px] font-mono text-label text-accent hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+              onClick={() => {
+                const firstFlagged = questions.findIndex((q) => flagged.has(q.id));
+                if (firstFlagged >= 0) setIndex(firstFlagged);
+              }}
+            >
+              Review flagged ({flagged.size}) →
+            </button>
+          )}
+        </div>
+        <nav
+          aria-label="Question navigator"
+          className="flex max-h-36 flex-wrap gap-1.5 overflow-y-auto rounded-lg border border-border bg-surface-1 p-2"
+        >
+          {questions.map((q, i) => {
+            const isAnswered = q.id in answers;
+            const isCurrent = i === index;
+            const isFlagged = flagged.has(q.id);
+            return (
+              <button
+                key={q.id}
+                type="button"
+                onClick={() => setIndex(i)}
+                aria-current={isCurrent ? 'true' : undefined}
+                aria-label={`Question ${i + 1}${isAnswered ? ', answered' : ', unanswered'}${isFlagged ? ', flagged' : ''}`}
+                className={cn(
+                  'relative inline-flex h-9 w-9 items-center justify-center rounded-sm border font-mono text-[12px] tabular-nums transition-[color,background-color,border-color] duration-med ease-standard focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-1',
+                  isCurrent
+                    ? 'border-accent text-text-on-accent'
+                    : isAnswered
+                      ? 'border-accent bg-accent text-text-on-accent hover:opacity-90'
+                      : 'border-border bg-surface-2 text-text-muted hover:border-accent',
+                  isFlagged && !isCurrent && 'ring-2 ring-warning ring-offset-1',
+                )}
+              >
+                {isCurrent && (
+                  <motion.span
+                    layoutId={reduced ? undefined : NAV_INDICATOR_LAYOUT_ID}
+                    transition={navIndicator}
+                    className="absolute inset-0 -z-[1] rounded-sm bg-accent"
+                    aria-hidden="true"
+                  />
+                )}
+                <span className="relative">{i + 1}</span>
+              </button>
+            );
+          })}
+        </nav>
+      </div>
 
       {/* Open-book code lookup panel (spec 8.4). Timer keeps running — it's open-book. */}
       <CodeLookup open={codeLookupOpen} onClose={() => setCodeLookupOpen(false)} />
@@ -582,6 +582,13 @@ function ExamResults({
     .filter((b) => b.score < PASS_MARK)
     .sort((a, b) => a.score - b.score); // weakest first
 
+  // Review defaults to the misses (blanks included — they score wrong); the
+  // original question numbers are preserved through the filter.
+  const [showAllReview, setShowAllReview] = React.useState(false);
+  const indexed = questions.map((q, i) => ({ q, i }));
+  const wrongItems = indexed.filter(({ q }) => (q.id in answers ? answers[q.id] : null) !== answerKey[q.id]);
+  const reviewItems = showAllReview ? indexed : wrongItems;
+
   return (
     <div className="flex flex-col gap-8">
       {/* Score header — spec 5.5 exact copy */}
@@ -638,8 +645,35 @@ function ExamResults({
         initial="initial"
         animate="enter"
       >
-        <h2 className="font-serif text-h3 font-semibold text-text">Answer review</h2>
-        {questions.map((q, i) => {
+        {/* WRONG-FIRST review (founder: "after the exam it should explain all
+            wrong answers"): every miss with its explanation led the list all
+            along, but buried among ~100 correct cards it read as absent. Default
+            to the misses (blanks included — they count wrong); one toggle shows
+            the full paper. */}
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="font-serif text-h3 font-semibold text-text">
+            Answer review{' '}
+            <span className="font-mono text-body font-normal tabular-nums text-text-muted">
+              — {wrongItems.length} to learn from
+            </span>
+          </h2>
+          {wrongItems.length < questions.length && (
+            <button
+              type="button"
+              onClick={() => setShowAllReview((v) => !v)}
+              className="min-h-[44px] font-mono text-label text-accent underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            >
+              {showAllReview ? `Wrong only (${wrongItems.length})` : `Show all ${questions.length}`}
+            </button>
+          )}
+        </div>
+        {wrongItems.length === 0 && !showAllReview && (
+          <Callout tone="live">
+            Every question correct — a clean sheet. The full paper is available under &ldquo;Show
+            all&rdquo;.
+          </Callout>
+        )}
+        {reviewItems.map(({ q, i }) => {
           const correctIndex = answerKey[q.id];
           const chosen = q.id in answers ? answers[q.id] : null;
           const gotIt = chosen === correctIndex;

@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { Badge, Button, Card, Eyebrow, Stat } from '@/components/ui';
+import { Badge, Button, Card, Eyebrow, ProgressBar, Stat } from '@/components/ui';
 // Button, Card, Eyebrow kept for the readiness stats + exam room sections below
 import { getLearningOverview } from '@/modules/learning/data';
 import { getProfile } from '@/modules/auth';
@@ -115,18 +115,17 @@ export default async function LearnPage() {
           <Badge tone="amber">Founder preview — serving draft content (not yet verified)</Badge>
         )}
 
-        {/* Two-column on desktop (web UI/UX): a sticky readiness rail on the LEFT
-            stays in view while the path/plan column on the RIGHT scrolls
-            independently. Single stacked column on mobile. The left grid item
-            stretches to the row height (grid default) so its sticky child has room. */}
+        {/* Two-column on desktop. NOT sticky (founder): "Your class" and "Today's
+            session" scroll together as one page — the old sticky rail made the
+            columns move independently. Single stacked column on mobile. */}
         {/* Mobile-first ordering (rank 3): the single next-best action (Today's plan,
             in the RIGHT column) leads on mobile so it's unmissable in the thumb zone;
             the readiness rail follows. Desktop restores the grid — readiness left,
             plan right. `order` drives both the mobile flex stack and grid placement. */}
         <div className="flex flex-col gap-6 lg:grid lg:grid-cols-[minmax(0,360px)_minmax(0,1fr)] lg:gap-8">
-          {/* LEFT RAIL — class identity + readiness, sticky on desktop. */}
+          {/* LEFT COLUMN — class identity + readiness; scrolls with the page. */}
           <div className="order-2 lg:order-1">
-            <div className="flex flex-col gap-5 lg:sticky lg:top-24 lg:max-h-[calc(100dvh-7rem)] lg:overflow-y-auto lg:pr-1">
+            <div className="flex flex-col gap-5">
               <div className="flex min-w-0 flex-col gap-1.5">
                 <Eyebrow>Your class</Eyebrow>
                 <h1 className="font-serif text-display-2 font-semibold text-text">{classLabel}</h1>
@@ -162,14 +161,58 @@ export default async function LearnPage() {
                   </div>
                 </div>
                 <p className="text-body text-text-secondary">{readiness.message}</p>
-                {readiness.whatsLeft.length > 0 && (
-                  <ul className="flex flex-col gap-1 text-body text-text-secondary">
-                    {readiness.whatsLeft.slice(0, 5).map((w) => (
-                      <li key={w.objectiveId}>
-                        • {w.title} — <span className="text-danger">{w.mastery}%</span> (need +{w.gap})
-                      </li>
-                    ))}
-                  </ul>
+
+                {/* Per-unit progress (founder: papers → PanGlobal units, each with a
+                    bar that FILLS as the unit is worked — not a bunch of words).
+                    Unit name and its readout sit IN LINE with the completion bar.
+                    Fill = average mastery across the unit's objectives, so every
+                    practice session visibly moves it. */}
+                {path.sections.length > 0 && (
+                  <div className="flex flex-col gap-2.5">
+                    {(() => {
+                      const byPaper = new Map<string, typeof path.sections>();
+                      for (const s of path.sections) {
+                        const key = s.paperCode ?? '';
+                        const list = byPaper.get(key) ?? [];
+                        list.push(s);
+                        byPaper.set(key, list);
+                      }
+                      return Array.from(byPaper).map(([paperCode, sections]) => (
+                        <div key={paperCode || 'class'} className="flex flex-col gap-1.5">
+                          {paperCode && (
+                            <p className="pt-1 font-mono text-micro uppercase tracking-label text-text-muted">
+                              Paper {paperCode}
+                            </p>
+                          )}
+                          {sections.map((s) => {
+                            const objs = s.objectives;
+                            const avg =
+                              objs.length > 0
+                                ? Math.round(
+                                    objs.reduce((sum, o) => sum + o.mastery, 0) / objs.length,
+                                  )
+                                : 0;
+                            return (
+                              <div key={s.sectionId} className="flex items-center gap-2.5">
+                                <span
+                                  className="min-w-0 flex-1 truncate text-[13px] text-text-secondary"
+                                  title={s.title}
+                                >
+                                  {s.title}
+                                </span>
+                                <span className="w-24 shrink-0">
+                                  <ProgressBar value={avg} label={`${s.title} progress`} />
+                                </span>
+                                <span className="w-10 shrink-0 text-right font-mono text-[12px] tabular-nums text-text-muted">
+                                  {avg}%
+                                </span>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      ));
+                    })()}
+                  </div>
                 )}
                 <Link
                   href="/learn/certificate"

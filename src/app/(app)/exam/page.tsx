@@ -8,7 +8,7 @@ import { toPublicQuestions } from '@/modules/practice';
 import { assembleBoundedExam } from '@/modules/practice/sampling';
 import { loadQuestions } from '@/modules/practice/data/questions';
 import { getProfile } from '@/modules/auth';
-import { getPublishedCourseByClass } from '@/modules/catalog';
+import { getPublishedCourseByClass, listPapersForCourse, listTopicsForCourse } from '@/modules/catalog';
 import { ExamRunner } from './exam-runner';
 import { loadAnyAccess } from '@/modules/payments/access';
 import { UpgradeWall } from '@/modules/payments/components/upgrade-wall';
@@ -31,7 +31,11 @@ const SECONDS_PER_QUESTION = 90;
  * until submit), and configures the timed run. Grading happens server-side via
  * /api/practice/exam/grade.
  */
-export default async function ExamPage() {
+export default async function ExamPage({
+  searchParams,
+}: {
+  searchParams?: { paper?: string };
+}) {
   if (!(await loadAnyAccess())) {
     return (
       <UpgradeWall
@@ -72,7 +76,64 @@ export default async function ExamPage() {
       </div>
     );
   }
-  const { questions, topicTitles, isSample } = await loadQuestions(course.id);
+  // PAPER SELECTION (founder: "where do I select the paper in exam sim?") — the
+  // real sitting is per-paper, so a multi-paper class must choose before the
+  // clock starts. ?paper=<id> scopes the exam; ?paper=all is the whole-class mix.
+  const papers = await listPapersForCourse(course.id);
+  const paperParam = typeof searchParams?.paper === 'string' ? searchParams.paper : null;
+  const selectedPaper = papers.find((p) => p.id === paperParam) ?? null;
+  const wholeClass = paperParam === 'all' || papers.length <= 1;
+
+  if (papers.length > 1 && !selectedPaper && !wholeClass) {
+    return (
+      <div className="flex flex-col gap-8">
+        <SectionHeading
+          as="h1"
+          eyebrow="Exam Simulator"
+          title="Which paper are you sitting?"
+          sub="The real exam is one paper at a time — pick yours and the simulator assembles it at the real weightings. Or rehearse the whole class mixed."
+        />
+        <div className="flex max-w-xl flex-col gap-3">
+          {papers.map((p) => (
+            <Button key={p.id} asChild variant="ghost" className="justify-start">
+              <Link href={`/exam?paper=${encodeURIComponent(p.id)}`}>
+                <span className="font-mono font-bold">{p.code}</span>
+                <span className="ml-2 truncate">{p.title}</span>
+              </Link>
+            </Button>
+          ))}
+          <Button asChild variant="ghost" className="justify-start">
+            <Link href="/exam?paper=all">
+              <span className="font-mono font-bold">MIX</span>
+              <span className="ml-2">Whole class, every paper mixed</span>
+            </Link>
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
+  const { questions: allQuestions, topicTitles, isSample } = await loadQuestions(course.id);
+
+  // Scope the pool to the selected paper via the syllabus (objective → parent
+  // section → paper). Falls back to the full pool if the mapping is empty.
+  let questions = allQuestions;
+  if (selectedPaper) {
+    const topics = await listTopicsForCourse(course.id);
+    const sectionPaper = new Map(
+      topics.filter((t) => t.parentTopicId === null).map((t) => [t.id, t.paperId]),
+    );
+    const paperTopicIds = new Set(
+      topics
+        .filter(
+          (t) => t.parentTopicId !== null && sectionPaper.get(t.parentTopicId) === selectedPaper.id,
+        )
+        .map((t) => t.id),
+    );
+    const scoped = allQuestions.filter((q) => paperTopicIds.has(q.topicId));
+    if (scoped.length > 0) questions = scoped;
+  }
+
   // Honest empty state — never assemble a "demo exam" from unverified content for a payer.
   if (questions.length === 0) {
     return (
@@ -101,7 +162,7 @@ export default async function ExamPage() {
     courseId: isSample
       ? SAMPLE_COURSE_ID
       : (course?.id ?? examQuestions[0]?.courseId ?? SAMPLE_COURSE_ID),
-    paperId: null,
+    paperId: selectedPaper?.id ?? null,
     questionCount: publicQuestions.length,
     durationSeconds: Math.max(60, publicQuestions.length * SECONDS_PER_QUESTION),
     passMark: PASS_MARK,
@@ -114,9 +175,19 @@ export default async function ExamPage() {
       <SectionHeading
         as="h1"
         eyebrow="Exam Simulator"
-        title="Timed exam"
+        title={selectedPaper ? `Timed exam — Paper ${selectedPaper.code}` : 'Timed exam'}
         sub="Real format, live countdown, jump between questions freely. No feedback until you submit — then a full pass/fail, per-objective breakdown, and answer review."
       />
+      {papers.length > 1 && (
+        <p className="-mt-4">
+          <Link
+            href="/exam"
+            className="inline-flex min-h-[44px] items-center font-mono text-label text-accent underline-offset-4 hover:underline"
+          >
+            ← {selectedPaper ? `Switch paper (${selectedPaper.code})` : 'Choose a single paper instead'}
+          </Link>
+        </p>
+      )}
       <ExamRunner
         questions={publicQuestions}
         config={config}

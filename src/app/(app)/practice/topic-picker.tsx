@@ -5,7 +5,9 @@ import { useRouter } from 'next/navigation';
 import {
   Select,
   SelectContent,
+  SelectGroup,
   SelectItem,
+  SelectLabel,
   SelectTrigger,
   SelectValue,
 } from '@/components/ui';
@@ -18,6 +20,9 @@ export interface TopicOption {
   id: string;
   /** Human title for the unit/topic. */
   title: string;
+  /** Group header: "Paper {code} · {PanGlobal section}" — objectives are
+   *  ambiguous without it (founder). Optional so callers degrade gracefully. */
+  group?: string;
 }
 
 export interface TopicPickerProps {
@@ -71,10 +76,32 @@ export function TopicPicker({ topics, activeTopicId }: TopicPickerProps) {
         </SelectTrigger>
         <SelectContent>
           <SelectItem value={ALL}>All objectives (adaptive)</SelectItem>
-          {topics.map((t) => (
-            <SelectItem key={t.id} value={t.id}>
-              {t.title}
-            </SelectItem>
+          {/* Grouped under "Paper · PanGlobal section" headers; ungrouped
+              options (no syllabus context available) list flat below. */}
+          {topics
+            .filter((t) => !t.group)
+            .map((t) => (
+              <SelectItem key={t.id} value={t.id}>
+                {t.title}
+              </SelectItem>
+            ))}
+          {Array.from(
+            topics.reduce((m, t) => {
+              if (!t.group) return m;
+              const list = m.get(t.group) ?? [];
+              list.push(t);
+              m.set(t.group, list);
+              return m;
+            }, new Map<string, TopicOption[]>()),
+          ).map(([group, items]) => (
+            <SelectGroup key={group}>
+              <SelectLabel>{group}</SelectLabel>
+              {items.map((t) => (
+                <SelectItem key={t.id} value={t.id}>
+                  {t.title}
+                </SelectItem>
+              ))}
+            </SelectGroup>
           ))}
         </SelectContent>
       </Select>
