@@ -178,9 +178,10 @@ export default async function ExamPage({
                 </Link>
               ) : (
                 // Not in the plan — visible, honest, one tap from unlocking.
+                // Carry the paper they clicked: /upgrade prices + preselects IT.
                 <Link
                   key={p.id}
-                  href="/upgrade"
+                  href={`/upgrade?paper=${p.code}`}
                   aria-label={`Paper ${p.code} — not in your plan; unlock it`}
                   className="flex min-h-[76px] items-center justify-between gap-4 rounded-xl border border-on-iron/15 bg-on-iron/5 p-5 transition-colors hover:bg-on-iron/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-bright"
                 >

@@ -3,7 +3,14 @@ import Link from 'next/link';
 import { Badge, Button, Card, SectionHeading } from '@/components/ui';
 import { getProfile } from '@/modules/auth';
 import { createClient } from '@/lib/supabase/server';
-import { PRICE_KEYS, PRICES_CAD } from '@/contracts';
+import {
+  PAPER_CODES,
+  PAPERS_BY_CLASS,
+  PAPER_TO_CLASS,
+  PRICE_KEYS,
+  PRICES_CAD,
+  type PaperCode,
+} from '@/contracts';
 import {
   CLASS_PASS_LEVELS,
   type ClassPassLevel,
@@ -34,6 +41,9 @@ interface UpgradePlan {
   highlighted: boolean;
   /** When set, the CTA is a link (e.g. Practice -> the per-paper picker) not a checkout. */
   href?: string;
+  /** Sibling papers in the class — rendered as switch chips so the learner can
+   *  pick WHICH paper the Pass buys without leaving the page. */
+  paperOptions?: readonly PaperCode[];
 }
 
 /**
@@ -43,13 +53,24 @@ interface UpgradePlan {
  * the Practice subscription, each with a promo field. Checkout success returns to
  * /account; the Stripe webhook grants the entitlement and the locks open.
  */
-export default async function UpgradePage() {
+export default async function UpgradePage({
+  searchParams,
+}: {
+  searchParams?: { paper?: string };
+}) {
   const profile = await getProfile();
-  const cls = profile?.targetClass ?? null;
+
+  // ?paper=<code>: the paper the learner just tried to open (e.g. a locked 3A2
+  // in the exam picker). It overrides the profile's focused paper AND decides
+  // the class we price — clicking 3A2 must never quote them 3A1.
+  const requested: PaperCode | null =
+    searchParams?.paper && (PAPER_CODES as readonly string[]).includes(searchParams.paper)
+      ? (searchParams.paper as PaperCode)
+      : null;
 
   // Resolve the focused paper's CODE (the Paper Pass needs it or it fails closed).
-  let paperCode: string | null = null;
-  if (profile?.targetPaper) {
+  let paperCode: string | null = requested;
+  if (!paperCode && profile?.targetPaper) {
     const supabase = createClient();
     const { data } = await supabase
       .from('papers')
@@ -58,6 +79,8 @@ export default async function UpgradePage() {
       .maybeSingle();
     paperCode = (data as { code: string } | null)?.code ?? null;
   }
+
+  const cls = requested ? PAPER_TO_CLASS[requested] : (profile?.targetClass ?? null);
 
   // The pass pricing helpers only accept numbered classes (not specialty tickets).
   const numCls: ClassPassLevel | null =
@@ -69,6 +92,7 @@ export default async function UpgradePage() {
 
   const plans: UpgradePlan[] = [];
   // Paper Pass only when we know the exact paper (else checkout fails closed).
+  const siblingPapers = numCls ? (PAPERS_BY_CLASS[numCls] ?? null) : null;
   if (paperKey && paperCode && paperAmt) {
     plans.push({
       key: 'paper',
@@ -79,8 +103,9 @@ export default async function UpgradePage() {
       priceKey: paperKey,
       paperCode,
       basePrice: paperAmt,
-      label: 'Get the Paper Pass',
+      label: `Get Paper ${paperCode}`,
       highlighted: true,
+      paperOptions: siblingPapers && siblingPapers.length > 1 ? siblingPapers : undefined,
     });
   }
   if (classKey && classAmt) {
@@ -97,6 +122,20 @@ export default async function UpgradePage() {
       highlighted: false,
     });
   }
+  // The monthly alternative rides on every unlock screen (founder): rent it
+  // all instead of owning one paper. Guarantee stays exclusive to the Passes.
+  plans.push({
+    key: 'all_access',
+    name: 'All-Access · Monthly',
+    price: `$${PRICES_CAD.ALL_ACCESS_MONTHLY}/mo`,
+    blurb:
+      'Everything, every class — all lessons, the full bank, the simulator, and your instructor at 400 messages a day. Cancel anytime. The pass guarantee stays with the Passes.',
+    priceKey: PRICE_KEYS.ALL_ACCESS_MONTHLY,
+    paperCode: null,
+    basePrice: PRICES_CAD.ALL_ACCESS_MONTHLY,
+    label: 'Go All-Access',
+    highlighted: false,
+  });
   plans.push({
     key: 'practice',
     name: 'Practice Subscription',
@@ -122,7 +161,9 @@ export default async function UpgradePage() {
       ? 'md:grid-cols-1 md:mx-auto md:max-w-md'
       : plans.length === 2
         ? 'md:grid-cols-2 md:mx-auto md:max-w-2xl'
-        : 'md:grid-cols-3';
+        : plans.length === 3
+          ? 'md:grid-cols-3'
+          : 'md:grid-cols-2 xl:grid-cols-4';
 
   return (
     <div className="flex flex-col gap-8">
@@ -143,6 +184,29 @@ export default async function UpgradePage() {
             <h2 className="font-serif text-card-h3 font-semibold text-text">{p.name}</h2>
             <span className="font-mono text-display-2 font-bold text-text">{p.price}</span>
             <p className="text-body text-text-secondary">{p.blurb}</p>
+            {p.paperOptions && (
+              <div className="flex flex-col gap-1.5">
+                <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-text-muted">
+                  Which paper?
+                </span>
+                <div className="flex flex-wrap gap-1.5">
+                  {p.paperOptions.map((code) => (
+                    <Link
+                      key={code}
+                      href={`/upgrade?paper=${code}`}
+                      aria-current={code === p.paperCode ? 'true' : undefined}
+                      className={`inline-flex min-h-[36px] items-center rounded-md border px-3 font-mono text-[13px] tabular-nums transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+                        code === p.paperCode
+                          ? 'border-accent bg-accent text-text-on-accent'
+                          : 'border-border bg-surface-2 text-text-secondary hover:border-accent hover:text-accent'
+                      }`}
+                    >
+                      {code}
+                    </Link>
+                  ))}
+                </div>
+              </div>
+            )}
             <div className="mt-auto pt-2">
               {p.href ? (
                 <Button asChild fullWidth variant={p.highlighted ? 'primary' : 'ghost'}>
