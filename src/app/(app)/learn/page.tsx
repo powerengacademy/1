@@ -275,16 +275,17 @@ export default async function LearnPage({
                 moves. ONE room now — /exam owns paper choice, the mix, and the
                 qualifying-mock credit. */}
             <Card padding="lg" className="mt-6 flex flex-col gap-3">
-              <Eyebrow>Exam room</Eyebrow>
+              <Eyebrow>SOPEEC Exam Simulator</Eyebrow>
               <p className="text-body text-text-secondary">
                 Rehearse under the clock. Pick your paper and a passing sitting at{' '}
                 <strong className="font-semibold text-text">70%+</strong> moves the readiness gate
                 above; the whole-class mix is a dress rehearsal. Chapter exams open from the map as
                 you clear sections.
               </p>
-              {/* Ghost: ONE primary per screen — the session CTA owns the room. */}
-              <Button asChild variant="ghost" className="min-h-[44px] w-fit">
-                <Link href="/exam">Sit a timed exam</Link>
+              {/* Ghost: ONE primary per screen — the session CTA owns the room.
+                  Full width so it aligns with the card edges (founder 2.1). */}
+              <Button asChild variant="ghost" fullWidth className="min-h-[44px]">
+                <Link href="/exam">Go to Exam Simulator</Link>
               </Button>
             </Card>
           </div>
