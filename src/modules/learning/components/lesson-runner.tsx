@@ -179,7 +179,7 @@ function QuestionCard({
         <Button onClick={submit} disabled={selected === null}>Check answer</Button>
       ) : (
         <div className="flex flex-col gap-2">
-          <Callout tone={correct ? 'live' : 'amber'} role="status">
+          <Callout tone={correct ? 'success' : 'amber'} role="status">
             {correct ? "Right." : "Not quite — here's the trap."}
           </Callout>
           <p className="text-body text-text-secondary">{question.explanation}</p>
@@ -486,7 +486,7 @@ export function LessonRunner(props: LessonRunnerProps) {
     key = 'done';
     node = (
       <Card variant="feature" padding="lg" className="flex flex-col gap-4">
-        <Badge tone={mastered ? 'live' : 'amber'}>
+        <Badge tone={mastered ? 'success' : 'amber'}>
           {mastered ? 'Objective mastered' : 'Objective complete'}
         </Badge>
         <h2 className={`font-serif text-h3 font-semibold ${mastered ? 'text-text' : 'text-warning'}`}>

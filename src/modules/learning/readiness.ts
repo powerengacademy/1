@@ -4,12 +4,13 @@ import { READINESS_TARGET, SOLID_MASTERY } from './bands';
  * @module modules/learning/readiness
  * The readiness instrument (CLAUDE.md §5.2, §5.5). "Exam-ready" fires ONLY when
  * BOTH hold: every objective clears 0.65 (no holes) AND the student has passed
- * >= REQUIRED_MOCKS full TIMED mocks at >= 70%. We still surface a 0-100 readiness
+ * >= REQUIRED_MOCKS full TIMED mocks at >= 85%. We still surface a 0-100 readiness
  * score and a precise "what's left to close" list before that — but the green light
- * is gated. The mock bar is a deliberate founder decision (set to 10), not the old 2.
+ * is gated. Both bars are deliberate founder decisions (10 mocks at 85%, set
+ * 2026-07-02), not the old 2-at-70%.
  */
 
-export const MOCK_PASS_THRESHOLD = 0.7; // a "passed" mock for readiness purposes
+export const MOCK_PASS_THRESHOLD = 0.85; // a "passed" mock for readiness purposes
 export const REQUIRED_MOCKS = 10; // founder bar: 10 qualifying timed mocks to be exam-ready
 
 export interface ReadinessObjective {
@@ -59,7 +60,7 @@ export interface PaperReadiness {
 export interface Readiness {
   /** 0-100 blended readiness score. */
   score: number;
-  /** The strict green light (no holes AND >= REQUIRED_MOCKS timed mocks >=70%). */
+  /** The strict green light (no holes AND >= REQUIRED_MOCKS timed mocks >=85%). */
   ready: boolean;
   basis: 'mastery_only' | 'mastery_and_mock';
   masteryReadiness: number; // weighted mean mastery 0-100
@@ -136,7 +137,7 @@ export function computeReadiness(input: ReadinessInput): Readiness {
   const solid = objs.filter((o) => o.mastery >= SOLID_MASTERY).length;
 
   const { score, masteryReadiness, bestMock, basis } = scoreFor(objs, input.mocks);
-  // A qualifying mock is a PER-PAPER timed mock at >=70% — the /mock-exam instrument. The
+  // A qualifying mock is a PER-PAPER timed mock at >=85% — the /mock-exam instrument. The
   // class-wide simulator (paperId null) and chapter exams never count toward exam-ready.
   const qualifyingMocks = input.mocks.filter(
     (m) => m.paperId != null && m.timed && m.score >= MOCK_PASS_THRESHOLD,
@@ -176,7 +177,7 @@ export function computeReadiness(input: ReadinessInput): Readiness {
     message = `${n} objective${n === 1 ? '' : 's'} still below the 65% line. Close ${n === 1 ? 'it' : 'the heaviest first'} to remove the holes.`;
   } else {
     const need = Math.max(0, REQUIRED_MOCKS - qualifyingMocks);
-    message = `No holes left — now prove it under the clock. Pass ${need} more timed mock${need === 1 ? '' : 's'} at 70%+ to be exam-ready.`;
+    message = `No holes left — now prove it under the clock. Pass ${need} more timed mock${need === 1 ? '' : 's'} at 85%+ to be exam-ready.`;
   }
 
   return {

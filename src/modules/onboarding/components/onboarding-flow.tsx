@@ -4,7 +4,7 @@ import * as React from 'react';
 import { useRouter } from 'next/navigation';
 import { AnimatePresence } from 'framer-motion';
 import type { ClassLevel, PaperCode } from '@/contracts';
-import { TERMS_VERSION } from '@/contracts';
+import { PRICE_KEYS, TERMS_VERSION } from '@/contracts';
 import { toast } from '@/components/ui';
 import { trackEvent } from '@/lib/analytics/track-event';
 import { paperPassPriceKey, type PricingPlan } from '@/modules/payments/pricing';
@@ -112,7 +112,7 @@ interface SavedFunnel {
   paperCode: PaperCodeOrNull;
   targetDate: string;
   hoursPerWeek: number;
-  selectedPlan: 'free' | 'paid';
+  selectedPlan: 'free' | 'paid' | 'all_access';
   diagnosticRaw: string;
   ts: number;
 }
@@ -127,7 +127,7 @@ export function OnboardingFlow({ initial, today, plans: _plans }: OnboardingFlow
   const [paperCode, setPaperCode] = React.useState<PaperCodeOrNull>(null);
   const [targetDate, setTargetDate] = React.useState<string>(initial.targetDate);
   const [hoursPerWeek, setHoursPerWeek] = React.useState<number>(7);
-  const [selectedPlan, setSelectedPlan] = React.useState<'free' | 'paid'>('free');
+  const [selectedPlan, setSelectedPlan] = React.useState<'free' | 'paid' | 'all_access'>('free');
   const [diagnosticRaw, setDiagnosticRaw] = React.useState<string>('[]');
   const [reveal, setReveal] = React.useState<RevealData | null>(null);
 
@@ -173,7 +173,8 @@ export function OnboardingFlow({ initial, today, plans: _plans }: OnboardingFlow
       if (typeof s.paperCode === 'string') setPaperCode(s.paperCode as PaperCode);
       if (typeof s.targetDate === 'string') setTargetDate(s.targetDate);
       if (typeof s.hoursPerWeek === 'number') setHoursPerWeek(s.hoursPerWeek);
-      if (s.selectedPlan === 'free' || s.selectedPlan === 'paid') setSelectedPlan(s.selectedPlan);
+      if (s.selectedPlan === 'free' || s.selectedPlan === 'paid' || s.selectedPlan === 'all_access')
+        setSelectedPlan(s.selectedPlan);
       const diag = typeof s.diagnosticRaw === 'string' ? s.diagnosticRaw : '[]';
       setDiagnosticRaw(diag);
 
@@ -272,7 +273,7 @@ export function OnboardingFlow({ initial, today, plans: _plans }: OnboardingFlow
     setPhase('price');
   };
 
-  const handleSelectPlan = (plan: 'free' | 'paid'): void => {
+  const handleSelectPlan = (plan: 'free' | 'paid' | 'all_access'): void => {
     setSelectedPlan(plan);
     // The intent signal the funnel was blind to: free-vs-paid was invisible
     // between funnel_price_viewed and funnel_account_created.
@@ -362,7 +363,32 @@ export function OnboardingFlow({ initial, today, plans: _plans }: OnboardingFlow
           }
         }
       }
-      // Free path (or paid fell back): straight into the app, no verification wall.
+      // All-Access path: a subscription needs no paper scope — same hand-off and
+      // same graceful fallback (free account + upgrade later) as the Paper Pass.
+      if (selectedPlan === 'all_access') {
+        try {
+          const checkout = await fetch('/api/stripe/checkout', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              priceKey: PRICE_KEYS.ALL_ACCESS_MONTHLY,
+              agreedToTerms: true,
+              termsVersion: TERMS_VERSION,
+            }),
+          });
+          const data = (await checkout.json()) as { url?: string; error?: string };
+          if (checkout.ok && data.url) {
+            window.location.assign(data.url);
+            return true;
+          }
+          toast.error(
+            data.error ?? 'Could not start checkout — you can upgrade anytime from your account.',
+          );
+        } catch {
+          toast.error('Could not start checkout — you can upgrade anytime from your account.');
+        }
+      }
+      // Free path (or a paid checkout fell back): straight into the app, no verification wall.
       router.push('/learn');
       return true;
     } catch {

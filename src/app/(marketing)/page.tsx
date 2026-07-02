@@ -176,7 +176,7 @@ export default function HomePage() {
             why yours was the trap. Just want to drill? The Practice subscription is the same
             audited bank with the same engine tracking and reinforcing your weak spots. Either
             way, you actually learn it — and the readiness needle won&apos;t read ready until
-            you&apos;ve passed timed mocks at 70%+ under the clock.
+            you&apos;ve passed timed mocks at 85%+ under the clock.
           </p>
         </Reveal>
         {/* The Academy way plate is second in DOM order — heat lands last: a
@@ -206,7 +206,7 @@ export default function HomePage() {
               <ul className="flex flex-col gap-2.5 text-body text-on-iron-muted">
                 <li>An instructor that adapts every question to your exact weak spots</li>
                 <li>Spaced repetition + active recall — engineered to hold to exam day</li>
-                <li>A readiness engine that only reads ready once you&apos;ve passed timed mocks at 70%+</li>
+                <li>A readiness engine that only reads ready once you&apos;ve passed timed mocks at 85%+</li>
                 <li>Your tutor on call, and access until you pass — one payment, no second bill</li>
               </ul>
               <span aria-hidden className="absolute inset-x-0 bottom-0 h-[3px] bg-accent-bright" />
@@ -260,7 +260,7 @@ export default function HomePage() {
                 {
                   tag: 'Verdict',
                   title: 'Honest readiness engine',
-                  body: 'One needle that tells you when you are genuinely ready to sit — clear it by passing timed mocks at 70%+ under the clock.',
+                  body: 'One needle that tells you when you are genuinely ready to sit — clear it by passing timed mocks at 85%+ under the clock.',
                 },
                 {
                   tag: 'Lessons',

@@ -209,7 +209,7 @@ export function planTodaySession(input: CoachInput, budgetMin: number = SESSION_
       label: 'Sit a timed mock',
       href: '/exam',
       reason:
-        'No open gaps and nothing due — prove it under the clock. Passing timed mocks at 70%+ is what makes you exam-ready.',
+        'No open gaps and nothing due — prove it under the clock. Passing timed mocks at 85%+ is what makes you exam-ready.',
       estMinutes: 25,
     });
     spent += 25;

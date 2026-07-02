@@ -9,6 +9,7 @@ import type { TutorTopicOption } from '@/modules/tutor/topics';
 import { reportError } from '@/lib/monitoring/report';
 import { cn } from '@/lib/utils';
 import { ReportProblem } from '@/components/feedback/report-problem';
+import { renderInlineMd } from './inline-md';
 import {
   Button,
   ChatBubble,
@@ -740,8 +741,13 @@ export function TutorChat({
               className={cn(m.role === 'user' ? 'lg:pl-[25%]' : 'lg:pr-[15%]')}
             >
               <ChatBubble role={m.role} avatarLabel={m.role === 'assistant' ? 'CH' : undefined}>
-                {m.content ||
-                  (m.role === 'assistant' && streaming ? <TypingIndicator /> : '')}
+                {m.content
+                  ? m.role === 'assistant'
+                    ? renderInlineMd(m.content)
+                    : m.content
+                  : m.role === 'assistant' && streaming
+                    ? <TypingIndicator />
+                    : ''}
               </ChatBubble>
               {m.role === 'assistant' && (m.citations?.length ?? 0) > 0 && (
                 <CitationRail

@@ -99,7 +99,7 @@ export function LearningExamRunner({
   assembleBody: Record<string, unknown>;
   gradeUrl: string;
   gradeExtra: Record<string, unknown>;
-  /** Mock counts toward readiness (70% framing); chapter is a formative 65% check. */
+  /** Mock counts toward readiness (85% framing); chapter is a formative 65% check. */
   examKind?: 'mock' | 'chapter';
 }) {
   const reduced = useReducedMotionSafe();

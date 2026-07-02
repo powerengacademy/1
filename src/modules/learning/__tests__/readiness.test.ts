@@ -13,7 +13,7 @@ function ro(p: Partial<ReadinessObjective> & { objectiveId: string; mastery: num
     ...p,
   };
 }
-const timedPass: MockRecord = { paperId: 'paper-A', paperCode: '4A', score: 0.74, timed: true };
+const timedPass: MockRecord = { paperId: 'paper-A', paperCode: '4A', score: 0.88, timed: true };
 
 describe('computeReadiness', () => {
   it('is NOT ready while any objective is below the 65 line (a hole)', () => {
@@ -36,7 +36,7 @@ describe('computeReadiness', () => {
     expect(r.ready).toBe(false);
   });
 
-  it('fires ready only with no holes AND >= REQUIRED_MOCKS timed mocks >= 70%', () => {
+  it('fires ready only with no holes AND >= REQUIRED_MOCKS timed mocks >= 85%', () => {
     const r = computeReadiness({
       objectives: [ro({ objectiveId: 'o1', mastery: 82 }), ro({ objectiveId: 'o2', mastery: 75 })],
       mocks: Array.from({ length: REQUIRED_MOCKS }, () => timedPass),
@@ -44,12 +44,12 @@ describe('computeReadiness', () => {
     expect(r.ready).toBe(true);
   });
 
-  it('does not count untimed or sub-70 mocks toward the gate', () => {
+  it('does not count untimed or sub-85 mocks toward the gate', () => {
     const r = computeReadiness({
       objectives: [ro({ objectiveId: 'o1', mastery: 80 })],
       mocks: [
         { paperId: 'paper-A', paperCode: '4A', score: 0.9, timed: false },
-        { paperId: 'paper-A', paperCode: '4A', score: 0.66, timed: true },
+        { paperId: 'paper-A', paperCode: '4A', score: 0.8, timed: true },
       ],
     });
     expect(r.qualifyingMocks).toBe(0);

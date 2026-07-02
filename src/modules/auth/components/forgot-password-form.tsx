@@ -38,7 +38,7 @@ export function ForgotPasswordForm() {
         </Callout>
       )}
       {state.ok && state.message && (
-        <Callout tone="live" role="status">
+        <Callout tone="success" role="status">
           {state.message}
         </Callout>
       )}

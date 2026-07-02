@@ -195,7 +195,7 @@ export default async function LearnPage({
                     {readiness.qualifyingMocks > 0 && (
                       <Stat
                         value={`${readiness.qualifyingMocks}/${readiness.requiredMocks}`}
-                        label="Timed mocks ≥70%"
+                        label="Timed mocks ≥85%"
                         tone="live"
                       />
                     )}
@@ -271,14 +271,14 @@ export default async function LearnPage({
             </div>
 
             {/* EXAM ROOM — docked directly under the readiness instrument it
-                feeds (founder): pass timed papers at 70%+ and the gate above
+                feeds (founder): pass timed papers at 85%+ and the gate above
                 moves. ONE room now — /exam owns paper choice, the mix, and the
                 qualifying-mock credit. */}
             <Card padding="lg" className="mt-6 flex flex-col gap-3">
               <Eyebrow>SOPEEC Exam Simulator</Eyebrow>
               <p className="text-body text-text-secondary">
                 Rehearse under the clock. Pick your paper and a passing sitting at{' '}
-                <strong className="font-semibold text-text">70%+</strong> moves the readiness gate
+                <strong className="font-semibold text-text">85%+</strong> moves the readiness gate
                 above; the whole-class mix is a dress rehearsal. Chapter exams open from the map as
                 you clear sections.
               </p>

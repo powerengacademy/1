@@ -8,7 +8,6 @@ import { Callout, Input } from '@/components/ui';
 import { signUpWithPassword, type ActionState } from '../actions';
 import { signupSchema, type SignupInput } from '../schemas';
 import { SubmitButton } from './submit-button';
-import { AuthProviders } from './auth-providers';
 
 const initial: ActionState = { ok: true };
 
@@ -33,12 +32,10 @@ export function SignupForm() {
         </Callout>
       )}
       {state.ok && state.message && (
-        <Callout tone="live" role="status">
+        <Callout tone="success" role="status">
           {state.message}
         </Callout>
       )}
-
-      <AuthProviders />
 
       <form action={action} className="flex flex-col gap-4" noValidate>
         <Input label="Full name" autoComplete="name" {...register('fullName')} error={errors.fullName?.message} />

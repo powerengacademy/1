@@ -54,7 +54,7 @@ export default async function CertificatePage() {
             <li>
               {mocksLeft === 0
                 ? '✓ Timed mocks passed.'
-                : `${mocksLeft} more timed mock${mocksLeft === 1 ? '' : 's'} at 70%+ to prove it under the clock.`}
+                : `${mocksLeft} more timed mock${mocksLeft === 1 ? '' : 's'} at 85%+ to prove it under the clock.`}
             </li>
           </ul>
           <Button asChild>
@@ -83,7 +83,7 @@ export default async function CertificatePage() {
             {paperSuffix}
           </span>{' '}
           — clearing every objective above mastery and passing {r.qualifyingMocks} timed mock exam
-          {r.qualifyingMocks === 1 ? '' : 's'} at 70% or higher.
+          {r.qualifyingMocks === 1 ? '' : 's'} at 85% or higher.
         </p>
         <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-1 text-label text-text-muted">
           <span>Readiness {r.score}%</span>

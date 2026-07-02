@@ -26,7 +26,7 @@ import { StepShell } from '../step-shell';
  */
 
 interface EmailStepProps {
-  plan: 'free' | 'paid';
+  plan: 'free' | 'paid' | 'all_access';
   onCreateAccount: (email: string, password: string, consent: boolean) => Promise<boolean>;
   accountPending: boolean;
   accountError?: string;

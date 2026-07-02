@@ -325,9 +325,16 @@ export async function updatePassword(_prev: ActionState, form: FormData): Promis
     };
   }
 
-  const supabase = createClient();
+  // MUST be the AUTH client: updateUser needs the session hydrated from the
+  // auth cookies. The data client deliberately carries no auth session (static
+  // bearer only), so on it auth.updateUser always throws "Auth session missing"
+  // — which silently broke every password reset at the final step.
+  const supabase = createAuthClient();
   const { error } = await supabase.auth.updateUser({ password: parsed.data.password });
-  if (error) return { ok: false, error: error.message };
+  if (error) {
+    reportServerError(error, { boundary: 'auth/reset-password', stage: 'updateUser' });
+    return { ok: false, error: error.message };
+  }
 
   revalidatePath('/', 'layout');
   redirect('/academy');

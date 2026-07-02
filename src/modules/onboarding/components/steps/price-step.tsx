@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 import Link from 'next/link';
-import { Check } from 'lucide-react';
+import { Check, X } from 'lucide-react';
 import { Badge, Button } from '@/components/ui';
 import { CONTENT_FACTS, PRICES_CAD, formatCount } from '@/contracts';
 import type { ClassLevel } from '@/contracts';
@@ -15,12 +15,14 @@ import { StepShell } from '../step-shell';
 /**
  * Step 5 — PLAN SELECTION (Paper Pass model, spec Domain 1).
  *
- * Two cards:
- *   Left  — Free ($0)      → start free, see the platform
- *   Right — Paper Pass     → the exact paper, one-time, theirs until they pass
+ * Three plates, center-stage layout on desktop (compromise effect):
+ *   Left   — Free ($0)          → quiet iron inset, see the platform
+ *   Center — Paper Pass (HERO)  → the exact paper, one-time, theirs until they pass
+ *   Right  — All-Access $109/mo → rent everything monthly; NO pass guarantee
  *
- * "ACCESS UNTIL YOU PASS" is the headline promise. Price is class-aware.
- * Cards stack (Free top, Paper Pass bottom) on mobile.
+ * "ACCESS UNTIL YOU PASS" is the headline promise and stays EXCLUSIVE to the
+ * Pass — the monthly plate carries the ~4-month breakeven line so the rent
+ * option itself argues for the Pass. Mobile stacks Paper Pass first (primacy).
  */
 
 const FREE_FEATURES = [
@@ -37,13 +39,19 @@ const PAID_FEATURES = [
   'Honest readiness score — tells you when you\'re genuinely ready to sit',
 ] as const;
 
+const ALL_ACCESS_FEATURES = [
+  'Everything, every class — all lessons, the full bank, the simulator',
+  'The Chief at full throttle — 400 messages a day',
+  'Cancel anytime, month to month',
+] as const;
+
 interface PriceStepProps {
   weeksToReady: number;
   targetClassName: string;
   targetClass?: ClassLevel | null;
   /** The exact paper they picked in step 1 — the promise is about PASSING IT. */
   paperCode?: string | null;
-  onSelectPlan: (plan: 'free' | 'paid') => void;
+  onSelectPlan: (plan: 'free' | 'paid' | 'all_access') => void;
 }
 
 export function PriceStep({ weeksToReady, targetClassName, targetClass, paperCode, onSelectPlan }: PriceStepProps) {
@@ -94,13 +102,14 @@ export function PriceStep({ weeksToReady, targetClassName, targetClass, paperCod
         </span>
       </Link>
 
-      {/* Plates — DOM order PAID FIRST: mobile shows Paper Pass on top (primacy +
-          first keyboard stop); sm:flex-row-reverse keeps Free-left/Paid-right. */}
-      <div className="flex flex-col gap-6 sm:flex-row-reverse sm:items-stretch sm:gap-5">
+      {/* Plates — DOM order PAID FIRST: mobile stacks Paper Pass on top (primacy +
+          first keyboard stop), then All-Access, then Free. Desktop reorders to
+          Free | Paper Pass | All-Access so the hero sits center-stage. */}
+      <div className="flex flex-col gap-6 lg:grid lg:grid-cols-3 lg:items-stretch lg:gap-5">
         {/* Paper Pass plate — THE lit instrument, the one hot action. */}
         <div
           className={[
-            'relative flex flex-1 flex-col gap-5 rounded-2xl border-2 border-accent bg-surface-1 px-6 pb-0 pt-8',
+            'relative flex flex-col gap-5 rounded-2xl border-2 border-accent bg-surface-1 px-6 pb-0 pt-8 lg:order-2',
             'shadow-[0_0_0_4px_var(--color-accent-soft),0_4px_24px_rgba(194,65,12,0.15)]',
           ].join(' ')}
         >
@@ -146,8 +155,54 @@ export function PriceStep({ weeksToReady, targetClassName, targetClass, paperCod
           </div>
         </div>
 
+        {/* All-Access plate — the monthly alternative, paper but UNLIT (no accent
+            border, ghost CTA). Its own breakeven line argues for the Pass: the
+            compromise effect works because the rent option is genuinely good AND
+            visibly worse on the one axis that matters (yours until you pass). */}
+        <div className="flex flex-col gap-5 rounded-2xl border border-border bg-surface-1 px-6 pb-0 pt-6 lg:order-3">
+          <div className="flex flex-col gap-1">
+            <span className="font-mono text-label uppercase tracking-label text-text-secondary">
+              All-Access
+            </span>
+            <div className="flex items-baseline gap-1.5">
+              <p className="font-mono text-4xl font-bold text-text">
+                ${PRICES_CAD.ALL_ACCESS_MONTHLY}
+              </p>
+              <span className="text-label text-text-muted">/ mo</span>
+            </div>
+            <p className="text-label text-text-muted">rent the whole academy monthly</p>
+          </div>
+
+          <ul className="flex flex-1 flex-col gap-2">
+            {ALL_ACCESS_FEATURES.map((f) => (
+              <li key={f} className="flex items-start gap-2 text-body text-text-secondary">
+                <Check aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-success" />
+                {f}
+              </li>
+            ))}
+            <li className="flex items-start gap-2 text-body text-text-muted">
+              <X aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-text-muted" />
+              <span className="line-through decoration-text-muted/50">
+                Access-until-you-pass guarantee
+              </span>
+            </li>
+          </ul>
+
+          <Button fullWidth variant="ghost" onClick={() => onSelectPlan('all_access')}>
+            Go All-Access &rarr;
+          </Button>
+
+          {/* The breakeven engraving — four months of rent buys the Pass outright. */}
+          <div className="-mx-6 mt-1 rounded-b-xl border-t border-border bg-surface-2 px-6 py-3">
+            <p className="font-mono text-[10px] uppercase leading-relaxed tracking-[0.16em] text-text-secondary">
+              ~4 months of rent = one Paper Pass —{' '}
+              <span className="text-text">the Pass is yours until you pass.</span>
+            </p>
+          </div>
+        </div>
+
         {/* Free plate — demoted to a quiet iron inset; one saturation on screen. */}
-        <div className="flex flex-1 flex-col gap-5 rounded-2xl border border-on-iron/15 bg-on-iron/5 p-6">
+        <div className="flex flex-col gap-5 rounded-2xl border border-on-iron/15 bg-on-iron/5 p-6 lg:order-1">
           <div className="flex flex-col gap-1">
             <span className="font-mono text-label uppercase tracking-label text-on-iron-muted">
               Free

@@ -393,7 +393,7 @@ export function ReviewRunner({ cards, topicTitles, isSample }: ReviewRunnerProps
                   initial="initial"
                   animate={isCorrect ? 'correct' : 'wrong'}
                 >
-                  <Callout tone={isCorrect ? 'live' : 'fault'} aria-live="polite">
+                  <Callout tone={isCorrect ? 'success' : 'amber'} aria-live="polite">
                     <span className="flex items-start gap-2">
                       {isCorrect && <CorrectCheck reduced={reduced} />}
                       <span>
