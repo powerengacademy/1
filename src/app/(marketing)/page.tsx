@@ -175,7 +175,8 @@ export default function HomePage() {
             until they hold — with every wrong answer explained: why the right one is right, and
             why yours was the trap. Just want to drill? The Practice subscription is the same
             audited bank with the same engine tracking and reinforcing your weak spots. Either
-            way, you actually learn it — and we tell you, honestly, when you&apos;re ready.
+            way, you actually learn it — and the readiness needle won&apos;t read ready until
+            you&apos;ve passed timed mocks at 70%+ under the clock.
           </p>
         </Reveal>
         {/* The Academy way plate is second in DOM order — heat lands last: a
@@ -205,7 +206,7 @@ export default function HomePage() {
               <ul className="flex flex-col gap-2.5 text-body text-on-iron-muted">
                 <li>An instructor that adapts every question to your exact weak spots</li>
                 <li>Spaced repetition + active recall — engineered to hold to exam day</li>
-                <li>A readiness engine that tells you, honestly, when you&apos;re ready to sit</li>
+                <li>A readiness engine that only reads ready once you&apos;ve passed timed mocks at 70%+</li>
                 <li>Your tutor on call, and access until you pass — one payment, no second bill</li>
               </ul>
               <span aria-hidden className="absolute inset-x-0 bottom-0 h-[3px] bg-accent-bright" />

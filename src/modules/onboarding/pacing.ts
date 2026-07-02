@@ -193,7 +193,7 @@ export function validateTargetDate(input: PacingInput, targetDate: string): Date
     weeksAvailable,
     proposedDate: earliest.readyDate,
     proposedWeeks: earliest.weeks,
-    message: `Honestly, ${CLASS_WORD[input.classLevel]} takes at least ${monthsWord} of serious study to pass properly. Aiming for ${earliest.readyDate} sets you up to actually pass — not just to sit it.`,
+    message: `${CLASS_WORD[input.classLevel]} takes at least ${monthsWord} of serious study to pass — that floor comes from the size of the syllabus, not caution. Aiming for ${earliest.readyDate} sets you up to actually pass, not just to sit it.`,
   };
 }
 

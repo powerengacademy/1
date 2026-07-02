@@ -88,8 +88,8 @@ export function HeroEntrance() {
         animate="visible"
         className="max-w-xl text-sub leading-[1.6] text-on-iron"
       >
-        An AI instructor that reads every answer, finds your weak spots, and tells you honestly
-        when you&apos;re ready to sit. Meet the Chief.
+        An AI instructor that reads every answer, finds your weak spots, and won&apos;t call you
+        ready until you&apos;ve proven it under the clock. Meet the Chief.
       </motion.p>
 
       <motion.div
