@@ -153,7 +153,7 @@ export default async function ExamPage({
           </h1>
           <p className="mt-3 max-w-[52ch] text-[15px] leading-relaxed text-on-iron-muted">
             The real exam is one paper at a time — pick yours and the simulator assembles it at the
-            real weightings. Or rehearse the whole class mixed.
+            real weightings. Score 85+ and you&apos;re ready everywhere.
           </p>
           {/* Live-attempt notice — an in-progress snapshot would be silently
               discarded by starting a different paper; surface it first. */}
