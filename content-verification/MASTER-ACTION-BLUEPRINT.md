@@ -266,6 +266,7 @@ Rule: **nothing in Phases 4–6 ships before Phase 0 is complete** — visibilit
 | 9 | Continuity mechanism wording | With counsel (escrow-style commitment vs refund window) | 5.6 |
 | 10 | Incorporate (Alberta or federal) | At/before launch (strongly recommended — `legal.ts` still says "Until incorporation"; personal liability today) | 1.10, 7.1 |
 | 11 | Ascend or defend: deepen 3rd class + roadmap 2nd before fullsteamahead descends into 4th? | Decide this planning cycle (their library/jobs/articles already farm 4th class; evidence A1) | 6.6, roadmap |
+| 12 | **Visual direction pick** (from the 8-V.V2 mockups: FORGE-pushed-harder vs two further-out directions) | BLOCKS LAUNCH — sign-off before any production build; markup pass + optional taste board feed the mockups | 8-V, launch |
 
 ---
 
@@ -323,5 +324,6 @@ Rule: **nothing in Phases 4–6 ships before Phase 0 is complete** — visibilit
 - ☐ 3.1–3.5 gate integrity · ☐ 3.6–3.11 conversion plumbing
 - ☐ 4.1 index recovery · ☐ 4.2 PanGlobal cluster · ☐ 4.3 provincial pages · ☐ 4.4 AEO · ☐ 4.5 content spine · ☐ 4.6 community
 - ☐ 5.1 ABSA/SOPEEC · ☐ 5.2 bounty · ☐ 5.3 pass wall · ☐ 5.4 five users · ☐ 5.5 trademark · ☐ 5.6 continuity
+- ☐ 8-V.V1 screenshot set + founder markup · ☐ 8-V.V2 three direction mockups · ☐ 8-V.V3 DIRECTION SIGN-OFF · ☐ 8-V.V4 rollout complete (per-surface sub-ledger as it starts)
 - ☐ 6.1 rationales · ☐ 6.2 FSRS · ☐ 6.3 calibration · ☐ 6.4 adaptive diagnostic · ☐ 6.5 entry tier · ☐ 6.6 bank depth · ☐ 6.7 key rebalance
 - ☐ 7.1 IP counsel · ☐ 7.2 tax · ☐ 7.3 Quebec · ☐ 7.4 economics · ☐ 7.5 heir-watch · ☐ 7.6 CSA B56 · ☐ 7.7 solo-ops
