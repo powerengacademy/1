@@ -1,5 +1,4 @@
 import type { Metadata } from 'next';
-import { SectionHeading } from '@/components/ui';
 import { loadDueQueue } from '@/modules/practice/data/srs';
 import { ReviewRunner } from './review-runner';
 import { loadAnyAccess } from '@/modules/payments/access';
@@ -32,13 +31,9 @@ export default async function ReviewPage() {
   const { cards, topicTitles, isSample } = await loadDueQueue();
 
   return (
-    <div className="flex flex-col gap-8">
-      <SectionHeading
-        as="h1"
-        eyebrow="Review"
-        title="Due today"
-        sub="Retrieval practice on a spaced schedule. Recall each card, rate how it went, and SM-2 sets the next interval."
-      />
+    <div className="flex flex-col gap-6">
+      {/* The runner owns all visuals (shift briefing + flow chamber). */}
+      <h1 className="sr-only">Review — due today</h1>
       <ReviewRunner cards={cards} topicTitles={topicTitles} isSample={isSample} />
     </div>
   );

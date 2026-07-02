@@ -1,5 +1,4 @@
 import { ShieldCheck } from 'lucide-react';
-import { Card, Eyebrow } from '@/components/ui';
 import { createClient, getCachedUser } from '@/lib/supabase/server';
 import { isSupabaseConfigured } from '@/lib/env';
 import { reportServerError } from '@/lib/monitoring/report';
@@ -81,26 +80,39 @@ export async function GuaranteeLedger() {
 
   if (rows.length === 0) return null;
 
+  // NOTE: this ledger now renders as the ENGRAVING on the Operator Plate — it
+  // assumes an IRON parent (bg-iron); its tokens are on-iron and would be
+  // unreadable on paper. Green appears only as the semantic success rule/icon,
+  // never a second heat accent.
   return (
-    <Card padding="lg" className="flex flex-col gap-4">
-      <div className="flex items-center gap-2">
-        <ShieldCheck size={18} aria-hidden="true" className="text-success" />
-        <Eyebrow>Access until you pass</Eyebrow>
+    <section
+      aria-labelledby="guarantee-ledger-heading"
+      className="border-t border-on-iron/15 px-6 py-5 md:px-8 md:py-6"
+    >
+      <div className="flex items-center gap-2.5">
+        <ShieldCheck size={16} aria-hidden="true" className="text-success" />
+        <h2
+          id="guarantee-ledger-heading"
+          className="font-mono text-[11px] uppercase tracking-[0.22em] text-on-iron-muted"
+        >
+          Access until you pass — the ledger
+        </h2>
       </div>
-      <ul className="flex flex-col gap-4">
+      <ul className="mt-4 flex flex-col gap-4">
         {rows.map((r) => {
           const months = monthsSince(r.grantedAt);
           return (
-            <li key={r.id} className="flex flex-col gap-1 border-l-2 border-success pl-4">
-              <p className="text-body font-semibold text-text">
+            <li key={r.id} className="border-l-2 border-success pl-4">
+              <p className="text-[15px] font-semibold text-on-iron">
                 {r.courseTitle}
                 {r.paperCode ? ` · Paper ${r.paperCode}` : ''}
               </p>
-              <p className="font-mono text-body-sm tabular-nums text-text-secondary">
-                Paid once on {fmtDate(r.grantedAt)} · Renewals billed since: 0
+              <p className="mt-0.5 font-mono text-[12px] tabular-nums tracking-[0.04em] text-on-iron-muted">
+                PAID ONCE — {fmtDate(r.grantedAt)} · RENEWALS BILLED SINCE:{' '}
+                <span className="font-semibold text-on-iron">0</span>
               </p>
               {months >= 1 && (
-                <p className="text-body-sm text-text-secondary">
+                <p className="mt-0.5 text-[13px] leading-relaxed text-on-iron-muted">
                   {months} month{months === 1 ? '' : 's'} in — a monthly plan would have billed you
                   every one of them.
                 </p>
@@ -109,10 +121,11 @@ export async function GuaranteeLedger() {
           );
         })}
       </ul>
-      <p className="text-body-sm text-text-muted">
-        Miss the pass mark at your sitting? Tell us and we reopen your access free — you never pay
-        to fail.
+      <p className="mt-4 max-w-[60ch] text-[13px] leading-relaxed text-on-iron-muted">
+        Miss the pass mark at your sitting? Tell us and{' '}
+        <strong className="font-medium text-on-iron">we reopen your access free</strong> — you never
+        pay to fail.
       </p>
-    </Card>
+    </section>
   );
 }
