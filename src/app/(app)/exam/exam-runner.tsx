@@ -556,7 +556,10 @@ export function ExamRunner({
         </div>
         <nav
           aria-label="Question navigator"
-          className="flex max-h-36 flex-wrap gap-1.5 overflow-y-auto rounded-lg border border-border bg-surface-1 p-2 lg:max-h-[440px]"
+          // scrollbar-gutter:stable reserves the scrollbar lane permanently, so
+          // the wrap capacity can't flip (7↔8 columns) as content/scrollbars
+          // change while stepping through questions.
+          className="flex max-h-36 flex-wrap gap-1.5 overflow-y-auto rounded-lg border border-border bg-surface-1 p-2 [scrollbar-gutter:stable] lg:max-h-[440px]"
         >
           {questions.map((q, i) => {
             const isAnswered = q.id in answers;

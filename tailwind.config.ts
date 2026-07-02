@@ -152,6 +152,19 @@ const config: Config = {
           from: { opacity: '0', transform: 'translateY(6px)' },
           to: { opacity: '1', transform: 'none' },
         },
+        // Opacity-only fade — for elements whose transform is load-bearing
+        // (fixed overlays, edge sheets). `fade` would stomp their transform.
+        'fade-plain': {
+          from: { opacity: '0' },
+          to: { opacity: '1' },
+        },
+        // Centered-dialog entrance: the translate(-50%,-50%) centering MUST
+        // live inside the keyframe — an animation's transform overrides the
+        // utility class for its duration, which popped dialogs in off-center.
+        'pop-center': {
+          from: { opacity: '0', transform: 'translate(-50%, -50%) scale(0.97)' },
+          to: { opacity: '1', transform: 'translate(-50%, -50%) scale(1)' },
+        },
         bob: {
           '0%,60%,100%': { opacity: '.3', transform: 'translateY(0)' },
           '30%': { opacity: '1', transform: 'translateY(-3px)' },
@@ -166,6 +179,8 @@ const config: Config = {
       },
       animation: {
         fade: 'fade .42s var(--ease)',
+        'fade-plain': 'fade-plain .32s var(--ease)',
+        'pop-center': 'pop-center .28s var(--ease)',
         bob: 'bob 1.2s infinite ease-in-out',
         shimmer: 'shimmer 1.6s infinite',
         'slide-up': 'slide-up .32s var(--ease)',
