@@ -98,9 +98,9 @@ export default function SciencePage() {
       </Container>
 
       <Container as="section" className="py-12 sm:py-16">
-        <RevealGroup className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        <RevealGroup variant="plate" count={6} className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {METHODS.map((m) => (
-            <Reveal key={m.title} className="h-full">
+            <Reveal key={m.title} variant="plate" className="h-full">
               <Card padding="lg" className="flex h-full flex-col gap-3">
                 {/* Real icon, not a bare dash — the dash read as an unfinished
                     placeholder in a section meant to prove intellectual rigour. */}
@@ -129,9 +129,10 @@ export default function SciencePage() {
           sub="Wrong answers in this trade have consequences, so the bank is built like plant equipment: specified, inspected, and signed off."
           className="mx-auto"
         />
-        <RevealGroup className="mt-12 grid gap-5 sm:grid-cols-3">
+        {/* A chain of custody reads as a ledger — the gates rule in, in order. */}
+        <RevealGroup variant="ledger" className="mt-12 grid gap-5 sm:grid-cols-3">
           {VERIFICATION_GATES.map((gate, i) => (
-            <Reveal key={gate.title} className="h-full">
+            <Reveal key={gate.title} variant="ledger" className="h-full">
               <Card padding="lg" className="flex h-full flex-col gap-3">
                 <span className="font-mono text-label uppercase tracking-label text-accent">
                   Gate 0{i + 1}
@@ -146,7 +147,7 @@ export default function SciencePage() {
 
       {/* Rigor — the verified proof, no claims we haven't earned. */}
       <Container as="section" className="py-12 sm:py-16">
-        <Reveal standalone>
+        <Reveal standalone variant="plate">
           <Card variant="feature" padding="lg" className="flex flex-col items-center gap-6 text-center">
             <Eyebrow>Rigour you can check</Eyebrow>
             <p className="max-w-3xl font-serif text-display-2 font-semibold leading-tight text-text">
@@ -168,7 +169,7 @@ export default function SciencePage() {
           reviews honestly yet, so we out-honest them: say why the section is empty
           and exactly what will fill it. No fabricated social proof, ever. */}
       <Container as="section" className="py-12 sm:py-16">
-        <Reveal standalone>
+        <Reveal standalone variant="plate">
           <Card padding="lg" className="mx-auto flex max-w-3xl flex-col gap-4">
             <Eyebrow>What we won&apos;t show you</Eyebrow>
             <h2 className="font-serif text-display-2 font-semibold leading-tight text-text">
@@ -201,7 +202,7 @@ export default function SciencePage() {
 
       {/* Risk reversal — the guarantee carries the trust load testimonials would. */}
       <Container as="section" className="py-12 sm:py-16">
-        <Reveal standalone>
+        <Reveal standalone variant="plate">
           <Card variant="feature" padding="lg" className="flex flex-col items-center gap-4 text-center">
             <Eyebrow>The guarantee</Eyebrow>
             <p className="max-w-2xl font-serif text-display-2 font-semibold leading-tight text-text">
@@ -219,7 +220,7 @@ export default function SciencePage() {
       </Container>
 
       <Container as="section" className="pb-20 pt-4">
-        <Reveal standalone className="mx-auto flex max-w-2xl flex-col items-center gap-5 text-center">
+        <Reveal standalone variant="engrave" className="mx-auto flex max-w-2xl flex-col items-center gap-5 text-center">
           <h2 className="font-serif text-display-2 font-semibold leading-tight text-text">
             See the standard on your first lesson.
           </h2>

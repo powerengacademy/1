@@ -26,20 +26,26 @@ export function SiteSplash() {
   const [show, setShow] = React.useState(false);
   const [progress, setProgress] = React.useState(0);
 
+  // DECIDE once (StrictMode-safe): the first run claims the session flag and
+  // shows; the double-invoked second run sees the flag and returns — but the
+  // dismissal machinery lives in the effect BELOW, keyed on `show`, so it is
+  // always (re)scheduled while the splash is visible. The old single-effect
+  // version armed the timers in run one, had them swept by the StrictMode
+  // cleanup, and early-returned in run two — a splash with no cap, trapped
+  // forever in dev.
   React.useEffect(() => {
-    let already = false;
     try {
-      already = sessionStorage.getItem(KEY) === '1';
-    } catch {
-      already = false;
-    }
-    if (already) return;
-    setShow(true);
-    try {
+      if (sessionStorage.getItem(KEY) === '1') return;
       sessionStorage.setItem(KEY, '1');
     } catch {
       // private mode — still shows once this load.
     }
+    setShow(true);
+  }, []);
+
+  // DISMISS while shown: real-load snap, minimum beat, hard cap, Esc.
+  React.useEffect(() => {
+    if (!show) return;
 
     const start = performance.now();
     let raf = 0;
@@ -79,7 +85,7 @@ export function SiteSplash() {
       window.removeEventListener('load', finish);
       window.removeEventListener('keydown', onKey);
     };
-  }, []);
+  }, [show]);
 
   return (
     <AnimatePresence>

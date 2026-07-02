@@ -38,7 +38,7 @@ export default async function CoursesPage() {
 
   return (
     <Container as="div" className="pb-16 pt-10 md:pt-14">
-      <Reveal standalone>
+      <Reveal standalone variant="engrave">
         <SectionHeading
           eyebrow="Catalog"
           title="Power engineering, class by class"
@@ -48,7 +48,7 @@ export default async function CoursesPage() {
       </Reveal>
 
       {/* Real, verified counts (#25) — sourced from CONTENT_FACTS, never hardcoded. */}
-      <Reveal standalone>
+      <Reveal standalone variant="plate">
         <div className="mx-auto mt-8 grid max-w-2xl grid-cols-2 gap-4 sm:grid-cols-4">
           <Stat value={formatCount(CONTENT_FACTS.lessonCount)} label="Guided lessons" align="center" />
           <Stat
@@ -94,7 +94,7 @@ export default async function CoursesPage() {
                 threshold could never fire at all. Each card now reveals itself. */}
             <div role="list" className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
               {courses.map((course) => (
-                <Reveal standalone key={course.id} role="listitem" className="h-full">
+                <Reveal standalone variant="plate" key={course.id} role="listitem" className="h-full">
                   <Card padding="lg" className="flex h-full flex-col gap-3">
                     <div className="flex items-center justify-between gap-2">
                       <Badge tone="live" mono>
@@ -160,7 +160,7 @@ export default async function CoursesPage() {
               ))}
 
               {/* Practice-only subscription — a real way into the catalog. */}
-              <Reveal standalone role="listitem" className="h-full">
+              <Reveal standalone variant="plate" role="listitem" className="h-full">
                 <Card padding="lg" className="flex h-full flex-col gap-3">
                   <div className="flex items-center justify-between gap-2">
                     <Badge tone="neutral" mono>
@@ -192,7 +192,7 @@ export default async function CoursesPage() {
 
               {/* 2nd + 1st class — in production. */}
               {(['2nd', '1st'] as const).map((cl) => (
-                <Reveal standalone key={cl} role="listitem" className="h-full">
+                <Reveal standalone variant="plate" key={cl} role="listitem" className="h-full">
                   <Card variant="dashed" padding="lg" className="flex h-full flex-col gap-3">
                     <div className="flex items-center justify-between gap-2">
                       <Badge tone="neutral" mono>
