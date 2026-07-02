@@ -43,14 +43,21 @@ export async function dropCourse(courseId: string): Promise<DropResult> {
   const supabase = createClient();
   // Delete the user's OWN enrollment row(s) for this course. The .eq('user_id')
   // is redundant with RLS but makes the intent explicit and defends in depth.
-  const { error } = await supabase
+  // .select() returns the deleted rows: RLS rejections surface as ZERO rows
+  // with NO error (how this stayed silently broken until the DELETE policy
+  // landed), so an empty result must report failure, never 'Course dropped.'
+  const { data, error } = await supabase
     .from('enrollments')
     .delete()
     .eq('user_id', user.id)
-    .eq('course_id', parsed.data.courseId);
+    .eq('course_id', parsed.data.courseId)
+    .select('id');
 
   if (error) {
     return { ok: false, error: error.message };
+  }
+  if (!data?.length) {
+    return { ok: false, error: 'Nothing was dropped — this course has no enrollment to remove.' };
   }
 
   revalidatePath('/account');
