@@ -5,6 +5,9 @@
  * encode brand-surface motion/identity, not reusable app primitives. They build
  * strictly on the shared design tokens + motion language.
  */
-export { Reveal, RevealGroup } from './reveal';
+export { Reveal, RevealGroup, type MotionVariant } from './reveal';
 export { HeroGauge } from './hero-gauge';
 export { HeroEntrance } from './hero-entrance';
+export { RedlineDraw } from './redline-draw';
+export { CounterRoll } from './counter-roll';
+export { StampReveal } from './stamp-reveal';

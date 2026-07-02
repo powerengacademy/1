@@ -13,7 +13,7 @@ import {
   SectionHeading,
   Stat,
 } from '@/components/ui';
-import { HeroEntrance, HeroGauge, Reveal, RevealGroup } from '@/components/marketing';
+import { CounterRoll, HeroEntrance, HeroGauge, Reveal, RevealGroup, StampReveal } from '@/components/marketing';
 import { HeroVideoBackground } from '@/components/marketing/hero-video-background';
 import { HomeSampleQuestion } from '@/components/marketing/home-sample-question';
 import { CONTENT_FACTS, PRICES_CAD, PRICE_KEYS, SITE, formatCount } from '@/contracts';
@@ -140,7 +140,7 @@ export default function HomePage() {
           promise; the very next thing the visitor touches is the product proving
           it (the hero's own secondary CTA lands here). Show before tell. */}
       <Container as="section" id="sample" className="scroll-mt-24 py-14 sm:py-16">
-        <Reveal standalone className="mx-auto mb-8 flex max-w-2xl flex-col items-center gap-3 text-center">
+        <Reveal standalone variant="engrave" className="mx-auto mb-8 flex max-w-2xl flex-col items-center gap-3 text-center">
           <Eyebrow>Feel it yourself</Eyebrow>
           <h2 className="max-w-xl font-serif text-display-2 font-semibold leading-tight text-text">
             One question. Get it wrong on purpose.
@@ -149,14 +149,14 @@ export default function HomePage() {
             Every question here teaches — pick the answer you&apos;d guess and watch what happens.
           </p>
         </Reveal>
-        <Reveal standalone>
+        <Reveal standalone variant="plate">
           <HomeSampleQuestion />
         </Reveal>
       </Container>
 
       {/* Position 3 — DIFFERENTIATION: name what they just felt. */}
       <Container as="section" className="py-20 sm:py-24">
-        <Reveal standalone className="mx-auto flex max-w-3xl flex-col items-center gap-4 text-center">
+        <Reveal standalone variant="engrave" className="mx-auto flex max-w-3xl flex-col items-center gap-4 text-center">
           <Eyebrow>Why this isn&apos;t a quiz site</Eyebrow>
           <h2 className="max-w-2xl font-serif text-display-2 font-semibold leading-tight text-text">
             Everyone else hands you a question bank. We built you a teacher.
@@ -168,8 +168,9 @@ export default function HomePage() {
             when you&apos;re ready. One payment, yours until you pass — we only win when you do.
           </p>
         </Reveal>
-        <RevealGroup className="mx-auto mt-12 grid max-w-3xl gap-5 sm:grid-cols-2">
-          <Reveal className="h-full">
+        {/* The Academy way plate is second in DOM order — heat lands last. */}
+        <RevealGroup variant="plate" count={2} className="mx-auto mt-12 grid max-w-3xl gap-5 sm:grid-cols-2">
+          <Reveal variant="plate" className="h-full">
             <Card padding="lg" className="flex h-full flex-col gap-4">
               <span className="font-mono text-label uppercase tracking-label text-text-muted">
                 The old way — and the rented one
@@ -185,7 +186,7 @@ export default function HomePage() {
               </ul>
             </Card>
           </Reveal>
-          <Reveal className="h-full">
+          <Reveal variant="plate" className="h-full">
             <Card variant="feature" padding="lg" className="flex h-full flex-col gap-4 ring-1 ring-accent">
               {/* "A new genre" was agency self-praise (round-2 copy finding) —
                   off-register against the plain-talk voice the trust strategy
@@ -215,13 +216,15 @@ export default function HomePage() {
           two explainer sections doing one job. The journey keeps a link out for
           readers who want the pedagogy.) */}
       <Container as="section" className="py-20 sm:py-24">
-        <SectionHeading
-          align="center"
-          eyebrow="How it works"
-          title="Four steps from first question to exam day"
-          className="mx-auto"
-        />
-        <RevealGroup className="mx-auto mt-12 grid max-w-4xl gap-5 sm:grid-cols-2 lg:grid-cols-4">
+        <Reveal standalone variant="engrave">
+          <SectionHeading
+            align="center"
+            eyebrow="How it works"
+            title="Four steps from first question to exam day"
+            className="mx-auto"
+          />
+        </Reveal>
+        <RevealGroup variant="plate" count={4} className="mx-auto mt-12 grid max-w-4xl gap-5 sm:grid-cols-2 lg:grid-cols-4">
           {[
             {
               step: '01',
@@ -244,7 +247,7 @@ export default function HomePage() {
               body: 'When your needle clears the line, you’re ready. If the exam disagrees, your access reopens free.',
             },
           ].map((s) => (
-            <Reveal key={s.step} className="h-full">
+            <Reveal key={s.step} variant="plate" className="h-full">
               <Card padding="lg" className="flex h-full flex-col gap-2.5">
                 <span className="font-mono text-readout font-bold text-accent">{s.step}</span>
                 <h3 className="font-serif text-card-h3 font-semibold text-text">{s.title}</h3>
@@ -253,7 +256,7 @@ export default function HomePage() {
             </Reveal>
           ))}
         </RevealGroup>
-        <Reveal standalone className="mt-8 text-center">
+        <Reveal standalone variant="engrave" className="mt-8 text-center">
           <Link
             href="/science"
             className="inline-flex min-h-[44px] items-center gap-1.5 font-medium text-accent underline underline-offset-4"
@@ -266,7 +269,7 @@ export default function HomePage() {
       {/* Free, ungated tooling — reciprocity proof that we give before we ask,
           placed right before the money anchor. */}
       <Container as="section" className="py-6 sm:py-8">
-        <Reveal standalone>
+        <Reveal standalone variant="plate">
           <Card padding="lg" className="flex flex-col items-center gap-5 text-center sm:flex-row sm:items-center sm:justify-between sm:text-left">
             <div className="flex max-w-xl flex-col gap-1.5">
               <span className="font-mono text-label uppercase tracking-label text-accent">Free · no signup</span>
@@ -293,13 +296,17 @@ export default function HomePage() {
           guarantee line → the three ways in — the $2,400 anchor sits directly
           above the $399 ask. */}
       <Container as="section" className="py-20 sm:py-24">
-        <SectionHeading
-          align="center"
-          eyebrow="The honest math"
-          title="A clear path from your first question to chief engineer"
-          className="mx-auto"
-        />
-        <RevealGroup className="mx-auto mt-12 grid max-w-3xl grid-cols-1 gap-5 sm:grid-cols-3">
+        <Reveal standalone variant="engrave">
+          <SectionHeading
+            align="center"
+            eyebrow="The honest math"
+            title="A clear path from your first question to chief engineer"
+            className="mx-auto"
+          />
+        </Reveal>
+        {/* Incumbent anchors render STATIC (an anchor must read as fact, not
+            theater); the accent "here" plate is last in DOM — heat lands last. */}
+        <RevealGroup variant="plate" count={3} className="mx-auto mt-12 grid max-w-3xl grid-cols-1 gap-5 sm:grid-cols-3">
           {[
             {
               value: `$${INCUMBENT_PRICE_PER_PAPER_CAD}+`,
@@ -317,14 +324,14 @@ export default function HomePage() {
               tone: 'live' as const,
             },
           ].map((s) => (
-            <Reveal key={s.label}>
+            <Reveal key={s.label} variant="plate">
               <Card padding="lg" className="flex h-full items-center justify-center">
                 <Stat value={s.value} label={s.label} tone={s.tone} align="center" />
               </Card>
             </Reveal>
           ))}
         </RevealGroup>
-        <Reveal standalone className="mx-auto mt-6 max-w-2xl text-center">
+        <Reveal standalone variant="engrave" className="mx-auto mt-6 max-w-2xl text-center">
           <p className="text-body text-text-secondary">
             And miss the 65% pass mark by a point? ABSA charges $
             {EXTERNAL_REFERENCE_FEES.absaReExamFeePerPaperCad.toFixed(2)} to rewrite and the next
@@ -332,9 +339,11 @@ export default function HomePage() {
             charge you to fail.
           </p>
         </Reveal>
-        <RevealGroup className="mx-auto mt-12 grid max-w-4xl gap-5 sm:grid-cols-3">
+        {/* Featured plate lands last (+0.12s machined delay) — the recommended
+            way in is the final settle of the ladder assembly. */}
+        <RevealGroup variant="plate" count={3} className="mx-auto mt-12 grid max-w-4xl gap-5 sm:grid-cols-3">
           {LADDER.map((tier) => (
-            <Reveal key={tier.tier} className="h-full">
+            <Reveal key={tier.tier} variant="plate" featured={tier.featured} className="h-full">
               <Card
                 variant={tier.featured ? 'feature' : 'default'}
                 padding="lg"
@@ -364,7 +373,7 @@ export default function HomePage() {
             </Reveal>
           ))}
         </RevealGroup>
-        <Reveal standalone className="mt-8 text-center">
+        <Reveal standalone variant="engrave" className="mt-8 text-center">
           {/* Short label: the longer "— every number, in CAD" suffix exceeded
               375px inside a whitespace-nowrap button, widening the page into a
               horizontal scroll (founder report). CAD is stated on /pricing. */}
@@ -378,30 +387,42 @@ export default function HomePage() {
 
       {/* Platform proof points */}
       <Container as="section" className="py-20 sm:py-24">
-        <SectionHeading
-          align="center"
-          eyebrow="Built to get you through"
-          title="Rigorous preparation, honest results"
-          sub="Every question independently audited by a third party. Every lesson written to the real SOPEEC syllabus. The whole bank signed off by a 1st-class chief power engineer — the highest ticket in the trade."
-          className="mx-auto"
-        />
+        <Reveal standalone variant="engrave">
+          <SectionHeading
+            align="center"
+            eyebrow="Built to get you through"
+            title="Rigorous preparation, honest results"
+            sub="Every question independently audited by a third party. Every lesson written to the real SOPEEC syllabus. The whole bank signed off by a 1st-class chief power engineer — the highest ticket in the trade."
+            className="mx-auto"
+          />
+        </Reveal>
         {/* A serif "Guaranteed." — NOT a giant green "100%": the numeral styled as
             a stat scanned as a too-good-to-be-true pass-rate claim (round-2 skeptic
             finding), the one element that tripped alarms on an otherwise honest
             page. The promise reads as a promise, with its condition attached. */}
-        <Reveal standalone className="mx-auto mt-12 flex max-w-xl flex-col items-center gap-1.5 text-center">
-          <span className="font-serif text-display-1 font-semibold leading-none text-success-text">
-            Guaranteed.
-          </span>
-          <span className="max-w-sm text-[15px] text-text-secondary">
-            Complete the program and you pass — or you keep training free until you do. Fail the
-            sitting, show us the result, and your access reopens free.
-          </span>
-        </Reveal>
-        <RevealGroup className="mx-auto mt-10 grid max-w-3xl grid-cols-1 gap-5 sm:grid-cols-3">
+        <div className="mx-auto mt-12 flex max-w-xl flex-col items-center gap-1.5 text-center">
+          {/* The ONE stamp on the site — it descends, compresses, settles dead;
+              the condition engraves in underneath a beat later. */}
+          <StampReveal>
+            <span className="font-serif text-display-1 font-semibold leading-none text-success-text">
+              Guaranteed.
+            </span>
+          </StampReveal>
+          <Reveal standalone variant="engrave">
+            <span className="block max-w-sm text-[15px] text-text-secondary">
+              Complete the program and you pass — or you keep training free until you do. Fail the
+              sitting, show us the result, and your access reopens free.
+            </span>
+          </Reveal>
+        </div>
+        {/* The two COUNTS roll up on first view (CounterRoll); "Independent" is
+            a claim, not a count — it stays static. */}
+        <RevealGroup variant="plate" count={3} className="mx-auto mt-10 grid max-w-3xl grid-cols-1 gap-5 sm:grid-cols-3">
           {[
             {
-              value: formatCount(CONTENT_FACTS.questionCount),
+              // No format prop: functions can't cross the server→client boundary;
+              // CounterRoll's default IS formatCount (en-CA separators).
+              value: <CounterRoll value={CONTENT_FACTS.questionCount} />,
               label: 'Original questions, every one independently audited',
               tone: 'default' as const,
             },
@@ -411,12 +432,12 @@ export default function HomePage() {
               tone: 'success' as const,
             },
             {
-              value: formatCount(CONTENT_FACTS.lessonCount),
+              value: <CounterRoll value={CONTENT_FACTS.lessonCount} />,
               label: 'Guided lessons',
               tone: 'default' as const,
             },
           ].map((s) => (
-            <Reveal key={s.label}>
+            <Reveal key={s.label} variant="plate">
               <Card padding="lg" className="flex h-full items-center justify-center">
                 <Stat value={s.value} label={s.label} tone={s.tone} align="center" />
               </Card>
@@ -429,29 +450,34 @@ export default function HomePage() {
 
       {/* FAQ — objection handling, also emitted as FAQPage JSON-LD at the top. */}
       <Container as="section" className="py-20 sm:py-24">
-        <SectionHeading
-          align="center"
-          eyebrow="Questions"
-          title="Straight answers, before you start"
-          className="mx-auto"
-        />
-        <div className="mx-auto mt-10 max-w-2xl">
+        <Reveal standalone variant="engrave">
+          <SectionHeading
+            align="center"
+            eyebrow="Questions"
+            title="Straight answers, before you start"
+            className="mx-auto"
+          />
+        </Reveal>
+        {/* Objections rule into the book top→bottom — a ledger, not a pile. */}
+        <RevealGroup variant="ledger" className="mx-auto mt-10 max-w-2xl">
           <Accordion type="single" collapsible className="flex flex-col gap-2">
             {LANDING_FAQ.map((item, i) => (
-              <AccordionItem key={i} value={`faq-${i}`}>
-                <AccordionTrigger>{item.question}</AccordionTrigger>
-                <AccordionContent>{item.answer}</AccordionContent>
-              </AccordionItem>
+              <Reveal key={i} variant="ledger">
+                <AccordionItem value={`faq-${i}`}>
+                  <AccordionTrigger>{item.question}</AccordionTrigger>
+                  <AccordionContent>{item.answer}</AccordionContent>
+                </AccordionItem>
+              </Reveal>
             ))}
           </Accordion>
-        </div>
+        </RevealGroup>
       </Container>
 
       <Hairline />
 
       {/* Product-first closing CTA — the dominant action; the newsletter below is secondary. */}
       <Container as="section" className="pt-20 sm:pt-24">
-        <Reveal standalone>
+        <Reveal standalone variant="plate">
           <Card variant="feature" padding="lg" className="flex flex-col items-center gap-5 text-center">
             <h2 className="max-w-2xl font-serif text-display-2 font-semibold leading-tight text-text">
               Take the first lesson free — and feel the difference.
@@ -468,7 +494,7 @@ export default function HomePage() {
 
       {/* Email capture — secondary. */}
       <Container as="section" className="py-20 sm:py-24">
-        <Reveal standalone className="mx-auto flex max-w-2xl flex-col items-center gap-6 text-center">
+        <Reveal standalone variant="engrave" className="mx-auto flex max-w-2xl flex-col items-center gap-6 text-center">
           <SectionHeading
             align="center"
             eyebrow="Study with intent"
