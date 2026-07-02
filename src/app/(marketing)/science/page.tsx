@@ -1,14 +1,6 @@
 import Link from 'next/link';
 import type { Metadata } from 'next';
-import {
-  Brain,
-  CalendarClock,
-  Factory,
-  GaugeCircle,
-  PencilRuler,
-  Shuffle,
-} from 'lucide-react';
-import { Button, Card, Container, Eyebrow, SectionHeading, Stat } from '@/components/ui';
+import { Button, Card, Container, Eyebrow, SectionHeading } from '@/components/ui';
 import { Reveal, RevealGroup } from '@/components/marketing';
 import { CONTENT_FACTS, SITE, formatCount } from '@/contracts';
 import { JsonLd, absoluteUrl, organizationJsonLd } from '@/modules/marketing';
@@ -22,39 +14,35 @@ export const metadata: Metadata = {
 };
 
 /** The learning-science methods the platform actually employs (verifiable in the
- *  product), described in plain English — what it is and why it makes knowledge hold. */
-const METHODS = [
+ *  product), described in plain English — what it is and why it makes knowledge
+ *  hold. `cite` stays empty until the founder supplies real references — never
+ *  fabricate a citation. */
+const METHODS: readonly { title: string; body: string; cite?: string }[] = [
   {
-    icon: CalendarClock,
     title: 'Spaced repetition',
     body: 'Each idea comes back just as it is about to fade. Reviewing at the edge of forgetting is the single most durable way to move knowledge into long-term memory — so what you study holds until exam day, not just until tonight.',
   },
   {
-    icon: Brain,
     title: 'Active recall',
     body: 'The check IS the lesson. Every question makes you retrieve the answer from memory, which builds far stronger, longer-lasting recall than re-reading a page ever could.',
   },
   {
-    icon: GaugeCircle,
     title: 'Adaptive mastery',
     body: 'You advance on what you have shown, not on a fixed schedule. The path loops on your weak spots and moves on only once a concept is genuinely yours.',
   },
   {
-    icon: Shuffle,
     title: 'Interleaving',
     body: 'Related topics are mixed rather than drilled one block at a time, so you learn to tell apart exactly the concepts the exam will try to confuse.',
   },
   {
-    icon: PencilRuler,
     title: 'Worked examples, then fading',
     body: 'You see it solved before you solve it — then the scaffolding falls away as your skill grows, so you build real independence instead of pattern-matching.',
   },
   {
-    icon: Factory,
     title: 'Plant-floor anchoring',
     body: 'Every concept is tied to the gauge you will watch, the alarm you will chase, and the safety consequence if it is ignored — knowledge you can stand on, not trivia.',
   },
-] as const;
+];
 
 /** The chain of custody every served question passes through — real, checkable
  *  provenance (original authorship, a documented audit-and-remediation pass,
@@ -79,43 +67,65 @@ export default function SciencePage() {
     <div className="contents">
       <JsonLd data={organizationJsonLd()} />
 
-      {/* Hero renders STATICALLY (sweep #20): every section of this page was
-          whileInView-gated (SSR at opacity:0), so pre-hydration — and for any
-          JS-blocked visitor — the whole page painted blank. The above-the-fold
-          hero must never be animation-gated. */}
-      <Container as="section" className="pb-12 pt-12 text-center sm:pt-16">
-        <div className="mx-auto flex max-w-3xl flex-col items-center gap-5">
-          <Eyebrow>The science of learning</Eyebrow>
-          <h1 className="font-serif text-display-1 font-semibold leading-tight text-text">
-            Built on the science of how people actually learn.
+      {/* THE LOGBOOK COVER — a full-bleed iron band. STATIC (sweep #20): the
+          above-the-fold hero must never be animation-gated. */}
+      <section className="bg-iron text-on-iron">
+        <Container className="pb-10 pt-12 sm:pt-16">
+          <p className="flex items-center gap-2.5 font-mono text-[11px] uppercase tracking-[0.22em] text-on-iron-muted">
+            <span aria-hidden="true" className="h-[3px] w-3.5 bg-danger" />
+            The science of learning
+          </p>
+          <h1 className="mt-5 max-w-[26ch] font-serif text-[30px] font-semibold leading-[1.08] tracking-tight text-on-iron sm:text-[36px] xl:text-[40px] [text-wrap:balance]">
+            Built on the science of how people{' '}
+            <em className="not-italic text-accent-bright">actually learn</em>.
           </h1>
-          <p className="max-w-2xl text-sub text-text-secondary">
+          <p className="mt-4 max-w-[60ch] text-[15px] leading-relaxed text-on-iron-muted">
             Most prep hands you a textbook and a bank of questions and wishes you luck. We built the
             opposite — a platform from a team of engineers and learning scientists, designed to teach
             the way the evidence says people actually retain hard, safety-critical material.
           </p>
+          <div className="mt-8">
+            <Button asChild size="lg" className="w-full focus-visible:ring-offset-iron sm:w-auto">
+              <Link href="/onboarding">Take the first lesson free</Link>
+            </Button>
+            <p className="mt-3 font-mono text-xs leading-relaxed text-on-iron-muted">
+              One full lesson and your placement diagnostic. No card required.
+            </p>
+          </div>
+        </Container>
+        <div aria-hidden="true" className="h-[3px] bg-iron-700">
+          <div className="h-full w-full bg-accent-bright" />
         </div>
-      </Container>
+      </section>
 
+      {/* THE NUMBERED LOGBOOK ENTRIES — one bordered spread, engraved entry
+          numbers instead of icon squares (numbers are readouts). */}
       <Container as="section" className="py-12 sm:py-16">
-        <RevealGroup variant="plate" count={6} className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {METHODS.map((m) => (
-            <Reveal key={m.title} variant="plate" className="h-full">
-              <Card padding="lg" className="flex h-full flex-col gap-3">
-                {/* Real icon, not a bare dash — the dash read as an unfinished
-                    placeholder in a section meant to prove intellectual rigour. */}
-                <span
-                  aria-hidden
-                  className="flex h-10 w-10 items-center justify-center rounded-lg bg-accent-soft text-accent"
+        <Reveal standalone variant="plate">
+          <div className="overflow-hidden rounded-lg border border-border bg-surface-1 shadow-card">
+            <ol className="grid sm:grid-cols-2">
+              {METHODS.map((m, i) => (
+                <li
+                  key={m.title}
+                  className="flex gap-4 border-t border-border p-6 first:border-t-0 sm:odd:border-r sm:odd:border-r-border sm:[&:nth-child(2)]:border-t-0"
                 >
-                  <m.icon size={20} strokeWidth={1.75} />
-                </span>
-                <h2 className="font-serif text-card-h3 font-semibold text-text">{m.title}</h2>
-                <p className="text-body text-text-secondary">{m.body}</p>
-              </Card>
-            </Reveal>
-          ))}
-        </RevealGroup>
+                  <span aria-hidden="true" className="font-mono text-readout font-bold text-accent">
+                    {String(i + 1).padStart(2, '0')}
+                  </span>
+                  <div>
+                    <h2 className="font-serif text-card-h3 font-semibold text-text">{m.title}</h2>
+                    <p className="mt-1.5 text-body text-text-secondary">{m.body}</p>
+                    {m.cite && (
+                      <p className="mt-2 font-mono text-[11px] uppercase tracking-[0.14em] text-text-muted">
+                        {m.cite}
+                      </p>
+                    )}
+                  </div>
+                </li>
+              ))}
+            </ol>
+          </div>
+        </Reveal>
       </Container>
 
       {/* Verification provenance — the chain of custody behind every question.
@@ -129,11 +139,18 @@ export default function SciencePage() {
           sub="Wrong answers in this trade have consequences, so the bank is built like plant equipment: specified, inspected, and signed off."
           className="mx-auto"
         />
-        {/* A chain of custody reads as a ledger — the gates rule in, in order. */}
-        <RevealGroup variant="ledger" className="mt-12 grid gap-5 sm:grid-cols-3">
+        {/* The process rail — three stations on one line (decorative). */}
+        <div aria-hidden="true" className="relative mx-auto mt-10 hidden h-[3px] max-w-3xl bg-iron-700 sm:block">
+          <span className="absolute -top-[4px] left-[16.7%] h-2.5 w-2.5 -translate-x-1/2 rounded-full bg-accent" />
+          <span className="absolute -top-[4px] left-1/2 h-2.5 w-2.5 -translate-x-1/2 rounded-full bg-accent" />
+          <span className="absolute -top-[4px] left-[83.3%] h-2.5 w-2.5 -translate-x-1/2 rounded-full bg-accent" />
+        </div>
+        {/* A chain of custody reads as a ledger — the gates rule in, in order;
+            each carries its stamp bezel. */}
+        <RevealGroup variant="ledger" className="mt-5 grid gap-5 sm:grid-cols-3">
           {VERIFICATION_GATES.map((gate, i) => (
             <Reveal key={gate.title} variant="ledger" className="h-full">
-              <Card padding="lg" className="flex h-full flex-col gap-3">
+              <Card padding="lg" className="flex h-full flex-col gap-3 border-t-4 border-t-accent">
                 <span className="font-mono text-label uppercase tracking-label text-accent">
                   Gate 0{i + 1}
                 </span>
@@ -152,23 +169,35 @@ export default function SciencePage() {
         </Reveal>
       </Container>
 
-      {/* Rigor — the verified proof, no claims we haven't earned. */}
+      {/* Rigour — the verified proof as an IRON plate, counts engraved. */}
       <Container as="section" className="py-12 sm:py-16">
-        <Reveal standalone variant="plate">
-          <Card variant="feature" padding="lg" className="flex flex-col items-center gap-6 text-center">
-            <Eyebrow>Rigour you can check</Eyebrow>
-            <p className="max-w-3xl font-serif text-display-2 font-semibold leading-tight text-text">
-              Every question original. Every lesson written to the real SOPEEC exam weightings.
-              Every answer key audited and corrected through a documented pipeline — with the
-              correction log to show for it — because &ldquo;expert reviewed&rdquo; means nothing
-              when no one shows the work.
-            </p>
-            <div className="grid w-full max-w-2xl grid-cols-1 gap-5 sm:grid-cols-3">
-              <Stat value={formatCount(CONTENT_FACTS.questionCount)} label="Questions, audited" align="center" />
-              <Stat value="Audited" label="Every answer key, corrections logged" tone="success" align="center" />
-              <Stat value={formatCount(CONTENT_FACTS.lessonCount)} label="Guided lessons" align="center" />
+        <Reveal standalone variant="iron">
+          <section className="overflow-hidden rounded-2xl bg-iron text-on-iron shadow-lg">
+            <div className="p-6 md:p-8">
+              <p className="flex items-center gap-2.5 font-mono text-[11px] uppercase tracking-[0.22em] text-on-iron-muted">
+                <span aria-hidden="true" className="h-[3px] w-3.5 bg-danger" />
+                Rigour you can check
+              </p>
+              <p className="mt-5 max-w-[52ch] font-serif text-[24px] font-semibold leading-snug text-on-iron sm:text-[28px]">
+                Every question original. Every lesson written to the real SOPEEC exam weightings.
+                Every answer key audited and corrected through a documented pipeline — with the
+                correction log to show for it — because &ldquo;expert reviewed&rdquo; means nothing
+                when no one <em className="not-italic text-accent-bright">shows the work</em>.
+              </p>
             </div>
-          </Card>
+            <dl className="grid grid-cols-1 border-t border-on-iron/15 bg-iron-800 lg:grid-cols-3">
+              <RigourStripCell label="Questions, audited">
+                {formatCount(CONTENT_FACTS.questionCount)}
+              </RigourStripCell>
+              <RigourStripCell label="Every answer key, corrections logged">Audited</RigourStripCell>
+              <RigourStripCell label="Guided lessons">
+                {formatCount(CONTENT_FACTS.lessonCount)}
+              </RigourStripCell>
+            </dl>
+            <div aria-hidden="true" className="h-[3px] bg-iron-700">
+              <div className="h-full w-full bg-accent-bright" />
+            </div>
+          </section>
         </Reveal>
       </Container>
 
@@ -199,10 +228,19 @@ export default function SciencePage() {
               {SITE.notAffiliatedDisclaimer} Nobody accredits us and nobody sponsors us — the only
               way we win is if you pass.
             </p>
-            <p className="font-mono text-label uppercase tracking-label text-text-muted">
-              Reviews written by us: 0 · Reviews paid for: 0 · Numbers published before they&apos;re
-              real: 0
-            </p>
+            {/* The zero counters, engraved — the same sentence, made a readout. */}
+            <div className="mt-2 grid grid-cols-1 gap-2 border-t border-border pt-4 sm:grid-cols-3">
+              <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-text-muted">
+                Reviews written by us <span className="font-semibold text-text">0</span>
+              </p>
+              <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-text-muted">
+                Reviews paid for <span className="font-semibold text-text">0</span>
+              </p>
+              <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-text-muted">
+                Numbers published before they&apos;re real{' '}
+                <span className="font-semibold text-text">0</span>
+              </p>
+            </div>
           </Card>
         </Reveal>
       </Container>
@@ -241,6 +279,19 @@ export default function SciencePage() {
           <p className="text-[14px] text-text-secondary">{SITE.notAffiliatedDisclaimer}</p>
         </Reveal>
       </Container>
+    </div>
+  );
+}
+
+/** Engraved readout cell for the rigour plate strip (ControlBand recipe). */
+function RigourStripCell({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div className="border-t border-on-iron/10 px-6 py-3.5 first:border-t-0 lg:border-t-0 lg:[&+&]:border-l lg:[&+&]:border-on-iron/10">
+      <dt className="sr-only">{label}</dt>
+      <dd className="font-mono text-[11px] uppercase tracking-[0.14em] text-on-iron-muted">
+        {label}{' '}
+        <span className="font-semibold normal-case tracking-normal text-on-iron">{children}</span>
+      </dd>
     </div>
   );
 }
