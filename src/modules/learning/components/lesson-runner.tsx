@@ -894,7 +894,7 @@ function CheckCard({
         </div>
       ) : correct ? (
         <div className="flex flex-col gap-2">
-          <Callout tone="live" role="status">Right. {question.explanation}</Callout>
+          <Callout tone="success" role="status">Right. {question.explanation}</Callout>
           <Button onClick={onDone}>Next →</Button>
         </div>
       ) : (

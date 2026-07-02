@@ -51,7 +51,7 @@ export function StudyPlanCard({
         </div>
       </div>
 
-      <Callout tone={ready ? 'live' : 'amber'} className="mt-4">
+      <Callout tone={ready ? 'success' : 'amber'} className="mt-4">
         {message}
       </Callout>
 
