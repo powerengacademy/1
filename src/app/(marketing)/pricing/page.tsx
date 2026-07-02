@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Banknote, Check, Lock, ShieldCheck } from 'lucide-react';
 import { Button, Card, Container, Eyebrow, SectionHeading, Stat } from '@/components/ui';
-import { Reveal, RevealGroup } from '@/components/marketing';
+import { LedgerTableBody, Reveal, RevealGroup } from '@/components/marketing';
 import { CONTENT_FACTS, PRICES_CAD, SITE, formatCount } from '@/contracts';
 import {
   CLASS_PASS_LEVELS,
@@ -51,7 +51,10 @@ export default function PricingPage() {
     <div className="contents">
       {/* 1 — Own-your-ticket hook. */}
       <Container as="section" className="pb-14 pt-10 sm:pb-18 sm:pt-14">
-        <Reveal standalone className="flex flex-col items-center gap-6 text-center">
+        {/* STATIC on purpose: this is the fold/LCP zone — nothing above the fold
+            is ever animation-gated (motion law), and a price page must answer
+            instantly. */}
+        <div className="flex flex-col items-center gap-6 text-center">
           <Eyebrow>Your ticket, fairly priced</Eyebrow>
           <h1 className="max-w-3xl font-serif text-display-1 font-semibold leading-tight text-text">
             Own the paper you&rsquo;re writing.{' '}
@@ -71,7 +74,7 @@ export default function PricingPage() {
               Your first lesson is free. No card required.
             </span>
           </div>
-        </Reveal>
+        </div>
       </Container>
 
       {/* 1.5 — THE canonical price answer, directly under the hero (blind-panel
@@ -79,7 +82,8 @@ export default function PricingPage() {
           seconds, without reconciling figures scattered across four sections.
           Every number from the pricing module — never hardcoded. */}
       <Container as="section" className="pb-4">
-        <Reveal standalone className="mx-auto max-w-2xl">
+        {/* The card SHELL is static (shells never animate); the ROWS rule in. */}
+        <div className="mx-auto max-w-2xl">
           <div className="overflow-hidden rounded-xl border border-border bg-surface-1 shadow-card">
             <table className="w-full text-left">
               <caption className="sr-only">Price by class — one-time payments, yours until you pass</caption>
@@ -96,36 +100,30 @@ export default function PricingPage() {
                   </th>
                 </tr>
               </thead>
-              <tbody>
-                {(['4th', '3rd'] as const).map((level) => (
-                  <tr key={level} className="border-b border-border last:border-b-0">
-                    <th scope="row" className="px-4 py-4 text-body font-semibold text-text sm:px-6">
-                      {level} Class
-                    </th>
-                    <td className="px-4 py-4 font-mono text-lg font-bold tabular-nums text-text sm:px-6">
-                      ${paperPassPrice(level)}
-                      <span className="ml-1.5 font-sans text-label font-normal text-text-muted">one-time</span>
-                    </td>
-                    <td className="px-4 py-4 font-mono text-lg font-bold tabular-nums text-text sm:px-6">
-                      ${classPassPrice(level).toLocaleString()}
-                      <span className="ml-1.5 font-sans text-label font-normal text-text-muted">one-time</span>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
+              <LedgerTableBody
+                rows={(['4th', '3rd'] as const).map((level) => ({
+                  label: `${level} Class`,
+                  paper: `$${paperPassPrice(level)}`,
+                  whole: `$${classPassPrice(level).toLocaleString()}`,
+                }))}
+              />
             </table>
             {/* The anchor sits WITH the price (round-2 funnel fix: a skimmer was
                 bouncing on "From $399" before reaching the justification below),
                 and the remedy is stated bluntly — reopened access, not a refund. */}
-            <p className="border-t border-border bg-surface-2 px-4 py-3 text-body-sm text-text-secondary sm:px-6">
-              Competing prep runs ${INCUMBENT_PRICE_PER_PAPER_CAD}+ a paper for a textbook and
-              practice exams — with no teaching. Every price here is CAD, one payment, yours until
-              you pass. Fail the sitting and your access reopens free — that&apos;s the guarantee
-              (not a refund; you keep training at no charge until you pass). Just want the drill
-              bank? Practice is ${PRICES_CAD.PRACTICE_MONTHLY}/mo, optional, cancel anytime.
-            </p>
+            {/* The anchor line is the ledger's final entry — it rules in after
+                the rows. */}
+            <Reveal standalone variant="ledger">
+              <p className="border-t border-border bg-surface-2 px-4 py-3 text-body-sm text-text-secondary sm:px-6">
+                Competing prep runs ${INCUMBENT_PRICE_PER_PAPER_CAD}+ a paper for a textbook and
+                practice exams — with no teaching. Every price here is CAD, one payment, yours until
+                you pass. Fail the sitting and your access reopens free — that&apos;s the guarantee
+                (not a refund; you keep training at no charge until you pass). Just want the drill
+                bank? Practice is ${PRICES_CAD.PRACTICE_MONTHLY}/mo, optional, cancel anytime.
+              </p>
+            </Reveal>
           </div>
-        </Reveal>
+        </div>
       </Container>
 
       <Divider />
@@ -137,9 +135,11 @@ export default function PricingPage() {
           title="Pay for the paper, the class, or the whole ladder."
           className="mx-auto"
         />
-        <RevealGroup className="mt-10 grid items-stretch gap-5 md:grid-cols-2 lg:grid-cols-3">
+        {/* The ladder assembles — the highlighted plan lands LAST (+0.12s
+            machined delay): two plates seat, then the recommended one settles. */}
+        <RevealGroup variant="plate" count={3} className="mt-10 grid items-stretch gap-5 md:grid-cols-2 lg:grid-cols-3">
           {fullPlatform.map((plan) => (
-            <Reveal key={plan.id} className="min-w-0">
+            <Reveal key={plan.id} variant="plate" featured={plan.highlighted} className="min-w-0">
               <PlanCard plan={plan} />
             </Reveal>
           ))}
@@ -187,7 +187,7 @@ export default function PricingPage() {
           no invented totals — we attack renting-as-the-ONLY-option, and point at
           our own honest monthly below. */}
       <Container as="section" className="py-16 sm:py-20">
-        <Reveal standalone className="mx-auto max-w-2xl">
+        <Reveal standalone variant="plate" className="mx-auto max-w-2xl">
           <Card variant="feature" padding="lg" className="flex flex-col gap-4">
             <Eyebrow>Seen exam prep for $19 a month?</Eyebrow>
             <p className="font-serif text-card-h3 font-semibold text-text">
@@ -245,7 +245,7 @@ export default function PricingPage() {
       {/* 4 — The separate Practice subscription (product #2). */}
       <Container as="section" className="py-16 sm:py-20">
         <div className="grid items-center gap-8 lg:grid-cols-[1fr_0.8fr] lg:gap-12">
-          <Reveal standalone className="flex flex-col gap-4">
+          <Reveal standalone variant="engrave" className="flex flex-col gap-4">
             <Eyebrow>Just want to drill?</Eyebrow>
             <h2 className="font-serif text-display-2 font-semibold leading-tight text-text">
               The Practice Subscription
@@ -260,7 +260,7 @@ export default function PricingPage() {
               whenever you want the full platform.
             </p>
           </Reveal>
-          <Reveal standalone className="min-w-0">
+          <Reveal standalone variant="plate" className="min-w-0">
             <PlanCard plan={practice} />
           </Reveal>
         </div>
@@ -270,7 +270,7 @@ export default function PricingPage() {
 
       {/* 5 — Teams. */}
       <Container as="section" className="py-16 sm:py-20">
-        <Reveal standalone>
+        <Reveal standalone variant="plate">
           <Card
             variant="feature"
             padding="lg"
@@ -294,6 +294,7 @@ export default function PricingPage() {
       <Container as="section" className="py-20 sm:py-24">
         <Reveal
           standalone
+          variant="engrave"
           className="mx-auto flex max-w-2xl flex-col items-center gap-5 text-center"
         >
           <h2 className="font-serif text-display-2 font-semibold text-text">Start free. Earn it.</h2>

@@ -11,3 +11,4 @@ export { HeroEntrance } from './hero-entrance';
 export { RedlineDraw } from './redline-draw';
 export { CounterRoll } from './counter-roll';
 export { StampReveal } from './stamp-reveal';
+export { LedgerTableBody } from './ledger-table-body';
