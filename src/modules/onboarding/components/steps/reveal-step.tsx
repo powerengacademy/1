@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 import { motion } from 'framer-motion';
-import { Button, Callout } from '@/components/ui';
+import { Button, Callout, GaugeDial } from '@/components/ui';
 import { cn } from '@/lib/utils';
 import type { ClassLevel } from '@/contracts';
 import { getClassCurriculum, type CurriculumChapter } from '@/data/curriculum';
@@ -116,6 +116,81 @@ export function RevealStep({
         </Button>
       }
     >
+      {/* THE PERSONALIZATION PAYOFF — the learner's own first reading, rendered
+          from their real diagnostic answers (readiness + strongest + first
+          focus). This is the moment the funnel's promise lands: six steps of
+          investment pay off with THEIR needle on THE instrument, right before
+          the price ask. The path below stays identical for everyone (Fix 6) —
+          the reading is personal; the route is the curriculum. */}
+      {(data.strong.length > 0 || data.weak.length > 0) && (
+        <section
+          aria-label="Your first reading"
+          className="overflow-hidden rounded-2xl bg-iron p-5 text-on-iron sm:p-6"
+        >
+          <div className="flex flex-col items-center gap-5 sm:flex-row">
+            <div className="shrink-0 rounded-xl bg-surface-1 px-4 pb-2 pt-3 text-text shadow-lg">
+              <GaugeDial
+                value={data.readiness}
+                size={132}
+                zoneMode="readiness"
+                aria-label={`Baseline readiness ${data.readiness} of 100`}
+              />
+              <p className="mt-1 text-center font-mono text-[10px] uppercase tracking-[0.16em] text-text-secondary">
+                Your baseline
+              </p>
+            </div>
+            <div className="min-w-0 flex-1">
+              <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-on-iron-muted">
+                Your first reading — calibrated from your answers
+              </p>
+              <p className="mt-2 text-[15px] leading-relaxed text-on-iron">
+                Your needle starts at{' '}
+                <span className="font-mono font-semibold text-accent-bright">{data.readiness}</span>
+                {data.readiness > 0
+                  ? ' — not zero. Your plan banks what you already know.'
+                  : ". That's the honest read — and every session moves it."}
+              </p>
+              <div className="mt-4 flex flex-col gap-2">
+                {data.strong[0] && (
+                  <div className="flex items-center gap-2.5">
+                    <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full bg-success" />
+                    <span className="w-24 shrink-0 font-mono text-[10px] uppercase tracking-[0.16em] text-on-iron-muted">
+                      Strongest
+                    </span>
+                    <span className="min-w-0 flex-1 truncate text-body font-medium text-on-iron">
+                      {data.strong[0].title}
+                    </span>
+                    <span className="font-mono text-[13px] text-on-iron-muted">
+                      {Math.round(data.strong[0].mastery)}%
+                    </span>
+                  </div>
+                )}
+                {data.weak[0] && (
+                  <div className="flex items-center gap-2.5">
+                    <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full bg-warning" />
+                    <span className="w-24 shrink-0 font-mono text-[10px] uppercase tracking-[0.16em] text-on-iron-muted">
+                      First focus
+                    </span>
+                    <span className="min-w-0 flex-1 truncate text-body font-medium text-on-iron">
+                      {data.weak[0].title}
+                    </span>
+                    <span className="font-mono text-[13px] text-on-iron-muted">
+                      {Math.round(data.weak[0].mastery)}%
+                    </span>
+                  </div>
+                )}
+              </div>
+              {data.weak[0] && (
+                <p className="mt-3 text-[13px] leading-relaxed text-on-iron-muted">
+                  Your drills weight toward {data.weak[0].title.toLowerCase()} from day one — the
+                  fastest marks you can gain.
+                </p>
+              )}
+            </div>
+          </div>
+        </section>
+      )}
+
       {/* The route to the ticket. Mobile-PRIMARY (rank 4): a vertical PathViz that
           scales to 100% width with full, legible labels (no side-scroll, no 9px
           truncation); the horizontal subway strip is reserved for sm+ where it fits. */}
