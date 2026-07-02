@@ -611,7 +611,10 @@ export function TutorChat({
       aria-busy={streaming || undefined}
       aria-label="Tutor conversation"
       variants={reduced ? reduce(listItem) : listItem}
-      className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto rounded-2xl border border-border bg-surface-1 p-4 shadow-card sm:p-6"
+      // min-h ~65-70dvh: the visible chat box is roughly DOUBLE its old height
+      // (founder) — it was ~35-40% of the viewport after chrome; long logs
+      // still scroll internally past the minimum.
+      className="flex min-h-[65dvh] flex-1 flex-col gap-4 overflow-y-auto rounded-2xl border border-border bg-surface-1 p-4 shadow-card sm:p-6 lg:min-h-[70dvh]"
     >
       {messages.length === 0 ? (
         // my-auto: the staffed greeting centers in the room instead of
@@ -839,9 +842,10 @@ export function TutorChat({
       // The room frame: band fixed, log is the only internal scroller (flow
       // protection — chrome stays put, the work scrolls). 7rem = ContextBar 48
       // + main pt-32 + immersive pb-32; 4rem at lg where the ContextBar is gone.
-      // min-h 380 (was 520): the frame must COMPRESS when the on-screen
-      // keyboard resizes the viewport, or the composer lands under the keys.
-      className="flex h-[calc(100dvh-7rem)] min-h-[380px] flex-col gap-3.5 lg:h-[calc(100dvh-4rem)]"
+      // The room is no longer viewport-LOCKED (founder: the chat window must be
+      // nearly twice as tall on mobile and web): the frame fills at least the
+      // viewport and grows with the log's own minimum below; the page scrolls.
+      className="flex min-h-[calc(100dvh-7rem)] flex-col gap-3.5 lg:min-h-[calc(100dvh-4rem)]"
       variants={reduced ? reduce(listContainer) : listContainer}
       initial="initial"
       animate="enter"
