@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation';
 import { Badge, Card, SectionHeading } from '@/components/ui';
 import { getProfile } from '@/modules/auth';
 import { loadAdminUserDetail } from '@/modules/admin/users';
+import { AccountActionsPanel } from '@/modules/admin/components/account-actions-panel';
 
 export const metadata: Metadata = {
   title: 'Admin · User',
@@ -93,6 +94,17 @@ export default async function AdminUserDetailPage({
           />
         </Card>
       </div>
+
+      <Card padding="lg" className="flex flex-col gap-3">
+        <h2 className="font-serif text-h4 font-semibold text-text">Account actions</h2>
+        <AccountActionsPanel
+          userId={u.id}
+          email={u.email}
+          emailConfirmed={u.emailConfirmed}
+          hasComp={u.hasComp}
+          isSelf={me.id === u.id}
+        />
+      </Card>
 
       <Card padding="none" className="overflow-x-auto">
         <div className="border-b border-border px-4 py-3">

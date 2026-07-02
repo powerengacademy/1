@@ -38,6 +38,9 @@ export interface AdminEnrollment {
 export interface AdminUserDetail {
   id: string;
   email: string;
+  emailConfirmed: boolean;
+  /** An active complimentary All-Access grant (a subscriptions row with no Stripe id). */
+  hasComp: boolean;
   name: string | null;
   role: string;
   createdAt: string;
@@ -159,10 +162,10 @@ export async function loadAdminUserDetail(userId: string): Promise<AdminUserDeta
     admin.auth.admin.getUserById(userId),
     admin
       .from('subscriptions')
-      .select('tier, status, paper_id, course_id')
+      .select('tier, status, paper_id, course_id, stripe_subscription_id')
       .eq('user_id', userId)
       .in('status', ['active', 'trialing', 'past_due'])
-      .maybeSingle(),
+      .limit(5),
     admin
       .from('enrollments')
       .select('paper_id, source, active, expires_at')
@@ -176,10 +179,21 @@ export async function loadAdminUserDetail(userId: string): Promise<AdminUserDeta
       .limit(150),
   ]);
 
-  // Resolve any paper ids -> codes for readability.
+  // Resolve any paper ids -> codes for readability. A user can hold several
+  // live rows (e.g. a paid Practice sub + a comp) — show the first, and flag
+  // any comp (null Stripe id) separately for the actions panel.
   const paperIds = new Set<string>();
   if (profile.target_paper) paperIds.add(profile.target_paper);
-  const subRow = subRes.data as { tier: string; status: string; paper_id: string | null } | null;
+  const subRows = (subRes.data ?? []) as Array<{
+    tier: string;
+    status: string;
+    paper_id: string | null;
+    stripe_subscription_id: string | null;
+  }>;
+  const subRow = subRows[0] ?? null;
+  const hasComp = subRows.some(
+    (s) => s.stripe_subscription_id === null && s.tier === 'all_access',
+  );
   if (subRow?.paper_id) paperIds.add(subRow.paper_id);
   const enrollRows = (enrollRes.data ?? []) as Array<{
     paper_id: string | null;
@@ -206,6 +220,8 @@ export async function loadAdminUserDetail(userId: string): Promise<AdminUserDeta
   return {
     id: profile.id,
     email: userRes.data?.user?.email ?? '',
+    emailConfirmed: Boolean(userRes.data?.user?.email_confirmed_at),
+    hasComp,
     name: profile.first_name,
     role: profile.role,
     createdAt: profile.created_at,
