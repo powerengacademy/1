@@ -177,6 +177,10 @@
     min-height: 100dvh;
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
+    /* No rubber-band on the document: the overscroll bounce made the fixed
+       bottom nav (a backdrop-filter layer) stretch and smear at scroll-end on
+       mobile. Inner scrollers (chat log, navigator) are unaffected. */
+    overscroll-behavior-y: none;
   }
 
   /* Display / headings — the serif carries the gravitas (HEADLINES ONLY). Body

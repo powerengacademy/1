@@ -107,7 +107,7 @@ export function BottomNav({
         onClick={() => setPulledUp(true)}
         aria-label="Show navigation"
         aria-expanded={false}
-        className="fixed bottom-0 left-1/2 z-40 -translate-x-1/2 rounded-t-lg border border-b-0 border-border bg-[rgba(244,242,238,0.92)] px-5 pb-[calc(2px+env(safe-area-inset-bottom))] pt-1 text-text-muted backdrop-blur-nav transition-colors hover:text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent md:hidden"
+        className="fixed bottom-0 left-1/2 z-40 -translate-x-1/2 transform-gpu rounded-t-lg border border-b-0 border-border bg-[rgba(244,242,238,0.92)] px-5 pb-[calc(2px+env(safe-area-inset-bottom))] pt-1 text-text-muted backdrop-blur-nav transition-colors hover:text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent md:hidden"
       >
         <ChevronUp size={16} aria-hidden="true" />
       </button>
@@ -115,9 +115,14 @@ export function BottomNav({
   }
 
   return (
+    // transform-gpu: the bar gets its own compositing layer — a fixed element
+    // with backdrop-filter repaints as a stretched smear during mobile
+    // overscroll/rubber-band without one (founder: nav "stretches upward and
+    // glitches" at scroll-end). Paired with body overscroll-behavior in
+    // globals.css, which stops the bounce that triggered it.
     <nav
       aria-label="Primary mobile"
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-[rgba(244,242,238,0.92)] pb-[env(safe-area-inset-bottom)] backdrop-blur-nav md:hidden"
+      className="fixed inset-x-0 bottom-0 z-40 transform-gpu border-t border-border bg-[rgba(244,242,238,0.92)] pb-[env(safe-area-inset-bottom)] backdrop-blur-nav md:hidden"
     >
       {/* On immersive routes the pulled-up bar carries its own collapse grabber. */}
       {immersive && (
