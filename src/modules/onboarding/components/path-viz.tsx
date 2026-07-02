@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { motion } from 'framer-motion';
+import { motion, useInView } from 'framer-motion';
 import type { RevealMilestone } from '../reveal-data';
 import { useReducedMotionSafe } from './motion';
 
@@ -22,6 +22,13 @@ const KIND_META: Record<RevealMilestone['kind'], { glyph: string; color: string;
 
 export function PathViz({ milestones }: { milestones: RevealMilestone[] }) {
   const reduced = useReducedMotionSafe();
+  // The draw is THE peak moment — don't spend it off-screen. On mobile the
+  // route sits below the first-reading block, so hold the initial state until
+  // the viz actually scrolls into view (once), then draw. Reduced motion still
+  // renders the finished path immediately.
+  const ref = React.useRef<HTMLDivElement>(null);
+  const inView = useInView(ref, { once: true, amount: 0.25 });
+  const play = reduced || inView;
   const n = Math.max(milestones.length, 2);
 
   // Layout geometry: a gently meandering vertical spine.
@@ -48,7 +55,7 @@ export function PathViz({ milestones }: { milestones: RevealMilestone[] }) {
   const totalDuration = 1.6;
 
   return (
-    <div className="relative w-full overflow-visible" aria-hidden="true">
+    <div ref={ref} className="relative w-full overflow-visible" aria-hidden="true">
       <svg
         viewBox={`0 0 ${width} ${height}`}
         width="100%"
@@ -72,7 +79,7 @@ export function PathViz({ milestones }: { milestones: RevealMilestone[] }) {
           strokeWidth={3}
           strokeLinecap="round"
           initial={reduced ? { pathLength: 1 } : { pathLength: 0 }}
-          animate={{ pathLength: 1 }}
+          animate={play ? { pathLength: 1 } : { pathLength: 0 }}
           transition={
             reduced ? { duration: 0 } : { duration: totalDuration, ease: [0.4, 0, 0.2, 1] }
           }
@@ -85,7 +92,7 @@ export function PathViz({ milestones }: { milestones: RevealMilestone[] }) {
             <motion.g
               key={milestones[i]!.id}
               initial={reduced ? { opacity: 1, scale: 1 } : { opacity: 0, scale: 0.4 }}
-              animate={{ opacity: 1, scale: 1 }}
+              animate={play ? { opacity: 1, scale: 1 } : { opacity: 0, scale: 0.4 }}
               transition={
                 reduced ? { duration: 0 } : { delay, type: 'spring', stiffness: 260, damping: 18 }
               }

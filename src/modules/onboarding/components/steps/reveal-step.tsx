@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { motion } from 'framer-motion';
+import { motion, useInView } from 'framer-motion';
 import { Button, Callout, GaugeDial } from '@/components/ui';
 import { cn } from '@/lib/utils';
 import type { ClassLevel } from '@/contracts';
@@ -308,6 +308,12 @@ function HorizontalRoute({
   chapters: CurriculumChapter[];
   reduced: boolean;
 }) {
+  // Hold the draw until the route is actually on screen (the first-reading
+  // block above can push it below the fold) — the animation is the payoff,
+  // so it must not play to an empty theater.
+  const ref = React.useRef<HTMLDivElement>(null);
+  const inView = useInView(ref, { once: true, amount: 0.25 });
+  const play = reduced || inView;
   const nodes: Array<{ id: string; title: string; isReady: boolean }> = [
     ...chapters.map((c) => ({ ...c, isReady: false })),
     { id: 'exam-ready', title: 'Exam Ready', isReady: true },
@@ -327,7 +333,7 @@ function HorizontalRoute({
   const cx = (i: number) => PAD + i * NODE_SPACING;
 
   return (
-    <div className="overflow-x-auto" aria-hidden="true">
+    <div ref={ref} className="overflow-x-auto" aria-hidden="true">
       <svg
         viewBox={`0 0 ${SVG_W} ${SVG_H}`}
         width={SVG_W}
@@ -352,7 +358,7 @@ function HorizontalRoute({
           fill="none"
           strokeLinecap="round"
           initial={reduced ? { pathLength: 1 } : { pathLength: 0 }}
-          animate={{ pathLength: 1 }}
+          animate={play ? { pathLength: 1 } : { pathLength: 0 }}
           transition={
             reduced ? { duration: 0 } : { duration: LINE_DURATION, ease: 'easeOut' }
           }
@@ -377,7 +383,7 @@ function HorizontalRoute({
                 stroke={node.isReady ? 'var(--gauge-good)' : 'var(--color-accent)'}
                 strokeWidth={2}
                 initial={reduced ? false : { scale: 0, opacity: 0 }}
-                animate={{ scale: 1, opacity: 1 }}
+                animate={play ? { scale: 1, opacity: 1 } : { scale: 0, opacity: 0 }}
                 transition={
                   reduced
                     ? { duration: 0 }
@@ -396,7 +402,7 @@ function HorizontalRoute({
                 fill={node.isReady ? 'var(--gauge-good)' : 'var(--color-accent)'}
                 fontFamily="var(--font-mono, monospace)"
                 initial={reduced ? false : { opacity: 0 }}
-                animate={{ opacity: 1 }}
+                animate={play ? { opacity: 1 } : { opacity: 0 }}
                 transition={reduced ? { duration: 0 } : { delay: delay + 0.1, duration: 0.2 }}
               >
                 {node.isReady ? '★' : i + 1}
@@ -411,7 +417,7 @@ function HorizontalRoute({
                 fill="var(--color-text-secondary)"
                 fontFamily="var(--font-inter, sans-serif)"
                 initial={reduced ? false : { opacity: 0 }}
-                animate={{ opacity: 1 }}
+                animate={play ? { opacity: 1 } : { opacity: 0 }}
                 transition={reduced ? { duration: 0 } : { delay: delay + 0.15, duration: 0.2 }}
               >
                 {label}
