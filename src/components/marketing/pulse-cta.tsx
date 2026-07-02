@@ -31,8 +31,11 @@ export function PulseCta({
   const reduced = useReducedMotionSafe();
   return (
     <motion.div
+      // Two pulses draw the eye; forever is noise (an unpaused infinite loop
+      // also breaches the 5s auto-motion budget, WCAG 2.2.2). repeat:1 = two
+      // cycles, 4s total, then rest.
       animate={reduced ? {} : { scale: [1, 1.035, 1] }}
-      transition={reduced ? {} : { duration: 2, repeat: Infinity, ease: 'easeInOut' }}
+      transition={reduced ? {} : { duration: 2, repeat: 1, ease: 'easeInOut' }}
     >
       {priceKey ? (
         <CheckoutButton priceKey={priceKey} label={label} highlighted={variant === 'primary'} />

@@ -20,7 +20,9 @@ import { useReducedMotionSafe } from '@/lib/motion/use-reduced-motion-safe';
  * plain buttons). All color values flow from the design tokens.
  */
 export const buttonVariants = cva(
-  'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-btn font-sans font-medium transition-[color,background-color,border-color,box-shadow,filter] duration-fast ease-standard focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-bg disabled:pointer-events-none disabled:opacity-50',
+  // Machined press: the button DEPRESSES (1px + 1.5% compression, 140ms CSS) —
+  // machines depress, they never levitate. Zero-JS micro-interaction.
+  'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-btn font-sans font-medium transition-[color,background-color,border-color,box-shadow,filter,transform] duration-fast ease-standard focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-bg disabled:pointer-events-none disabled:opacity-50 active:translate-y-px active:scale-[0.985]',
   {
     variants: {
       variant: {
