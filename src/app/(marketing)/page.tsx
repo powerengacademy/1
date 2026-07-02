@@ -448,7 +448,9 @@ export default function HomePage() {
           <div className="relative rounded-lg border border-border bg-surface-1 p-8 shadow-card sm:p-12">
             <span aria-hidden className="pointer-events-none absolute inset-3 rounded-md border border-border" />
             {/* The ONE stamp on the site — it descends, compresses, settles dead. */}
-            <StampReveal>
+            {/* w-fit: the stamp's pre-fire state is scale(1.45) — on a full-width
+                block that phantom width dragged the page 8px wider on mobile. */}
+            <StampReveal className="mx-auto w-fit">
               <span className="block text-center font-serif text-display-1 font-semibold leading-none text-success-text">
                 Guaranteed.
               </span>
