@@ -46,7 +46,9 @@ export function AnswerFeedback({
 
   return (
     <motion.div className="mt-5 flex flex-col gap-3" {...motionProps}>
-      <Callout tone={correct ? 'live' : 'neutral'} role="status">
+      {/* GREEN when correct, AMBER when wrong (founder): the accent 'live'
+          wash read reddish on a right answer. */}
+      <Callout tone={correct ? 'success' : 'amber'} role="status">
         <span className="flex items-start gap-2.5">
           {correct && <AnswerCheckmark className="mt-0.5" />}
           <span>
