@@ -166,9 +166,15 @@ export function StepShell({
           // previously normal document flow, buried below the full option list with
           // no way to reach it without scrolling past everything). Static on sm+,
           // where the step fits comfortably without needing a fixed bar.
+          // SOLID face behind the buttons (sweep #19): the old single gradient
+          // faded to transparent exactly where the CTA's top half sat, so the
+          // underlying option cards' text bled through the disabled button and
+          // read as a rendering glitch. The fade now lives in its own thin strip
+          // ABOVE the solid footer.
           className={cn(
-            'fixed inset-x-0 bottom-0 z-30 flex flex-col gap-3 bg-gradient-to-t from-bg via-bg/95 to-transparent px-6 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-6',
-            'sm:static sm:mt-1 sm:bg-none sm:p-0',
+            'fixed inset-x-0 bottom-0 z-30 flex flex-col gap-3 bg-bg px-6 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-3',
+            'before:pointer-events-none before:absolute before:inset-x-0 before:-top-6 before:h-6 before:bg-gradient-to-t before:from-bg before:to-transparent',
+            'sm:static sm:mt-1 sm:bg-transparent sm:p-0 sm:before:hidden',
           )}
         >
           {footer}

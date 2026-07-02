@@ -55,6 +55,17 @@ export function StudyPlanCard({
         {message}
       </Callout>
 
+      {/* The message says "set an exam date" — give it a control (sweep #13:
+          the setter lives on /account but nothing here was clickable). */}
+      {countdown.daysUntilExam === null && !ready && (
+        <Link
+          href="/account"
+          className="mt-2 inline-flex min-h-[44px] w-fit items-center font-medium text-accent underline underline-offset-4"
+        >
+          Set your exam date →
+        </Link>
+      )}
+
       {/* One steering action: route to the ONE home (/learn), where the flow
           engine serves the actual next step. This is a pointer, not a second
           home — the message above says what to do; this is how you go do it. */}

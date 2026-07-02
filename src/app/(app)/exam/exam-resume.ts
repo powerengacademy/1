@@ -19,6 +19,10 @@ const KEY = 'pep:exam:standalone:v1';
 export interface ExamSnapshot {
   v: 1;
   attemptId: string;
+  /** Paper the attempt was assembled for (null = whole-class mix). A snapshot
+   *  from a DIFFERENT paper must never silently restore under the new paper's
+   *  heading (sweep #9: pick 4B mid-4A-attempt → old 4A set, clock burning). */
+  paperId?: string | null;
   /** Absolute wall-clock start (ms) — the timer derives remaining from this. */
   startedAtMs: number;
   durationSeconds: number;

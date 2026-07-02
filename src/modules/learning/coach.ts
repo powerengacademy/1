@@ -148,9 +148,15 @@ export function planTodaySession(input: CoachInput, budgetMin: number = SESSION_
       objectiveId: o.objectiveId,
       label: startWithLesson ? `Study & drill: ${o.title}` : `Practice: ${o.title}`,
       href: startWithLesson ? objectiveHref(o.objectiveId) : practiceHref(o.objectiveId),
+      // Index-aware (sweep #14): only ONE objective can be "your weakest" — the
+      // second item used to carry the identical sentence, a self-contradiction
+      // in the first viewport of /learn. Later items also name their section
+      // (the founder's labeling rule: an objective without context is ambiguous).
       reason: behind
         ? `Behind pace — ${o.sectionTitle} is heavily weighted, so it closes the most ground.`
-        : `Your weakest open objective (${Math.round(o.effectiveMastery)}%). Closing it lifts readiness.`,
+        : items.length === 0
+          ? `Your weakest open objective (${Math.round(o.effectiveMastery)}%). Closing it lifts readiness.`
+          : `Next weakest (${Math.round(o.effectiveMastery)}%) — ${o.sectionTitle}.`,
       estMinutes: mins,
     });
     spent += mins;
@@ -238,7 +244,9 @@ export function planWeek(input: CoachInput): WeeklyPlan {
   if (ranked.length === 0) {
     message = 'No open gaps this week — shift to timed mocks and spaced review to lock in your readiness.';
   } else if (objectivesPerWeek === null) {
-    message = `Focus on your ${focusObjectives.length} weakest objectives. Set an exam date to get a paced target.`;
+    // Names where the work LIVES (today's session queues it) instead of
+    // referencing a "weakest objectives" list that renders nowhere (sweep #13).
+    message = `Focus where mastery is lowest — today's session queues it for you. Set an exam date to get a paced target.`;
   } else if (behind) {
     message = `Behind pace: ~${objectivesPerWeek} objectives/week needed with ${weeksLeft} week${weeksLeft === 1 ? '' : 's'} left. Tighten to the heaviest-weighted topics or extend your date.`;
   } else {

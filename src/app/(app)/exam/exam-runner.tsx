@@ -187,7 +187,14 @@ export function ExamRunner({
     didRestoreRef.current = true;
     const snap = readExamSnapshot();
     const now = Date.now();
-    if (isResumable(snap, now)) {
+    // PAPER MATCH REQUIRED (sweep #9): a live snapshot from a DIFFERENT paper
+    // must never restore under this page's heading — picking 4B mid-4A-attempt
+    // used to silently resume the old 4A set with the clock still burning. A
+    // mismatched snapshot is discarded and this paper starts fresh. (Old
+    // snapshots without paperId are treated as whole-class mixes.)
+    const snapPaper = snap?.paperId ?? null;
+    const paperMatches = snapPaper === (config.paperId ?? null);
+    if (isResumable(snap, now) && paperMatches) {
       setQuestions(snap.questions);
       setAttemptId(snap.attemptId);
       setAnswers(snap.answers);
@@ -197,7 +204,7 @@ export function ExamRunner({
       setRemaining(remainingFromSnapshot(snap, now));
       setStarted(true);
     } else if (snap) {
-      clearExamSnapshot(); // stale/expired — don't leave it lying around
+      clearExamSnapshot(); // stale/expired/other-paper — don't leave it lying around
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -208,6 +215,7 @@ export function ExamRunner({
     writeExamSnapshot({
       v: 1,
       attemptId: examAttemptId,
+      paperId: config.paperId ?? null,
       startedAtMs: startRef.current,
       durationSeconds: config.durationSeconds,
       questions,
@@ -215,7 +223,7 @@ export function ExamRunner({
       flagged: [...flagged],
       index,
     });
-  }, [started, submitted, answers, flagged, index, questions, examAttemptId, config.durationSeconds]);
+  }, [started, submitted, answers, flagged, index, questions, examAttemptId, config.durationSeconds, config.paperId]);
 
   // Clear the snapshot once the attempt is submitted (it's done).
   React.useEffect(() => {

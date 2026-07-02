@@ -62,7 +62,9 @@ export const APP_NAV: NavItem[] = [
 export const MARKETING_NAV: NavItem[] = [
   { label: 'Courses', href: '/courses', iconKey: 'courses' },
   { label: 'Pricing', href: '/pricing', iconKey: 'pricing' },
-  { label: 'The Method', href: '/#method', iconKey: 'method' },
+  // /science holds the method content — the old '/#method' anchor no longer
+  // exists on the home page (sweep #12: dead nav control on every page).
+  { label: 'The Method', href: '/science', iconKey: 'method' },
   { label: 'Blog', href: '/blog', iconKey: 'blog' },
 ];
 

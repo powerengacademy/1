@@ -239,9 +239,14 @@ export function PracticeRunner({
             <p className="font-mono text-micro uppercase tracking-wide text-text-muted">
               Estimated mastery
             </p>
-            {/* Name the objective this readout is for — wrap up to 2 lines rather than
-                clipping mid-word (this is the one place the objective title lives now). */}
-            <p className="line-clamp-2 max-w-[15rem] text-label text-text-secondary" title={topicTitle}>
+            {/* Name the objective this readout is for. text-sm + leading-snug
+                (sweep #16): the 11px/lineHeight-1 label token inside line-clamp's
+                overflow-hidden shaved descenders on desktop and clipped mid-word
+                on mobile with only a hover tooltip — unreachable on touch. */}
+            <p
+              className="line-clamp-3 max-w-[15rem] text-sm leading-snug text-text-secondary sm:max-w-xs"
+              title={topicTitle}
+            >
               {topicTitle}
             </p>
             <p

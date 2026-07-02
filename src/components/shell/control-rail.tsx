@@ -199,8 +199,11 @@ export function ControlRail({
           )}
         </div>
 
-        {/* Collapsed: a centered expand control so the toggle is never lost. */}
-        {!visualExpanded && (
+        {/* Collapsed: a centered expand control so the toggle is never lost.
+            NOT on immersive routes (sweep #2): expansion is force-suppressed
+            there, so the button looked dead while silently flipping the
+            persisted nav cookie for every other page. */}
+        {!visualExpanded && !immersive && (
           <button
             type="button"
             onClick={toggleMode}
@@ -219,8 +222,8 @@ export function ControlRail({
           <button
             type="button"
             onClick={() => setPaletteOpen(true)}
-            aria-label="Jump to a page (Command-K)"
-            title="Jump ( ⌘K )"
+            aria-label="Jump to a page (Ctrl-K or Command-K)"
+            title="Jump ( Ctrl/⌘ K )"
             className={cn(
               'flex h-9 w-full items-center gap-2 rounded-md border border-border bg-surface-2 text-sm text-text-muted transition-colors duration-fast hover:text-text-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent',
               visualExpanded ? 'px-3' : 'justify-center px-0',
@@ -230,7 +233,16 @@ export function ControlRail({
             {visualExpanded && (
               <>
                 <span>Jump…</span>
-                <kbd className="ml-auto font-mono text-micro tracking-label text-text-muted">⌘K</kbd>
+                {/* Platform-aware shortcut (sweep #17): the founder is on
+                    Windows, where a hardcoded ⌘K glyph is permanently wrong. */}
+                <kbd
+                  className="ml-auto font-mono text-micro tracking-label text-text-muted"
+                  suppressHydrationWarning
+                >
+                  {typeof navigator !== 'undefined' && /mac/i.test(navigator.platform ?? '')
+                    ? '⌘K'
+                    : 'Ctrl K'}
+                </kbd>
               </>
             )}
           </button>

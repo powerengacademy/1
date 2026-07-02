@@ -79,8 +79,12 @@ export default function SciencePage() {
     <div className="contents">
       <JsonLd data={organizationJsonLd()} />
 
+      {/* Hero renders STATICALLY (sweep #20): every section of this page was
+          whileInView-gated (SSR at opacity:0), so pre-hydration — and for any
+          JS-blocked visitor — the whole page painted blank. The above-the-fold
+          hero must never be animation-gated. */}
       <Container as="section" className="pb-12 pt-12 text-center sm:pt-16">
-        <Reveal standalone className="mx-auto flex max-w-3xl flex-col items-center gap-5">
+        <div className="mx-auto flex max-w-3xl flex-col items-center gap-5">
           <Eyebrow>The science of learning</Eyebrow>
           <h1 className="font-serif text-display-1 font-semibold leading-tight text-text">
             Built on the science of how people actually learn.
@@ -90,7 +94,7 @@ export default function SciencePage() {
             opposite — a platform from a team of engineers and learning scientists, designed to teach
             the way the evidence says people actually retain hard, safety-critical material.
           </p>
-        </Reveal>
+        </div>
       </Container>
 
       <Container as="section" className="py-12 sm:py-16">

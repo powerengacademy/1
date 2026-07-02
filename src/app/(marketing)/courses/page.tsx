@@ -88,12 +88,13 @@ export default async function CoursesPage() {
           </EmptyState>
         ) : (
           <>
-            <RevealGroup
-              role="list"
-              className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3"
-            >
+            {/* Per-card standalone reveals (sweep #11): one RevealGroup gated ALL
+                7 cards on 20% of the ~3,500px GROUP being visible — on a phone
+                that's ~2 screens of blank catalog, and on short viewports the
+                threshold could never fire at all. Each card now reveals itself. */}
+            <div role="list" className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
               {courses.map((course) => (
-                <Reveal key={course.id} role="listitem" className="h-full">
+                <Reveal standalone key={course.id} role="listitem" className="h-full">
                   <Card padding="lg" className="flex h-full flex-col gap-3">
                     <div className="flex items-center justify-between gap-2">
                       <Badge tone="live" mono>
@@ -159,7 +160,7 @@ export default async function CoursesPage() {
               ))}
 
               {/* Practice-only subscription — a real way into the catalog. */}
-              <Reveal role="listitem" className="h-full">
+              <Reveal standalone role="listitem" className="h-full">
                 <Card padding="lg" className="flex h-full flex-col gap-3">
                   <div className="flex items-center justify-between gap-2">
                     <Badge tone="neutral" mono>
@@ -191,7 +192,7 @@ export default async function CoursesPage() {
 
               {/* 2nd + 1st class — in production. */}
               {(['2nd', '1st'] as const).map((cl) => (
-                <Reveal key={cl} role="listitem" className="h-full">
+                <Reveal standalone key={cl} role="listitem" className="h-full">
                   <Card variant="dashed" padding="lg" className="flex h-full flex-col gap-3">
                     <div className="flex items-center justify-between gap-2">
                       <Badge tone="neutral" mono>
@@ -212,7 +213,7 @@ export default async function CoursesPage() {
                   </Card>
                 </Reveal>
               ))}
-            </RevealGroup>
+            </div>
             <script
               type="application/ld+json"
               // eslint-disable-next-line react/no-danger -- static, server-generated JSON-LD

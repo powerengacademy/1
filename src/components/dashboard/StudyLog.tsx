@@ -65,10 +65,12 @@ export function StudyLog({ days }: { days: StudyDayEntry[] }) {
           </span>
         </div>
 
-        {/* Grid: 5 rows × 6 columns = 30 cells */}
+        {/* FIXED-size cells (sweep #3): `repeat(6, 1fr)` + aspect-square scaled
+            each day to 1/6 of the content width — ~330px grey squares in a
+            ~1,700px-tall wall on desktop. A contribution strip reads at ~28px. */}
         <div
-          className="grid gap-1.5"
-          style={{ gridTemplateColumns: 'repeat(6, 1fr)' }}
+          className="grid w-fit gap-1.5"
+          style={{ gridTemplateColumns: 'repeat(6, 1.75rem)' }}
           role="img"
           aria-label="30-day study activity"
         >
@@ -81,7 +83,7 @@ export function StudyLog({ days }: { days: StudyDayEntry[] }) {
                 <TooltipTrigger asChild>
                   <div
                     className={[
-                      'aspect-square rounded-sm transition-opacity hover:opacity-80',
+                      'h-7 w-7 rounded-sm transition-opacity hover:opacity-80',
                       fillClass,
                       isToday ? 'ring-2 ring-accent ring-offset-1' : '',
                     ].join(' ')}

@@ -96,14 +96,36 @@ export default async function CurriculumPage() {
  * DIRECTLY to this topic — descendants render their own rows, so a rolled-up
  * subtree count here would double-state what's already listed below.
  */
+/** True when this node or ANY descendant carries a lesson. */
+function subtreeHasLessons(node: SyllabusNode): boolean {
+  return node.lessons.length > 0 || node.children.some(subtreeHasLessons);
+}
+
+/** Total objectives (leaf topics) under a node — the honest rollup for headers. */
+function countLeaves(node: SyllabusNode): number {
+  if (node.children.length === 0) return 1;
+  return node.children.reduce((n, c) => n + countLeaves(c), 0);
+}
+
 function TopicRow({ node }: { node: SyllabusNode }) {
   const lessons = node.lessons.length;
   const hasLessons = lessons > 0;
+  const isHeader = node.children.length > 0;
+  // Sweep #15: section headers used to print "SOON" whenever THEY had no direct
+  // lesson — directly above children each marked "1 LESSON". A header is only
+  // "soon" when its whole subtree is empty; populated headers get a rollup.
+  const trailing = hasLessons
+    ? `${lessons} lesson${lessons === 1 ? '' : 's'}`
+    : isHeader
+      ? subtreeHasLessons(node)
+        ? `${countLeaves(node)} objectives`
+        : 'soon'
+      : 'soon';
   const rowInner = (
     <>
       <span className="text-body text-text">{node.topic.title}</span>
       <span className="shrink-0 font-mono text-micro uppercase tracking-wide text-text-muted">
-        {hasLessons ? `${lessons} lesson${lessons === 1 ? '' : 's'}` : 'soon'}
+        {trailing}
       </span>
     </>
   );
@@ -114,8 +136,11 @@ function TopicRow({ node }: { node: SyllabusNode }) {
         style={{ paddingLeft: `${node.depth * 16}px` }}
       >
         {hasLessons ? (
+          // Sweep #8: rows used to link to bare /learn, dumping the click on the
+          // generic home with the selection lost — the per-objective lesson
+          // route existed all along.
           <Link
-            href="/learn"
+            href={`/learn/${node.topic.id}`}
             className="flex min-h-[44px] items-center justify-between gap-3 rounded-md py-2 transition-colors hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
           >
             {rowInner}

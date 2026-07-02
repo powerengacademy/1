@@ -116,6 +116,16 @@ export function SessionPlanCard({ plan, weekMessage }: SessionPlanCardProps) {
       {weekMessage && (
         <p className="border-t border-border/60 pt-2 font-mono text-label uppercase tracking-label text-text-muted">
           {weekMessage}
+          {/* "Set an exam date" needs a control, not just a commandment (sweep
+              #13) — the setter lives on /account. */}
+          {/set an exam date/i.test(weekMessage) && (
+            <>
+              {' '}
+              <Link href="/account" className="normal-case text-accent underline underline-offset-4">
+                Set it →
+              </Link>
+            </>
+          )}
         </p>
       )}
     </Card>
