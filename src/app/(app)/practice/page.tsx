@@ -73,7 +73,7 @@ function ChamberNotice({
 export default async function PracticePage({
   searchParams,
 }: {
-  searchParams?: { topic?: string; unit?: string; mode?: string };
+  searchParams?: { topic?: string; unit?: string; focus?: string; mode?: string };
 }) {
   // Paywall (free = first lesson only). Gate BEFORE any loaders so a free account
   // never runs the heavy bank query — minimal compute for non-paying users.
@@ -162,37 +162,9 @@ export default async function PracticePage({
 
   const topic = typeof searchParams?.topic === 'string' ? searchParams.topic : undefined;
   const unitParam = typeof searchParams?.unit === 'string' ? searchParams.unit : undefined;
+  const focusWeak = searchParams?.focus === 'weak';
   const activeUnit = unitParam ? unitOptions.find((u) => u.id === unitParam) : undefined;
   const unitTopicIds = activeUnit ? new Set(activeUnit.topicIds) : null;
-
-  const scoped = topic
-    ? questions.filter((q) => q.topicId === topic)
-    : unitTopicIds
-      ? questions.filter((q) => unitTopicIds.has(q.topicId))
-      : questions;
-  // Bound the pool the client receives so one page load can't dump the whole
-  // bank (anti-scraping). The adaptive runner still picks within this set; a
-  // reload re-samples for fresh questions.
-  const pool = boundedPracticePool(scoped.length > 0 ? scoped : questions, SERVE_LIMITS.PRACTICE_POOL);
-  // A scope only "counts" when it actually narrowed the pool; an unknown
-  // ?topic/?unit silently falls back to the full pool, so don't claim it.
-  const activeTopicId = topic && scoped.length > 0 ? topic : undefined;
-  const activeUnitId = !topic && activeUnit && scoped.length > 0 ? activeUnit.id : undefined;
-  const scopeName = activeTopicId
-    ? topicTitles[activeTopicId]
-    : activeUnitId
-      ? activeUnit?.title
-      : undefined;
-  // A requested scope with no servable questions silently falls back to everything;
-  // explain it instead of confusing a learner who clicked "drill this".
-  const requestedButEmpty = Boolean(topic || unitParam) && scoped.length === 0;
-
-  const groupById = new Map(objectiveGroups.map((o) => [o.id, o.group]));
-  const unitPickerOptions: TopicOption[] = unitOptions.map((u) => ({
-    id: u.id,
-    title: u.title,
-    group: u.group,
-  }));
 
   const [avgMastery, initialMasteryByTopic, tutorAccess] = await Promise.all([
     loadAverageMastery(),
@@ -201,6 +173,51 @@ export default async function PracticePage({
     // the "Ask the Chief" affordance is hidden for them rather than leading to a wall.
     loadLessonAccess(course.id, profile?.targetPaper ?? null),
   ]);
+
+  // THE WEAK-SPOT SET (?focus=weak — the coach's Start Drill): every servable
+  // objective the learner has ATTEMPTED and not yet mastered, pooled together
+  // so one session rotates across exactly where they've been struggling.
+  const weakTopicIds = new Set(
+    Object.entries(initialMasteryByTopic ?? {})
+      .filter(([id, m]) => typeof m === 'number' && m > 0 && m < 65 && servable.has(id))
+      .map(([id]) => id),
+  );
+  const weakActive = focusWeak && weakTopicIds.size > 0;
+
+  const scoped = weakActive
+    ? questions.filter((q) => weakTopicIds.has(q.topicId))
+    : topic
+      ? questions.filter((q) => q.topicId === topic)
+      : unitTopicIds
+        ? questions.filter((q) => unitTopicIds.has(q.topicId))
+        : questions;
+  // Bound the pool the client receives so one page load can't dump the whole
+  // bank (anti-scraping). The adaptive runner still picks within this set; a
+  // reload re-samples for fresh questions.
+  const pool = boundedPracticePool(scoped.length > 0 ? scoped : questions, SERVE_LIMITS.PRACTICE_POOL);
+  // A scope only "counts" when it actually narrowed the pool; an unknown
+  // ?topic/?unit silently falls back to the full pool, so don't claim it.
+  const activeTopicId = !weakActive && topic && scoped.length > 0 ? topic : undefined;
+  const activeUnitId =
+    !weakActive && !topic && activeUnit && scoped.length > 0 ? activeUnit.id : undefined;
+  const scopeName = weakActive
+    ? 'your weak spots'
+    : activeTopicId
+      ? topicTitles[activeTopicId]
+      : activeUnitId
+        ? activeUnit?.title
+        : undefined;
+  // A requested scope with no servable questions silently falls back to everything;
+  // explain it instead of confusing a learner who clicked "drill this".
+  const requestedButEmpty =
+    (Boolean(topic || unitParam) && scoped.length === 0) || (focusWeak && !weakActive);
+
+  const groupById = new Map(objectiveGroups.map((o) => [o.id, o.group]));
+  const unitPickerOptions: TopicOption[] = unitOptions.map((u) => ({
+    id: u.id,
+    title: u.title,
+    group: u.group,
+  }));
   const canUseTutor = tutorAccess.hasAccess;
   const initialMastery = avgMastery ?? undefined;
 
@@ -228,7 +245,7 @@ export default async function PracticePage({
         // Re-mount when the drill scope changes so the runner re-initializes its
         // question from the NEW scoped pool (its `current` is a useState initializer that
         // otherwise only runs on first mount — the cause of "the question never changes").
-        key={activeTopicId ?? activeUnitId ?? 'all'}
+        key={weakActive ? 'weak' : (activeTopicId ?? activeUnitId ?? 'all')}
         questions={toPublicQuestions(pool)}
         topicTitles={topicTitles}
         topicGroups={Object.fromEntries(groupById)}

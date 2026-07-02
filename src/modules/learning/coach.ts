@@ -91,16 +91,25 @@ export interface SessionPlan {
 function objectiveHref(id: string): string {
   return `/learn/${id}`;
 }
-function practiceHref(id: string): string {
-  return `/practice?topic=${id}`;
+/** Attempted-weak drills land in the ASSEMBLED weak-spot set (practice pools
+ *  every struggling objective together); untouched objectives keep their
+ *  single-topic scope. */
+function practiceHref(id: string, assembled: boolean): string {
+  return assembled ? '/practice?focus=weak' : `/practice?topic=${id}`;
 }
 
-/** Weakest-first, weighted: closing a heavy weak objective lifts readiness most. */
+/** Weakest-first, weighted — but ATTEMPTED weak spots always outrank untouched
+ *  material (founder: the plan surfaced unrelated never-seen drills instead of
+ *  where the learner is actually struggling; untouched mastery reads 0 and was
+ *  sorting ahead of a real 54% weak area). Untouched objectives belong to path
+ *  continuation and only fill leftover budget. */
 function focusOrder(objs: CoachObjective[]): CoachObjective[] {
+  const rank = (o: CoachObjective) => (o.band === 'untouched' ? 1 : 0);
   return objs
     .filter((o) => o.servable && o.effectiveMastery < READINESS_TARGET && o.band !== 'solid')
     .sort(
       (a, b) =>
+        rank(a) - rank(b) ||
         a.effectiveMastery - b.effectiveMastery ||
         Math.max(0, b.weight) - Math.max(0, a.weight) ||
         (a.objectiveId < b.objectiveId ? -1 : 1),
@@ -145,11 +154,14 @@ export function planTodaySession(input: CoachInput, budgetMin: number = SESSION_
     // that re-read loop was the post-completion "treadmill". Learn mode stays one tap
     // away via the mode switcher for anyone who wants to re-read.
     const startWithLesson = o.hasLesson && o.band === 'untouched';
+    // Attempted-but-weak drills go to the assembled weak-spot set so one tap
+    // covers everything the learner is struggling with (founder 1.4b).
+    const assembled = !startWithLesson && o.band !== 'untouched';
     items.push({
       type: startWithLesson ? 'lesson' : o.band === 'confirm' ? 'confirm' : 'practice',
       objectiveId: o.objectiveId,
       label: startWithLesson ? `Study & drill: ${o.title}` : `Practice: ${o.title}`,
-      href: startWithLesson ? objectiveHref(o.objectiveId) : practiceHref(o.objectiveId),
+      href: startWithLesson ? objectiveHref(o.objectiveId) : practiceHref(o.objectiveId, assembled),
       // Index-aware (sweep #14): only ONE objective can be "your weakest" — the
       // second item used to carry the identical sentence, a self-contradiction
       // in the first viewport of /learn. Later items also name their section
@@ -276,8 +288,9 @@ export function remediationFor(input: {
   return {
     objectiveId: input.objectiveId,
     misconceptionPrompt: `The learner just missed a question on "${input.title}" (${input.sectionTitle}). Identify the most likely misconception behind a wrong answer here, re-teach the underlying principle in two or three plain sentences grounded in this objective's lesson, then pose ONE fresh question that targets exactly that misconception. Do not repeat the missed question.`,
-    reteachHref: input.hasLesson ? objectiveHref(input.objectiveId) : practiceHref(input.objectiveId),
-    followUpHref: practiceHref(input.objectiveId),
+    // Remediation is per-objective by definition — never the assembled set.
+    reteachHref: input.hasLesson ? objectiveHref(input.objectiveId) : practiceHref(input.objectiveId, false),
+    followUpHref: practiceHref(input.objectiveId, false),
     strategy: 'reteach_then_targeted_followup',
   };
 }
