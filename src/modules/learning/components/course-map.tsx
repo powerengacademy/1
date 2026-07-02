@@ -196,17 +196,22 @@ function ClimbNode({
         {state === 'needs_review' && (
           <span className="absolute -top-0.5 -right-0.5 h-3 w-3 rounded-full bg-amber-400 ring-2 ring-bg" />
         )}
-        {/* Resume "Start" pip below circle */}
+      </span>
+      {/* Visible caption (sweep #5): an unlabeled circle forced a tap just to
+          find out what it was. bg-bg masks the spine line running behind the
+          text. aria-hidden — the interactive wrapper carries the full label. */}
+      <span
+        aria-hidden="true"
+        className="flex max-w-[230px] flex-col items-center gap-0.5 rounded bg-bg px-1.5 text-center"
+      >
         {o.isResume && (
-          <span className="absolute -bottom-5 left-1/2 -translate-x-1/2 whitespace-nowrap font-mono text-[12px] font-semibold uppercase tracking-widest text-accent">
-            Start
+          <span className="font-mono text-[11px] font-semibold uppercase tracking-widest text-accent">
+            Start here
           </span>
         )}
-      </span>
-      {/* Screen-reader label */}
-      <span className="sr-only">
-        {o.title} — {label}
-        {o.servable ? `, ${o.mastery}% mastery` : ''}
+        <span className="line-clamp-2 text-[11px] leading-tight text-text-secondary">
+          {o.title}
+        </span>
       </span>
     </>
   );
@@ -217,7 +222,7 @@ function ClimbNode({
         <Tooltip>
           <TooltipTrigger asChild>
             <div
-              className="flex min-h-[44px] min-w-[44px] cursor-not-allowed items-center justify-center opacity-60"
+              className="flex min-h-[44px] min-w-[44px] cursor-not-allowed flex-col items-center justify-center gap-1 opacity-60"
               aria-disabled="true"
               aria-label={`${o.title} — ${label} (not yet available)`}
             >
@@ -238,7 +243,7 @@ function ClimbNode({
       href={`/learn/${o.objectiveId}`}
       onClick={() => onNodeClick?.(o.objectiveId)}
       className={cn(
-        'flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full',
+        'flex min-h-[44px] min-w-[44px] flex-col items-center justify-center gap-1 rounded-xl',
         'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-bg',
       )}
       aria-label={`${o.title} — ${label}, ${o.mastery}% mastery`}
@@ -433,6 +438,17 @@ function MapTile({
     </div>
   );
 
+  // Visible tile caption (sweep #5): unlabeled squares made the map a guessing
+  // game — hover was the only way to identify a tile, which touch never gets.
+  const caption = (
+    <span
+      aria-hidden="true"
+      className="line-clamp-2 w-full text-center text-[11px] leading-tight text-text-secondary"
+    >
+      {o.title}
+    </span>
+  );
+
   if (!o.servable) {
     return (
       <TooltipProvider>
@@ -449,6 +465,7 @@ function MapTile({
                   Start
                 </span>
               )}
+              {caption}
             </div>
           </TooltipTrigger>
           <TooltipContent>{tooltipContent}</TooltipContent>
@@ -485,6 +502,7 @@ function MapTile({
                 Start
               </span>
             )}
+            {caption}
           </Link>
         </TooltipTrigger>
         <TooltipContent>{tooltipContent}</TooltipContent>
@@ -551,9 +569,9 @@ function MapSectionBand({
         </span>
       </div>
 
-      {/* Objective tiles */}
+      {/* Objective tiles — min column width fits the visible captions. */}
       <motion.div
-        className="grid grid-cols-[repeat(auto-fill,minmax(64px,1fr))] gap-2"
+        className="grid grid-cols-[repeat(auto-fill,minmax(96px,1fr))] gap-x-2 gap-y-4"
         variants={containerVariants}
         initial="initial"
         animate="enter"
@@ -622,41 +640,44 @@ export function CourseMap({
 }: CourseMapProps) {
   const reduced = useReducedMotionSafe();
 
-  /**
-   * Breakpoint detection: when `view` is not forced, default to CLIMB on
-   * narrow viewports and MAP on wider ones. We use a CSS-driven approach
-   * (hidden sentinel elements) to avoid layout thrash and keep SSR-safe.
-   * If `view` is explicitly provided we skip the detection entirely.
-   */
-  const [activeView, setActiveView] = React.useState<'climb' | 'map'>(
-    view ?? 'climb',
-  );
-
-  React.useEffect(() => {
-    if (view) {
-      setActiveView(view);
-      return;
-    }
-    const mq = window.matchMedia('(min-width: 640px)');
-    setActiveView(mq.matches ? 'map' : 'climb');
-    const handler = (e: MediaQueryListEvent): void =>
-      setActiveView(e.matches ? 'map' : 'climb');
-    mq.addEventListener('change', handler);
-    return () => mq.removeEventListener('change', handler);
-  }, [view]);
-
-  if (activeView === 'map') {
+  // Forced view (the first-login zones pass one explicitly) — render just it.
+  if (view === 'map') {
     return (
       <MapView sections={sections} onNodeClick={onNodeClick} reduced={reduced} />
     );
   }
+  if (view === 'climb') {
+    return (
+      <ClimbView
+        sections={sections}
+        summitLabel={summitLabel}
+        onNodeClick={onNodeClick}
+        reduced={reduced}
+      />
+    );
+  }
 
+  /**
+   * Breakpoint default (sweep #1): render BOTH views gated by CSS. The old
+   * matchMedia-in-an-effect default meant desktop SSR/first paint showed the
+   * ~10k-px CLIMB trail, then snapped to MAP after hydration — a visible
+   * layout flash on every /learn load. display:none subtrees paint nothing
+   * and aren't focusable, so each width sees exactly one view from the very
+   * first server-rendered frame.
+   */
   return (
-    <ClimbView
-      sections={sections}
-      summitLabel={summitLabel}
-      onNodeClick={onNodeClick}
-      reduced={reduced}
-    />
+    <>
+      <div className="sm:hidden">
+        <ClimbView
+          sections={sections}
+          summitLabel={summitLabel}
+          onNodeClick={onNodeClick}
+          reduced={reduced}
+        />
+      </div>
+      <div className="hidden sm:block">
+        <MapView sections={sections} onNodeClick={onNodeClick} reduced={reduced} />
+      </div>
+    </>
   );
 }

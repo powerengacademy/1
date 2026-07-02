@@ -118,13 +118,14 @@ export default async function LearnPage() {
         {/* Two-column on desktop. NOT sticky (founder): "Your class" and "Today's
             session" scroll together as one page — the old sticky rail made the
             columns move independently. Single stacked column on mobile. */}
-        {/* Mobile-first ordering (rank 3): the single next-best action (Today's plan,
-            in the RIGHT column) leads on mobile so it's unmissable in the thumb zone;
-            the readiness rail follows. Desktop restores the grid — readiness left,
-            plan right. `order` drives both the mobile flex stack and grid placement. */}
+        {/* Mobile ordering (sweep #10): today's plan leads (thumb-zone next-best
+            action), identity + readiness second, and the course map — thousands
+            of pixels of CLIMB trail — LAST, so readiness is never buried under
+            it. Desktop uses explicit grid placement: identity left (spans both
+            rows), plan row 1 right, map row 2 right. */}
         <div className="flex flex-col gap-6 lg:grid lg:grid-cols-[minmax(0,360px)_minmax(0,1fr)] lg:gap-8">
-          {/* LEFT COLUMN — class identity + readiness; scrolls with the page. */}
-          <div className="order-2 lg:order-1">
+          {/* IDENTITY + READINESS — scrolls with the page. */}
+          <div className="order-2 lg:col-start-1 lg:row-start-1 lg:row-span-2">
             <div className="flex flex-col gap-5">
               <div className="flex min-w-0 flex-col gap-1.5">
                 <Eyebrow>Your class</Eyebrow>
@@ -230,9 +231,8 @@ export default async function LearnPage() {
             </div>
           </div>
 
-          {/* RIGHT COLUMN — today's plan, exam room, the path. Scrolls with the page.
-              order-1 on mobile surfaces the primary action first. */}
-          <div className="order-1 flex min-w-0 flex-col gap-6 lg:order-2">
+          {/* TODAY'S PLAN + EXAM ROOM — first on mobile (primary action). */}
+          <div className="order-1 flex min-w-0 flex-col gap-6 lg:col-start-2 lg:row-start-1">
             {/* TODAY — Adaptive session plan card (spec Part 6.5) */}
             <SessionPlanCard plan={today} weekMessage={week.message} />
 
@@ -256,22 +256,22 @@ export default async function LearnPage() {
                 </Button>
               </div>
             </Card>
-
-            {/* Course map */}
-            {path.sections.length > 0 && (
-              <div className="flex flex-col gap-3">
-                <div className="flex items-center justify-between gap-3">
-                  <h2 className="font-serif text-h3 font-semibold text-text">
-                    Your path to {classLabel}
-                  </h2>
-                  <span className="font-mono text-micro uppercase tracking-wide text-text-muted">
-                    {path.solidObjectives} / {path.totalObjectives} solid
-                  </span>
-                </div>
-                <CourseMap sections={path.sections} summitLabel={summitLabel} />
-              </div>
-            )}
           </div>
+
+          {/* COURSE MAP — its own block so mobile can push it below readiness. */}
+          {path.sections.length > 0 && (
+            <div className="order-3 flex min-w-0 flex-col gap-3 lg:col-start-2 lg:row-start-2">
+              <div className="flex items-center justify-between gap-3">
+                <h2 className="font-serif text-h3 font-semibold text-text">
+                  Your path to {classLabel}
+                </h2>
+                <span className="font-mono text-micro uppercase tracking-wide text-text-muted">
+                  {path.solidObjectives} / {path.totalObjectives} solid
+                </span>
+              </div>
+              <CourseMap sections={path.sections} summitLabel={summitLabel} />
+            </div>
+          )}
         </div>
       </div>
     </section>

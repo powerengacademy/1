@@ -17,6 +17,9 @@ export interface ObjectiveOption {
   title: string;
   /** Group header: "Paper {code} · {section title}" (PanGlobal unit). */
   group: string;
+  /** Paper this objective sits under (via its section), for paper-level scoping. */
+  paperId: string | null;
+  paperCode: string | null;
 }
 
 /**
@@ -41,7 +44,13 @@ export async function loadObjectiveOptions(courseId: string): Promise<ObjectiveO
       const group = [code ? `Paper ${code}` : null, section?.title ?? null]
         .filter(Boolean)
         .join(' · ');
-      return { id: t.id, title: t.title, group: group || 'Your class' };
+      return {
+        id: t.id,
+        title: t.title,
+        group: group || 'Your class',
+        paperId: section?.paperId ?? null,
+        paperCode: code ?? null,
+      };
     })
     .sort((a, b) => (a.group === b.group ? 0 : a.group.localeCompare(b.group)));
 }

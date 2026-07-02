@@ -334,6 +334,7 @@ export async function getLearningOverview(): Promise<LearningOverview> {
         title: oi.title,
         sectionId: s.id,
         sectionTitle: s.title,
+        paperCode,
         band: classifyObjective(eff, oi.attempts),
         mastery: oi.mastery,
         effectiveMastery: eff,

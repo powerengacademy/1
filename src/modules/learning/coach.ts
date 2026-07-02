@@ -45,6 +45,8 @@ export interface CoachObjective {
   title: string;
   sectionId: string;
   sectionTitle: string;
+  /** Paper code (e.g. "4A") when the section belongs to one — labels reasons. */
+  paperCode?: string | null;
   band: Band;
   mastery: number;
   effectiveMastery: number;
@@ -153,10 +155,10 @@ export function planTodaySession(input: CoachInput, budgetMin: number = SESSION_
       // in the first viewport of /learn. Later items also name their section
       // (the founder's labeling rule: an objective without context is ambiguous).
       reason: behind
-        ? `Behind pace — ${o.sectionTitle} is heavily weighted, so it closes the most ground.`
+        ? `Behind pace — ${o.paperCode ? `Paper ${o.paperCode} · ` : ''}${o.sectionTitle} is heavily weighted, so it closes the most ground.`
         : items.length === 0
           ? `Your weakest open objective (${Math.round(o.effectiveMastery)}%). Closing it lifts readiness.`
-          : `Next weakest (${Math.round(o.effectiveMastery)}%) — ${o.sectionTitle}.`,
+          : `Next weakest (${Math.round(o.effectiveMastery)}%) — ${o.paperCode ? `Paper ${o.paperCode} · ` : ''}${o.sectionTitle}.`,
       estMinutes: mins,
     });
     spent += mins;

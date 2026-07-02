@@ -43,6 +43,9 @@ interface PracticeRunnerProps {
   /** Candidate question pool. May be the in-memory sample set or the verified bank. */
   questions: PublicQuestion[];
   topicTitles: Record<string, string>;
+  /** topicId -> "Paper {code} · {section}" syllabus context for the readout —
+   *  a bare objective title is ambiguous across a whole class (founder). */
+  topicGroups?: Record<string, string>;
   /** True when these are unverified in-memory demo questions (shows a banner). */
   isSample: boolean;
   /** Persisted starting mastery (0-100); falls back to the default when absent. */
@@ -77,6 +80,7 @@ interface SessionStats {
 export function PracticeRunner({
   questions,
   topicTitles,
+  topicGroups,
   isSample,
   initialMastery,
   initialMasteryByTopic,
@@ -249,6 +253,13 @@ export function PracticeRunner({
             >
               {topicTitle}
             </p>
+            {/* Syllabus context (sweep #4): which paper + PanGlobal unit this
+                objective belongs to — a bare title is ambiguous across a class. */}
+            {topicGroups?.[current.topicId] && (
+              <p className="max-w-[15rem] truncate font-mono text-[11px] uppercase tracking-wide text-text-muted sm:max-w-xs">
+                {topicGroups[current.topicId]}
+              </p>
+            )}
             <p
               className={`font-mono text-xl font-bold tabular-nums ${MASTERY_TEXT_TONE[masteryTone(currentMastery)]}`}
             >

@@ -10,6 +10,7 @@ import { loadQuestions } from '@/modules/practice/data/questions';
 import { getProfile } from '@/modules/auth';
 import { getPublishedCourseByClass, listPapersForCourse, listTopicsForCourse } from '@/modules/catalog';
 import { ExamRunner } from './exam-runner';
+import { ExamResumeRow } from './exam-resume-row';
 import { loadAnyAccess } from '@/modules/payments/access';
 import { UpgradeWall } from '@/modules/payments/components/upgrade-wall';
 
@@ -93,6 +94,9 @@ export default async function ExamPage({
           title="Which paper are you sitting?"
           sub="The real exam is one paper at a time — pick yours and the simulator assembles it at the real weightings. Or rehearse the whole class mixed."
         />
+        {/* Live-attempt notice — an in-progress snapshot would be silently
+            discarded by starting a different paper; surface it first. */}
+        <ExamResumeRow papers={papers.map((p) => ({ id: p.id, code: p.code }))} />
         <div className="flex max-w-xl flex-col gap-3">
           {papers.map((p) => (
             <Button key={p.id} asChild variant="ghost" className="justify-start">
