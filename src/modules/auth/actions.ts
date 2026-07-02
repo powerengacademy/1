@@ -22,6 +22,8 @@ import {
 } from './diagnostic';
 import { selectRows, updateRow, upsertRows } from './db';
 import { captureServerEvent } from '@/lib/analytics/capture';
+import { reportServerError } from '@/lib/monitoring/report';
+import { SITE } from '@/contracts';
 import { checkRateLimit, clientIp } from '@/lib/security/rate-limit';
 import { captureDeviceSession, clearActiveHolds } from '@/lib/security/account-integrity';
 import { syncAccessWindowToExamDate } from '@/modules/payments/fulfillment';
@@ -49,8 +51,12 @@ function getString(form: FormData, key: string): string {
   return typeof v === 'string' ? v : '';
 }
 
-/** Absolute site origin for email redirect links (prefers configured site URL). */
+/** Absolute site origin for email redirect links. In PRODUCTION this is always
+ *  the canonical domain — prod auth logs showed reset links being built from a
+ *  stale NEXT_PUBLIC_SITE_URL (the retired powerengineerpro.ca), so auth links
+ *  never trust that env in prod. Dev/preview keep the env/header behavior. */
 function siteOrigin(): string {
+  if (process.env.NODE_ENV === 'production') return SITE.url.replace(/\/+$/, '');
   const fromEnv = process.env.NEXT_PUBLIC_SITE_URL;
   if (fromEnv) return fromEnv.replace(/\/$/, '');
   const h = headers();
@@ -192,9 +198,15 @@ export async function requestPasswordReset(
   }
 
   const supabase = createAuthClient();
-  await supabase.auth.resetPasswordForEmail(parsed.data.email, {
+  const { error } = await supabase.auth.resetPasswordForEmail(parsed.data.email, {
     redirectTo: `${siteOrigin()}/auth/callback?next=/reset-password`,
   });
+  // The USER copy stays neutral (no enumeration) — but a delivery-side failure
+  // (e.g. Supabase SMTP 535 when the Resend key rotated) must never vanish:
+  // it broke every reset silently until a learner reported it.
+  if (error) {
+    reportServerError(error, { boundary: 'auth/forgot-password', stage: 'resetPasswordForEmail' });
+  }
 
   // Neutral response regardless of whether the email exists (no enumeration).
   return {
