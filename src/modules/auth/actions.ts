@@ -11,6 +11,8 @@ import {
   forgotPasswordSchema,
   loginSchema,
   magicLinkSchema,
+  phoneRequestSchema,
+  phoneVerifySchema,
   resetPasswordSchema,
   signupSchema,
   updateProfileSchema,
@@ -168,6 +170,93 @@ export async function signInWithMagicLink(_prev: ActionState, form: FormData): P
   if (error) return { ok: false, error: error.message };
 
   return { ok: true, message: 'Magic link sent. Check your email to sign in.' };
+}
+
+/**
+ * OAuth sign-in/up (Google / Apple). The SSR client stores the PKCE verifier in
+ * cookies and returns the provider consent URL; we redirect the browser there.
+ * The provider returns to /auth/callback?code=..., which exchanges the session
+ * (same route email links use). New users get a profile via the DB trigger.
+ */
+export async function signInWithOAuthProvider(form: FormData): Promise<void> {
+  if (!isSupabaseConfigured) redirect('/login?error=auth_callback');
+  const provider = getString(form, 'provider');
+  if (provider !== 'google' && provider !== 'apple') redirect('/login');
+  const nextRaw = getString(form, 'next');
+  const next = nextRaw.startsWith('/') ? nextRaw : '/academy';
+
+  const supabase = createAuthClient();
+  const { data, error } = await supabase.auth.signInWithOAuth({
+    provider,
+    options: { redirectTo: `${siteOrigin()}/auth/callback?next=${encodeURIComponent(next)}` },
+  });
+  if (error || !data?.url) {
+    reportServerError(error ?? new Error('OAuth returned no URL'), {
+      boundary: 'auth/oauth',
+      stage: provider,
+    });
+    redirect('/login?error=auth_callback');
+  }
+  redirect(data.url);
+}
+
+/** Phone sign-in step 1: text a 6-digit code (creates the account on first use). */
+export async function requestPhoneOtp(_prev: ActionState, form: FormData): Promise<ActionState> {
+  if (!isSupabaseConfigured) return NOT_CONFIGURED;
+
+  const parsed = phoneRequestSchema.safeParse({ phone: getString(form, 'phone') });
+  if (!parsed.success) {
+    return { ok: false, error: parsed.error.errors[0]?.message ?? 'Enter a valid phone number' };
+  }
+
+  // Each call sends an SMS — cap per IP (fail-open), same posture as magic links.
+  const rl = await checkRateLimit(`phoneotp:${clientIp(headers())}`, 5, 300);
+  if (!rl.allowed) {
+    return { ok: false, error: 'Too many requests. Please wait a few minutes, then try again.' };
+  }
+
+  const supabase = createAuthClient();
+  const { error } = await supabase.auth.signInWithOtp({ phone: parsed.data.phone });
+  if (error) {
+    // Surfaced verbatim on purpose: "unsupported phone provider" means SMS is
+    // not configured in Supabase yet, and hiding that just burns support time.
+    reportServerError(error, { boundary: 'auth/phone', stage: 'signInWithOtp' });
+    return { ok: false, error: error.message };
+  }
+  return { ok: true, message: 'Code sent — check your phone.' };
+}
+
+/** Phone sign-in step 2: verify the code and start the session. */
+export async function verifyPhoneOtp(_prev: ActionState, form: FormData): Promise<ActionState> {
+  if (!isSupabaseConfigured) return NOT_CONFIGURED;
+
+  const parsed = phoneVerifySchema.safeParse({
+    phone: getString(form, 'phone'),
+    token: getString(form, 'token'),
+  });
+  if (!parsed.success) {
+    return { ok: false, error: parsed.error.errors[0]?.message ?? 'Invalid code' };
+  }
+
+  const rl = await checkRateLimit(`phoneverify:${clientIp(headers())}`, 12, 300);
+  if (!rl.allowed) {
+    return { ok: false, error: 'Too many attempts. Please wait a few minutes, then try again.' };
+  }
+
+  const supabase = createAuthClient();
+  const { data, error } = await supabase.auth.verifyOtp({
+    phone: parsed.data.phone,
+    token: parsed.data.token,
+    type: 'sms',
+  });
+  if (error) return { ok: false, error: error.message };
+
+  await captureServerEvent({ event: 'signin_completed', userId: data.user?.id ?? null });
+  await captureDeviceSession(data.user?.id ?? null);
+
+  const next = getString(form, 'next');
+  revalidatePath('/', 'layout');
+  redirect(next && next.startsWith('/') ? next : '/academy');
 }
 
 /**

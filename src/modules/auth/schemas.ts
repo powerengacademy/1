@@ -31,6 +31,18 @@ export type SignupInput = z.infer<typeof signupSchema>;
 export const magicLinkSchema = z.object({ email: emailSchema });
 export type MagicLinkInput = z.infer<typeof magicLinkSchema>;
 
+/** Phone sign-in — E.164 international format (what Supabase SMS OTP expects). */
+export const phoneSchema = z
+  .string()
+  .trim()
+  .transform((v) => v.replace(/[\s()-]/g, ''))
+  .pipe(z.string().regex(/^\+[1-9]\d{7,14}$/, 'Use international format, e.g. +1 403 555 1234'));
+export const phoneRequestSchema = z.object({ phone: phoneSchema });
+export const phoneVerifySchema = z.object({
+  phone: phoneSchema,
+  token: z.string().trim().regex(/^\d{6}$/, 'Enter the 6-digit code from the text message'),
+});
+
 /** "Forgot password" — request a reset link for an email. */
 export const forgotPasswordSchema = z.object({ email: emailSchema });
 export type ForgotPasswordInput = z.infer<typeof forgotPasswordSchema>;

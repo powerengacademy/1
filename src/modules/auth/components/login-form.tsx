@@ -9,6 +9,7 @@ import { Callout, Input } from '@/components/ui';
 import { signInWithMagicLink, signInWithPassword, type ActionState } from '../actions';
 import { loginSchema, type LoginInput } from '../schemas';
 import { SubmitButton } from './submit-button';
+import { AuthProviders } from './auth-providers';
 
 const initial: ActionState = { ok: true };
 
@@ -49,6 +50,8 @@ export function LoginForm({ next, hadError }: { next?: string; hadError?: boolea
           {magicState.message}
         </Callout>
       )}
+
+      <AuthProviders next={next} />
 
       {showMagic ? (
         <form action={magicAction} className="flex flex-col gap-4" noValidate>
