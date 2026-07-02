@@ -8,6 +8,26 @@ import { Button, OptionButton, OptionGroup } from '@/components/ui';
 import { cn } from '@/lib/utils';
 import { useReducedMotionSafe } from '@/lib/motion/use-reduced-motion-safe';
 import { FUNNEL_QUESTIONS } from '@/data/funnel-questions';
+import type { Variants } from 'framer-motion';
+import { EASE_MACHINE, EASE_PRESS, reduce } from './motion';
+
+/** §4.4 verdict beats — panel presses in, teaching staggers, edge strikes. */
+const verdictPanel: Variants = {
+  initial: { opacity: 0, y: 12 },
+  enter: {
+    opacity: 1,
+    y: 0,
+    transition: { duration: 0.38, ease: EASE_PRESS, when: 'beforeChildren', staggerChildren: 0.06 },
+  },
+};
+const verdictLine: Variants = {
+  initial: { opacity: 0, y: 6 },
+  enter: { opacity: 1, y: 0, transition: { duration: 0.25, ease: EASE_MACHINE } },
+};
+const verdictEdge: Variants = {
+  initial: { scaleY: 0 },
+  enter: { scaleY: 1, transition: { duration: 0.3, ease: EASE_MACHINE, delay: 0.1 } },
+};
 
 /**
  * HomeSampleQuestion — SHOW the teaching, don't describe it (the competitor
@@ -77,43 +97,70 @@ export function HomeSampleQuestion() {
         })}
       </OptionGroup>
 
+      {/* THE VERDICT — three beats, ≤0.55s total, a machine responding (not a
+          performance): the option press (CSS) → the panel presses in with its
+          teaching staggering line by line, CTA last (heat lands last) → the
+          edge rule strikes down the left flank. Reset is instant (no exit
+          theater). Mount is user-initiated within 500ms of the tap → CLS-exempt. */}
       <AnimatePresence>
         {revealed && (
           <motion.div
             key="feedback"
-            initial={reduced ? false : { opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.25 }}
+            initial="initial"
+            animate="enter"
+            variants={reduced ? reduce(verdictPanel) : verdictPanel}
             className={cn(
-              'flex flex-col gap-3 rounded-md border-l-[3px] px-4 py-3',
-              correct ? 'border-l-success bg-success-soft' : 'border-l-accent bg-accent-soft',
+              'relative flex flex-col gap-3 overflow-hidden rounded-md py-3 pl-[19px] pr-4',
+              correct ? 'bg-success-soft' : 'bg-accent-soft',
             )}
             role="status"
           >
-            <p className="text-body font-semibold text-text">
+            <motion.span
+              aria-hidden="true"
+              variants={reduced ? reduce(verdictEdge) : verdictEdge}
+              className={cn(
+                'absolute inset-y-0 left-0 w-[3px] origin-top',
+                correct ? 'bg-success' : 'bg-accent',
+              )}
+            />
+            <motion.p
+              variants={reduced ? reduce(verdictLine) : verdictLine}
+              className="text-body font-semibold text-text"
+            >
               {correct
                 ? 'Solid — and notice you still get the full breakdown, not just a checkmark.'
                 : "Good — that's a known trap, and here's exactly why it caught you."}
-            </p>
-            <p className="text-[14px] leading-normal text-text-secondary">
+            </motion.p>
+            <motion.p
+              variants={reduced ? reduce(verdictLine) : verdictLine}
+              className="text-[14px] leading-normal text-text-secondary"
+            >
               <span className="font-semibold text-text">Why the correct answer is right: </span>
               {QUESTION.explanation}
-            </p>
+            </motion.p>
             {distractorNote && (
-              <p className="text-[14px] leading-normal text-text-secondary">
+              <motion.p
+                variants={reduced ? reduce(verdictLine) : verdictLine}
+                className="text-[14px] leading-normal text-text-secondary"
+              >
                 <span className="font-semibold text-text">
                   Why your specific choice is a common mistake:{' '}
                 </span>
                 {distractorNote}
-              </p>
+              </motion.p>
             )}
-            <p className="text-[14px] leading-normal text-text-muted">
+            <motion.p
+              variants={reduced ? reduce(verdictLine) : verdictLine}
+              className="text-[14px] leading-normal text-text-muted"
+            >
               A score report tells you <em>that</em> you missed it. Teaching tells you{' '}
               <em>why</em> — for every wrong answer, on every question.
-            </p>
-            <Button asChild size="lg" className="mt-1 sm:self-start">
-              <Link href="/onboarding">Start free — get your full path</Link>
-            </Button>
+            </motion.p>
+            <motion.div variants={reduced ? reduce(verdictLine) : verdictLine} className="mt-1 sm:self-start">
+              <Button asChild size="lg">
+                <Link href="/onboarding">Start free — get your full path</Link>
+              </Button>
+            </motion.div>
           </motion.div>
         )}
       </AnimatePresence>
