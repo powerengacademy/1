@@ -85,6 +85,16 @@ export default async function UpgradePage({
   // The pass pricing helpers only accept numbered classes (not specialty tickets).
   const numCls: ClassPassLevel | null =
     cls && (CLASS_PASS_LEVELS as readonly string[]).includes(cls) ? (cls as ClassPassLevel) : null;
+
+  // No paper resolved (no ?paper AND no focused paper on the profile) but the
+  // class is a real numbered one: default to its FIRST paper so the Paper Pass
+  // card + paper picker always render — the learner switches to their real paper
+  // via the chips. Without this, a numbered-class learner with no focused paper
+  // saw NO Paper Pass and no way to pick one.
+  const classPapers = numCls ? (PAPERS_BY_CLASS[numCls] ?? null) : null;
+  if (!paperCode && classPapers && classPapers[0]) {
+    paperCode = classPapers[0];
+  }
   const paperKey = numCls ? paperPassPriceKey(numCls) : null;
   const classKey = numCls ? classPassPriceKey(numCls) : null;
   const paperAmt = numCls ? paperPassPrice(numCls) : null;
@@ -92,7 +102,7 @@ export default async function UpgradePage({
 
   const plans: UpgradePlan[] = [];
   // Paper Pass only when we know the exact paper (else checkout fails closed).
-  const siblingPapers = numCls ? (PAPERS_BY_CLASS[numCls] ?? null) : null;
+  const siblingPapers = classPapers;
   if (paperKey && paperCode && paperAmt) {
     plans.push({
       key: 'paper',
