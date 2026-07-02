@@ -284,9 +284,9 @@ export function ExamRunner({
               wouldn&apos;t have, no interruptions. You won&apos;t see answers until you submit.
             </p>
             <p className="mt-3 font-mono text-xs leading-relaxed text-on-iron-muted">
-              Aim higher than the pass mark — score{' '}
-              <b className="font-semibold text-on-iron">85+</b> under the clock and you&apos;re
-              ready everywhere.
+              Aim higher than the pass mark — clearing{' '}
+              <b className="font-semibold text-on-iron">85%+</b> under the clock is how you prove
+              you&apos;re ready.
             </p>
           </div>
           <div className="rounded-xl border border-on-iron/15 bg-on-iron/5 p-5">
