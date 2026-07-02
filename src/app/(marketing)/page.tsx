@@ -374,8 +374,6 @@ export default function HomePage() {
                 alt: 'The class home — your path, readiness gauge, and today’s session plan',
                 caption: 'The class home',
                 sub: 'Your path, your readiness, today’s plan',
-                // Cropped above the fold-banner: 2160x1180 source.
-                height: 787,
               },
               {
                 src: '/screens/tour-practice.png',
@@ -398,14 +396,17 @@ export default function HomePage() {
             ].map((frame) => (
               <Reveal key={frame.caption} variant="plate">
                 <figure className="overflow-hidden rounded-2xl bg-surface-1 text-text shadow-lg">
-                  <Image
-                    src={frame.src}
-                    alt={frame.alt}
-                    width={1440}
-                    height={'height' in frame && frame.height ? frame.height : 900}
-                    sizes="(min-width: 640px) 50vw, 100vw"
-                    className="w-full border-b border-border"
-                  />
+                  {/* Fixed-aspect frame: the four sources differ in aspect, which
+                      left the grid rows misaligned — one crop window for all. */}
+                  <div className="relative aspect-[8/5] w-full overflow-hidden border-b border-border">
+                    <Image
+                      src={frame.src}
+                      alt={frame.alt}
+                      fill
+                      sizes="(min-width: 640px) 50vw, 100vw"
+                      className="object-cover object-top"
+                    />
+                  </div>
                   <figcaption className="flex items-baseline justify-between gap-3 px-5 py-3.5">
                     <span className="font-serif text-[16px] font-semibold text-text">
                       {frame.caption}
