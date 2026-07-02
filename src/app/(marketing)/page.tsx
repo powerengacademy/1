@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import Image from 'next/image';
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 import {
@@ -167,10 +168,14 @@ export default function HomePage() {
             Everyone else hands you a question bank. We built you a teacher.
           </h2>
           <p className="max-w-prose text-body-lg text-text-secondary">
-            A question bank tests what you already know and leaves you to close the gaps alone. The
-            Chief teaches — it reads every answer, finds the weak spot behind it, and rebuilds it
-            with the learning science no one in this trade ever shipped. Then it tells you, honestly,
-            when you&apos;re ready. One payment, yours until you pass — we only win when you do.
+            A question bank tests what you already know and leaves you to close the gaps alone —
+            and before you trust the lessons bundled with one, ask who audited them. We built a
+            guided learning experience on real learning science: an adaptive engine reads every
+            answer you give, finds the weak areas behind your misses, and keeps returning to them
+            until they hold — with every wrong answer explained: why the right one is right, and
+            why yours was the trap. Just want to drill? The Practice subscription is the same
+            audited bank with the same engine tracking and reinforcing your weak spots. Either
+            way, you actually learn it — and we tell you, honestly, when you&apos;re ready.
           </p>
         </Reveal>
         {/* The Academy way plate is second in DOM order — heat lands last: a
@@ -209,10 +214,82 @@ export default function HomePage() {
         </RevealGroup>
       </Container>
 
-      {/* (The standalone money-fact stat band that sat here was cut in the round-2
-          panel pass: it was the second of FOUR near-identical 3-stat strips on
-          this page, restating cost math the unified money story below already
-          carries — a signature element decaying into a tic.) */}
+      <Hairline />
+
+      {/* THE FEATURE PANEL — every instrument, one machined spread (founder).
+          All real, shipped features; counts from CONTENT_FACTS. */}
+      <Container as="section" className="py-20 sm:py-24">
+        <Reveal standalone variant="engrave">
+          <SectionHeading
+            align="center"
+            eyebrow="What's inside"
+            title="Every instrument you need to pass — in one room"
+            className="mx-auto"
+          />
+        </Reveal>
+        <Reveal standalone variant="plate" className="mx-auto mt-12">
+          <div className="overflow-hidden rounded-lg border border-border bg-surface-1 shadow-card">
+            <ul className="grid divide-y divide-border sm:grid-cols-2 lg:grid-cols-3">
+              {[
+                {
+                  tag: 'Instructor',
+                  title: 'The Chief',
+                  body: 'Socratic, plant-floor coaching — every answer grounded in the verified bank and cited to source, on call at 11 p.m. before a 6 a.m. shift.',
+                },
+                {
+                  tag: 'Engine',
+                  title: 'Adaptive practice',
+                  body: 'Every question is matched to your current mastery. The engine tracks your weak areas and keeps returning to them until they hold.',
+                },
+                {
+                  tag: 'Teaching',
+                  title: 'Every miss explained',
+                  body: 'Elaborated feedback on every wrong answer — why the right one is right, and why the option you chose is the common trap.',
+                },
+                {
+                  tag: 'Simulator',
+                  title: `${CONTENT_FACTS.examSimQuestions}-question exam sim`,
+                  body: 'The real SOPEEC format at the real weightings — open code book, the 65% line drawn, no feedback until you submit.',
+                },
+                {
+                  tag: 'Memory',
+                  title: 'Spaced-repetition review',
+                  body: 'Every miss is scheduled back just before you would forget it, so what you study holds to exam day — not just until tonight.',
+                },
+                {
+                  tag: 'Verdict',
+                  title: 'Honest readiness engine',
+                  body: 'One needle that tells you when you are genuinely ready to sit — clear it by passing timed mocks at 70%+ under the clock.',
+                },
+                {
+                  tag: 'Lessons',
+                  title: `${formatCount(CONTENT_FACTS.lessonCount)} guided lessons`,
+                  body: 'Written to the published SOPEEC syllabus tree and its real exam weightings — the complete path from foundation to exam-ready.',
+                },
+                {
+                  tag: 'Gauges',
+                  title: 'A gauge per unit',
+                  body: 'A mastery gauge for every PanGlobal unit of your paper — watch each one climb as you drill, and see exactly what is left.',
+                },
+                {
+                  tag: 'Free tools',
+                  title: 'The Instrument Bench',
+                  body: 'Steam tables, the formula reference, and the code map — free, no account, open to every engineer in the trade.',
+                },
+              ].map((f) => (
+                <li key={f.title} className="flex flex-col gap-2 p-6 sm:[&:nth-child(odd)]:border-r sm:[&:nth-child(odd)]:border-r-border lg:[&:nth-child(odd)]:border-r-0 lg:[&:not(:nth-child(3n))]:border-r lg:[&:not(:nth-child(3n))]:border-r-border">
+                  <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-accent">
+                    {f.tag}
+                  </span>
+                  <h3 className="font-serif text-card-h3 font-semibold text-text">{f.title}</h3>
+                  <p className="text-body-sm text-text-secondary">{f.body}</p>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </Reveal>
+      </Container>
+
       <Hairline />
 
       {/* Position 5 — THE JOURNEY. (The old standalone "method" principle grid is
@@ -271,6 +348,80 @@ export default function HomePage() {
           </Link>
         </Reveal>
       </Container>
+
+      {/* WALK THE FLOOR — the real rooms, framed as docked instruments on iron
+          (founder: show what the learning environment actually looks like).
+          Real product screenshots, refreshed via _shot-tour.mjs. */}
+      <section aria-labelledby="tour-heading" className="bg-iron text-on-iron">
+        <Container className="py-16 sm:py-20">
+          <Reveal standalone variant="engrave">
+            <IronEyebrow>Walk the floor</IronEyebrow>
+            <h2
+              id="tour-heading"
+              className="mt-5 max-w-[24ch] font-serif text-[30px] font-semibold leading-[1.1] tracking-tight text-on-iron sm:text-[36px] [text-wrap:balance]"
+            >
+              This is the room <em className="not-italic text-accent-bright">you&apos;ll work in</em>.
+            </h2>
+            <p className="mt-4 max-w-[52ch] text-[15px] leading-relaxed text-on-iron-muted">
+              Not mockups — the actual learning environment, as it looks the day you sign in.
+            </p>
+          </Reveal>
+          <RevealGroup variant="plate" count={4} className="mt-10 grid gap-5 sm:grid-cols-2">
+            {[
+              {
+                src: '/screens/tour-classroom.png',
+                alt: 'The class home — your path, readiness gauge, and today’s session plan',
+                caption: 'The class home',
+                sub: 'Your path, your readiness, today’s plan',
+                // Cropped above the fold-banner: 2160x1180 source.
+                height: 787,
+              },
+              {
+                src: '/screens/tour-practice.png',
+                alt: 'The practice chamber — an adaptive question beside your live mastery gauge',
+                caption: 'The practice chamber',
+                sub: 'Adaptive drills, your gauge climbing live',
+              },
+              {
+                src: '/screens/tour-exam.png',
+                alt: 'The exam room — pick your paper and sit the real format under the clock',
+                caption: 'The exam room',
+                sub: 'The real format, under the clock',
+              },
+              {
+                src: '/screens/tour-chief.png',
+                alt: 'The Chief’s room — Socratic coaching grounded in the verified bank',
+                caption: 'The Chief’s room',
+                sub: 'Coaching that cites its sources',
+              },
+            ].map((frame) => (
+              <Reveal key={frame.caption} variant="plate">
+                <figure className="overflow-hidden rounded-2xl bg-surface-1 text-text shadow-lg">
+                  <Image
+                    src={frame.src}
+                    alt={frame.alt}
+                    width={1440}
+                    height={'height' in frame && frame.height ? frame.height : 900}
+                    sizes="(min-width: 640px) 50vw, 100vw"
+                    className="w-full border-b border-border"
+                  />
+                  <figcaption className="flex items-baseline justify-between gap-3 px-5 py-3.5">
+                    <span className="font-serif text-[16px] font-semibold text-text">
+                      {frame.caption}
+                    </span>
+                    <span className="text-right font-mono text-[10px] uppercase tracking-[0.16em] text-text-muted">
+                      {frame.sub}
+                    </span>
+                  </figcaption>
+                </figure>
+              </Reveal>
+            ))}
+          </RevealGroup>
+        </Container>
+        <div aria-hidden className="h-[3px] bg-iron-700">
+          <div className="h-full w-full bg-accent-bright" />
+        </div>
+      </section>
 
       <Hairline />
 

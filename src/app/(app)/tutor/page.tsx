@@ -1,5 +1,5 @@
 import { TutorChat } from '@/modules/tutor/components/tutor-chat';
-import { loadObjectiveLesson } from '@/modules/learning/data';
+import { getLearningOverview, loadObjectiveLesson } from '@/modules/learning/data';
 import { loadTutorTopicOptions } from '@/modules/tutor/topics';
 import { loadTutorQuota } from '@/modules/tutor/quota';
 import { getProfile } from '@/modules/auth';
@@ -43,13 +43,32 @@ export default async function TutorPage({
     );
   }
   const topicId = typeof searchParams?.topic === 'string' ? searchParams.topic : null;
-  // Load the linked objective (if any), the class's topic list, and the
-  // display-only daily quota (seeds the band's meter before the first send).
-  const [view, topics, quota] = await Promise.all([
+  // Load the linked objective (if any), the class's topic list, the
+  // display-only daily quota, and the entitlement-scoped overview (for the
+  // Chief's weak-area briefing — he knows what you've been getting wrong).
+  const [view, topics, quota, overview] = await Promise.all([
     topicId ? loadObjectiveLesson(topicId) : Promise.resolve(null),
     loadTutorTopicOptions(),
     loadTutorQuota(),
+    getLearningOverview(),
   ]);
+
+  // The weakest objectives WITH real signal (mastery touched but below the
+  // solid line) — deterministic, from the learner's own answers; the Chief
+  // opens the room with them. Never fabricated: no signal → no briefing.
+  const weakAreas = overview.path.sections
+    .flatMap((s) =>
+      s.objectives.map((o) => ({
+        topicId: o.objectiveId,
+        title: o.title,
+        mastery: o.mastery,
+        section: s.title ?? null,
+      })),
+    )
+    .filter((o) => o.mastery > 0 && o.mastery < 60)
+    .sort((a, b) => a.mastery - b.mastery)
+    .slice(0, 3);
+
   return (
     <TutorChat
       initialTopicId={view ? topicId : null}
@@ -58,6 +77,7 @@ export default async function TutorPage({
       topics={topics}
       roomLabel={classLevelLabel(course.classLevel)}
       initialQuota={quota}
+      weakAreas={weakAreas}
     />
   );
 }

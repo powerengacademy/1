@@ -105,6 +105,7 @@ export function TutorChat({
   embedded = false,
   roomLabel = null,
   initialQuota = null,
+  weakAreas = [],
 }: {
   initialTopicId?: string | null;
   initialTopicTitle?: string | null;
@@ -119,6 +120,9 @@ export function TutorChat({
   roomLabel?: string | null;
   /** Server-seeded daily quota (display only; the route enforces). */
   initialQuota?: TutorQuotaState | null;
+  /** The learner's weakest objectives with real signal (server-derived from
+   *  mastery — deterministic, no LLM turn spent). The Chief opens with them. */
+  weakAreas?: { topicId: string; title: string; mastery: number; section: string | null }[];
 } = {}) {
   const reduced = useReducedMotionSafe();
 
@@ -176,6 +180,9 @@ export function TutorChat({
   // Set when the API blocks this tier from the tutor (403 practice_excluded) — shows
   // the upgrade path instead of falling through to the offline coach.
   const [upgradeMsg, setUpgradeMsg] = React.useState<string | null>(null);
+  // "Start my own chat" — dismisses the Chief's weak-area briefing for the
+  // standard quick starts (the briefing itself costs no tutor turn).
+  const [ownChat, setOwnChat] = React.useState(false);
 
   const logRef = React.useRef<HTMLDivElement>(null);
   const inputRef = React.useRef<HTMLInputElement>(null);
@@ -615,6 +622,50 @@ export function TutorChat({
           animate="enter"
           className="my-auto"
         >
+          {weakAreas.length > 0 && !ownChat && !topicLabel ? (
+            <>
+              {/* THE CHIEF'S BRIEFING — he read the logbook before you walked
+                  in. Deterministic (real mastery data), costs no tutor turn;
+                  "Continue" spends the first turn on exactly these gaps. */}
+              <ChatBubble role="assistant" avatarLabel="CH">
+                I went over your logbook before you walked in.{' '}
+                {weakAreas.length === 1 ? 'One area keeps' : `${weakAreas.length} areas keep`}{' '}
+                slipping:{' '}
+                {weakAreas.map((w, i) => (
+                  <span key={w.topicId}>
+                    <span className="font-medium">{w.title}</span>
+                    {` — ${Math.round(w.mastery)}%`}
+                    {i < weakAreas.length - 1 ? ', ' : '. '}
+                  </span>
+                ))}
+                That&apos;s where your marks are leaking. Want to work{' '}
+                {weakAreas.length === 1 ? 'it' : 'them'} with me, one at a time?
+              </ChatBubble>
+              <div className="mt-4 flex flex-wrap items-center gap-3 pl-[40px]">
+                <Button
+                  type="button"
+                  disabled={streaming || capHit}
+                  onClick={() =>
+                    void send(
+                      `Coach me on my weak areas — ${weakAreas
+                        .map((w) => w.title)
+                        .join('; ')}. Take them one at a time: quiz me, and teach into every miss.`,
+                    )
+                  }
+                >
+                  Continue — reinforce these
+                </Button>
+                <button
+                  type="button"
+                  onClick={() => setOwnChat(true)}
+                  className="inline-flex min-h-[44px] items-center rounded-btn px-3 text-[14px] font-medium text-text-secondary underline underline-offset-4 transition-colors hover:text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                >
+                  Start my own chat
+                </button>
+              </div>
+            </>
+          ) : (
+            <>
           {/* THE STAFFED ROOM — a real greeting from the Chief, never a dead panel. */}
           <ChatBubble role="assistant" avatarLabel="CH">
             {topicLabel ? (
@@ -669,6 +720,8 @@ export function TutorChat({
               Or type below — the Chief cites its sources.
             </p>
           </div>
+            </>
+          )}
         </motion.div>
       ) : (
         // Each turn fades/rises in as it lands (smooth send + receive).
@@ -802,6 +855,9 @@ export function TutorChat({
           initialTopicTitle={initialTopicTitle}
           initialTopicSection={initialTopicSection}
           picker={picker}
+          // Chrome recedes while working: once the conversation starts, the
+          // band collapses to a slim strip and the chat owns the viewport.
+          compact={messages.length > 0}
         />
       </motion.div>
       <div className="flex flex-none flex-col gap-2">{annunciators}</div>
@@ -814,7 +870,8 @@ export function TutorChat({
 
 /* ------------------------------------------------------------------------- */
 
-/** The room's cast-iron header — persona plate, narrative, quota instrument. */
+/** The room's cast-iron header — persona plate, narrative, quota instrument.
+ *  `compact` (conversation live): a slim one-row strip — the chat is the page. */
 function ChiefBand({
   roomLabel,
   status,
@@ -825,6 +882,7 @@ function ChiefBand({
   initialTopicTitle,
   initialTopicSection,
   picker,
+  compact = false,
 }: {
   roomLabel: string | null;
   status: { label: string; dot: string };
@@ -835,7 +893,47 @@ function ChiefBand({
   initialTopicTitle: string | null;
   initialTopicSection: string | null;
   picker: React.ReactNode;
+  compact?: boolean;
 }) {
+  if (compact) {
+    return (
+      <section
+        aria-labelledby="chief-band-heading"
+        className="flex-none overflow-hidden rounded-2xl bg-iron text-on-iron shadow-lg"
+      >
+        <div className="flex min-h-[48px] flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-2">
+          <h1
+            id="chief-band-heading"
+            className="flex items-center gap-2.5 font-serif text-[15px] font-semibold text-on-iron"
+          >
+            <span aria-hidden="true" className="h-[3px] w-3.5 bg-danger" />
+            The Chief is <em className="not-italic text-accent-bright">on duty</em>.
+          </h1>
+          <p className="flex items-center gap-4 font-mono text-[11px] uppercase tracking-[0.14em] text-on-iron-muted">
+            <span role="status" aria-live="polite" className="flex items-center gap-1.5">
+              <span aria-hidden="true" className={cn('h-2 w-2 rounded-full', status.dot)} />
+              {status.label}
+            </span>
+            {quota && (
+              <span>
+                Turns{' '}
+                <b className="font-semibold normal-case tracking-normal text-on-iron">
+                  {remaining} / {quota.cap}
+                </b>
+              </span>
+            )}
+          </p>
+        </div>
+        <div aria-hidden="true" className="h-[3px] bg-iron-700">
+          <div
+            className="h-full bg-accent-bright"
+            style={{ width: `${quota && remaining !== null ? Math.round((remaining / quota.cap) * 100) : 0}%` }}
+          />
+        </div>
+      </section>
+    );
+  }
+
   return (
     <section
       aria-labelledby="chief-band-heading"
