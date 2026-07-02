@@ -33,11 +33,17 @@ export function LedgerTableBody({
           </th>
           <td className="px-4 py-4 font-mono text-lg font-bold tabular-nums text-text sm:px-6">
             {r.paper}
-            <span className="ml-1.5 font-sans text-label font-normal text-text-muted">one-time</span>
+            {/* block: every cell reads price / "one-time" uniformly — the old
+                inline span broke after its hyphen leaving "time" dangling in
+                narrow cells (audit finding). */}
+            <span className="block font-sans text-label font-normal text-text-muted">one-time</span>
           </td>
           <td className="px-4 py-4 font-mono text-lg font-bold tabular-nums text-text sm:px-6">
             {r.whole}
-            <span className="ml-1.5 font-sans text-label font-normal text-text-muted">one-time</span>
+            {/* block: every cell reads price / "one-time" uniformly — the old
+                inline span broke after its hyphen leaving "time" dangling in
+                narrow cells (audit finding). */}
+            <span className="block font-sans text-label font-normal text-text-muted">one-time</span>
           </td>
         </motion.tr>
       ))}

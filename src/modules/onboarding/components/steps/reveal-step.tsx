@@ -420,9 +420,10 @@ function HorizontalRoute({
   const CY = 28; // circle center y
   const R = 16; // circle radius
   const R_LAST = 20; // exam-ready circle radius
-  const LABEL_Y = CY + R_LAST + 18; // label baseline y
+  const LABEL_Y = CY + R_LAST + 18; // first label-line baseline y
+  const LABEL_LINE = 12; // second label-line offset
   const SVG_W = PAD * 2 + (N - 1) * NODE_SPACING;
-  const SVG_H = LABEL_Y + 8;
+  const SVG_H = LABEL_Y + LABEL_LINE + 8;
   const LINE_DURATION = 1.5;
 
   const cx = (i: number) => PAD + i * NODE_SPACING;
@@ -464,9 +465,18 @@ function HorizontalRoute({
           const x = cx(i);
           const r = node.isReady ? R_LAST : R;
           const delay = reduced ? 0 : (i / Math.max(1, N - 1)) * LINE_DURATION;
-          // Truncate label to fit below node
+          // Wrap at a word boundary onto up to two lines — the old 11-char
+          // slice ellipsized EVERY chapter mid-word ("Boiler Cons…" vs
+          // "Boiler Oper…"), hiding the distinguishing tail (audit finding).
           const rawLabel = node.isReady ? 'Exam Ready' : node.title;
-          const label = rawLabel.length > 12 ? rawLabel.slice(0, 11) + '…' : rawLabel;
+          const words = rawLabel.split(' ');
+          const labelLines =
+            rawLabel.length <= 13 || words.length === 1
+              ? [rawLabel.length > 14 ? rawLabel.slice(0, 13) + '…' : rawLabel]
+              : [
+                  words.slice(0, Math.ceil(words.length / 2)).join(' '),
+                  words.slice(Math.ceil(words.length / 2)).join(' '),
+                ].map((l) => (l.length > 14 ? l.slice(0, 13) + '…' : l));
 
           return (
             <React.Fragment key={node.id}>
@@ -503,7 +513,7 @@ function HorizontalRoute({
                 {node.isReady ? '★' : i + 1}
               </motion.text>
 
-              {/* Label below */}
+              {/* Label below — up to two word-wrapped lines. */}
               <motion.text
                 x={x}
                 y={LABEL_Y}
@@ -515,7 +525,11 @@ function HorizontalRoute({
                 animate={play ? { opacity: 1 } : { opacity: 0 }}
                 transition={reduced ? { duration: 0 } : { delay: delay + 0.15, duration: 0.2 }}
               >
-                {label}
+                {labelLines.map((line, li) => (
+                  <tspan key={li} x={x} dy={li === 0 ? 0 : LABEL_LINE}>
+                    {line}
+                  </tspan>
+                ))}
               </motion.text>
             </React.Fragment>
           );

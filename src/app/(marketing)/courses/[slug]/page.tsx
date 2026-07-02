@@ -202,10 +202,10 @@ export default async function CourseDetailPage({ params }: PageProps) {
         {hasSyllabus ? (
           <>
             <SyllabusTree groups={groups} courseSlug={course.slug} />
-            {/* One decision per screen — the same action repeated once, closing
-                the loop after the ledger scan. */}
+            {/* Quiet repeat after the ledger scan — the masthead's action box
+                owns the page's primary (audit: two solid primaries stacked). */}
             <div className="mt-8 flex justify-center">
-              <Button asChild size="lg">
+              <Button asChild size="lg" variant="ghost">
                 <Link href="/onboarding">Start free</Link>
               </Button>
             </div>

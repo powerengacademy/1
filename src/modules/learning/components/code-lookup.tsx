@@ -173,10 +173,10 @@ export function EntryCard({ entry }: { entry: CodeLookupEntry }) {
           >
             {entry.kind === 'table' ? 'Table' : entry.kind === 'formula' ? 'Formula' : 'Ref'}
           </span>
-          {/* line-clamp-2, not truncate (sweep #18): the two steam tables differ
-              only AFTER the clip point ("…by Pressure" vs "…by Temperature"),
-              rendering as identical rows on mobile. */}
-          <span className="line-clamp-2 min-w-0 text-sm font-medium text-text">{entry.title}</span>
+          {/* Full wrap, no clamp (sweep #18 + audit): titles must never hide
+              their distinguishing tail — the longest need 3 lines at 375 and
+              the row has the vertical room. */}
+          <span className="min-w-0 text-sm font-medium text-text">{entry.title}</span>
         </div>
         <svg
           className={cn('h-4 w-4 shrink-0 text-text-secondary transition-transform', expanded && 'rotate-180')}

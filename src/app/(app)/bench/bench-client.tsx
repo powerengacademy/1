@@ -100,7 +100,7 @@ export function BenchClient({ helpHref = '/help' }: { helpHref?: string } = {}) 
               type="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search — 'saturated steam 1000 kPa', 'safety valve', 'B31.1'…"
+              placeholder="Search — try 'safety valve'…"
               aria-label="Search the bench"
               className="min-h-[48px] w-full rounded-lg border border-transparent bg-transparent pl-10 pr-4 text-body text-text placeholder:text-text-muted focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-iron"
               autoComplete="off"
@@ -145,7 +145,7 @@ export function BenchClient({ helpHref = '/help' }: { helpHref?: string } = {}) 
                 </p>
                 <h2 className="font-serif text-h3 font-semibold text-text">{KIND_LABELS[group.kind]}</h2>
               </div>
-              <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-text-muted">
+              <span className="shrink-0 whitespace-nowrap font-mono text-[11px] uppercase tracking-[0.14em] text-text-muted">
                 {group.entries.length} entr{group.entries.length === 1 ? 'y' : 'ies'}
               </span>
             </div>

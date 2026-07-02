@@ -523,7 +523,14 @@ export default function HomePage() {
             />
           </Reveal>
           <Reveal standalone variant="plate">
-            <EmailCaptureForm source="landing-footer" ctaLabel="Subscribe" className="w-full" />
+            {/* Ghost submit — this section is secondary by design; the close
+                band above owns the page's final primary (audit finding). */}
+            <EmailCaptureForm
+              source="landing-footer"
+              ctaLabel="Subscribe"
+              buttonVariant="ghost"
+              className="w-full"
+            />
           </Reveal>
         </div>
       </Container>

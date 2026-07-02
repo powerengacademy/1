@@ -23,6 +23,9 @@ export interface EmailCaptureFormProps {
   ctaLabel?: string;
   placeholder?: string;
   className?: string;
+  /** Demote the submit from the solid primary when the form is a SECONDARY ask
+   *  sharing a screenful with a page's real conversion CTA (cadence law). */
+  buttonVariant?: 'primary' | 'ghost';
 }
 
 export function EmailCaptureForm({
@@ -30,6 +33,7 @@ export function EmailCaptureForm({
   ctaLabel = 'Get study tips',
   placeholder = 'you@example.com',
   className,
+  buttonVariant = 'primary',
 }: EmailCaptureFormProps) {
   const [pending, setPending] = React.useState(false);
   const [result, setResult] = React.useState<ActionResult | null>(null);
@@ -80,7 +84,7 @@ export function EmailCaptureForm({
           aria-hidden="true"
           className="absolute left-[-9999px] h-px w-px overflow-hidden"
         />
-        <Button type="submit" disabled={pending} className="sm:shrink-0">
+        <Button type="submit" variant={buttonVariant} disabled={pending} className="sm:shrink-0">
           {pending ? 'Submitting…' : ctaLabel}
         </Button>
       </div>

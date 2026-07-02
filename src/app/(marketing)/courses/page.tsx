@@ -85,10 +85,12 @@ export default async function CoursesPage() {
           <CatalogStripCell label="Guided lessons">
             {formatCount(CONTENT_FACTS.lessonCount)}
           </CatalogStripCell>
-          <CatalogStripCell label="Questions, audited">
+          {/* Short labels — the long forms wrapped values onto stray lines at
+              both breakpoints (audit finding); cell 3 carries the audit claim. */}
+          <CatalogStripCell label="Questions">
             {formatCount(CONTENT_FACTS.questionCount)}
           </CatalogStripCell>
-          <CatalogStripCell label="Answer keys — corrections logged">Audited</CatalogStripCell>
+          <CatalogStripCell label="Answer keys">Audited</CatalogStripCell>
           <CatalogStripCell label="Exam simulator">
             {CONTENT_FACTS.examSimQuestions}-Q
           </CatalogStripCell>
@@ -202,8 +204,20 @@ export default async function CoursesPage() {
               ))}
 
               {/* Practice-only — the alternate way in closes the grid; ghost so
-                  the page keeps ONE heat action. */}
-              <Reveal standalone variant="plate" role="listitem" className="h-full">
+                  the page keeps ONE heat action. It spans the leftover columns
+                  when the last lg row is short (no dead hole; audit finding). */}
+              <Reveal
+                standalone
+                variant="plate"
+                role="listitem"
+                className={
+                  (courses.length + comingSoon.length + 1) % 3 === 2
+                    ? 'h-full lg:col-span-2'
+                    : (courses.length + comingSoon.length + 1) % 3 === 1
+                      ? 'h-full lg:col-span-3'
+                      : 'h-full'
+                }
+              >
                 <Card padding="lg" className="flex h-full flex-col gap-3">
                   <div className="flex items-center justify-between gap-2 border-b border-border pb-3">
                     <Badge tone="neutral" mono>

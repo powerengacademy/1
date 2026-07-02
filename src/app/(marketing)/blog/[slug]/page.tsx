@@ -83,7 +83,11 @@ export default async function BlogPostPage({ params }: PageProps) {
       <ReadingRedline />
 
       <Container as="article" className="pb-16 pt-10 sm:pt-14">
-        <div className="mx-auto max-w-2xl">
+        {/* Two-column at lg: the 672px prose measure plus a sticky reading rail
+            — a lone centered column left ~380px of empty margin each side at
+            1440 (audit finding). */}
+        <div className="mx-auto max-w-2xl lg:mx-0 lg:grid lg:max-w-none lg:grid-cols-[minmax(0,672px)_minmax(0,1fr)] lg:justify-center lg:gap-x-14">
+        <div className="min-w-0">
           <Link
             href="/blog"
             className="inline-flex min-h-[44px] items-center text-[14px] text-text-muted transition-colors duration-fast hover:text-accent"
@@ -97,12 +101,19 @@ export default async function BlogPostPage({ params }: PageProps) {
             {/* The byline plate — the logbook stamp (below the H1, so it may Reveal). */}
             <Reveal standalone variant="plate">
               <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-border bg-surface-1 px-5 py-4 shadow-card">
-                <span
-                  aria-hidden="true"
-                  className="inline-block h-3 w-[3px] rounded-sm bg-danger"
-                />
-                <span className="font-mono text-micro uppercase tracking-wide text-text-muted">
-                  {formatDate(date)} · {author} · {minutes} min read
+                {/* Tick grouped with the byline, segments non-breaking — the
+                    counter used to split "· 2 / MIN READ" and the tick wrapped
+                    onto its own row at 375 (audit finding). */}
+                <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 font-mono text-micro uppercase tracking-wide text-text-muted">
+                  <span
+                    aria-hidden="true"
+                    className="inline-block h-3 w-[3px] shrink-0 rounded-sm bg-danger"
+                  />
+                  <span className="whitespace-nowrap">{formatDate(date)}</span>
+                  <span aria-hidden="true">·</span>
+                  <span className="whitespace-nowrap">{author}</span>
+                  <span aria-hidden="true">·</span>
+                  <span className="whitespace-nowrap">{minutes} min read</span>
                 </span>
                 {tags.length > 0 && (
                   <span className="flex flex-wrap gap-2">
@@ -185,6 +196,56 @@ export default async function BlogPostPage({ params }: PageProps) {
               </div>
             </nav>
           )}
+        </div>
+
+          {/* THE READING RAIL (lg only) — the article's instruments: entry
+              stamp, tags, adjacent entries, and the quiet ask. All real data
+              already on the page. */}
+          <aside className="hidden lg:block">
+            <div className="sticky top-24 flex flex-col gap-4">
+              <div className="rounded-xl border border-border bg-surface-1 p-5 shadow-card">
+                <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-text-muted">
+                  This entry
+                </p>
+                <p className="mt-2 font-mono text-micro uppercase tracking-wide text-text-secondary">
+                  {formatDate(date)} · {minutes} min read
+                </p>
+                {tags.length > 0 && (
+                  <p className="mt-3 flex flex-wrap gap-2">
+                    {tags.map((tag) => (
+                      <Badge key={tag} tone="neutral" mono>
+                        {tag}
+                      </Badge>
+                    ))}
+                  </p>
+                )}
+              </div>
+              {neighbours.length > 0 && (
+                <div className="rounded-xl border border-border bg-surface-1 p-5 shadow-card">
+                  <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-text-muted">
+                    More from the log
+                  </p>
+                  <div className="mt-2 flex flex-col gap-2">
+                    {neighbours.map((p) => (
+                      <Link
+                        key={p.slug}
+                        href={`/blog/${p.slug}`}
+                        className="text-[14px] font-medium text-text-secondary underline-offset-4 transition-colors hover:text-accent hover:underline"
+                      >
+                        {p.frontmatter.title}
+                      </Link>
+                    ))}
+                  </div>
+                </div>
+              )}
+              <Link
+                href="/onboarding"
+                className="inline-flex min-h-[44px] items-center font-medium text-accent underline underline-offset-4"
+              >
+                Start free — no card →
+              </Link>
+            </div>
+          </aside>
         </div>
       </Container>
     </div>

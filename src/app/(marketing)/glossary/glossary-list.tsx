@@ -23,7 +23,9 @@ export function GlossaryList() {
   })).filter((g) => g.terms.length > 0);
 
   return (
-    <div className="flex flex-col gap-8">
+    // max-w-3xl: rows, dividers, and definitions share one measure — full-width
+    // dividers beside 672px text left a blank right third at 1440 (audit).
+    <div className="flex max-w-3xl flex-col gap-8">
       <div className="flex flex-col gap-2">
         <input
           type="search"
@@ -89,7 +91,7 @@ export function GlossaryList() {
                       </span>
                     )}
                   </dt>
-                  <dd className="max-w-2xl text-body text-text-secondary">{t.definition}</dd>
+                  <dd className="text-body text-text-secondary">{t.definition}</dd>
                 </div>
               ))}
             </dl>

@@ -71,26 +71,48 @@ export default function SciencePage() {
           above-the-fold hero must never be animation-gated. */}
       <section className="bg-iron text-on-iron">
         <Container className="pb-10 pt-12 sm:pt-16">
-          <p className="flex items-center gap-2.5 font-mono text-[11px] uppercase tracking-[0.22em] text-on-iron-muted">
-            <span aria-hidden="true" className="h-[3px] w-3.5 bg-danger" />
-            The science of learning
-          </p>
-          <h1 className="mt-5 max-w-[26ch] font-serif text-[30px] font-semibold leading-[1.08] tracking-tight text-on-iron sm:text-[36px] xl:text-[40px] [text-wrap:balance]">
-            Built on the science of how people{' '}
-            <em className="not-italic text-accent-bright">actually learn</em>.
-          </h1>
-          <p className="mt-4 max-w-[60ch] text-[15px] leading-relaxed text-on-iron-muted">
-            Most prep hands you a textbook and a bank of questions and wishes you luck. We built the
-            opposite — a platform from a team of engineers and learning scientists, designed to teach
-            the way the evidence says people actually retain hard, safety-critical material.
-          </p>
-          <div className="mt-8">
-            <Button asChild size="lg" className="w-full focus-visible:ring-offset-iron sm:w-auto">
-              <Link href="/onboarding">Take the first lesson free</Link>
-            </Button>
-            <p className="mt-3 font-mono text-xs leading-relaxed text-on-iron-muted">
-              One full lesson and your placement diagnostic. No card required.
-            </p>
+          <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,400px)] lg:items-center">
+            <div>
+              <p className="flex items-center gap-2.5 font-mono text-[11px] uppercase tracking-[0.22em] text-on-iron-muted">
+                <span aria-hidden="true" className="h-[3px] w-3.5 bg-danger" />
+                The science of learning
+              </p>
+              <h1 className="mt-5 max-w-[26ch] font-serif text-[30px] font-semibold leading-[1.08] tracking-tight text-on-iron sm:text-[36px] xl:text-[40px] [text-wrap:balance]">
+                Built on the science of how people{' '}
+                <em className="not-italic text-accent-bright">actually learn</em>.
+              </h1>
+              <p className="mt-4 max-w-[60ch] text-[15px] leading-relaxed text-on-iron-muted">
+                Most prep hands you a textbook and a bank of questions and wishes you luck. We built
+                the opposite — a platform from a team of engineers and learning scientists, designed
+                to teach the way the evidence says people actually retain hard, safety-critical
+                material.
+              </p>
+              <div className="mt-8">
+                <Button asChild size="lg" className="w-full focus-visible:ring-offset-iron sm:w-auto">
+                  <Link href="/onboarding">Take the first lesson free</Link>
+                </Button>
+                <p className="mt-3 font-mono text-xs leading-relaxed text-on-iron-muted">
+                  One full lesson and your placement diagnostic. No card required.
+                </p>
+              </div>
+            </div>
+            {/* The logbook index — real content composing the right half of the
+                band at 1440 (it was ~750px of empty iron; audit finding). */}
+            <div className="hidden rounded-xl border border-on-iron/15 bg-on-iron/5 p-5 lg:block">
+              <h2 className="font-mono text-[10px] uppercase tracking-[0.22em] text-on-iron-muted">
+                Logbook index
+              </h2>
+              <ol className="mt-3 divide-y divide-on-iron/10">
+                {METHODS.map((m, i) => (
+                  <li key={m.title} className="flex items-baseline gap-3 py-2">
+                    <span aria-hidden="true" className="font-mono text-[11px] font-semibold text-accent-bright">
+                      {String(i + 1).padStart(2, '0')}
+                    </span>
+                    <span className="text-[14px] text-on-iron">{m.title}</span>
+                  </li>
+                ))}
+              </ol>
+            </div>
           </div>
         </Container>
         <div aria-hidden="true" className="h-[3px] bg-iron-700">
@@ -189,7 +211,7 @@ export default function SciencePage() {
               <RigourStripCell label="Questions, audited">
                 {formatCount(CONTENT_FACTS.questionCount)}
               </RigourStripCell>
-              <RigourStripCell label="Every answer key, corrections logged">Audited</RigourStripCell>
+              <RigourStripCell label="Corrections logged">Audited</RigourStripCell>
               <RigourStripCell label="Guided lessons">
                 {formatCount(CONTENT_FACTS.lessonCount)}
               </RigourStripCell>
@@ -228,8 +250,9 @@ export default function SciencePage() {
               {SITE.notAffiliatedDisclaimer} Nobody accredits us and nobody sponsors us — the only
               way we win is if you pass.
             </p>
-            {/* The zero counters, engraved — the same sentence, made a readout. */}
-            <div className="mt-2 grid grid-cols-1 gap-2 border-t border-border pt-4 sm:grid-cols-3">
+            {/* The zero counters, engraved — content-sized so each stays on one
+                line (equal grid tracks split the long one; audit finding). */}
+            <div className="mt-2 flex flex-col gap-2 border-t border-border pt-4 sm:flex-row sm:flex-wrap sm:items-baseline sm:justify-between sm:gap-x-6">
               <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-text-muted">
                 Reviews written by us <span className="font-semibold text-text">0</span>
               </p>

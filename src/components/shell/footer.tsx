@@ -1,5 +1,4 @@
 import Link from 'next/link';
-import { Button } from '@/components/ui';
 import { SITE } from '@/contracts';
 
 /**
@@ -51,9 +50,14 @@ export function Footer() {
           </p>
         </div>
         <div className="flex flex-col items-start gap-2 sm:items-end">
-          <Button asChild>
-            <Link href="/onboarding">Start free — no card</Link>
-          </Button>
+          {/* THE quiet ask — an on-iron outline, never a competing primary:
+              every page's own closing band owns the solid CTA (audit law). */}
+          <Link
+            href="/onboarding"
+            className="inline-flex min-h-[44px] items-center justify-center rounded-btn border border-on-iron/30 px-5 font-medium text-on-iron transition-colors hover:border-accent-bright focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-bright focus-visible:ring-offset-2 focus-visible:ring-offset-iron"
+          >
+            Start free — no card
+          </Link>
           <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-on-iron-muted">
             Your first lesson and the placement diagnostic are free.
           </p>
