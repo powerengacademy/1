@@ -137,6 +137,8 @@ export const PRICE_KEY_TO_TIER: Record<PriceKey, SubscriptionTier> = {
   [PRICE_KEYS.PAPER_PASS_3RD]: 'level_pass',
   // Practice Exam Subscription → the limited 'practice' tier (bank + exams only).
   [PRICE_KEYS.PRACTICE_MONTHLY]: 'practice',
+  // All-Access subscription → everything, every class, while it runs.
+  [PRICE_KEYS.ALL_ACCESS_MONTHLY]: 'all_access',
   // Class Pass (whole class) → 'level_pass' tier, granted per class.
   [PRICE_KEYS.CLASS_PASS_4TH]: 'level_pass',
   [PRICE_KEYS.CLASS_PASS_3RD]: 'level_pass',
@@ -158,7 +160,11 @@ export function tierForPriceKey(priceKey: string | null | undefined): Subscripti
 
 /** Whether a price key is a recurring subscription (vs a one-time pass). */
 export function isRecurringPriceKey(priceKey: string): boolean {
-  return priceKey === PRICE_KEYS.PRACTICE_MONTHLY || priceKey === PRICE_KEYS.CORPORATE_SEAT;
+  return (
+    priceKey === PRICE_KEYS.PRACTICE_MONTHLY ||
+    priceKey === PRICE_KEYS.ALL_ACCESS_MONTHLY ||
+    priceKey === PRICE_KEYS.CORPORATE_SEAT
+  );
 }
 
 /** The Stripe Checkout mode a price key requires. */
@@ -200,8 +206,9 @@ export interface PricingPlan {
 /**
  * The published plan ladder (2026 Paper Pass model). One identity per tier
  * (Hick's Law): Free = "see the standard"; Paper Pass = "the paper I'm writing"
- * (the highlighted hero); Class Pass = "own the whole class". The $149/mo
- * monthly is a separate Practice product, not a primary card here. Per-paper /
+ * (the highlighted hero); Class Pass = "own the whole class". The $69/mo
+ * Practice and $109/mo All-Access monthlies are separate subscription products,
+ * not primary cards here. Per-paper /
  * per-class prices vary, so those hero cards show a "from" price and route into
  * the funnel to pick the specific paper/class (where the exact price + Stripe
  * key are resolved). We state real, audited counts on the cards; never a pass
@@ -297,6 +304,28 @@ export const PRICING_PLANS: readonly PricingPlan[] = [
       { text: `$${PRICES_CAD.PRACTICE_PAPER_SWITCH} to switch to a different paper`, included: true },
       { text: 'Guided lessons', included: false },
       { text: 'The tutor', included: false },
+    ],
+  },
+  {
+    id: 'all_access',
+    name: 'All-Access',
+    tier: 'all_access',
+    priceKey: PRICE_KEYS.ALL_ACCESS_MONTHLY,
+    priceCad: PRICES_CAD.ALL_ACCESS_MONTHLY,
+    priceFrom: false,
+    interval: 'month',
+    priceCaption: '/ month · cancel anytime',
+    tagline: 'Everything, every class — rent the whole academy monthly while you need it.',
+    cta: 'Go All-Access',
+    highlighted: false,
+    contactSales: false,
+    features: [
+      { text: 'Every guided lesson, every class — 5th toward 1st as published', included: true },
+      { text: 'The full audited bank + the 100-question simulator', included: true },
+      { text: 'Your instructor, the Chief — 400 messages / day', included: true },
+      { text: 'Spaced-repetition review + your real readiness score', included: true },
+      { text: 'Cancel anytime — access ends with the billing period', included: true },
+      { text: 'Access-until-you-pass guarantee (Paper & Class Pass only)', included: false },
     ],
   },
   {

@@ -46,6 +46,7 @@ const byId = (id: string) => PRICING_PLANS.find((p) => p.id === id)!;
 export default function PricingPage() {
   const fullPlatform = ['free', 'paper_pass', 'class_pass'].map(byId);
   const practice = byId('practice_sub');
+  const allAccess = byId('all_access');
   const teams = byId('corporate');
 
   return (
@@ -198,8 +199,8 @@ export default function PricingPage() {
                 <em className="not-italic text-accent-bright">A Pass prices the outcome.</em>
               </p>
               <p className="mt-4 max-w-[48ch] text-[15px] leading-relaxed text-on-iron-muted">
-                Monthly billing isn&rsquo;t the villain — we sell an honest one below, for engineers
-                who only want the drill bank. Renting just shouldn&rsquo;t be the only way
+                Monthly billing isn&rsquo;t the villain — we sell two honest ones below, for
+                engineers who&rsquo;d rather rent. Renting just shouldn&rsquo;t be the only way
                 you&rsquo;re allowed to study.
               </p>
               {/* Substantiation, not just assertion: the guarantee's plain-English
@@ -248,28 +249,32 @@ export default function PricingPage() {
           the objection card above — the judges' finding was "state each argument
           once, perfectly," and the mobile page ran ~15,000px.) */}
 
-      {/* 4 — The separate Practice subscription (product #2). */}
+      {/* 4 — The monthly subscriptions: Practice (drill only) and All-Access
+          (rent everything). Both without the pass guarantee — that stays
+          exclusive to the Passes above, which is what keeps them the hero. */}
       <Container as="section" className="py-16 sm:py-20">
-        <div className="grid items-center gap-8 lg:grid-cols-[1fr_0.8fr] lg:gap-12">
-          <Reveal standalone variant="engrave" className="flex flex-col gap-4">
-            <Eyebrow>Just want to drill?</Eyebrow>
-            <h2 className="font-serif text-display-2 font-semibold leading-tight text-text">
-              The Practice Subscription
-            </h2>
-            <p className="max-w-prose text-body text-text-secondary">
-              Already have your materials and just want a fully audited question bank —{' '}
-              {formatCount(CONTENT_FACTS.questionCount)} original questions, every answer key
-              audited and correction-logged? Get the full bank, unlimited practice exams, and the{' '}
-              {CONTENT_FACTS.examSimQuestions}-question simulator for $
-              {PRICES_CAD.PRACTICE_MONTHLY}/month — with elaborated feedback that explains every
-              wrong answer. No guided lessons, no tutor. Cancel anytime, or upgrade to a Paper Pass
-              whenever you want the full platform.
-            </p>
-          </Reveal>
-          <Reveal standalone variant="plate" className="min-w-0">
+        <Reveal standalone variant="engrave" className="mx-auto flex max-w-2xl flex-col items-center gap-3 text-center">
+          <Eyebrow>Prefer monthly?</Eyebrow>
+          <h2 className="font-serif text-display-2 font-semibold leading-tight text-text">
+            Rent it monthly instead
+          </h2>
+          <p className="max-w-prose text-body text-text-secondary">
+            Already have your materials and just want the audited bank —{' '}
+            {formatCount(CONTENT_FACTS.questionCount)} original questions with the{' '}
+            {CONTENT_FACTS.examSimQuestions}-question simulator and elaborated feedback on every
+            wrong answer? That&apos;s Practice. Want everything — every lesson of every class, the
+            Chief, the whole room — month to month? That&apos;s All-Access. Both cancel anytime;
+            the access-until-you-pass guarantee stays exclusive to the Passes above.
+          </p>
+        </Reveal>
+        <RevealGroup variant="plate" count={2} className="mx-auto mt-10 grid max-w-3xl items-stretch gap-5 sm:grid-cols-2">
+          <Reveal variant="plate" className="min-w-0">
             <PlanCard plan={practice} />
           </Reveal>
-        </div>
+          <Reveal variant="plate" className="min-w-0">
+            <PlanCard plan={allAccess} />
+          </Reveal>
+        </RevealGroup>
       </Container>
 
       <Divider />

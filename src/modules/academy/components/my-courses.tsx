@@ -232,7 +232,7 @@ const STATUS_DISPLAY: Record<
   paused: { label: 'Paused', tone: 'neutral' },
 };
 
-/** "$149 CAD / mo" style price line, or null when the plan has no list price. */
+/** "$69 CAD / mo" style price line, or null when the plan has no list price. */
 function formatPrice(priceCad: number | null, interval: BillingInterval | null): string | null {
   if (priceCad == null) return null;
   const per = interval === 'month' ? ' / mo' : interval === 'year' ? ' / yr' : '';

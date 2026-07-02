@@ -47,12 +47,13 @@ export const ContentStatus = z.enum(['draft', 'published', 'archived']);
 export type ContentStatus = z.infer<typeof ContentStatus>;
 
 /**
- * Subscription tiers. `practice` is the Practice Exam Subscription ($149/mo) —
+ * Subscription tiers. `practice` is the Practice Exam Subscription ($69/mo) —
  * the question bank + practice exams + exam simulator only, with NO guided
  * lessons and NO tutor (a distinct product from the full-platform passes).
  * `level_pass` is a one-time pass (Paper Pass / Class Pass → an enrollment, not
- * a recurring sub). `all_access` is an internal comp/admin all-access grant with
- * NO public purchase path (no price key maps to it). `corporate` = Teams.
+ * a recurring sub). `all_access` is the $109/mo everything-monthly subscription
+ * (every class + tutor, no pass guarantee) — also grantable as an admin comp.
+ * `corporate` = Teams.
  */
 export const SubscriptionTier = z.enum([
   'free',

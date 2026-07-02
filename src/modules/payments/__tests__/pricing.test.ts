@@ -106,8 +106,9 @@ describe('class-pass prices (own the whole class)', () => {
     expect(classPassPriceKey('1st')).toBeNull();
   });
 
-  it('the Practice Exam Subscription is $149/mo', () => {
-    expect(PRICES_CAD.PRACTICE_MONTHLY).toBe(149);
+  it('the Practice Exam Subscription is $69/mo and All-Access is $109/mo', () => {
+    expect(PRICES_CAD.PRACTICE_MONTHLY).toBe(69);
+    expect(PRICES_CAD.ALL_ACCESS_MONTHLY).toBe(109);
   });
 });
 
@@ -135,9 +136,30 @@ describe('incumbent value anchor (3rd Class)', () => {
 });
 
 describe('PRICING_PLANS catalog', () => {
-  it('lists the full ladder (Free / Paper Pass / Class Pass / Practice / Teams)', () => {
+  it('lists the full ladder (Free / Paper Pass / Class Pass / Practice / All-Access / Teams)', () => {
     const ids = PRICING_PLANS.map((p) => p.id);
-    expect(ids).toEqual(['free', 'paper_pass', 'class_pass', 'practice_sub', 'corporate']);
+    expect(ids).toEqual([
+      'free',
+      'paper_pass',
+      'class_pass',
+      'practice_sub',
+      'all_access',
+      'corporate',
+    ]);
+  });
+
+  it('All-Access maps to the all_access tier, is recurring, and keeps the guarantee exclusive', () => {
+    const allAccess = PRICING_PLANS.find((p) => p.id === 'all_access')!;
+    expect(allAccess.tier).toBe('all_access');
+    expect(allAccess.priceKey).toBe(PRICE_KEYS.ALL_ACCESS_MONTHLY);
+    expect(allAccess.priceCad).toBe(PRICES_CAD.ALL_ACCESS_MONTHLY);
+    expect(allAccess.highlighted).toBe(false);
+    expect(tierForPriceKey(PRICE_KEYS.ALL_ACCESS_MONTHLY)).toBe('all_access');
+    expect(isRecurringPriceKey(PRICE_KEYS.ALL_ACCESS_MONTHLY)).toBe(true);
+    expect(checkoutModeForPriceKey(PRICE_KEYS.ALL_ACCESS_MONTHLY)).toBe('subscription');
+    // The access-until-you-pass guarantee stays exclusive to the Passes.
+    const excluded = allAccess.features.filter((f) => !f.included).map((f) => f.text);
+    expect(excluded.some((t) => t.toLowerCase().includes('guarantee'))).toBe(true);
   });
 
   it('the Practice Subscription is its own tier and excludes lessons + tutor', () => {

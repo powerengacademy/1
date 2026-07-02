@@ -131,8 +131,10 @@ export const PRICE_KEYS = {
   /** Paper Pass — one-time, a single paper. Priced by class tier. */
   PAPER_PASS_4TH: 'paper_pass_4th',
   PAPER_PASS_3RD: 'paper_pass_3rd',
-  /** Practice Exam Subscription ($149/mo) — bank + practice exams, no lessons/tutor. */
+  /** Practice Exam Subscription ($69/mo) — bank + practice exams, no lessons/tutor. */
   PRACTICE_MONTHLY: 'practice_monthly',
+  /** All-Access subscription ($109/mo) — everything, every class, cancel anytime. */
+  ALL_ACCESS_MONTHLY: 'all_access_monthly',
   /** Class Pass — one-time, the whole class. Priced per class (distinct Stripe prices). */
   CLASS_PASS_4TH: 'class_pass_4th',
   CLASS_PASS_3RD: 'class_pass_3rd',
@@ -148,14 +150,18 @@ export const PRICE_KEYS = {
  * HEADLINE = the Paper Pass: a one-time price for the single paper an engineer
  * is writing, theirs until they pass (decouples revenue from study speed). The
  * Class Pass owns a whole class for less than buying its papers separately.
- * The $149/mo is the Practice Exam Subscription — a separate, limited product
+ * The $69/mo Practice Exam Subscription is a separate, limited product
  * (question bank + practice exams + simulator, no guided lessons, no tutor) that
  * competes with the incumbent's practice product and upsells into a Paper Pass.
+ * The $109/mo All-Access rents the entire academy month-to-month — every class,
+ * every lesson, the tutor — but never carries the pass guarantee (Passes only).
  * Stripe is the source of truth for what we actually charge; these are display.
  */
 export const PRICES_CAD = {
   /** Practice Exam Subscription — monthly, bank + exams only (no lessons/tutor). */
-  PRACTICE_MONTHLY: 149,
+  PRACTICE_MONTHLY: 69,
+  /** All-Access — monthly, everything across every class; no pass guarantee. */
+  ALL_ACCESS_MONTHLY: 109,
   /** One-time fee to switch the active paper on a Practice subscription (spec 7.5.3). */
   PRACTICE_PAPER_SWITCH: 49,
   /**
