@@ -4,6 +4,8 @@ import * as React from 'react';
 import { motion, useInView } from 'framer-motion';
 import { Button, Callout, GaugeDial } from '@/components/ui';
 import { cn } from '@/lib/utils';
+import { trackEvent } from '@/lib/analytics/track-event';
+import { captureRevealEmail } from '../../actions';
 import type { ClassLevel } from '@/contracts';
 import { getClassCurriculum, type CurriculumChapter } from '@/data/curriculum';
 import { addWeeksIso, GRIND_FLOOR_WEEKS, validateTargetDate } from '../../pacing';
@@ -296,7 +298,90 @@ export function RevealStep({
           </Callout>
         )}
       </div>
+
+      {/* Pre-account rescue: until this moment a mid-funnel abandon is a
+          permanent anonymous loss. Quiet, secondary, and honest — submitting IS
+          the consent to the described follow-up (express, purpose disclosed at
+          the point of collection); nothing promises an instant email. */}
+      <RevealEmailSave readiness={data.readiness} />
     </StepShell>
+  );
+}
+
+/** Inline email-save affordance for the reveal (see comment at the call site). */
+function RevealEmailSave({ readiness }: { readiness: number }) {
+  const [email, setEmail] = React.useState('');
+  const [status, setStatus] = React.useState<'idle' | 'pending' | 'done' | 'error'>('idle');
+  const [error, setError] = React.useState<string | null>(null);
+
+  if (status === 'done') {
+    return (
+      <p
+        role="status"
+        className="rounded-xl border border-success-border bg-success-soft px-4 py-3 text-body text-success-text"
+      >
+        Saved — we&rsquo;ll follow up at <span className="font-semibold">{email}</span>. Your path
+        stays right here in the meantime.
+      </p>
+    );
+  }
+
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setStatus('pending');
+    setError(null);
+    const fd = new FormData();
+    fd.set('email', email);
+    fd.set('consent', 'true');
+    fd.set('stoppedAt', 'reveal');
+    fd.set('readiness', String(Math.round(readiness)));
+    fd.set('company', ''); // honeypot stays empty for humans
+    try {
+      const res = await captureRevealEmail({ ok: true }, fd);
+      if (res.ok) {
+        setStatus('done');
+        trackEvent('funnel_email_captured');
+      } else {
+        setStatus('error');
+        setError(('error' in res && res.error) || 'Could not save — please try again.');
+      }
+    } catch {
+      setStatus('error');
+      setError('Could not save — please try again.');
+    }
+  };
+
+  return (
+    <form onSubmit={submit} className="rounded-xl border border-border bg-surface-1 p-4">
+      <p className="text-body font-semibold text-text">Not finishing tonight?</p>
+      <p className="mt-1 text-[13px] leading-relaxed text-text-secondary">
+        Leave your email and we&rsquo;ll follow up with your path and how to pick it back up. No
+        spam — unsubscribe anytime.
+      </p>
+      <div className="mt-3 flex gap-2">
+        <input
+          type="email"
+          required
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          placeholder="you@example.com"
+          aria-label="Email address"
+          className="h-11 min-w-0 flex-1 rounded-lg border border-border bg-bg px-3 text-body text-text placeholder:text-text-muted focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-accent"
+        />
+        <button
+          type="submit"
+          disabled={status === 'pending'}
+          className="h-11 shrink-0 rounded-lg border border-border px-4 font-semibold text-text transition-colors duration-fast hover:border-accent disabled:opacity-60"
+        >
+          {status === 'pending' ? 'Saving…' : 'Save my path'}
+        </button>
+      </div>
+      {error && (
+        <p role="alert" className="mt-2 text-[13px] text-danger-text">
+          {error}
+        </p>
+      )}
+    </form>
   );
 }
 

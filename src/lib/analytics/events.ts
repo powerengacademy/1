@@ -17,6 +17,8 @@ export const ANALYTICS_EVENTS = [
   'funnel_path_revealed', // saw their study path (no readiness number shown here)
   'funnel_pace_set', // committed to a study pace
   'funnel_price_viewed', // reached the price step
+  'funnel_plan_selected', // chose free vs paid on the price step (intent, pre-account)
+  'funnel_email_captured', // left an email at the reveal (pre-account lead)
   'funnel_account_created', // created an account at the end of the funnel
 
   // ---- Auth ----

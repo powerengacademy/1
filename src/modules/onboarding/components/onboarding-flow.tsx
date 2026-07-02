@@ -274,6 +274,9 @@ export function OnboardingFlow({ initial, today, plans: _plans }: OnboardingFlow
 
   const handleSelectPlan = (plan: 'free' | 'paid'): void => {
     setSelectedPlan(plan);
+    // The intent signal the funnel was blind to: free-vs-paid was invisible
+    // between funnel_price_viewed and funnel_account_created.
+    trackEvent('funnel_plan_selected', { plan });
     setPhase('email');
   };
 

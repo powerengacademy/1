@@ -5,7 +5,7 @@ import type { ClassLevel } from '@/contracts';
 import { env, isSupabaseConfigured } from '@/lib/env';
 import { createClient, createAuthClient, getCachedUser } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
-import { updateRow, upsertRows } from '@/modules/auth/db';
+import { insertRows, updateRow, upsertRows } from '@/modules/auth/db';
 import {
   type DiagnosticAnswer,
   diagnosticTopicSlugs,
@@ -253,12 +253,16 @@ export async function captureRevealEmail(_prev: ActionState, form: FormData): Pr
     stopped_at: parsed.data.stoppedAt ?? 'reveal',
   };
 
-  // upsert on email so a returning finisher updates their context (e.g. picked a
-  // pace, advanced to the paywall) without a unique-violation error.
-  const { error } = await upsertRows(supabase, 'email_subscribers', [payload], {
-    onConflict: 'email',
-  });
-  if (error) {
+  // Plain INSERT, duplicate-as-success. NOT an upsert: the anonymous role has
+  // (deliberately) no UPDATE/SELECT policy on email_subscribers, and Postgres
+  // rejects ANY `ON CONFLICT` arm under that policy shape even when no conflict
+  // occurs — verified live against the prod schema. First capture wins; a
+  // duplicate (23505) reads as success so responses never leak list membership.
+  const { error } = await insertRows(supabase, 'email_subscribers', [payload]);
+  // The db-helper error type is narrowed to { message }; PostgrestError carries
+  // the SQLSTATE in `code` — read it without widening the helper's contract.
+  const sqlState = (error as { code?: string } | null)?.code;
+  if (error && sqlState !== '23505') {
     return { ok: false, error: 'Could not save your email. Please try again.' };
   }
   return { ok: true, message: 'Saved — your full path is ready.' };
