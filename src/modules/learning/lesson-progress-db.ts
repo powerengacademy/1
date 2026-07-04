@@ -21,6 +21,7 @@ const DONE_POSITION: PersistedPhase = {
   masteryCorrect: 0,
   lessonCorrect: 0,
   lessonAnswered: 0,
+  lessonId: null,
 };
 
 /** Upsert the learner's current in-lesson position for one objective. */
@@ -38,6 +39,7 @@ export async function persistLessonPosition(
       {
         user_id: userId,
         topic_id: topicId,
+        lesson_id: position.lessonId,
         phase: position.phase,
         step_index: position.stepIndex,
         practice_index: position.practiceIndex,

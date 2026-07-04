@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   chooseResumePosition,
+  forCurrentLesson,
   isAhead,
   lessonPositionFromRow,
   parseLessonSnapshot,
@@ -17,6 +18,7 @@ function pos(partial: Partial<PersistedPhase>): PersistedPhase {
     masteryCorrect: 0,
     lessonCorrect: 0,
     lessonAnswered: 0,
+    lessonId: null,
     ...partial,
   };
 }
@@ -76,6 +78,7 @@ describe('lessonPositionFromRow', () => {
         mastery_correct: 1,
         lesson_correct: 5,
         lesson_answered: 6,
+        lesson_id: 'lesson-a',
       }),
     ).toEqual(
       pos({
@@ -86,8 +89,22 @@ describe('lessonPositionFromRow', () => {
         masteryCorrect: 1,
         lessonCorrect: 5,
         lessonAnswered: 6,
+        lessonId: 'lesson-a',
       }),
     );
+  });
+  it('defaults lessonId to null when the column is absent (pre-migration row)', () => {
+    expect(
+      lessonPositionFromRow({
+        phase: 'teach',
+        step_index: 0,
+        practice_index: 0,
+        mastery_index: 0,
+        mastery_correct: 0,
+        lesson_correct: 0,
+        lesson_answered: 0,
+      }),
+    ).toEqual(pos({ phase: 'teach' }));
   });
   it('returns null for a missing or invalid row', () => {
     expect(lessonPositionFromRow(null)).toBeNull();
@@ -161,5 +178,27 @@ describe('chooseResumePosition (the cross-device merge)', () => {
     expect(chooseResumePosition(done, serverBehind)).toEqual(serverBehind);
     expect(chooseResumePosition(local, done)).toEqual(local);
     expect(chooseResumePosition(done, done)).toBeNull();
+  });
+});
+
+describe('forCurrentLesson (content-swap staleness guard)', () => {
+  it('passes through a position recorded against the current lesson', () => {
+    const p = pos({ phase: 'mastery', masteryIndex: 2, lessonId: 'lesson-a' });
+    expect(forCurrentLesson(p, 'lesson-a')).toBe(p);
+  });
+  it('discards a position recorded against a DIFFERENT (retired) lesson', () => {
+    const p = pos({ phase: 'mastery', masteryIndex: 2, lessonId: 'lesson-old' });
+    expect(forCurrentLesson(p, 'lesson-new')).toBeNull();
+  });
+  it('discards a position with no lessonId (pre-migration snapshot) against any current lesson', () => {
+    const p = pos({ phase: 'practice', lessonId: null });
+    expect(forCurrentLesson(p, 'lesson-a')).toBeNull();
+  });
+  it('passes through when neither has a lesson (objective with no lesson content)', () => {
+    const p = pos({ phase: 'orient', lessonId: null });
+    expect(forCurrentLesson(p, null)).toBe(p);
+  });
+  it('returns null for a null position', () => {
+    expect(forCurrentLesson(null, 'lesson-a')).toBeNull();
   });
 });

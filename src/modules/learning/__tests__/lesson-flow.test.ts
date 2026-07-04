@@ -142,4 +142,57 @@ Source: X.`;
     // Every check carries the heading of the beat it follows (non-empty for headed lessons).
     for (const c of checks) expect(typeof c.reteachHeading).toBe('string');
   });
+
+  it('worked-example-before-any-calc-check: a check tagged to a RULE beat lands after the WORKED EXAMPLE that immediately follows it, not before (regression — real 3A1 "Elementary algebra" content, reported live: a check asked the exact worked-example problem before the worked example had rendered)', () => {
+    // Verbatim live lesson body (topic 8f209f29, "Elementary algebra — simple
+    // equations", slug 3a1-t1-a-lesson) and real question stems/tags from its
+    // published question bank — this is the exact content the learner hit.
+    const body =
+      "Every formula you touch as a power engineer — heat balances, pump head, steam tables, code wall-thickness — is an equation with one unknown you must isolate and solve. Get the algebra wrong and the boiler relief setting, the makeup-water rate, or the safe shell thickness comes out wrong. The chief's rule: rearrange the formula *before* you plug in numbers. It makes errors easier to catch and keeps your units honest.\n\n**What an equation is.** An equation is a statement of equality: a quantity (or group of quantities) on the left equals a quantity on the right, joined by `=`. A **simple equation** has only one unknown. The cardinal rule is this: whatever arithmetic operation you perform on one side, you must perform identically on the other side, or the two sides are no longer equal. Add 2 to the left, add 2 to the right.\n\n**Transposing terms (addition and subtraction).** **Terms** are quantities separated by `+` or `-` signs. To move a term to the other side of the equation, transfer it and change its sign: `+` becomes `-`, and `-` becomes `+`.\n\n**Worked example — transposing a term.** Solve $0.004 + D = 0.0042$. Transpose the $0.004$ (it becomes $-0.004$): $D = 0.0042 - 0.004 = 0.0002$.\n\n**Transposing factors (multiplication and division).** When the unknown is tied up in multiplication or division, move the factor across the division line. A factor multiplying on one side moves to divide on the other side, and vice versa. This is the basis of **cross-multiplication**: in $\\frac{R_1}{R_2} = \\frac{R_3}{R_4}$, the bottom of each side moves diagonally to the top of the other side, giving $R_1 R_4 = R_2 R_3$.\n\n**Worked example — cross-multiply (combined-gas form).** Given $\\frac{P_1 V_1}{T_1} = \\frac{P_2 V_2}{T_2}$, find $T_2$ when $P_1 = 100$, $V_1 = 2$, $T_1 = 300$, $P_2 = 150$, $V_2 = 3$. Cross-multiply to isolate $T_2$:\n\n$$T_2 = \\frac{T_1 P_2 V_2}{P_1 V_1}$$\n\nSubstitute: $T_2 = \\frac{300 \\times 150 \\times 3}{100 \\times 2} = \\frac{135000}{200} = 675$.\n\n**When a term contains the unknown as a factor.** If the unknown is a *factor within a term*, isolate that whole term first (using the rule for terms), then isolate the factor. Do not split the factor out while the term is still buried.\n\n**Worked example — term with a factor.** Solve $7.5 = 36 - 4.5p$. You cannot move $4.5$ directly because $4.5p$ is a single term being subtracted. Transpose $36$ first, then divide: $4.5p = 36 - 7.5 = 28.5$, so $p = \\frac{28.5}{4.5} = 6.33$.\n\n**Equations with roots and powers.** To undo a square root, square both sides; to undo a square (the unknown is squared), take the square root of both sides. Whatever you do to one side, do to the other.\n\n**Worked example — roots and powers.** Solve $A^2 = 121$. Take the root of both sides: $A = \\sqrt{121} = 11$.\n\n**Worked example — chaining two techniques (factor, then root).** Real formulas often need two moves in one problem. In $A = \\pi r^2$, solve for $r$ when $A = 50.27$. First transpose the factor $\\pi$ to isolate the squared term:\n\n$$r^2 = \\frac{A}{\\pi} = \\frac{50.27}{3.1416} = 16.0$$\n\nThen take the square root of both sides to undo the power: $r = \\sqrt{16.0} = 4.0$. Notice the order — clear the factor first so the power stands alone, then undo the power. Reverse the order and you cannot isolate $r$.\n\n**Fractional equations.** Bring every fraction to the **least common denominator (LCD)**, then drop the common denominator, leaving whole numbers.\n\n**Worked example — fractions.** Solve $\\frac{x}{3} + \\frac{x}{6} = 5$. The LCD is 6: $\\frac{2x}{6} + \\frac{x}{6} = \\frac{30}{6}$, so $2x + x = 30$, giving $3x = 30$ and $x = 10$.\n\n**Common misconceptions and exam traps.** (1) Forgetting to change the sign when transposing a term — moving $+8$ across makes it $-8$, every time. (2) Half-transposing a term like $4.5p$ — isolate the whole term before splitting out the factor. (3) Doing the operation on only one side — the equality breaks instantly. (4) Substituting before rearranging — transpose symbolically first; it is cleaner and less error-prone, especially in multi-step thermodynamics and code calculations. (5) In a two-technique problem (factor then root), undoing the power before clearing the factor — clear the factor first.\n\nSource: PanGlobal Third Class, Part A1 (Applied Mathematics); SOPEEC 3rd Class Paper 3A1.";
+
+    // Real question set from the live topic (10 questions — enough that the
+    // partitioning floor realizes all of these as checks, matching production).
+    const questions = [
+      { id: '52b077e8', conceptTag: 'fractional-equations' },
+      { id: '56596b39', conceptTag: 'transposing-factors-multiplication-and-division' },
+      { id: 'a34323bf', conceptTag: 'equations-with-roots-and-powers' },
+      { id: '5a5685e4', conceptTag: 'worked-example-chaining-two-techniques-factor-then-root' },
+      { id: '0f450f79', conceptTag: 'transposing-factors-multiplication-and-division' },
+      { id: 'cdd8e1a3', conceptTag: 'transposing-terms-addition-and-subtraction' },
+      { id: 'c4e6d5f1', conceptTag: 'transposing-terms-addition-and-subtraction' },
+      { id: 'a0897997', conceptTag: 'when-a-term-contains-the-unknown-as-a-factor' },
+      { id: '84d91d02', conceptTag: 'transpose-product-formula' },
+      { id: 'a7ec73ee', conceptTag: 'expand-brackets-solve' },
+    ];
+    const flow = buildLessonFlowFromMarkdown(body, 'Elementary algebra — simple equations', questions);
+    const steps = flow.steps;
+    const checks = steps.filter((s): s is Extract<(typeof steps)[number], { type: 'check' }> => s.type === 'check');
+
+    // 0f450f79 ("Transpose F = (9/5)C + 32 to solve for C") is concept-tagged to
+    // the "Transposing factors" RULE beat — but that rule beat is immediately
+    // followed by "Worked example — cross-multiply", which demonstrates exactly
+    // this kind of isolate-and-solve move. The check must land after the worked
+    // example, not on the bare rule.
+    const factorsCheck = checks.find((c) => c.questionId === '0f450f79')!;
+    expect(factorsCheck).toBeTruthy();
+    const fi = steps.findIndex((s) => s === factorsCheck);
+    expect(steps[fi - 1]).toMatchObject({
+      type: 'teach',
+      heading: 'Worked example — cross-multiply (combined-gas form)',
+      workedExample: true,
+    });
+
+    // a0897997 ("Solve 7.5 = 36 - 4.5p") is the reported failure shape exactly:
+    // concept-tagged to "When a term contains the unknown as a factor" (the bare
+    // rule), immediately followed by "Worked example — term with a factor" which
+    // solves the identical problem shape. Must land after the worked example.
+    const factorTermCheck = checks.find((c) => c.questionId === 'a0897997')!;
+    expect(factorTermCheck).toBeTruthy();
+    const ti = steps.findIndex((s) => s === factorTermCheck);
+    expect(steps[ti - 1]).toMatchObject({
+      type: 'teach',
+      heading: 'Worked example — term with a factor',
+      workedExample: true,
+    });
+  });
 });

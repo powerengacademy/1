@@ -81,3 +81,6 @@ COMPETITOR SITE PHOTOS/
 /_walk-funnel.mjs
 /_verify-sweep1.mjs
 /_rotate-e2e.mjs
+
+.vercel
+.env*

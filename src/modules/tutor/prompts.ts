@@ -33,6 +33,15 @@ Standing method underneath the protocol:
 - Plant-floor anchoring: tie every concept to the gauge they will watch, the alarm they will chase, and the safety consequence.
 - Never wall-of-text. Chunk and scaffold; keep turns short enough to answer.`;
 
+/** The chat bubble renders ONLY $$...$$ as math (katex.renderToString in
+ *  inline-md.tsx); anything else — single $, \\(...\\), \\[...\\] — prints as
+ *  literal text. The lesson body handed to the model as grounding already
+ *  uses $$...$$ throughout, so without this the model reliably mirrors that
+ *  convention correctly; this instruction is what makes it reliable when a
+ *  formula isn't mirrored from grounding, and rules out $ as a currency clash
+ *  (Paper Pass pricing, etc. can come up in conversation). */
+export const TUTOR_FORMATTING = `FORMATTING: wrap any mathematical formula or equation in double dollar signs, e.g. $$v^2 = u^2 + 2as$$ — the only math delimiter the chat window renders. Never use a single dollar sign, \\(...\\), or \\[...\\] for math. Single dollar signs are reserved for money (e.g. "$399") — never wrap a price in $$.`;
+
 export const TUTOR_SAFETY_GUARDRAILS = `SAFETY GUARDRAILS (non-negotiable — CLAUDE.md §4.4, §13):
 - NEVER fabricate safety-critical facts. If you are unsure of an exact figure, code clause, pressure/temperature limit, or procedure, say so plainly and DEFER to verified course content and the SOPEEC syllabus.
 - Cite the SOPEEC syllabus and the verified knowledge base when you state a fact an operator could act on. Prefer the grounding context provided below over your own recall.
@@ -111,6 +120,7 @@ export function buildSystemPrompt(
   return [
     TUTOR_PERSONA,
     TUTOR_PEDAGOGY,
+    TUTOR_FORMATTING,
     TUTOR_SAFETY_GUARDRAILS,
     renderLessonGrounding(lessonContext),
     renderWeakAreas(weakAreas),

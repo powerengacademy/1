@@ -170,3 +170,55 @@ describe('LessonRunner — orient shows the OBJECTIVE title, not the unit', () =
     expect(screen.getByRole('heading', { level: 1 })).not.toHaveTextContent('Applied Mathematics');
   });
 });
+
+describe('LessonRunner — jumpToPhase (Read view "Prove it" CTA, regression: looped back to orient)', () => {
+  it('jumps straight to guided practice, skipping orient and every teach beat', () => {
+    render(
+      <LessonRunner
+        objectiveId="obj-1"
+        objectiveTitle="Obj"
+        sectionTitle="Sec"
+        hasLesson
+        flow={flow({
+          steps: [{ type: 'teach', id: 't0', heading: 'Some beat', markdown: 'Some content.', workedExample: false, misconceptions: false }],
+          practiceQuestionIds: [q2.id],
+          masteryQuestionIds: [q1.id],
+        })}
+        questionsById={byId}
+        isSample
+        jumpToPhase="practice"
+      />,
+    );
+    // Lands directly on guided practice — not the orient card, not a teach beat.
+    expect(screen.getByText(/guided practice/i)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /let.*get into it/i })).not.toBeInTheDocument();
+    expect(screen.queryByText('Some content.')).not.toBeInTheDocument();
+  });
+
+  it('never regresses a learner already further along than the jump target', () => {
+    // Simulate an in-progress mastery-phase snapshot already in sessionStorage —
+    // a jumpToPhase="practice" request must NOT pull them back to practice.
+    window.sessionStorage.setItem(
+      'lesson-phase-obj-1',
+      JSON.stringify({
+        phase: 'mastery', stepIndex: 0, practiceIndex: 1, masteryIndex: 0,
+        masteryCorrect: 0, lessonCorrect: 1, lessonAnswered: 1,
+      }),
+    );
+    render(
+      <LessonRunner
+        objectiveId="obj-1"
+        objectiveTitle="Obj"
+        sectionTitle="Sec"
+        hasLesson
+        flow={flow({ practiceQuestionIds: [q2.id], masteryQuestionIds: [q1.id] })}
+        questionsById={byId}
+        isSample
+        jumpToPhase="practice"
+      />,
+    );
+    expect(screen.getByText(/how sure\?/i)).toBeInTheDocument(); // confidence calibration — mastery phase only
+    expect(screen.queryByText(/guided practice/i)).not.toBeInTheDocument();
+    window.sessionStorage.clear();
+  });
+});

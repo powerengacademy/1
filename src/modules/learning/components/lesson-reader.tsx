@@ -89,7 +89,14 @@ export function LessonReader({
           makes it stick.
         </p>
         <Button asChild size="lg" className="self-start">
-          <Link href={`/learn/${objectiveId}`}>Quick mastery check →</Link>
+          {/* Jumps straight to guided practice (skipping the re-teach beats just
+              read here) rather than back to the very start of the lesson — see
+              lesson-runner.tsx's `jumpToPhase` handling. Practice, not mastery,
+              is the honest destination: this reader has done zero retrieval
+              practice yet, so landing on the no-hints mastery check with no
+              scaffolding first would skip the fade-of-support the rest of the
+              lesson is built on. */}
+          <Link href={`/learn/${objectiveId}?jump=practice`}>Prove it →</Link>
         </Button>
       </div>
     </article>

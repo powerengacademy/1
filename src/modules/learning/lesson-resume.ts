@@ -19,6 +19,14 @@ export interface PersistedPhase {
   masteryCorrect: number;
   lessonCorrect: number;
   lessonAnswered: number;
+  /**
+   * The lessons row this position was recorded against, or null for a
+   * snapshot saved before this field existed. A content promotion publishes
+   * a NEW lessons row for the same objective (the old one is retired, never
+   * mutated in place); a mismatch here means the saved phase/step refers to
+   * content that is no longer being served, so it must not be honored.
+   */
+  lessonId: string | null;
 }
 
 const PHASES: readonly string[] = ['orient', 'teach', 'practice', 'mastery', 'done'];
@@ -45,6 +53,10 @@ export function sanitizeLessonPosition(value: unknown): PersistedPhase | null {
     const n = o[key];
     if (typeof n !== 'number' || !Number.isInteger(n) || n < 0) return null;
   }
+  // Missing lessonId (a snapshot saved before this field existed) is valid —
+  // it just means the position can never match a current lesson and is
+  // therefore always treated as stale by forCurrentLesson below.
+  if (o.lessonId !== undefined && o.lessonId !== null && typeof o.lessonId !== 'string') return null;
   return {
     phase: o.phase as LessonPhase,
     stepIndex: o.stepIndex as number,
@@ -53,6 +65,7 @@ export function sanitizeLessonPosition(value: unknown): PersistedPhase | null {
     masteryCorrect: o.masteryCorrect as number,
     lessonCorrect: o.lessonCorrect as number,
     lessonAnswered: o.lessonAnswered as number,
+    lessonId: (o.lessonId as string | null | undefined) ?? null,
   };
 }
 
@@ -86,6 +99,7 @@ export function lessonPositionFromRow(
         mastery_correct: number;
         lesson_correct: number;
         lesson_answered: number;
+        lesson_id?: string | null;
       }
     | null
     | undefined,
@@ -99,7 +113,25 @@ export function lessonPositionFromRow(
     masteryCorrect: row.mastery_correct,
     lessonCorrect: row.lesson_correct,
     lessonAnswered: row.lesson_answered,
+    lessonId: row.lesson_id ?? null,
   });
+}
+
+/**
+ * Discard a saved position if it was recorded against a DIFFERENT lesson than
+ * the one currently being served for this objective. A content promotion
+ * publishes a new lessons row and retires the old one rather than mutating it
+ * in place, so a phase/step recorded before the swap describes content the
+ * learner is no longer looking at — resuming into it (often straight to
+ * 'practice'/'mastery') would skip the new teach content and drop them
+ * straight into questions. `currentLessonId` null (no lesson) never matches.
+ */
+export function forCurrentLesson(
+  position: PersistedPhase | null,
+  currentLessonId: string | null,
+): PersistedPhase | null {
+  if (!position) return null;
+  return position.lessonId === currentLessonId ? position : null;
 }
 
 const PHASE_RANK: Record<LessonPhase, number> = {

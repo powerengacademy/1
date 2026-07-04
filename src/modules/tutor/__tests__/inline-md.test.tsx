@@ -31,4 +31,32 @@ describe('renderInlineMd (the Chief chat bubbles)', () => {
   it('does not treat "* " list bullets as italics', () => {
     expect(html('* first point\n* second point')).not.toContain('<em>');
   });
+
+  // Regression: the Chief's chat bubble had ZERO math rendering — a formula the
+  // model wrote as $$...$$ (mirroring the lesson-body convention it's shown as
+  // grounding context) printed as literal, garbled LaTeX source.
+  it('renders $$...$$ as real KaTeX output, not literal source', () => {
+    const out = html("Newton's second law: $$F = ma$$ is the key relation.");
+    expect(out).toContain('class="katex"');
+    expect(out).not.toContain('$$');
+  });
+
+  it('leaves a lone dollar sign (a price) as literal text, never treated as math', () => {
+    const out = html('The Paper Pass is $399 and the Class Pass is $699 — both one-time.');
+    expect(out).not.toContain('class="katex"');
+    expect(out).toContain('$399');
+    expect(out).toContain('$699');
+  });
+
+  it('an unclosed $$ mid-stream renders as plain text instead of breaking', () => {
+    const out = html('Solving for velocity: $$v^2 = u^2 + 2a');
+    expect(out).not.toContain('class="katex"');
+    expect(out).toContain('$$v^2 = u^2 + 2a');
+  });
+
+  it('handles math alongside bold in the same message', () => {
+    const out = html('The **combined gas law** is $$\\frac{P_1V_1}{T_1} = \\frac{P_2V_2}{T_2}$$ — memorize the form.');
+    expect(out).toContain('<strong class="font-semibold">combined gas law</strong>');
+    expect(out).toContain('class="katex"');
+  });
 });

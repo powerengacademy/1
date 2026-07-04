@@ -91,6 +91,26 @@ function deriveHeading(md: string): string {
   return lead[1]!.trim().replace(/[:.]\s*$/, '');
 }
 
+// $$...$$ (display) tried first so it's never mistaken for two single-$ spans;
+// $...$ (inline) is the FAR more common form in this corpus (566 \frac / 489 ^
+// occurrences against only 222 $$ blocks across the published bank) — e.g. "the
+// frequency $f$ relates to poles $p$" — and was unprotected until this fix.
+const MATH_SPAN_RE = /\$\$[\s\S]*?\$\$|\$[^$\n]+?\$/g;
+
+/** Character ranges [start, end) covered by $$...$$ or $...$ math spans in `text`. */
+function mathSpans(text: string): Array<[number, number]> {
+  const spans: Array<[number, number]> = [];
+  for (const m of text.matchAll(MATH_SPAN_RE)) {
+    spans.push([m.index!, m.index! + m[0].length]);
+  }
+  return spans;
+}
+
+/** True when `idx` sits strictly inside one of `spans` — never a safe split point. */
+function insideMathSpan(spans: Array<[number, number]>, idx: number): boolean {
+  return spans.some(([start, end]) => idx > start && idx < end);
+}
+
 /** Split a paragraph at each sentence-starting bolded lead-in (one idea each). */
 function splitOnLeadIns(p: string): string[] {
   const re = /\*\*[^*\n]{2,70}?\*\*/g;
@@ -110,10 +130,48 @@ function splitOnLeadIns(p: string): string[] {
   return out;
 }
 
-/** Split an over-long paragraph on sentence boundaries into near-even pieces. */
+/**
+ * Split an over-long paragraph on sentence boundaries into near-even pieces.
+ *
+ * Two bugs in one, both from the same cause. A `$$...$$` block routinely
+ * contains decimal points (9.81, 3.6, 113.10) that the sentence regex
+ * `[^.!?]+[.!?]+(?:\s|$)` was never built to see past: it requires a `.!?`
+ * to be immediately followed by whitespace to count as a sentence end, and a
+ * mid-number period (in "9.81") never is. When no starting position between
+ * two real sentence boundaries can produce a match, `matchAll` doesn't
+ * include that unmatched span at all — it's silently DROPPED, not just
+ * mis-split. So the original `p.match(...)` + reassemble approach could
+ * both (a) cut a formula's `$$` delimiters into two independently-rendered
+ * beats, each then failing to parse as math and printing raw LaTeX source,
+ * and (b) lose the formula and surrounding prose entirely from the lesson.
+ *
+ * Fixed by treating regex matches as candidate CUT POINTS only, and slicing
+ * the original string between them — so every character of `p` is always
+ * accounted for regardless of match gaps — while any cut point that would
+ * land inside a `$$...$$` OR `$...$` span is skipped, merging that span into
+ * its neighbouring sentence instead of ever splitting through it. Inline
+ * `$...$` math (short expressions like "$f$", "$N$") is the dominant form in
+ * this corpus and is exactly as vulnerable to being torn in half as `$$...$$`
+ * — each half then renders as raw, unclosed LaTeX in its own beat.
+ */
 function splitLongParagraph(p: string): string[] {
   if (words(p) <= PARAGRAPH_MAX_WORDS) return [p];
-  const sentences = p.match(/[^.!?]+[.!?]+(?:\s|$)/g) ?? [p];
+  const spans = mathSpans(p);
+  const rawMatches = [...p.matchAll(/[^.!?]+[.!?]+(?:\s|$)/g)];
+  const cuts: number[] = [];
+  for (const m of rawMatches) {
+    const boundary = m.index! + m[0].length;
+    if (!insideMathSpan(spans, boundary)) cuts.push(boundary);
+  }
+  if (cuts.length === 0 || cuts[cuts.length - 1] !== p.length) cuts.push(p.length);
+  const sentences: string[] = [];
+  let start = 0;
+  for (const cut of cuts) {
+    if (cut > start) sentences.push(p.slice(start, cut));
+    start = cut;
+  }
+  if (sentences.length === 0) sentences.push(p);
+
   const totalWords = words(p);
   const pieces = Math.max(2, Math.ceil(totalWords / PARAGRAPH_MAX_WORDS));
   const target = Math.ceil(totalWords / pieces); // near-even, not greedy
@@ -229,6 +287,40 @@ function isWorkedExampleBeat(c: RawChunk): boolean {
 }
 
 /**
+ * Worked-example-before-any-calc-check (CLAUDE.md §4): advance every check in
+ * `checkAt` past any run of immediately-following worked-example beats, so the
+ * technique is always demonstrated before the learner is asked to apply it —
+ * whether the check got there by concept-tag match or positional fallback.
+ *
+ * A beat can hold more than one check (`checkAt` maps to an array): two
+ * questions can legitimately both belong right after the same worked example
+ * — e.g. one concept-tagged directly to the worked-example beat itself, and
+ * another concept-tagged to the rule beat just before it and advancing in.
+ * Stranding the second one on the bare rule (the old single-slot behaviour)
+ * is a worse outcome than two checks appearing back to back, so advancement
+ * always runs to the end of the worked-example run and APPENDS rather than
+ * stopping at the first occupied beat. Mutates in place.
+ */
+function advancePastWorkedExamples(
+  checkAt: Map<number, string[]>,
+  chunkWorked: readonly boolean[],
+  chunkCount: number,
+): void {
+  for (const [beat, qids] of [...checkAt.entries()]) {
+    let target = beat;
+    let next = beat + 1;
+    while (next < chunkCount && chunkWorked[next]) {
+      target = next;
+      next += 1;
+    }
+    if (target !== beat) {
+      checkAt.delete(beat);
+      checkAt.set(target, [...(checkAt.get(target) ?? []), ...qids]);
+    }
+  }
+}
+
+/**
  * Stable concept key for a beat = a slug of its heading. A question anchors to the
  * beat that teaches its concept by carrying a matching `conceptTag` (Stage-1 #2 /
  * audit S3); the engine then places that check right after the beat instead of by
@@ -258,6 +350,7 @@ export function buildLessonFlowFromMarkdown(
   // Concept chunks eligible for a check: every chunk after the intro EXCEPT the
   // misconceptions / summary block (consolidation, not new content to retrieve).
   const chunkMisc = chunks.map((c) => MISCONCEPTION_RE.test(`${c.heading}\n${c.markdown}`));
+  const chunkWorked = chunks.map((c, i) => !chunkMisc[i] && isWorkedExampleBeat(c));
   const chunkConcept = chunks.map((c) => beatConceptKey(c.heading));
   const conceptIdx = chunks.map((_, i) => i).filter((i) => i > 0 && !chunkMisc[i]);
   const need = conceptIdx.length;
@@ -303,34 +396,52 @@ export function buildLessonFlowFromMarkdown(
   // wrong-answer "re-read {heading}" pointer correct by construction), THEN spread
   // any remaining (untagged) checks positionally across the still-open concept
   // beats. With no tags this reduces EXACTLY to the prior positional behaviour.
-  const checkAt = new Map<number, string>();
+  const checkAt = new Map<number, string[]>();
   const remainingChecks: string[] = [];
   for (const qid of checkIds) {
     const tag = conceptOf.get(qid);
     if (tag) {
       const beat = conceptIdx.find((i) => !checkAt.has(i) && chunkConcept[i] === tag);
       if (beat !== undefined) {
-        checkAt.set(beat, qid);
+        checkAt.set(beat, [qid]);
         continue;
       }
     }
     remainingChecks.push(qid);
   }
+
+  // A question is usually concept-tagged to the RULE beat it tests
+  // ("Transposing factors…"), but the technique is actually DEMONSTRATED in a
+  // separate "Worked example — …" beat immediately after it — often the exact
+  // same problem the check then asks the learner to solve cold. Advance
+  // concept-matched checks now, BEFORE the positional pass below claims
+  // openBeats — otherwise an unrelated, arbitrarily-placed untagged check can
+  // camp on the very worked-example beat a concept-matched check here needs,
+  // blocking it via the collision guard and leaving it stuck on the bare rule.
+  advancePastWorkedExamples(checkAt, chunkWorked, chunks.length);
+
   const openBeats = conceptIdx.filter((i) => !checkAt.has(i));
   const placeN = Math.min(remainingChecks.length, openBeats.length);
   for (let k = 0; k < placeN; k++) {
     const slot = Math.floor((k * openBeats.length) / placeN + openBeats.length / (2 * placeN));
     const idx = openBeats[Math.min(openBeats.length - 1, slot)]!;
-    if (!checkAt.has(idx)) checkAt.set(idx, remainingChecks[k]!);
+    if (!checkAt.has(idx)) checkAt.set(idx, [remainingChecks[k]!]);
   }
-  let spare = remainingChecks.filter((id) => ![...checkAt.values()].includes(id));
+  let spare = remainingChecks.filter((id) => ![...checkAt.values()].flat().includes(id));
   for (const idx of openBeats) {
     if (spare.length === 0) break;
     if (!checkAt.has(idx)) {
-      checkAt.set(idx, spare[0]!);
+      checkAt.set(idx, [spare[0]!]);
       spare = spare.slice(1);
     }
   }
+
+  // Second pass of the same advancement, now that positional/spare placement
+  // has run too. A positionally-placed (untagged) check can independently land
+  // on a rule beat that happens to be followed by an as-yet-unclaimed worked-
+  // example beat — the first pass above only ever sees concept-matched
+  // entries, so this catches everything else.
+  advancePastWorkedExamples(checkAt, chunkWorked, chunks.length);
 
   const steps: LessonStep[] = [];
   let checkSeq = 0;
@@ -343,10 +454,16 @@ export function buildLessonFlowFromMarkdown(
       workedExample: !chunkMisc[i] && isWorkedExampleBeat(c),
       misconceptions: chunkMisc[i]!,
     });
-    const qid = checkAt.get(i);
-    if (qid) {
-      steps.push({ type: 'check', id: `check-${checkSeq}`, questionId: qid, reteachHeading: c.heading });
-      checkSeq += 1;
+    const qids = checkAt.get(i);
+    if (qids) {
+      // Almost always one check per beat; occasionally two, when a check
+      // advancing past a worked example (advancePastWorkedExamples above)
+      // lands on a beat another check already claimed — both belong right
+      // after the same demonstration, so both render, back to back.
+      for (const qid of qids) {
+        steps.push({ type: 'check', id: `check-${checkSeq}`, questionId: qid, reteachHeading: c.heading });
+        checkSeq += 1;
+      }
     }
   });
 

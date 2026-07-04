@@ -550,6 +550,8 @@ export interface GuidedLessonView {
     preview: boolean;
   };
   hasLesson: boolean;
+  /** The serving lessons row id, or null with no lesson — pins a saved resume position to this exact content (lesson-resume's forCurrentLesson) so a content swap can't skip a learner straight into practice/mastery on unseen material. */
+  lessonId: string | null;
   flow: LessonFlow;
   questionsById: Record<string, Question>;
   isSample: boolean;
@@ -601,13 +603,13 @@ export async function loadGuidedLesson(objectiveId: string): Promise<GuidedLesso
   const gate = resolveContentGate();
   const { data: lessonRows } = await supabase
     .from('lessons')
-    .select('title, summary, body, status')
+    .select('id, title, summary, body, status')
     .eq('topic_id', objectiveId)
     .in('status', servableLessonStatuses(gate))
     .order('sort_order', { ascending: true })
     .limit(1);
   const lrow =
-    ((lessonRows ?? []) as { title: string; summary: string | null; body: string | null }[])[0] ?? null;
+    ((lessonRows ?? []) as { id: string; title: string; summary: string | null; body: string | null }[])[0] ?? null;
 
   const qgate = servableQuestionFilter(gate);
   const { data: qData } = await supabase
@@ -652,6 +654,7 @@ export async function loadGuidedLesson(objectiveId: string): Promise<GuidedLesso
       preview: Boolean((obj as TopicRow & { preview?: boolean | null }).preview),
     },
     hasLesson: Boolean(lrow?.body),
+    lessonId: lrow?.id ?? null,
     flow,
     questionsById,
     isSample: false,

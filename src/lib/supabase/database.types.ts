@@ -656,6 +656,7 @@ export type Database = {
           id: string;
           user_id: string;
           topic_id: string;
+          lesson_id: string | null;
           phase: string;
           step_index: number;
           practice_index: number;
@@ -670,6 +671,7 @@ export type Database = {
           id?: string;
           user_id: string;
           topic_id: string;
+          lesson_id?: string | null;
           phase: string;
           step_index?: number;
           practice_index?: number;
@@ -684,6 +686,7 @@ export type Database = {
           id?: string;
           user_id?: string;
           topic_id?: string;
+          lesson_id?: string | null;
           phase?: string;
           step_index?: number;
           practice_index?: number;
@@ -700,6 +703,13 @@ export type Database = {
             columns: ["topic_id"];
             isOneToOne: false;
             referencedRelation: "topics";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "lesson_progress_lesson_id_fkey";
+            columns: ["lesson_id"];
+            isOneToOne: false;
+            referencedRelation: "lessons";
             referencedColumns: ["id"];
           },
           {

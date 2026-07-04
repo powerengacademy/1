@@ -35,7 +35,7 @@ export default async function ObjectiveLessonPage({
   searchParams,
 }: {
   params: { objectiveId: string };
-  searchParams: { mode?: string };
+  searchParams: { mode?: string; jump?: string };
 }) {
   const [view, firstLessonBegun, profile, objectiveMastery, savedPosition] = await Promise.all([
     loadGuidedLesson(params.objectiveId),
@@ -84,6 +84,9 @@ export default async function ObjectiveLessonPage({
   const modeParam = searchParams.mode;
   const mode: LessonMode =
     modeParam === 'read' ? 'read' : modeParam === 'cards' ? 'cards' : 'learn';
+  // From the Read view's "Prove it" CTA — skip straight to guided practice
+  // instead of restarting the lesson at orient (see lesson-reader.tsx).
+  const jumpToPhase = searchParams.jump === 'practice' ? 'practice' : undefined;
 
   return (
     <article className="mx-auto flex w-full max-w-3xl flex-col gap-6 py-10">
@@ -142,11 +145,13 @@ export default async function ObjectiveLessonPage({
           objectiveTitle={view.objective.title}
           sectionTitle={view.objective.sectionTitle || view.objective.title}
           hasLesson={view.hasLesson}
+          lessonId={view.lessonId}
           flow={view.flow}
           questionsById={view.questionsById}
           isSample={view.isSample}
           examMarks={view.examMarks}
           serverPosition={savedPosition}
+          jumpToPhase={jumpToPhase}
         />
       )}
     </article>

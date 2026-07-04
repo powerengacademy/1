@@ -33,6 +33,8 @@ import type { LessonFlow, LessonStep, TeachStep } from '@/modules/learning/lesso
 import { clearLessonPosition, saveLessonPosition } from '@/modules/learning/lesson-progress';
 import {
   chooseResumePosition,
+  forCurrentLesson,
+  isAhead,
   readLessonSnapshot,
   type LessonPhase as Phase,
   type PersistedPhase,
@@ -59,6 +61,8 @@ interface LessonRunnerProps {
   objectiveTitle: string;
   sectionTitle: string;
   hasLesson: boolean;
+  /** The serving lessons row id (or null) — a saved resume position recorded against a different lesson id (a retired, pre-swap version) is stale and never honored. Optional for callers/tests with no content-swap concern. */
+  lessonId?: string | null;
   flow: LessonFlow;
   questionsById: Record<string, Question>;
   isSample: boolean;
@@ -66,6 +70,13 @@ interface LessonRunnerProps {
   examMarks?: number | null;
   /** Server-saved resume position (cross-device) — merged with the per-tab snapshot. */
   serverPosition?: PersistedPhase | null;
+  /**
+   * A one-time "start here instead" request from another view (currently only
+   * the Read view's "Prove it" CTA, requesting 'practice' — see lesson-reader
+   * .tsx). Only takes effect when it's further along than any existing saved
+   * position, so it can never regress real progress from the normal flow.
+   */
+  jumpToPhase?: 'practice';
 }
 
 const md = (text: string) => (
@@ -266,18 +277,40 @@ function LessonStepRail({ active, onJump }: { active: 0 | 1 | 2; onJump?: (step:
   );
 }
 
+const JUMP_TARGET_BASE: Omit<PersistedPhase, 'phase' | 'lessonId'> = {
+  stepIndex: 0,
+  practiceIndex: 0,
+  masteryIndex: 0,
+  masteryCorrect: 0,
+  lessonCorrect: 0,
+  lessonAnswered: 0,
+};
+
 export function LessonRunner(props: LessonRunnerProps) {
-  const { flow, questionsById, objectiveId, objectiveTitle, sectionTitle, isSample, examMarks, serverPosition } = props;
+  const { flow, questionsById, objectiveId, objectiveTitle, sectionTitle, isSample, examMarks, serverPosition, jumpToPhase, lessonId = null } = props;
   const storageKey = `lesson-phase-${objectiveId}`;
 
   // Restore in-progress state: the per-tab sessionStorage snapshot (survives a
   // mid-lesson re-auth round-trip) merged with the account's server-saved
   // position (follows the learner across devices). The server wins only when
   // strictly AHEAD of local — a tab already mid-lesson is never yanked back.
-  const saved = React.useMemo<PersistedPhase | null>(
-    () => chooseResumePosition(readLessonSnapshot(storageKey), serverPosition ?? null),
-    [storageKey, serverPosition],
-  );
+  // Either side is first discarded if it was recorded against a lesson other
+  // than the one currently served (forCurrentLesson) — otherwise a learner who
+  // reached practice/mastery on now-retired content would resume straight into
+  // questions on the new content, skipping its teach beats entirely.
+  // A `jumpToPhase` request (from the Read view) applies on top of THAT, and
+  // only when it's actually further along — so it can shortcut a fresh start
+  // straight to practice, but can never pull a learner already mid-lesson (or
+  // past practice) backwards.
+  const saved = React.useMemo<PersistedPhase | null>(() => {
+    const local = forCurrentLesson(readLessonSnapshot(storageKey), lessonId);
+    const server = forCurrentLesson(serverPosition ?? null, lessonId);
+    const resumed = chooseResumePosition(local, server);
+    if (!jumpToPhase) return resumed;
+    const jumpTarget: PersistedPhase = { phase: jumpToPhase, ...JUMP_TARGET_BASE, lessonId };
+    if (!resumed || isAhead(jumpTarget, resumed)) return jumpTarget;
+    return resumed;
+  }, [storageKey, serverPosition, jumpToPhase, lessonId]);
 
   const [phase, setPhase] = React.useState<Phase>(saved?.phase ?? 'orient');
   const [stepIndex, setStepIndex] = React.useState(saved?.stepIndex ?? 0);
@@ -332,7 +365,7 @@ export function LessonRunner(props: LessonRunnerProps) {
     }
     const state: PersistedPhase = {
       phase, stepIndex, practiceIndex, masteryIndex,
-      masteryCorrect, lessonCorrect, lessonAnswered,
+      masteryCorrect, lessonCorrect, lessonAnswered, lessonId,
     };
     try {
       sessionStorage.setItem(storageKey, JSON.stringify(state));
@@ -346,7 +379,7 @@ export function LessonRunner(props: LessonRunnerProps) {
     return () => {
       if (positionSaveTimer.current) clearTimeout(positionSaveTimer.current);
     };
-  }, [storageKey, objectiveId, isSample, phase, stepIndex, practiceIndex, masteryIndex, masteryCorrect, lessonCorrect, lessonAnswered]);
+  }, [storageKey, objectiveId, isSample, phase, stepIndex, practiceIndex, masteryIndex, masteryCorrect, lessonCorrect, lessonAnswered, lessonId]);
 
   // Fire a motivator card on key phase transitions.
   React.useEffect(() => {
