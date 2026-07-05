@@ -84,9 +84,17 @@ interface RawChunk {
   markdown: string;
 }
 
-/** Title a heading-less chunk from its bolded lead-in (verbatim). '' if none. */
+/**
+ * Title a heading-less chunk from its bolded lead-in (verbatim). '' if none.
+ * Cap raised from 70 (audit finding): a lead-in even 1-2 chars over the old
+ * cap wasn't just left heading-less — in splitOnLeadIns below, the identical
+ * cap on the SAME regex shape meant it wasn't recognized as starting a new
+ * chunk at all, silently merging two distinct beats together. 100 matches
+ * isWorkedExampleBeat's existing 80 with headroom for this corpus's longer
+ * descriptive titles (real examples found at 71-95 chars).
+ */
 function deriveHeading(md: string): string {
-  const lead = md.match(/^\s*\*\*([^*]{2,70}?)\*\*/);
+  const lead = md.match(/^\s*\*\*([^*]{2,100}?)\*\*/);
   if (!lead) return '';
   return lead[1]!.trim().replace(/[:.]\s*$/, '');
 }
@@ -113,7 +121,7 @@ function insideMathSpan(spans: Array<[number, number]>, idx: number): boolean {
 
 /** Split a paragraph at each sentence-starting bolded lead-in (one idea each). */
 function splitOnLeadIns(p: string): string[] {
-  const re = /\*\*[^*\n]{2,70}?\*\*/g;
+  const re = /\*\*[^*\n]{2,100}?\*\*/g;
   const cuts: number[] = [];
   let m: RegExpExecArray | null;
   while ((m = re.exec(p)) !== null) {
@@ -282,7 +290,7 @@ const WORKED_MARKER_RE = /<!--\s*worked[-\s]?example\s*-->/i;
 function isWorkedExampleBeat(c: RawChunk): boolean {
   if (WORKED_MARKER_RE.test(c.markdown)) return true;
   if (WORKED_RE.test(c.heading)) return true;
-  const lead = c.markdown.match(/^\s*\*\*([^*]{2,80}?)\*\*/);
+  const lead = c.markdown.match(/^\s*\*\*([^*]{2,100}?)\*\*/);
   return !!lead && WORKED_RE.test(lead[1]!);
 }
 
@@ -364,7 +372,22 @@ export function buildLessonFlowFromMarkdown(
 
   // Concept chunks eligible for a check: every chunk after the intro EXCEPT the
   // misconceptions / summary block (consolidation, not new content to retrieve).
-  const chunkMisc = chunks.map((c) => MISCONCEPTION_RE.test(`${c.heading}\n${c.markdown}`));
+  // Heading match anywhere, but a BODY match only within the trailing window
+  // (audit finding): testing the full markdown body unconditionally caught
+  // incidental asides like "classic exam trap" or a parenthetical "do not
+  // confuse X with Y" inside otherwise substantive NEW teaching content
+  // scattered mid-lesson, wrongly excluding that beat from conceptIdx entirely
+  // (no check could ever land there, tagged or positional). But a genuine
+  // heading-less misconceptions paragraph is always the TRAILING, consolidating
+  // beat, not a mid-lesson aside — the trigger phrases are identical in both
+  // cases ("common mistake", "do not confuse"), so position, not wording, is
+  // the only reliable signal. Restricted to the very last chunk only: a real
+  // headed misconceptions block is already caught by the heading check above
+  // regardless of position, so this body-fallback only needs to cover the
+  // heading-less-lesson case, where the block is always the final paragraph.
+  const chunkMisc = chunks.map(
+    (c, i) => MISCONCEPTION_RE.test(c.heading) || (i === chunks.length - 1 && MISCONCEPTION_RE.test(c.markdown)),
+  );
   // A multi-chunk worked example (audit S1/P1 #6): a beat also counts as "worked"
   // — for check-placement/skip-past purposes ONLY, NOT the user-facing badge
   // below, which stays strictly authored-marker-driven per S2 — when it directly
@@ -442,9 +465,15 @@ export function buildLessonFlowFromMarkdown(
   for (const qid of checkIds) {
     const tag = conceptOf.get(qid);
     if (tag) {
-      const beat = conceptIdx.find((i) => !checkAt.has(i) && chunkConcept[i] === tag);
+      // No `!checkAt.has(i)` guard here (audit finding): two questions can
+      // legitimately share one concept tag (the same beat teaches both), and
+      // checkAt's array shape already exists to hold more than one — the old
+      // guard blocked the SECOND same-tag question from ever claiming its own
+      // correct beat, silently stranding it in positional placement instead,
+      // often far from the content it actually tests.
+      const beat = conceptIdx.find((i) => chunkConcept[i] === tag);
       if (beat !== undefined) {
-        checkAt.set(beat, [qid]);
+        checkAt.set(beat, [...(checkAt.get(beat) ?? []), qid]);
         continue;
       }
     }

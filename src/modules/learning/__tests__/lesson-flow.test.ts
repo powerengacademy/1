@@ -280,4 +280,78 @@ Source: X.`;
     const firstCheckDifficulty = checks[0]!.questionId;
     expect(firstCheckDifficulty).not.toBe('hard1');
   });
+
+  it('audit round 2 — a bold lead-in between 70 and 100 chars still derives a heading and gets its own chunk', () => {
+    const body = `Intro hook sentence here for the lesson.
+
+**Worked example — predicting a new stretch from a known spring constant (a contrastive pair).** Given k = 200 N/m and a new load of 40 N, the stretch is 0.2 m.
+
+**A short second beat.** Some more content here that stands well on its own with enough real words to clear the trivial-chunk merge floor and remain a distinct, separately headed beat in the final flow output.
+
+Source: X.`;
+    const flow = buildLessonFlowFromMarkdown(body, 'X', []);
+    const teach = flow.steps.filter((s) => s.type === 'teach') as any[];
+    const worked = teach.find((s) => s.heading.startsWith('Worked example — predicting'));
+    expect(worked).toBeTruthy();
+    expect(worked.workedExample).toBe(true);
+    // The second beat is its own chunk, not silently merged into the first —
+    // the old 70-char cap on splitOnLeadIns' lead-in detector meant a lead-in
+    // just over cap wasn't recognized as starting a new chunk at all.
+    expect(teach.some((s) => s.heading === 'A short second beat')).toBe(true);
+  });
+
+  it('audit round 2 — a misconception phrase mid-lesson (not a trailing summary block) does not exclude that beat from check placement', () => {
+    const body = `## Overview
+Intro to the topic.
+
+## Repair versus alteration
+This is core teaching content. Getting this distinction wrong is a classic exam trap that catches many candidates every sitting, but the definitions themselves are the real content here.
+
+## A later concept
+More real teaching content that follows.
+
+Source: X.`;
+    const flow = buildLessonFlowFromMarkdown(body, 'X', [
+      { id: 'q1', conceptTag: 'repair-versus-alteration' },
+    ]);
+    const check = flow.steps.find((s) => s.type === 'check') as any;
+    expect(check).toBeTruthy();
+    // The concept-tagged check must land right after "Repair versus alteration"
+    // — if that beat were wrongly excluded as a misconceptions block (because
+    // "exam trap" appears mid-paragraph), the tag could never resolve there.
+    expect(check.reteachHeading).toBe('Repair versus alteration');
+  });
+
+  it('audit round 2 — two questions sharing one concept tag both land at that beat instead of the second falling back to positional', () => {
+    const body = `## Overview
+Intro to the topic.
+
+## Gate valve
+A gate valve is for full isolation only.
+
+## Globe valve
+A globe valve throttles flow well.
+
+Source: X.`;
+    // Two filler (untagged) questions lead the array so the mastery/practice
+    // partition (which slices from the FRONT) consumes them, not q1/q2 — with
+    // only 2 total questions the thin-bank floor would otherwise siphon one
+    // of the two gate-valve checks into mastery/practice before check
+    // placement ever runs, which is a partition-math artifact unrelated to
+    // what this test is actually checking.
+    const flow = buildLessonFlowFromMarkdown(body, 'X', [
+      { id: 'filler1', conceptTag: null },
+      { id: 'filler2', conceptTag: null },
+      { id: 'q1', conceptTag: 'gate-valve' },
+      { id: 'q2', conceptTag: 'gate-valve' },
+    ]);
+    const checks = flow.steps.filter((s) => s.type === 'check') as any[];
+    expect(checks.map((c) => c.questionId)).toEqual(expect.arrayContaining(['q1', 'q2']));
+    expect(checks).toHaveLength(2);
+    // Both checks land immediately after the SAME "Gate valve" beat, back to
+    // back — neither is stranded on positional fallback.
+    for (const c of checks) expect(c.reteachHeading).toBe('Gate valve');
+    const gi = flow.steps.findIndex((s) => s === checks[0]);
+    expect(flow.steps[gi - 1]).toMatchObject({ heading: 'Gate valve' });
+  });
 });
