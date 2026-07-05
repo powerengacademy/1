@@ -4,6 +4,7 @@ import type { Database } from '@/lib/supabase/database.types';
 import type { ClassLevel, LearnerState, NextAction, Profile, StudyDay } from '@/contracts';
 import { CLASS_LEVELS } from '@/contracts';
 import { reportServerError } from '@/lib/monitoring/report';
+import { loadQuestionsByIds } from '@/modules/practice/data/questions';
 import { mapMastery, mapProfile, mapStudyDay, mapTopic } from './mappers';
 import { joinTopicMastery, summarizeMastery, weakestFirst, type TopicMastery } from './mastery';
 import { computeStreak, type StreakInfo } from './streak';
@@ -68,6 +69,8 @@ export function todayIso(now: Date = new Date()): string {
  * between the two so a 15-question chapter exam can never masquerade as a sim.
  */
 const FULL_SIM_MIN_QUESTIONS = 40;
+
+type SrsCardDueRow = { question_id: string };
 
 type ExamAttemptStatRow = {
   score: number | null;
@@ -216,9 +219,13 @@ async function loadLiveDashboard(userId: string, today: string): Promise<Dashboa
       .select('score, paper_id, total_questions, duration_seconds')
       .eq('user_id', userId)
       .eq('status', 'submitted'),
+    // Fetch question_id (not a head:true count) so the count below can exclude
+    // cards whose question was retired by a content promotion — otherwise this
+    // number silently drifts from what loadDueQueue() actually shows on /review,
+    // which already skips those same cards (practice/data/srs.ts).
     supabase
       .from('srs_cards')
-      .select('id', { count: 'exact', head: true })
+      .select('question_id')
       .eq('user_id', userId)
       .lte('due_date', today),
     supabase
@@ -252,7 +259,12 @@ async function loadLiveDashboard(userId: string, today: string): Promise<Dashboa
 
   const totalQuestions = studyDays.reduce((sum, d) => sum + d.questionsAnswered, 0);
 
-  const dueReviewCount = srsRes.count ?? 0;
+  // Resolve by id (content-gated) rather than trusting the raw row count — a
+  // card whose question was retired by a content promotion resolves to nothing
+  // here, exactly like loadDueQueue() skips it on /review (practice/data/srs.ts).
+  const dueQuestionIds = ((srsRes.data ?? []) as SrsCardDueRow[]).map((r) => r.question_id);
+  const servableDueQuestions = await loadQuestionsByIds(dueQuestionIds);
+  const dueReviewCount = servableDueQuestions.length;
   // Diagnostic counts as done if there are diagnostic attempts OR any mastery recorded.
   const hasCompletedDiagnostic =
     Boolean(profile?.onboardedAt) || (diagRes.count ?? 0) > 0 || mastery.length > 0;
