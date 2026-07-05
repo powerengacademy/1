@@ -627,7 +627,7 @@ export async function loadGuidedLesson(objectiveId: string): Promise<GuidedLesso
   const flow = buildLessonFlowFromMarkdown(
     lrow?.body ?? '',
     obj.title,
-    questions.map((q) => ({ id: q.id, conceptTag: q.conceptTag ?? null })),
+    questions.map((q) => ({ id: q.id, conceptTag: q.conceptTag ?? null, difficultyValue: q.difficultyValue ?? null })),
     { outcome: lrow?.summary ?? null },
   );
 

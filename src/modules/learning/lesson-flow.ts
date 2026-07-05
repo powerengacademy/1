@@ -332,6 +332,21 @@ function beatConceptKey(heading: string): string {
     : '';
 }
 
+/**
+ * The wrong-answer "re-read {heading}" pointer must never be blank (audit P1
+ * #7): a chunk in a heading-less lesson legitimately has `heading === ''`
+ * (word-count-split chunks with no bolded lead-in — see `deriveHeading`), so
+ * walk backward for the nearest chunk that DOES have one; a lesson with no
+ * headings at all falls back to the objective title rather than an empty
+ * quoted string.
+ */
+function nearestHeading(chunks: readonly RawChunk[], i: number, fallback: string): string {
+  for (let j = i; j >= 0; j--) {
+    if (chunks[j]!.heading) return chunks[j]!.heading;
+  }
+  return fallback;
+}
+
 function selectHook(md: string): string {
   const plain = md.replace(/[#*`>_]/g, '').replace(/\s+/g, ' ').trim();
   const sentences = plain.match(/[^.!?]+[.!?]+/g) ?? [plain];
@@ -342,7 +357,7 @@ function selectHook(md: string): string {
 export function buildLessonFlowFromMarkdown(
   body: string,
   objectiveTitle: string,
-  questions: ReadonlyArray<string | { id: string; conceptTag?: string | null }>,
+  questions: ReadonlyArray<string | { id: string; conceptTag?: string | null; difficultyValue?: number | null }>,
   opts?: { outcome?: string | null },
 ): LessonFlow {
   const { chunks, sourceNote } = splitChunks(body || '');
@@ -350,18 +365,39 @@ export function buildLessonFlowFromMarkdown(
   // Concept chunks eligible for a check: every chunk after the intro EXCEPT the
   // misconceptions / summary block (consolidation, not new content to retrieve).
   const chunkMisc = chunks.map((c) => MISCONCEPTION_RE.test(`${c.heading}\n${c.markdown}`));
-  const chunkWorked = chunks.map((c, i) => !chunkMisc[i] && isWorkedExampleBeat(c));
+  // A multi-chunk worked example (audit S1/P1 #6): a beat also counts as "worked"
+  // — for check-placement/skip-past purposes ONLY, NOT the user-facing badge
+  // below, which stays strictly authored-marker-driven per S2 — when it directly
+  // continues the immediately preceding worked-example beat and carries no clear
+  // signal of a NEW concept: no heading of its own, the exact same heading
+  // repeated (some lessons re-title every part identically), or a heading that
+  // still names "example" without matching WORKED_RE's stricter phrase (real
+  // corpus case, 3a2-t11-c: "Worked example: a simple permissive rung" ->
+  // "The motor seal-in example" -> next concept). Forward pass: each chunk's
+  // continuation status depends on the PRECEDING chunk's already-resolved status.
+  const chunkWorked: boolean[] = [];
+  chunks.forEach((c, i) => {
+    if (chunkMisc[i]) { chunkWorked.push(false); return; }
+    if (isWorkedExampleBeat(c)) { chunkWorked.push(true); return; }
+    const continuesPriorWorkedExample =
+      chunkWorked[i - 1] === true &&
+      (c.heading === '' || c.heading === chunks[i - 1]!.heading || /example/i.test(c.heading));
+    chunkWorked.push(continuesPriorWorkedExample);
+  });
   const chunkConcept = chunks.map((c) => beatConceptKey(c.heading));
   const conceptIdx = chunks.map((_, i) => i).filter((i) => i > 0 && !chunkMisc[i]);
   const need = conceptIdx.length;
 
-  // Normalize the question list — string[] (back-compat) or {id, conceptTag}.
+  // Normalize the question list — string[] (back-compat) or {id, conceptTag, difficultyValue}.
   const qs = questions.map((q) =>
     typeof q === 'string'
-      ? { id: q, conceptTag: null as string | null }
-      : { id: q.id, conceptTag: q.conceptTag ?? null },
+      ? { id: q, conceptTag: null as string | null, difficultyValue: null as number | null }
+      : { id: q.id, conceptTag: q.conceptTag ?? null, difficultyValue: q.difficultyValue ?? null },
   );
   const conceptOf = new Map(qs.map((q) => [q.id, q.conceptTag]));
+  // Default to a mid-range 3 (schema range 1-5) so untagged difficulty doesn't
+  // skew a question to the very front or back of the progression below.
+  const difficultyOf = new Map(qs.map((q) => [q.id, q.difficultyValue ?? 3]));
 
   // Chunk-aware question split. Checks are the core retrieval and are cut LAST;
   // on a thin bank the mastery floor drops to 1 so an extra item becomes a check.
@@ -374,7 +410,12 @@ export function buildLessonFlowFromMarkdown(
     if (total <= need + 2) {
       nChecks = Math.min(need, Math.max(1, total - 2));
       const remaining = total - nChecks;
-      nMastery = Math.min(remaining, 1);
+      // A hard floor of 1 (audit P1 #9) under-certifies a large/broad objective —
+      // this "thin" branch fires whenever total<=need+2, which still includes
+      // 25+-question banks when the lesson has many beats. Scale mildly with the
+      // absolute bank size instead; genuinely tiny banks (total<8) are unaffected
+      // since floor(total/8) is 0 there and max(1,0) reduces to the old behavior.
+      nMastery = Math.min(remaining, Math.max(1, Math.floor(total / 8)));
       nPractice = remaining - nMastery;
     } else {
       const target = Math.max(1, Math.ceil(need * 0.75));
@@ -409,6 +450,12 @@ export function buildLessonFlowFromMarkdown(
     }
     remainingChecks.push(qid);
   }
+  // Difficulty progression (audit P1 #10): untagged checks land purely by
+  // position with no regard to difficulty, so a hard application item can be
+  // the very first thing a learner is quizzed on. Sort ascending BEFORE
+  // positional placement so earlier slots skew easier and later ones harder —
+  // concept-matched checks above are unaffected (their beat is fixed by tag).
+  remainingChecks.sort((a, b) => (difficultyOf.get(a) ?? 3) - (difficultyOf.get(b) ?? 3));
 
   // A question is usually concept-tagged to the RULE beat it tests
   // ("Transposing factors…"), but the technique is actually DEMONSTRATED in a
@@ -461,7 +508,12 @@ export function buildLessonFlowFromMarkdown(
       // lands on a beat another check already claimed — both belong right
       // after the same demonstration, so both render, back to back.
       for (const qid of qids) {
-        steps.push({ type: 'check', id: `check-${checkSeq}`, questionId: qid, reteachHeading: c.heading });
+        steps.push({
+          type: 'check',
+          id: `check-${checkSeq}`,
+          questionId: qid,
+          reteachHeading: nearestHeading(chunks, i, objectiveTitle),
+        });
         checkSeq += 1;
       }
     }

@@ -196,3 +196,88 @@ Source: X.`;
     });
   });
 });
+
+describe('pedagogy engine fixes (audit-driven)', () => {
+  it('P1 #6 — a check does not get spliced into the middle of a multi-chunk worked example whose continuation heading does not repeat "worked example" (real corpus shape: 3a2-t11-c)', () => {
+    const body = `## Ladder logic rules
+Contacts map to AND/OR/NOT.
+
+## Worked example: a simple permissive rung
+A permissive rung requires two contacts closed.
+
+## The motor seal-in example
+The seal-in contact holds the rung closed after release.
+
+## Permissives
+A permissive blocks a start until conditions are met.
+
+Source: X.`;
+    const flow = buildLessonFlowFromMarkdown(body, 'Control logic', [
+      { id: 'q1', conceptTag: 'ladder-logic-rules' },
+    ]);
+    const steps = flow.steps;
+    const check = steps.find((s) => s.type === 'check') as any;
+    expect(check).toBeTruthy();
+    const ci = steps.findIndex((s) => s === check);
+    // Must land AFTER "The motor seal-in example" (the continuation), not
+    // spliced between it and the "Worked example:" beat that precedes it.
+    expect(steps[ci - 1]).toMatchObject({ heading: 'The motor seal-in example' });
+  });
+
+  it('P1 #7 — reteachHeading is never blank, even for a fully heading-less lesson', () => {
+    const flow = buildLessonFlowFromMarkdown(
+      'Para one has enough words to form a real intro chunk for this test case here.\n\nPara two also has enough words to become its own concept chunk for a check to land on.\n\nPara three rounds out the lesson with its own distinct idea and enough words.',
+      'Some Objective Title',
+      ['q1', 'q2', 'q3'],
+    );
+    const checks = flow.steps.filter((s) => s.type === 'check') as any[];
+    expect(checks.length).toBeGreaterThanOrEqual(1);
+    for (const c of checks) {
+      expect(c.reteachHeading).toBeTruthy();
+      expect(c.reteachHeading).not.toBe('');
+    }
+  });
+
+  it('P1 #9 — the mastery gate is not floored at 1 question for a large, many-beat objective', () => {
+    const headings = Array.from({ length: 12 }, (_, i) => `## Concept ${i + 1}\nSome real content about concept ${i + 1} that is long enough to stand as its own beat.`);
+    const body = `## Overview\nWhy this matters on the plant floor.\n\n${headings.join('\n\n')}\n\nSource: X.`;
+    const questions = Array.from({ length: 30 }, (_, i) => `q${i}`);
+    const flow = buildLessonFlowFromMarkdown(body, 'Big objective', questions);
+    // 30 questions, many beats (thin branch) — old behavior floored mastery at
+    // exactly 1 regardless of bank size; the fix scales with total.
+    expect(flow.masteryQuestionIds.length).toBeGreaterThan(1);
+  });
+
+  it('P1 #9 — a genuinely tiny bank is unaffected (still floors at 1, never over-claims mastery slots it does not have)', () => {
+    const flow = buildLessonFlowFromMarkdown(BODY, 'X', ['q1']);
+    expect(flow.masteryQuestionIds.length).toBeLessThanOrEqual(1);
+  });
+
+  it('P1 #10 — untagged checks skew easier-first when questions carry difficultyValue', () => {
+    const body = `## Overview
+Intro to the topic.
+
+## Concept A
+First idea, plenty of words to stand as its own beat here.
+
+## Concept B
+Second idea, plenty of words to stand as its own beat here.
+
+## Concept C
+Third idea, plenty of words to stand as its own beat here.
+
+Source: X.`;
+    const questions = [
+      { id: 'hard1', conceptTag: null, difficultyValue: 5 },
+      { id: 'easy1', conceptTag: null, difficultyValue: 1 },
+      { id: 'mid1', conceptTag: null, difficultyValue: 3 },
+    ];
+    const flow = buildLessonFlowFromMarkdown(body, 'X', questions);
+    const checks = flow.steps.filter((s) => s.type === 'check') as any[];
+    expect(checks.length).toBeGreaterThanOrEqual(1);
+    // The first check to appear should not be the hardest item when an easier
+    // one was also available untagged.
+    const firstCheckDifficulty = checks[0]!.questionId;
+    expect(firstCheckDifficulty).not.toBe('hard1');
+  });
+});
