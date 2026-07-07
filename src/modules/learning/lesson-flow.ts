@@ -238,7 +238,15 @@ function splitChunks(body: string): { chunks: RawChunk[]; sourceNote: string | n
       for (const p of paras.slice(1)) {
         for (const piece of splitOnLeadIns(p)) {
           for (const sub of splitLongParagraph(piece)) {
-            units.push({ text: sub, hasLead: /^\s*\*\*[^*]{2,70}?\*\*/.test(sub) });
+            // Same 100-char cap as deriveHeading/splitOnLeadIns (audit round 2,
+            // 3B pass): this is a THIRD, separate regex instance that decides
+            // whether a paragraph starts a NEW chunk at all — a lead-in over
+            // the old 70-char cap here silently merged into the PRECEDING
+            // chunk, losing its own heading and beat boundary entirely, not
+            // just failing to derive one. Missed when the other two were
+            // raised; confirmed live (3b1-t14-a's 73-char cascade-control
+            // lead-in never started its own chunk).
+            units.push({ text: sub, hasLead: /^\s*\*\*[^*]{2,100}?\*\*/.test(sub) });
           }
         }
       }
@@ -372,22 +380,20 @@ export function buildLessonFlowFromMarkdown(
 
   // Concept chunks eligible for a check: every chunk after the intro EXCEPT the
   // misconceptions / summary block (consolidation, not new content to retrieve).
-  // Heading match anywhere, but a BODY match only within the trailing window
-  // (audit finding): testing the full markdown body unconditionally caught
-  // incidental asides like "classic exam trap" or a parenthetical "do not
-  // confuse X with Y" inside otherwise substantive NEW teaching content
-  // scattered mid-lesson, wrongly excluding that beat from conceptIdx entirely
-  // (no check could ever land there, tagged or positional). But a genuine
-  // heading-less misconceptions paragraph is always the TRAILING, consolidating
-  // beat, not a mid-lesson aside — the trigger phrases are identical in both
-  // cases ("common mistake", "do not confuse"), so position, not wording, is
-  // the only reliable signal. Restricted to the very last chunk only: a real
-  // headed misconceptions block is already caught by the heading check above
-  // regardless of position, so this body-fallback only needs to cover the
-  // heading-less-lesson case, where the block is always the final paragraph.
-  const chunkMisc = chunks.map(
-    (c, i) => MISCONCEPTION_RE.test(c.heading) || (i === chunks.length - 1 && MISCONCEPTION_RE.test(c.markdown)),
-  );
+  // Only "misconception" itself is trusted UNCONDITIONALLY (heading or body,
+  // any position) — it's specific enough that this corpus never uses it as a
+  // rhetorical mid-lesson title. Every OTHER trigger word (exam trap, pitfall,
+  // do not confuse, etc.) requires the TRAILING chunk, heading or body (3B
+  // audit finding: a mid-lesson beat titled bare "Exam trap" taught two
+  // genuinely new facts, not a recap — unconditional heading-matching wrongly
+  // excluded it from conceptIdx the same way the earlier body-only bug did,
+  // just via the heading instead of the body). A genuine trailing
+  // "Common misconceptions and exam traps" block still matches either way.
+  const chunkMisc = chunks.map((c, i) => {
+    if (/misconception/i.test(c.heading) || /misconception/i.test(c.markdown)) return true;
+    if (i !== chunks.length - 1) return false;
+    return MISCONCEPTION_RE.test(c.heading) || MISCONCEPTION_RE.test(c.markdown);
+  });
   // A multi-chunk worked example (audit S1/P1 #6): a beat also counts as "worked"
   // — for check-placement/skip-past purposes ONLY, NOT the user-facing badge
   // below, which stays strictly authored-marker-driven per S2 — when it directly

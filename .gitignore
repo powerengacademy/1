@@ -74,7 +74,9 @@ content/Main Page Video/
 # Competitor screenshots — never commit (their content, kept local for analysis only)
 COMPETITOR SITE PHOTOS/
 
-# Local screenshot/QA scratch harnesses — session tools, never commit
+# Local screenshot/QA/audit scratch harnesses — session tools, MAY CONTAIN SECRETS, never commit
+/_*.mjs
+/_*.cjs
 /_shot.mjs
 /_shot-competitor.mjs
 /_reshoot-ours.mjs

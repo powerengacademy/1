@@ -354,4 +354,44 @@ Source: X.`;
     const gi = flow.steps.findIndex((s) => s === checks[0]);
     expect(flow.steps[gi - 1]).toMatchObject({ heading: 'Gate valve' });
   });
+
+  it('audit round 3 (3B) — a bold lead-in between 70 and 100 chars starts its own chunk in a heading-less lesson, not merged into the preceding one', () => {
+    // Real corpus shape (3b1-t14-a): a 73-char lead-in never started a new
+    // chunk at all under the old 70-char hasLead cap, silently merging the
+    // whole cascade-control section into the beat before it.
+    const body = `Intro hook sentence here for this heading-less lesson to open on.
+
+**Two-element control uses level feedback plus a steam-flow feedforward term.** This is the first real concept, with enough words to clear the merge floor on its own.
+
+**Three-element cascade control — a worked scenario, not just a sentence.** This is the second real concept, again with enough words to clear the merge floor on its own and remain a fully distinct chunk rather than being folded back into the beat that came immediately before it in this short test lesson.
+
+Source: X.`;
+    const flow = buildLessonFlowFromMarkdown(body, 'X', []);
+    const teach = flow.steps.filter((s) => s.type === 'teach') as any[];
+    expect(teach.some((s) => s.heading === 'Two-element control uses level feedback plus a steam-flow feedforward term')).toBe(true);
+    expect(teach.some((s) => s.heading.startsWith('Three-element cascade control'))).toBe(true);
+  });
+
+  it('audit round 3 (3B) — a mid-lesson beat titled bare "Exam trap" that teaches new content is not excluded from check placement', () => {
+    const body = `## Overview
+Intro to the topic.
+
+## Exam trap
+This heading is a rhetorical title, but the beat itself teaches two genuinely new facts: the thermosyphon reversal rule and the reboiler level-duty mechanism, neither taught anywhere else.
+
+## A later concept
+More real teaching content that follows.
+
+## Common misconceptions and exam traps
+The real trailing summary block goes here.
+
+Source: X.`;
+    const flow = buildLessonFlowFromMarkdown(body, 'X', [{ id: 'q1', conceptTag: 'exam-trap' }]);
+    const check = flow.steps.find((s) => s.type === 'check') as any;
+    expect(check).toBeTruthy();
+    expect(check.reteachHeading).toBe('Exam trap');
+    // The real trailing summary block is still correctly excluded.
+    const summaryStep = flow.steps.find((s) => s.type === 'teach' && (s as any).heading.startsWith('Common misconceptions')) as any;
+    expect(summaryStep.misconceptions).toBe(true);
+  });
 });
