@@ -15,6 +15,10 @@ export function displayNodeState(o: {
   dueReviewCount: number;
   servable: boolean;
 }): NodeState {
+  // A mastered node STAYS green — due reviews render as the amber pip on top
+  // of the check, never by demoting the whole node back to the orange retry
+  // icon (live report: a just-finished objective read as "try again").
+  if (o.status === 'mastered') return 'mastered';
   if (o.servable && o.dueReviewCount > 0) return 'needs_review';
   return o.status;
 }

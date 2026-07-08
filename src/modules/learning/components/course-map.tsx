@@ -192,8 +192,9 @@ function ClimbNode({
           size={o.isResume ? 22 : 18}
           strokeWidth={state === 'mastered' ? 2.5 : 2}
         />
-        {/* Needs-review amber pip */}
-        {state === 'needs_review' && (
+        {/* Due-review amber pip — also shown on a mastered (green) node, which
+            keeps its check instead of demoting to the retry icon. */}
+        {o.servable && o.dueReviewCount > 0 && (
           <span className="absolute -top-0.5 -right-0.5 h-3 w-3 rounded-full bg-warning ring-2 ring-bg" />
         )}
       </span>
@@ -425,8 +426,8 @@ function MapTile({
   const inner = (
     <div className={tileClasses} aria-hidden="true">
       <Icon size={20} strokeWidth={state === 'mastered' ? 2.5 : 2} />
-      {/* Needs-review amber pip */}
-      {state === 'needs_review' && (
+      {/* Due-review amber pip — also shown on a mastered (green) tile. */}
+      {o.servable && o.dueReviewCount > 0 && (
         <span className="absolute -top-0.5 -right-0.5 h-2.5 w-2.5 rounded-full bg-warning ring-2 ring-bg" />
       )}
     </div>
@@ -487,7 +488,7 @@ function MapTile({
               transition={{ duration: 0.12 }}
             >
               <Icon size={20} strokeWidth={state === 'mastered' ? 2.5 : 2} />
-              {state === 'needs_review' && (
+              {o.servable && o.dueReviewCount > 0 && (
                 <span className="absolute -top-0.5 -right-0.5 h-2.5 w-2.5 rounded-full bg-warning ring-2 ring-bg" />
               )}
             </motion.div>

@@ -2,12 +2,18 @@ import { describe, expect, it } from 'vitest';
 import { displayNodeState, NODE_STATE_LABEL, type NodeState } from '../node-state';
 
 describe('displayNodeState', () => {
-  it('overlays needs_review when servable + reviews are due', () => {
-    expect(displayNodeState({ status: 'mastered', dueReviewCount: 2, servable: true })).toBe(
-      'needs_review',
-    );
+  it('overlays needs_review when servable + reviews are due (non-mastered states)', () => {
     expect(displayNodeState({ status: 'in_progress', dueReviewCount: 1, servable: true })).toBe(
       'needs_review',
+    );
+    expect(displayNodeState({ status: 'available', dueReviewCount: 1, servable: true })).toBe(
+      'needs_review',
+    );
+  });
+
+  it('a mastered node STAYS mastered even with reviews due (dues render as the pip, not a demotion)', () => {
+    expect(displayNodeState({ status: 'mastered', dueReviewCount: 2, servable: true })).toBe(
+      'mastered',
     );
   });
 

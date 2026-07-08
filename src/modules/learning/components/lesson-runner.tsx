@@ -27,7 +27,7 @@ import { TutorSheet } from '@/modules/tutor/components/tutor-sheet';
 import { cn } from '@/lib/utils';
 import { optionDisplayOrder } from '@/lib/option-order';
 import type { Question } from '@/contracts';
-import { recordPracticeAnswer, recordMissedForReview } from '@/modules/practice/persistence';
+import { recordPracticeAnswer, recordMissedForReview, recordLessonMastered } from '@/modules/practice/persistence';
 import { remediationFor } from '@/modules/learning';
 import type { LessonFlow, LessonStep, TeachStep } from '@/modules/learning/lesson-flow';
 import { clearLessonPosition, saveLessonPosition } from '@/modules/learning/lesson-progress';
@@ -373,6 +373,12 @@ export function LessonRunner(props: LessonRunnerProps) {
       if (positionSaveTimer.current) clearTimeout(positionSaveTimer.current);
       // Terminal 'done' marker (RLS has no DELETE) — no device offers a resume.
       void clearLessonPosition({ objectiveId, isSample });
+      // Passing the mastery gate IS demonstrated mastery — floor the persisted
+      // mastery scalar at solid so the course map turns green and readiness
+      // moves the moment the learner finishes, instead of the lesson saying
+      // "mastered" while every other surface still shows orange (live report).
+      const mastered = masteryQs.length >= 2 && masteryCorrect / masteryQs.length >= MASTERY_PASS;
+      if (mastered) void recordLessonMastered({ topicId: objectiveId, isSample });
       return;
     }
     const state: PersistedPhase = {

@@ -12,6 +12,7 @@ import type { LessonFlow } from '../../lesson-flow';
 vi.mock('@/modules/practice/persistence', () => ({
   recordPracticeAnswer: vi.fn(async () => ({ ok: true })),
   recordMissedForReview: vi.fn(async () => ({ ok: true })),
+  recordLessonMastered: vi.fn(async () => ({ ok: true })),
 }));
 vi.mock('@/modules/learning/lesson-progress', () => ({
   saveLessonPosition: vi.fn(async () => ({ ok: true })),

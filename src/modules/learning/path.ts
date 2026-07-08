@@ -149,10 +149,20 @@ function buildSteps(o: ObjectiveInput, band: Band, servable: boolean, eff: numbe
   return steps;
 }
 
-function statusFor(band: Band, servable: boolean, attempts: number): NodeStatus {
+/**
+ * Display status comes from the RAW-mastery band, not the decayed one: a
+ * learner who demonstrated mastery stays "mastered" (green) on the map even
+ * while SRS reviews are due — the due reviews surface as the review pip, and
+ * the DECAYED band still drives everything mechanical (focus rotation, alarms,
+ * resume priority, compression), so neglecting reviews still costs readiness.
+ * Before this, finishing an objective at solid could flip back to an orange
+ * "in progress" dot the next day purely from review decay (live report:
+ * "elementary algebra and trig is done but not showing done").
+ */
+function statusFor(rawBand: Band, servable: boolean, attempts: number): NodeStatus {
   if (!servable) return 'in_preparation';
-  if (band === 'solid') return 'mastered';
-  if (attempts > 0 || band === 'confirm') return 'in_progress';
+  if (rawBand === 'solid') return 'mastered';
+  if (attempts > 0 || rawBand === 'confirm') return 'in_progress';
   return 'available';
 }
 
@@ -201,9 +211,10 @@ export function buildLearningPath(input: BuildPathInput): LearningPath {
     for (const o of objectives) {
       const eff = effectiveMastery(o.mastery, o.overdueReviewCount, o.maxOverdueDays);
       const band = classifyObjective(eff, o.attempts); // decay drives banding
+      const rawBand = classifyObjective(o.mastery, o.attempts); // demonstrated mastery drives display
       const servable = o.hasLesson || o.questionCount > 0;
       if (o.questionCount > 0) sectionHasQuestions = true;
-      const status = statusFor(band, servable, o.attempts);
+      const status = statusFor(rawBand, servable, o.attempts);
       const steps = buildSteps(o, band, servable, eff);
 
       totalObjectives += 1;

@@ -152,6 +152,45 @@ export async function applyMasteryDelta(
 }
 
 /**
+ * Passing a guided lesson's MASTERY GATE is demonstrated mastery (CLAUDE.md §4:
+ * advance only on demonstrated mastery) — but the mastery scalar is an EMA of
+ * every answer including early struggles, so a learner could finish the lesson,
+ * pass the gate, and still sit at e.g. 66: the course map stayed orange, the
+ * readiness needle barely moved, and the lesson's own "mastered" summary
+ * contradicted every other surface (reported live). Floor the score at solid
+ * (80, = bands.SOLID_MASTERY) and the sample count at 5 (= bands.MIN_SAMPLE,
+ * literals here to avoid a practice->learning import cycle) so all surfaces
+ * move together the moment mastery is demonstrated. Never lowers anything.
+ */
+export async function floorMasteryOnLessonPass(
+  supabase: DbClient,
+  userId: string,
+  topicId: string,
+  nowIso: string,
+): Promise<void> {
+  const rows = await selectRows(supabase, 'mastery', { eq: { column: 'user_id', value: userId } });
+  const existing = rows.find((r) => r.topic_id === topicId);
+  const score = Math.max(existing?.score ?? 0, 80);
+  const attempts = Math.max(existing?.attempts_count ?? 0, 5);
+  if (existing && existing.score >= score && existing.attempts_count >= attempts) return;
+  await upsertRows(
+    supabase,
+    'mastery',
+    [
+      {
+        user_id: userId,
+        topic_id: topicId,
+        score,
+        attempts_count: attempts,
+        last_practiced_at: nowIso,
+        updated_at: nowIso,
+      },
+    ],
+    { onConflict: 'user_id,topic_id' },
+  );
+}
+
+/**
  * Increment today's study_days row (drives streak + study-progress + totals).
  * NOTE: read-modify-write, not atomic — two writes landing in the same instant
  * for one user could lose an increment. Acceptable for v1 (a learner's answers

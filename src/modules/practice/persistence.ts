@@ -4,6 +4,7 @@ import { isSupabaseConfigured } from '@/lib/env';
 import { createClient, getCachedUser } from '@/lib/supabase/server';
 import type { SrsGrade } from '@/contracts';
 import {
+  floorMasteryOnLessonPass,
   intakeReviewCard,
   persistFlashcardRating,
   persistPracticeAnswer,
@@ -133,6 +134,26 @@ export async function recordFlashcardRating(
       new Date().toISOString(),
       todayLocal(),
     );
+    return { ok: true };
+  } catch {
+    return { ok: false };
+  }
+}
+
+/**
+ * Record that the learner PASSED a guided lesson's mastery gate: floors the
+ * objective's mastery at solid so the map/dashboard/readiness reflect the
+ * demonstrated mastery immediately (see floorMasteryOnLessonPass).
+ */
+export async function recordLessonMastered(
+  input: { topicId: string; isSample: boolean },
+): Promise<{ ok: boolean }> {
+  if (input.isSample || !isSupabaseConfigured) return { ok: true };
+  const user = await getCachedUser();
+  if (!user) return { ok: false };
+  try {
+    const supabase = createClient();
+    await floorMasteryOnLessonPass(supabase, user.id, input.topicId, new Date().toISOString());
     return { ok: true };
   } catch {
     return { ok: false };
