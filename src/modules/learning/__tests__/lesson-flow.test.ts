@@ -392,6 +392,35 @@ Source: X.`;
     expect(teach.some((s) => s.heading.startsWith('Three-element cascade control'))).toBe(true);
   });
 
+  it('live report (3a1-t1-a "8 steps not numbered") — a numbered list whose items open bold stays intact in one chunk', () => {
+    const body = `Hook paragraph opening the lesson with plant-floor context for this fixture test.
+
+**Apply an organized approach.** Every later chapter asks you to solve a multi-part numeric problem and present the answer clearly, so follow this method every time rather than only when a problem looks hard to you:
+
+1. **Analyze the problem** — read carefully and note how the parts relate to each other.
+2. **Determine the required units** for every answer the problem asks you to produce.
+3. **Sketch the problem**, labelling every given measurement on the sketch itself.
+4. **Write the base equations** with the unknown isolated, then solve showing every step.
+
+Source: X.`;
+    const flow = buildLessonFlowFromMarkdown(body, 'X', []);
+    const teach = flow.steps.filter((s) => s.type === 'teach') as any[];
+    // The list items must NOT become their own bold-lead-in chunks (the old
+    // behaviour stranded each list marker at the tail of the previous piece —
+    // "1." alone, then "**Analyze the problem**" opening the next chunk).
+    expect(teach.some((s) => s.heading === 'Analyze the problem')).toBe(false);
+    expect(teach.some((s) => s.heading === 'Determine the required units')).toBe(false);
+    // All four markers survive, each directly attached to its own item text.
+    const full = teach.map((s) => s.markdown).join('\n\n');
+    for (const n of [1, 2, 3, 4]) {
+      expect(full).toMatch(new RegExp(`${n}\\. \\*\\*`));
+    }
+    // And no stranded marker: a chunk never ENDS with a bare list number.
+    for (const s of teach) {
+      expect(/\n\s*\d{1,3}\.$/.test(s.markdown.trimEnd())).toBe(false);
+    }
+  });
+
   it('live report (trig 3a1-t1-b) — a check never splices between a beat and its own untitled continuation chunk', () => {
     // Real corpus shape: a long lead-in beat exceeds the chunk word budget, so
     // the paragraph WITHOUT a lead-in that follows it starts a new chunk with

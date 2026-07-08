@@ -130,6 +130,14 @@ function splitOnLeadIns(p: string): string[] {
   let m: RegExpExecArray | null;
   while ((m = re.exec(p)) !== null) {
     const before = p.slice(0, m.index).trimEnd();
+    // A bold phrase that opens a LIST ITEM ("1. **Analyze the problem** — …",
+    // "- **The inverse functions** …") is item emphasis, not a new-idea lead-in.
+    // The old rule saw the list marker's own "1." as a sentence end and cut
+    // there, shredding every numbered list whose items start bold: the marker
+    // digit stranded at the tail of one piece, the item text opening the next —
+    // rendered live as broken numbering (user report: "the 8 steps are not
+    // numbered", 3a1-t1-a; same artifact confirmed in 3b1-t15-b's zeolite list).
+    if (/(^|\n)\s*(?:\d{1,3}[.)]|[-*+])$/.test(before)) continue;
     if (m.index === 0 || /[.!?]$/.test(before)) cuts.push(m.index);
   }
   if (cuts.length <= 1) return [p];
@@ -173,7 +181,11 @@ function splitLongParagraph(p: string): string[] {
   const cuts: number[] = [];
   for (const m of rawMatches) {
     const boundary = m.index! + m[0].length;
-    if (!insideMathSpan(spans, boundary)) cuts.push(boundary);
+    if (insideMathSpan(spans, boundary)) continue;
+    // Same list-marker guard as splitOnLeadIns: "1. " is a marker, not a
+    // sentence end — cutting there tears a numbered list across two beats.
+    if (/(^|\n)\s*(?:\d{1,3}[.)]|[-*+])$/.test(p.slice(0, boundary).trimEnd())) continue;
+    cuts.push(boundary);
   }
   if (cuts.length === 0 || cuts[cuts.length - 1] !== p.length) cuts.push(p.length);
   const sentences: string[] = [];
