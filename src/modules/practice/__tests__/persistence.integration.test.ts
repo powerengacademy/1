@@ -41,6 +41,13 @@ const PASSWORD = process.env.E2E_PASSWORD ?? fileEnv.E2E_PASSWORD ?? '';
 
 const RUN = process.env.RUN_DB_TESTS === '1' && !!URL && !!ANON && !!SERVICE && !!PASSWORD;
 
+/** Add (possibly negative) `days` to a YYYY-MM-DD date, returning YYYY-MM-DD. */
+function shiftDaysIso(date: string, days: number): string {
+  const d = new Date(`${date}T00:00:00.000Z`);
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
+}
+
 function todayLocal(): string {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -150,5 +157,48 @@ describe.skipIf(!RUN)('persistence round-trip (real Supabase)', () => {
     expect(sd.error).toBeNull();
     expect(sd.data!.questions_answered).toBeGreaterThanOrEqual(5); // 1 practice + 1 review + 3
     expect(sd.data!.xp).toBeGreaterThan(0);
+  }, 30_000);
+
+  it('answering an already-overdue review card correctly in practice reschedules it forward', async () => {
+    // Regression: a correct practice/lesson answer used to only touch `mastery`,
+    // never an EXISTING srs_cards row — so a card overdue from days ago stayed
+    // stuck at its old due_date (still "needs review" on the course map, still
+    // decaying effectiveMastery) even after the learner just answered it right.
+    const writer = await signedInClient();
+    const staleDue = shiftDaysIso(today, -5); // 5 days overdue
+
+    await admin.from('srs_cards').upsert(
+      {
+        user_id: userId,
+        question_id: questionId,
+        ease: 2.5,
+        interval_days: 1,
+        due_date: staleDue,
+        reps: 1,
+        lapses: 0,
+        last_grade: 3,
+        last_reviewed_at: shiftDaysIso(today, -6),
+      },
+      { onConflict: 'user_id,question_id' },
+    );
+
+    await persistPracticeAnswer(
+      writer,
+      userId,
+      { questionId, topicId, selectedIndex: 0, isCorrect: true, difficultyValue: 3 },
+      nowIso,
+      today,
+    );
+
+    const card = await admin
+      .from('srs_cards')
+      .select('*')
+      .eq('user_id', userId)
+      .eq('question_id', questionId)
+      .single();
+    expect(card.error).toBeNull();
+    expect(card.data!.due_date > staleDue).toBe(true);
+    expect(card.data!.due_date >= today).toBe(true);
+    expect(card.data!.reps).toBeGreaterThanOrEqual(2);
   }, 30_000);
 });

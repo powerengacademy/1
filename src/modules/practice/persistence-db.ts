@@ -60,6 +60,62 @@ export async function intakeReviewCard(
   );
 }
 
+/**
+ * If a review card already EXISTS for this question, a practice/lesson answer
+ * is a real recall event for it too — reschedule it via SM-2 (correct ~ grade 4
+ * "Good", incorrect ~ grade 1 "Missed", matching the flashcard rating scale)
+ * instead of leaving its due_date untouched. Before this, only the dedicated
+ * /review flow ever advanced an existing card, so a learner could answer a
+ * stale overdue question correctly here and it would keep showing as due —
+ * "needs review" on the course map, and a live decay penalty on mastery
+ * (effectiveMastery) — even though they'd just demonstrated recall of it.
+ * No existing card + correct: no-op (unchanged). No existing card + incorrect:
+ * intake a new one due tomorrow (unchanged).
+ */
+export async function syncReviewCardOnPracticeAnswer(
+  supabase: DbClient,
+  userId: string,
+  questionId: string,
+  correct: boolean,
+  nowIso: string,
+  today: string,
+): Promise<void> {
+  const rows = await selectRows(supabase, 'srs_cards', { eq: { column: 'user_id', value: userId } });
+  const card = rows.find((r) => r.question_id === questionId);
+  if (!card) {
+    if (!correct) await intakeReviewCard(supabase, userId, questionId, today, nowIso);
+    return;
+  }
+  const grade: SrsGrade = correct ? 4 : 1;
+  const out = scheduleSrsReview({
+    ease: card.ease ?? SM2.DEFAULT_EASE,
+    intervalDays: card.interval_days ?? 0,
+    reps: card.reps ?? 0,
+    lapses: card.lapses ?? 0,
+    grade,
+  });
+  const dueDate = addDaysIso(today, out.dueInDays);
+  await upsertRows(
+    supabase,
+    'srs_cards',
+    [
+      {
+        user_id: userId,
+        question_id: questionId,
+        ease: out.ease,
+        interval_days: out.intervalDays,
+        due_date: dueDate,
+        reps: out.reps,
+        lapses: out.lapses,
+        last_grade: grade,
+        last_reviewed_at: nowIso,
+        updated_at: nowIso,
+      },
+    ],
+    { onConflict: 'user_id,question_id' },
+  );
+}
+
 /** Read-modify-write a topic's mastery from one attempt. Returns the new score. */
 export async function applyMasteryDelta(
   supabase: DbClient,
@@ -189,10 +245,9 @@ export async function persistPracticeAnswer(
     minutes: 1,
     xp: correct ? 10 : 2,
   });
-  // A missed practice question enters the spaced-repetition queue (SRS intake).
-  if (!correct) {
-    await intakeReviewCard(supabase, userId, input.questionId, today, nowIso);
-  }
+  // A missed practice question enters the spaced-repetition queue (SRS intake);
+  // an existing card for this question is rescheduled either way.
+  await syncReviewCardOnPracticeAnswer(supabase, userId, input.questionId, correct, nowIso, today);
   return {
     masteryScore,
     correct,
