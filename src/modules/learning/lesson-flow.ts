@@ -86,15 +86,19 @@ interface RawChunk {
 
 /**
  * Title a heading-less chunk from its bolded lead-in (verbatim). '' if none.
- * Cap raised from 70 (audit finding): a lead-in even 1-2 chars over the old
- * cap wasn't just left heading-less — in splitOnLeadIns below, the identical
- * cap on the SAME regex shape meant it wasn't recognized as starting a new
- * chunk at all, silently merging two distinct beats together. 100 matches
- * isWorkedExampleBeat's existing 80 with headroom for this corpus's longer
- * descriptive titles (real examples found at 71-95 chars).
+ * Cap raised 70->100 (audit finding), then 100->150 (live trig lesson: a
+ * 115-char lead-in — "Finding an angle from a ratio — inverse functions
+ * versus reciprocal functions (a critical, commonly confused pair)" — fell
+ * through the 100 cap exactly as the 70 cap once did: no heading derived, so
+ * its content silently merged into an adjacent beat with no concept slug of
+ * its own, leaving two questions permanently untaggable and stuck on
+ * positional placement). A lead-in even 1-2 chars over the cap isn't just
+ * left heading-less — in splitOnLeadIns below, the identical cap on the SAME
+ * regex shape means it isn't recognized as starting a new chunk at all,
+ * silently merging two distinct beats together.
  */
 function deriveHeading(md: string): string {
-  const lead = md.match(/^\s*\*\*([^*]{2,100}?)\*\*/);
+  const lead = md.match(/^\s*\*\*([^*]{2,150}?)\*\*/);
   if (!lead) return '';
   return lead[1]!.trim().replace(/[:.]\s*$/, '');
 }
@@ -121,7 +125,7 @@ function insideMathSpan(spans: Array<[number, number]>, idx: number): boolean {
 
 /** Split a paragraph at each sentence-starting bolded lead-in (one idea each). */
 function splitOnLeadIns(p: string): string[] {
-  const re = /\*\*[^*\n]{2,100}?\*\*/g;
+  const re = /\*\*[^*\n]{2,150}?\*\*/g;
   const cuts: number[] = [];
   let m: RegExpExecArray | null;
   while ((m = re.exec(p)) !== null) {
@@ -238,15 +242,14 @@ function splitChunks(body: string): { chunks: RawChunk[]; sourceNote: string | n
       for (const p of paras.slice(1)) {
         for (const piece of splitOnLeadIns(p)) {
           for (const sub of splitLongParagraph(piece)) {
-            // Same 100-char cap as deriveHeading/splitOnLeadIns (audit round 2,
-            // 3B pass): this is a THIRD, separate regex instance that decides
-            // whether a paragraph starts a NEW chunk at all — a lead-in over
-            // the old 70-char cap here silently merged into the PRECEDING
-            // chunk, losing its own heading and beat boundary entirely, not
-            // just failing to derive one. Missed when the other two were
-            // raised; confirmed live (3b1-t14-a's 73-char cascade-control
-            // lead-in never started its own chunk).
-            units.push({ text: sub, hasLead: /^\s*\*\*[^*]{2,100}?\*\*/.test(sub) });
+            // Same cap as deriveHeading/splitOnLeadIns (audit round 2, 3B pass):
+            // this is a THIRD, separate regex instance that decides whether a
+            // paragraph starts a NEW chunk at all — a lead-in over the cap here
+            // silently merges into the PRECEDING chunk, losing its own heading
+            // and beat boundary entirely, not just failing to derive one.
+            // Missed when the other two were raised; confirmed live (3b1-t14-a's
+            // 73-char cascade-control lead-in never started its own chunk).
+            units.push({ text: sub, hasLead: /^\s*\*\*[^*]{2,150}?\*\*/.test(sub) });
           }
         }
       }
@@ -298,7 +301,7 @@ const WORKED_MARKER_RE = /<!--\s*worked[-\s]?example\s*-->/i;
 function isWorkedExampleBeat(c: RawChunk): boolean {
   if (WORKED_MARKER_RE.test(c.markdown)) return true;
   if (WORKED_RE.test(c.heading)) return true;
-  const lead = c.markdown.match(/^\s*\*\*([^*]{2,100}?)\*\*/);
+  const lead = c.markdown.match(/^\s*\*\*([^*]{2,150}?)\*\*/);
   return !!lead && WORKED_RE.test(lead[1]!);
 }
 

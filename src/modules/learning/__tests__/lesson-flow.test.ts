@@ -300,6 +300,26 @@ Source: X.`;
     expect(teach.some((s) => s.heading === 'A short second beat')).toBe(true);
   });
 
+  it('audit round 4 (live trig lesson) — a bold lead-in between 100 and 150 chars still derives a heading and gets its own chunk', () => {
+    const body = `Intro hook sentence here for the lesson.
+
+**Finding an angle from a ratio — inverse functions versus reciprocal functions (a critical, commonly confused pair).** These are two entirely different operations that share similar-looking calculator keys, and mixing them up is one of the most common exam errors candidates make.
+
+**A short second beat.** Some more content here that stands well on its own with enough real words to clear the trivial-chunk merge floor and remain a distinct, separately headed beat in the final flow output.
+
+Source: X.`;
+    const flow = buildLessonFlowFromMarkdown(body, 'X', []);
+    const teach = flow.steps.filter((s) => s.type === 'teach') as any[];
+    // Real corpus shape (3a1-t1-b "Trigonometry"): this exact 115-char lead-in
+    // fell through the old 100-char cap — no heading derived, its content
+    // silently absorbed into a neighbouring beat, leaving two questions
+    // (secant's definition, sin^-1 vs csc) permanently untaggable and stuck on
+    // positional placement (one landed at the very end of the lesson).
+    const beat = teach.find((s) => s.heading.startsWith('Finding an angle from a ratio'));
+    expect(beat).toBeTruthy();
+    expect(teach.some((s) => s.heading === 'A short second beat')).toBe(true);
+  });
+
   it('audit round 2 — a misconception phrase mid-lesson (not a trailing summary block) does not exclude that beat from check placement', () => {
     const body = `## Overview
 Intro to the topic.
