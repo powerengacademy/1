@@ -4,9 +4,11 @@ import {
   forCurrentLesson,
   isAhead,
   lessonPositionFromRow,
+  matchesCurrentFlow,
   parseLessonSnapshot,
   sanitizeLessonPosition,
   type PersistedPhase,
+  type ResumableFlowShape,
 } from '../lesson-resume';
 
 function pos(partial: Partial<PersistedPhase>): PersistedPhase {
@@ -200,5 +202,58 @@ describe('forCurrentLesson (content-swap staleness guard)', () => {
   });
   it('returns null for a null position', () => {
     expect(forCurrentLesson(null, 'lesson-a')).toBeNull();
+  });
+});
+
+describe('matchesCurrentFlow (content-edit shape-shift guard)', () => {
+  // Real corpus shape (3a1-t1-b "Trigonometry"): adding a concept tag to an
+  // untagged question moved a check from position 21 to position 19, so a
+  // stale 'teach' position with stepIndex 19 — recorded when index 19 was a
+  // teach step — now resolves to a 'check' step in the re-tagged flow. Same
+  // lessonId throughout; forCurrentLesson alone can never catch this.
+  const flow: ResumableFlowShape = {
+    steps: [
+      { type: 'teach' },
+      { type: 'teach' },
+      { type: 'check' }, // index 2, was a teach step before the edit
+      { type: 'teach' },
+    ],
+    practiceCount: 3,
+    masteryCount: 2,
+  };
+
+  it('rejects a teach-phase position whose stepIndex now resolves to a check step', () => {
+    const p = pos({ phase: 'teach', stepIndex: 2 });
+    expect(matchesCurrentFlow(p, flow)).toBe(false);
+  });
+
+  it('accepts a teach-phase position whose stepIndex still resolves to a teach step', () => {
+    const p = pos({ phase: 'teach', stepIndex: 1 });
+    expect(matchesCurrentFlow(p, flow)).toBe(true);
+  });
+
+  it('rejects a teach-phase position past the end of the steps array', () => {
+    const p = pos({ phase: 'teach', stepIndex: 99 });
+    expect(matchesCurrentFlow(p, flow)).toBe(false);
+  });
+
+  it('rejects a practice-phase position at or past the shrunk practice pool', () => {
+    const p = pos({ phase: 'practice', practiceIndex: 3 });
+    expect(matchesCurrentFlow(p, flow)).toBe(false);
+  });
+
+  it('accepts a practice-phase position within the current pool', () => {
+    const p = pos({ phase: 'practice', practiceIndex: 2 });
+    expect(matchesCurrentFlow(p, flow)).toBe(true);
+  });
+
+  it('rejects a mastery-phase position at or past the shrunk mastery pool', () => {
+    const p = pos({ phase: 'mastery', masteryIndex: 2 });
+    expect(matchesCurrentFlow(p, flow)).toBe(false);
+  });
+
+  it('always accepts orient and done, which carry no cursor', () => {
+    expect(matchesCurrentFlow(pos({ phase: 'orient' }), flow)).toBe(true);
+    expect(matchesCurrentFlow(pos({ phase: 'done' }), flow)).toBe(true);
   });
 });

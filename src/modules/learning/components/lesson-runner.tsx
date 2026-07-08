@@ -35,6 +35,7 @@ import {
   chooseResumePosition,
   forCurrentLesson,
   isAhead,
+  matchesCurrentFlow,
   readLessonSnapshot,
   type LessonPhase as Phase,
   type PersistedPhase,
@@ -305,12 +306,23 @@ export function LessonRunner(props: LessonRunnerProps) {
   const saved = React.useMemo<PersistedPhase | null>(() => {
     const local = forCurrentLesson(readLessonSnapshot(storageKey), lessonId);
     const server = forCurrentLesson(serverPosition ?? null, lessonId);
-    const resumed = chooseResumePosition(local, server);
+    let resumed = chooseResumePosition(local, server);
+    // Same lessonId, different computed shape (e.g. a concept tag moved a
+    // check to a different beat since this position was saved) — see
+    // matchesCurrentFlow's docstring. Discard rather than resume into a
+    // mismatched slot.
+    if (resumed && !matchesCurrentFlow(resumed, {
+      steps: flow.steps,
+      practiceCount: flow.practiceQuestionIds.length,
+      masteryCount: flow.masteryQuestionIds.length,
+    })) {
+      resumed = null;
+    }
     if (!jumpToPhase) return resumed;
     const jumpTarget: PersistedPhase = { phase: jumpToPhase, ...JUMP_TARGET_BASE, lessonId };
     if (!resumed || isAhead(jumpTarget, resumed)) return jumpTarget;
     return resumed;
-  }, [storageKey, serverPosition, jumpToPhase, lessonId]);
+  }, [storageKey, serverPosition, jumpToPhase, lessonId, flow]);
 
   const [phase, setPhase] = React.useState<Phase>(saved?.phase ?? 'orient');
   const [stepIndex, setStepIndex] = React.useState(saved?.stepIndex ?? 0);

@@ -134,6 +134,40 @@ export function forCurrentLesson(
   return position.lessonId === currentLessonId ? position : null;
 }
 
+/** The minimal shape of a computed LessonFlow that resume validity needs. */
+export interface ResumableFlowShape {
+  steps: readonly { type: 'teach' | 'check' }[];
+  practiceCount: number;
+  masteryCount: number;
+}
+
+/**
+ * A step_index/practice_index/mastery_index can be silently invalidated by a
+ * content edit that changes the computed flow's SHAPE without changing
+ * lessonId — e.g. adding a concept tag moves a check to a different beat, or
+ * a positional check shifts when another question near it gets tagged. Same
+ * lesson row, different steps array. forCurrentLesson only catches a lesson
+ * row SWAP (content promotion); it can't catch this, because nothing about
+ * lessonId changes. Without this check a stale 'teach'-phase stepIndex can
+ * resolve to a 'check' step in the current flow, dropping the learner
+ * straight into a question with no preceding teach card — the exact bug
+ * reported live: "it didn't teach me anything and starts asking me a
+ * question." Validate the position still points at a phase-appropriate slot
+ * in the CURRENT flow before trusting it.
+ */
+export function matchesCurrentFlow(position: PersistedPhase, flow: ResumableFlowShape): boolean {
+  switch (position.phase) {
+    case 'teach':
+      return flow.steps[position.stepIndex]?.type === 'teach';
+    case 'practice':
+      return position.practiceIndex < flow.practiceCount;
+    case 'mastery':
+      return position.masteryIndex < flow.masteryCount;
+    default:
+      return true;
+  }
+}
+
 const PHASE_RANK: Record<LessonPhase, number> = {
   orient: 0,
   teach: 1,
