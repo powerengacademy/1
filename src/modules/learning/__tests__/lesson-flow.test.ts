@@ -392,6 +392,57 @@ Source: X.`;
     expect(teach.some((s) => s.heading.startsWith('Three-element cascade control'))).toBe(true);
   });
 
+  it('live report (trig 3a1-t1-b) — a check never splices between a beat and its own untitled continuation chunk', () => {
+    // Real corpus shape: a long lead-in beat exceeds the chunk word budget, so
+    // the paragraph WITHOUT a lead-in that follows it starts a new chunk with
+    // heading '' — a CONTINUATION of the same authored idea. The user's check
+    // ("definition of secant") was concept-tagged to the titled anchor, but the
+    // content answering it (the reciprocal functions) lived in the '' chunk —
+    // and rendered AFTER the question.
+    const anchorFiller = Array.from(
+      { length: 13 },
+      (_, i) => `Filler sentence number ${i} pads this beat well past budget.`,
+    ).join(' ');
+    const body = `Hook paragraph opening the lesson with a plant-floor scenario for this fixture.
+
+**The two function families.** ${anchorFiller}
+
+The reciprocal functions answer a different question entirely: the secant of an angle is one over its cosine, the cosecant is one over its sine, and the cotangent is one over its tangent, so feeding in an angle returns a plain ratio rather than a degree measure.
+
+**A separate closing idea.** This closing beat carries enough real words of its own content to stand as a distinct chunk and never be merged backward into the continuation chunk by the balance pass, keeping the fixture honest.
+
+Source: X.`;
+    const flow = buildLessonFlowFromMarkdown(body, 'X', [
+      'filler-1', 'filler-2', 'filler-3',
+      { id: 'q-secant', conceptTag: 'the-two-function-families' },
+      'filler-4', 'filler-5',
+    ]);
+    const steps = flow.steps;
+    const anchorIdx = steps.findIndex(
+      (s) => s.type === 'teach' && s.heading === 'The two function families',
+    );
+    const contIdx = steps.findIndex(
+      (s) => s.type === 'teach' && s.heading === '' && s.markdown.includes('secant'),
+    );
+    // Fixture validity: the split actually happened — the secant content is a
+    // separate, untitled continuation chunk after the titled anchor.
+    expect(anchorIdx).toBeGreaterThan(-1);
+    expect(contIdx).toBeGreaterThan(anchorIdx);
+    // The core regression: NOTHING (especially not a check) splices between the
+    // anchor and its continuation, and the tagged check lands after the content
+    // that answers it.
+    expect(contIdx).toBe(anchorIdx + 1);
+    const checkIdx = steps.findIndex((s) => s.type === 'check' && s.questionId === 'q-secant');
+    if (checkIdx !== -1) {
+      expect(checkIdx).toBeGreaterThan(contIdx);
+      expect((steps[checkIdx] as any).reteachHeading).toBe('The two function families');
+    } else {
+      // If the partition ever routes q-secant out of the check pool the fixture
+      // is no longer exercising the bug — fail loudly rather than pass vacuously.
+      throw new Error('fixture drift: q-secant was not placed as a check');
+    }
+  });
+
   it('audit round 3 (3B) — a mid-lesson beat titled bare "Exam trap" that teaches new content is not excluded from check placement', () => {
     const body = `## Overview
 Intro to the topic.

@@ -340,6 +340,41 @@ function advancePastWorkedExamples(
 }
 
 /**
+ * A check anchored to beat i must land after the WHOLE logical beat, not spliced
+ * between the beat and its own continuation. In a heading-less prose lesson the
+ * word-budget batching (flush at CHUNK_TARGET_WORDS) starts a new chunk mid-idea
+ * whenever the next paragraph has no bold lead-in — that chunk gets heading ''
+ * and is a CONTINUATION of the anchor's idea, not a new beat. A check placed on
+ * the anchor then renders before the half of the content it actually tests
+ * (live report, trig lesson 3a1-t1-b: the reciprocal-functions bullet defining
+ * secant/cosecant/cotangent landed in the '' continuation chunk, and the
+ * concept-tagged "definition of secant" check rendered BEFORE it — "i haven't
+ * even been taught about that yet"). Advance past the run of ''-heading chunks.
+ *
+ * Only advances when the anchor itself HAS a heading: in a run of untitled
+ * chunks (a lesson or region with no lead-ins at all) continuation cannot be
+ * distinguished from a genuinely new untitled idea, and advancing would pile
+ * every check at the end — that case keeps the old placement. ##-headed lessons
+ * are unaffected (every chunk carries its section heading, '' never occurs).
+ * Same append-don't-block semantics as advancePastWorkedExamples. Mutates in place.
+ */
+function advancePastContinuations(checkAt: Map<number, string[]>, chunks: readonly RawChunk[]): void {
+  for (const [beat, qids] of [...checkAt.entries()]) {
+    if (!chunks[beat] || chunks[beat]!.heading === '') continue;
+    let target = beat;
+    let next = beat + 1;
+    while (next < chunks.length && chunks[next]!.heading === '') {
+      target = next;
+      next += 1;
+    }
+    if (target !== beat) {
+      checkAt.delete(beat);
+      checkAt.set(target, [...(checkAt.get(target) ?? []), ...qids]);
+    }
+  }
+}
+
+/**
  * Stable concept key for a beat = a slug of its heading. A question anchors to the
  * beat that teaches its concept by carrying a matching `conceptTag` (Stage-1 #2 /
  * audit S3); the engine then places that check right after the beat instead of by
@@ -503,6 +538,10 @@ export function buildLessonFlowFromMarkdown(
   // openBeats — otherwise an unrelated, arbitrarily-placed untagged check can
   // camp on the very worked-example beat a concept-matched check here needs,
   // blocking it via the collision guard and leaving it stuck on the bare rule.
+  // Continuations FIRST (the anchor's own split-off ''-heading tail), THEN
+  // worked examples — a check can need both hops in sequence: rule beat →
+  // its '' continuation → the worked example that follows.
+  advancePastContinuations(checkAt, chunks);
   advancePastWorkedExamples(checkAt, chunkWorked, chunks.length);
 
   const openBeats = conceptIdx.filter((i) => !checkAt.has(i));
@@ -521,11 +560,12 @@ export function buildLessonFlowFromMarkdown(
     }
   }
 
-  // Second pass of the same advancement, now that positional/spare placement
+  // Second pass of the same advancements, now that positional/spare placement
   // has run too. A positionally-placed (untagged) check can independently land
   // on a rule beat that happens to be followed by an as-yet-unclaimed worked-
-  // example beat — the first pass above only ever sees concept-matched
-  // entries, so this catches everything else.
+  // example beat or by the beat's own '' continuation chunk — the first pass
+  // above only ever sees concept-matched entries, so this catches everything else.
+  advancePastContinuations(checkAt, chunks);
   advancePastWorkedExamples(checkAt, chunkWorked, chunks.length);
 
   const steps: LessonStep[] = [];
