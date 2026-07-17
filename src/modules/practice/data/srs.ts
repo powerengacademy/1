@@ -43,6 +43,66 @@ export interface DueQueue {
   loadError: boolean;
 }
 
+/**
+ * Cards served per review SET. A returning learner's backlog ("94 due") is
+ * never one monolithic run: /review serves the priority-ordered queue in sets
+ * of this size with a checkpoint between sets ("stop here and the rest are
+ * queued for tomorrow"). ~15 cards is roughly five minutes of honest retrieval
+ * work — long enough to matter, short enough that "one more set" is a fair ask.
+ */
+export const REVIEW_SET_SIZE = 15;
+
+/**
+ * How lapses weigh against overdue days when ordering the queue: one recorded
+ * lapse counts like this many extra days overdue. Overdue days measure decay
+ * since the scheduled surfacing; lapses measure how fragile the memory has
+ * proven — a card that keeps failing needs protection sooner than one that is
+ * merely a couple of days late.
+ */
+const LAPSE_PRIORITY_WEIGHT = 2;
+
+/** Whole days `dueDate` is past `today` (0 when due today or future). YYYY-MM-DD in / out. */
+export function daysOverdue(dueDate: string, today: string): number {
+  const ms = Date.parse(`${today}T00:00:00.000Z`) - Date.parse(`${dueDate}T00:00:00.000Z`);
+  return Math.max(0, Math.round(ms / 86_400_000));
+}
+
+/**
+ * Priority-order the due queue: MOST-OVERDUE + MOST-LAPSED first, so a partial
+ * session (the learner may stop at any set checkpoint) always protects the
+ * weakest cards first. Pure and non-mutating.
+ *
+ * Rule: priority = daysOverdue(due_date) + LAPSE_PRIORITY_WEIGHT × lapses,
+ * descending. Ties break toward more lapses, then the older due date, then the
+ * input order (Array.prototype.sort is stable).
+ */
+export function orderDueCards<T extends { due_date: string; lapses: number }>(
+  rows: readonly T[],
+  today: string,
+): T[] {
+  const priority = (r: T) => daysOverdue(r.due_date, today) + LAPSE_PRIORITY_WEIGHT * r.lapses;
+  return [...rows].sort((a, b) => {
+    const byPriority = priority(b) - priority(a);
+    if (byPriority !== 0) return byPriority;
+    const byLapses = b.lapses - a.lapses;
+    if (byLapses !== 0) return byLapses;
+    return a.due_date.localeCompare(b.due_date);
+  });
+}
+
+/**
+ * Split the (already ordered) queue into serving sets of `size`; the last set
+ * may be short. Pure and non-mutating — /review shows a checkpoint between
+ * sets. A non-positive `size` degrades to a single set (never an empty loop).
+ */
+export function chunkIntoSets<T>(items: readonly T[], size: number): T[][] {
+  if (items.length === 0) return [];
+  if (size <= 0) return [[...items]];
+  const sets: T[][] = [];
+  for (let i = 0; i < items.length; i += size) sets.push(items.slice(i, i + size));
+  return sets;
+}
+
 /** Build the due-today review queue for the current user. */
 export async function loadDueQueue(): Promise<DueQueue> {
   // Demo queue ONLY when there is no real data path (unconfigured / signed-out
@@ -73,7 +133,10 @@ export async function loadDueQueue(): Promise<DueQueue> {
       .order('due_date', { ascending: true });
 
     if (error) return errorQueue(error);
-    const cardRows = (data ?? []) as SrsCardRow[];
+    // Priority order (most-overdue + most-lapsed first) so a partial session
+    // protects the weakest cards; the DB's due_date ascending read above is the
+    // deterministic base order the stable sort refines.
+    const cardRows = orderDueCards((data ?? []) as SrsCardRow[], today);
     // Genuinely nothing due -> the real "all caught up" empty state (never demo).
     if (cardRows.length === 0) {
       return { cards: [], topicTitles: {}, isSample: false, loadError: false };

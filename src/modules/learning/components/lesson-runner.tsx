@@ -29,7 +29,8 @@ import { optionDisplayOrder } from '@/lib/option-order';
 import type { Question } from '@/contracts';
 import { recordPracticeAnswer, recordMissedForReview, recordLessonMastered } from '@/modules/practice/persistence';
 import { remediationFor } from '@/modules/learning';
-import type { LessonFlow, LessonStep, TeachStep } from '@/modules/learning/lesson-flow';
+import { drawMasteryRetrySet, type LessonFlow, type LessonStep, type TeachStep } from '@/modules/learning/lesson-flow';
+import { safeHint, splitLeadingCitation } from '@/modules/learning/lesson-hints';
 import { clearLessonPosition, reportLessonPositionRepair, saveLessonPosition } from '@/modules/learning/lesson-progress';
 import {
   chooseResumePosition,
@@ -114,13 +115,31 @@ const md = (text: string) => (
   </div>
 );
 
+/**
+ * The explanation, with a strictly citation-shaped leading sentence ("Source:
+ * PanGlobal …") demoted to a smaller TRAILING footnote — the teaching leads,
+ * the citation stays visible for trust (see splitLeadingCitation).
+ */
+function ExplanationText({ explanation, className = 'text-body text-text-secondary' }: { explanation: string; className?: string }) {
+  const { body, citation } = splitLeadingCitation(explanation);
+  return (
+    <>
+      <p className={className}>{body}</p>
+      {citation && <p className="text-label text-text-muted">{citation}</p>}
+    </>
+  );
+}
+
 /** A single answerable question with instant feedback + optional scaffolding. */
 function QuestionCard({
   question,
   objectiveId,
   isSample,
   scaffold,
+  attemptNonce = 0,
+  confidence,
   onAnswered,
+  onCertainWrong,
   onSessionExpired,
   ctaLabel = 'Continue',
 }: {
@@ -128,7 +147,16 @@ function QuestionCard({
   objectiveId: string;
   isSample: boolean;
   scaffold?: boolean;
-  onAnswered: (correct: boolean) => void;
+  /** Reshuffles the option display order per mastery ATTEMPT (the retry counter).
+   *  0 — any first attempt — keeps the plain id-seeded order, so SSR/hydration
+   *  stay byte-identical; each retry then breaks position memorization. */
+  attemptNonce?: number;
+  /** Pre-reveal self-reported confidence (the mastery widget), sent with the
+   *  record call so the server can flag certain-wrong misses (contract). */
+  confidence?: 'sure' | 'unsure';
+  onAnswered: (correct: boolean, assisted: boolean) => void;
+  /** The learner was confident AND wrong — the costliest miss (calibration). */
+  onCertainWrong?: () => void;
   onSessionExpired?: () => void;
   ctaLabel?: string;
 }) {
@@ -137,23 +165,36 @@ function QuestionCard({
   const [hint, setHint] = React.useState(false);
   const [solution, setSolution] = React.useState(false);
   const correct = selected !== null && selected === question.answerIndex;
-  const hintText = question.explanation.split(/(?<=[.!?])\s/)[0] ?? '';
-  // Presentational option shuffle (Stage-1 #3): deterministic by question id;
-  // selection/correctness stay in ORIGINAL-index space.
-  const order = optionDisplayOrder(question.id, question.options.length);
+  // Answer-safe hint: never a citation sentence, never a sentence that
+  // substantially states the correct option; null hides the affordance entirely.
+  const hintText = safeHint(question.explanation, question.options[question.answerIndex] ?? '');
+  // Presentational option shuffle (Stage-1 #3): deterministic by question id
+  // (+ attempt nonce); selection/correctness stay in ORIGINAL-index space.
+  const order = optionDisplayOrder(question.id, question.options.length, attemptNonce);
 
   function submit() {
     if (selected === null || revealed) return;
     setRevealed(true);
+    // Hint or worked solution seen BEFORE answering = not independent recall;
+    // the server skips mastery/SRS credit for an assisted-correct answer.
+    const assisted = hint || solution;
     void recordPracticeAnswer({
       questionId: question.id,
       topicId: question.topicId,
       selectedIndex: selected,
       isCorrect: selected === question.answerIndex,
       difficultyValue: question.difficultyValue,
+      assisted,
+      confidence,
       isSample,
     }).then((result) => {
       if (result.sessionExpired) onSessionExpired?.();
+      // Real answers carry the server-confirmed flag; sample answers (never
+      // persisted) derive it locally by the same rule the server applies.
+      const certainWrong =
+        result.certainWrong === true ||
+        (isSample && confidence === 'sure' && selected !== question.answerIndex);
+      if (certainWrong) onCertainWrong?.();
     });
   }
 
@@ -177,16 +218,22 @@ function QuestionCard({
 
       {scaffold && !revealed && (
         <div className="flex flex-wrap gap-3">
-          <button type="button" onClick={() => setHint(true)} className="inline-flex min-h-[44px] items-center text-label text-accent underline-offset-2 hover:underline">
-            Need a hint?
-          </button>
+          {hintText !== null && (
+            <button type="button" onClick={() => setHint(true)} className="inline-flex min-h-[44px] items-center text-label text-accent underline-offset-2 hover:underline">
+              Need a hint?
+            </button>
+          )}
           <button type="button" onClick={() => setSolution(true)} className="inline-flex min-h-[44px] items-center text-label text-text-secondary underline-offset-2 hover:underline">
             Show worked solution
           </button>
         </div>
       )}
-      {scaffold && hint && !revealed && <Callout tone="neutral">{hintText}</Callout>}
-      {scaffold && solution && !revealed && <Callout tone="neutral">{question.explanation}</Callout>}
+      {scaffold && hint && !revealed && hintText !== null && <Callout tone="neutral">{hintText}</Callout>}
+      {scaffold && solution && !revealed && (
+        <Callout tone="neutral">
+          <ExplanationText explanation={question.explanation} className="text-body" />
+        </Callout>
+      )}
 
       {!revealed ? (
         <Button onClick={submit} disabled={selected === null}>Check answer</Button>
@@ -195,7 +242,7 @@ function QuestionCard({
           <Callout tone={correct ? 'success' : 'amber'} role="status">
             {correct ? "Right." : "Not quite — here's the trap."}
           </Callout>
-          <p className="text-body text-text-secondary">{question.explanation}</p>
+          <ExplanationText explanation={question.explanation} />
           {!correct && (
             <TutorSheet topicId={objectiveId}>
               <button
@@ -206,7 +253,7 @@ function QuestionCard({
               </button>
             </TutorSheet>
           )}
-          <Button onClick={() => onAnswered(correct)}>{correct ? ctaLabel : `Got it — ${ctaLabel.toLowerCase()}`}</Button>
+          <Button onClick={() => onAnswered(correct, hint || solution)}>{correct ? ctaLabel : `Got it — ${ctaLabel.toLowerCase()}`}</Button>
         </div>
       )}
     </div>
@@ -374,6 +421,33 @@ export function LessonRunner(props: LessonRunnerProps) {
   const [lessonCorrect, setLessonCorrect] = React.useState(saved?.lessonCorrect ?? 0);
   const [lessonAnswered, setLessonAnswered] = React.useState(saved?.lessonAnswered ?? 0);
   const [sessionExpired, setSessionExpired] = React.useState(false);
+  // Answers actually GRADED against the current mastery set in this run — the
+  // mastery declaration requires the whole set answered (masteryAnswered >=
+  // set size), so a resume repair that shrank the set can never let
+  // 2-of-3-answered grade as 2/2 (repairToCurrentFlow's masteryCorrect clamp
+  // is the other half of that invariant). Seeded from the repaired cursor: a
+  // mid-mastery save records exactly one answer per index step.
+  const [masteryAnswered, setMasteryAnswered] = React.useState(
+    saved?.phase === 'mastery' ? saved.masteryIndex : 0,
+  );
+  // The retried mastery set (null = the flow's own set). Per-tab only — a
+  // resume after leaving mid-retry falls back to the original set (the
+  // persisted position schema carries no retry draw), which is safe: same
+  // size, still gated on answering the whole set.
+  const [masteryRetryIds, setMasteryRetryIds] = React.useState<string[] | null>(null);
+  /** Every id served as a mastery item this run — the retry draw rotates away
+   *  from these until the objective's bank is exhausted. */
+  const usedMasteryIdsRef = React.useRef<Set<string>>(new Set());
+  /** Ids answered correctly COLD (no hint, no worked solution) this run —
+   *  the SRS intake set on a mastery pass (recordLessonMastered). */
+  const unassistedCorrectIdsRef = React.useRef<Set<string>>(new Set());
+  /** Correct answers that used a hint / the worked solution — shown honestly
+   *  in the completion copy (they don't move mastery server-side). */
+  const [assistedCorrectCount, setAssistedCorrectCount] = React.useState(0);
+  /** Confident-and-wrong mastery answers — queued for review TODAY server-side;
+   *  the done screen names them once, calmly. Never reset on a mastery retry:
+   *  those reviews stay queued regardless of how the re-test goes. */
+  const [certainWrongCount, setCertainWrongCount] = React.useState(0);
 
   // Motivator moments — per-session dedup via shownMoments set.
   const [activeMoment, setActiveMoment] = React.useState<MotivatorMoment | null>(null);
@@ -399,6 +473,29 @@ export function LessonRunner(props: LessonRunnerProps) {
 
   const positionSaveTimer = React.useRef<ReturnType<typeof setTimeout> | null>(null);
 
+  const teachSteps = flow.steps.filter((s): s is TeachStep => s.type === 'teach');
+  const totalTeach = teachSteps.length;
+  const teachSeen = flow.steps.slice(0, stepIndex).filter((s) => s.type === 'teach').length;
+
+  const practiceQs = flow.practiceQuestionIds.map((id) => questionsById[id]).filter(Boolean) as Question[];
+  // A retry serves its freshly drawn set (drawMasteryRetrySet) in place of the
+  // flow's fixed slice; the first attempt is always the flow's own set.
+  const masteryQs = (masteryRetryIds ?? flow.masteryQuestionIds)
+    .map((id) => questionsById[id])
+    .filter(Boolean) as Question[];
+
+  const hasContent = totalTeach > 0 || practiceQs.length > 0 || masteryQs.length > 0;
+
+  // "Mastered" requires a SUBSTANTIVE check (>= 2 questions — a lone question on
+  // a thin bank can never declare mastery alone), the WHOLE current set graded
+  // this run (masteryAnswered — a repair-shrunk set can't pass on partial
+  // answers), and the pass bar. Real mastery is the persisted EMA, which keeps
+  // building over practice + reviews.
+  const mastered =
+    masteryQs.length >= 2 &&
+    masteryAnswered >= masteryQs.length &&
+    masteryCorrect / masteryQs.length >= MASTERY_PASS;
+
   // Persist phase state on every change: sessionStorage synchronously (so a
   // re-auth round-trip restores exactly where the learner left off in THIS tab)
   // plus a debounced, best-effort server upsert so the position follows the
@@ -414,8 +511,16 @@ export function LessonRunner(props: LessonRunnerProps) {
       // mastery scalar at solid so the course map turns green and readiness
       // moves the moment the learner finishes, instead of the lesson saying
       // "mastered" while every other surface still shows orange (live report).
-      const mastered = masteryQs.length >= 2 && masteryCorrect / masteryQs.length >= MASTERY_PASS;
-      if (mastered) void recordLessonMastered({ topicId: objectiveId, isSample });
+      // The questions answered cold (no hint / no worked solution) go into the
+      // review queue with it (due 5 days out, contract cap 50) so "locked in
+      // your review queue" is true for the material the learner actually knew.
+      if (mastered) {
+        void recordLessonMastered({
+          topicId: objectiveId,
+          correctQuestionIds: [...unassistedCorrectIdsRef.current].slice(0, 50),
+          isSample,
+        });
+      }
       return;
     }
     const state: PersistedPhase = {
@@ -453,7 +558,7 @@ export function LessonRunner(props: LessonRunnerProps) {
       document.removeEventListener('visibilitychange', onVisibilityChange);
       window.removeEventListener('pagehide', flushNow);
     };
-  }, [storageKey, objectiveId, isSample, phase, stepIndex, practiceIndex, masteryIndex, masteryCorrect, lessonCorrect, lessonAnswered, lessonId]);
+  }, [storageKey, objectiveId, isSample, phase, stepIndex, practiceIndex, masteryIndex, masteryCorrect, lessonCorrect, lessonAnswered, lessonId, mastered]);
 
   // Fire a motivator card on key phase transitions.
   React.useEffect(() => {
@@ -466,11 +571,11 @@ export function LessonRunner(props: LessonRunnerProps) {
     } else if (prev === 'practice' && (phase === 'mastery' || phase === 'done')) {
       triggerMoment('lesson_practice_done');
     } else if (phase === 'done') {
-      const mastered =
-        masteryQs.length >= 2 && masteryCorrect / masteryQs.length >= MASTERY_PASS;
       triggerMoment(mastered ? 'lesson_mastery_pass' : 'lesson_complete');
       trackEvent(mastered ? 'mastery_passed' : 'lesson_completed');
     }
+    // Intentionally phase-only: fires once per phase TRANSITION; `mastered` and
+    // `triggerMoment` are read at transition time, never re-fire on their own.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase]);
 
@@ -505,15 +610,6 @@ export function LessonRunner(props: LessonRunnerProps) {
   // Smooth chunk/phase swaps (V2 §4): cross-fade + rise, reduced-motion-safe.
   const reduced = useReducedMotionSafe();
   const variants = reduced ? reduce(chunkTransition) : chunkTransition;
-
-  const teachSteps = flow.steps.filter((s): s is TeachStep => s.type === 'teach');
-  const totalTeach = teachSteps.length;
-  const teachSeen = flow.steps.slice(0, stepIndex).filter((s) => s.type === 'teach').length;
-
-  const practiceQs = flow.practiceQuestionIds.map((id) => questionsById[id]).filter(Boolean) as Question[];
-  const masteryQs = flow.masteryQuestionIds.map((id) => questionsById[id]).filter(Boolean) as Question[];
-
-  const hasContent = totalTeach > 0 || practiceQs.length > 0 || masteryQs.length > 0;
 
   // ---- SESSION EXPIRY callout (non-blocking — progress is persisted) ----
   const sessionExpiredCallout = sessionExpired ? (
@@ -599,11 +695,8 @@ export function LessonRunner(props: LessonRunnerProps) {
     );
   } else if (phase === 'done') {
     const masteryTotal = masteryQs.length;
-    // "Mastered" requires a SUBSTANTIVE check (>= 2 questions) that was passed — a
-    // lone question (thin bank) can never declare mastery on its own. Real mastery
-    // is the persisted EMA, which keeps building over practice + reviews.
-    const substantive = masteryTotal >= 2;
-    const mastered = substantive && masteryCorrect / masteryTotal >= MASTERY_PASS;
+    // `mastered` is the hoisted declaration above: substantive set (>= 2),
+    // fully answered THIS run, at the pass bar.
     const overallPct = lessonAnswered ? Math.round((lessonCorrect / lessonAnswered) * 100) : 0;
     key = 'done';
     node = (
@@ -618,6 +711,21 @@ export function LessonRunner(props: LessonRunnerProps) {
           <p className="text-body text-text-secondary">
             You got {lessonCorrect} of {lessonAnswered} right across the whole lesson
             {mastered ? ` — and ${objectiveTitle} is now mastered.` : '.'}
+          </p>
+        )}
+        {/* Honest assist note: hint/worked-solution answers count in the tally
+            above but earn no mastery server-side — never overclaim them. */}
+        {assistedCorrectCount > 0 && (
+          <p className="text-label text-text-muted">
+            {assistedCorrectCount} of those used a hint or the worked solution — they count here,
+            but they won&apos;t move your mastery until you get them cold.
+          </p>
+        )}
+        {/* Calibration readout: certain-and-wrong is a held misconception — the
+            server queues those for review TODAY (most urgent tier). */}
+        {certainWrongCount > 0 && (
+          <p className="text-body text-text-secondary">
+            You were certain on {certainWrongCount} you missed — they&apos;re queued for review today.
           </p>
         )}
         {/* Quantified-mastery celebration (spec Part 4.6): "{objectiveTitle} is yours now — that's {marks} marks you can count on." */}
@@ -675,11 +783,30 @@ export function LessonRunner(props: LessonRunnerProps) {
                 });
                 // Undo this mastery run's contribution to the whole-lesson tally before
                 // re-running it, so the retry doesn't double-count (every mastery answer
-                // went through recordResult -> lessonAnswered / lessonCorrect).
-                setLessonAnswered((a) => Math.max(0, a - masteryTotal));
+                // went through recordResult -> lessonCorrect / lessonAnswered; the
+                // masteryAnswered counter is exactly that contribution).
+                setLessonAnswered((a) => Math.max(0, a - masteryAnswered));
                 setLessonCorrect((c) => Math.max(0, c - masteryCorrect));
+                // A retry must be a fresh TEST, not a memory replay: rotate to a
+                // different set when the bank allows (never-surfaced questions
+                // first, then checks/practice not yet used as mastery; reuse only
+                // when exhausted — see drawMasteryRetrySet). masteryFailCount
+                // doubles as the option-order attempt nonce, so even a reused
+                // question never re-renders in the order the learner just saw
+                // its answer revealed in.
+                // NOTE reteach-first retry: the flow computes a reteach pointer
+                // (CheckStep.reteachHeading) only for check-as-you-go questions —
+                // mastery ids are a plain pool slice with no beat anchoring, so
+                // there is no computed "missed concept's beat" to route through
+                // here. The struggle intervention (second fail => reteach nudge)
+                // and the step rail's jump-back remain the reteach affordances.
+                for (const mq of masteryQs) usedMasteryIdsRef.current.add(mq.id);
+                setMasteryRetryIds(
+                  drawMasteryRetrySet(flow, new Set(Object.keys(questionsById)), usedMasteryIdsRef.current),
+                );
                 setMasteryIndex(0);
                 setMasteryCorrect(0);
+                setMasteryAnswered(0);
                 setPhase('mastery');
               }}
             >
@@ -758,7 +885,11 @@ export function LessonRunner(props: LessonRunnerProps) {
               isSample={isSample}
               onBack={goBack}
               onDone={advance}
-              onResult={recordResult}
+              onResult={(correct, assisted) => {
+                recordResult(correct);
+                if (correct && !assisted) unassistedCorrectIdsRef.current.add(step.questionId);
+                else if (correct) setAssistedCorrectCount((n) => n + 1);
+              }}
               onSessionExpired={onSessionExpired}
             />
           </Card>
@@ -785,8 +916,10 @@ export function LessonRunner(props: LessonRunnerProps) {
           scaffold
           ctaLabel={practiceIndex + 1 < practiceQs.length ? 'Next' : 'To the mastery check'}
           onSessionExpired={onSessionExpired}
-          onAnswered={(correct) => {
+          onAnswered={(correct, assisted) => {
             recordResult(correct);
+            if (correct && !assisted) unassistedCorrectIdsRef.current.add(q.id);
+            else if (correct) setAssistedCorrectCount((n) => n + 1);
             if (practiceIndex + 1 < practiceQs.length) setPracticeIndex(practiceIndex + 1);
             else setPhase(masteryQs.length ? 'mastery' : 'done');
           }}
@@ -835,14 +968,25 @@ export function LessonRunner(props: LessonRunnerProps) {
           question={q}
           objectiveId={objectiveId}
           isSample={isSample}
+          // The retry counter reseeds the option order per attempt — a retried
+          // question never re-renders in the order its answer was revealed in.
+          attemptNonce={masteryFailCount}
+          // The widget's rating, mapped onto the wire contract: only the two
+          // ends carry signal ('certain' -> sure, 'guessing' -> unsure); the
+          // middle / unset send nothing. The server flags sure-and-wrong.
+          confidence={confidenceLevel === 'certain' ? 'sure' : confidenceLevel === 'guessing' ? 'unsure' : undefined}
+          onCertainWrong={() => setCertainWrongCount((n) => n + 1)}
           ctaLabel={masteryIndex + 1 < masteryQs.length ? 'Next' : 'See result'}
           onSessionExpired={onSessionExpired}
           onAnswered={(correct) => {
             const wasCertain = confidenceLevel === 'certain';
             setConfidenceLevel(null); // reset for next question
             recordResult(correct);
+            setMasteryAnswered((n) => n + 1);
             if (correct) {
               setMasteryCorrect((c) => c + 1);
+              // No hints on the mastery check — a correct here is always cold.
+              unassistedCorrectIdsRef.current.add(q.id);
             } else {
               void recordMissedForReview({ questionId: q.id, topicId: q.topicId, isSample });
               if (wasCertain && struggleLevel === 0) {
@@ -946,7 +1090,7 @@ function CheckCard({
   isSample: boolean;
   onBack?: () => void;
   onDone: () => void;
-  onResult?: (correct: boolean) => void;
+  onResult?: (correct: boolean, assisted: boolean) => void;
   onSessionExpired?: () => void;
 }) {
   const [selected, setSelected] = React.useState<number | null>(null);
@@ -958,18 +1102,25 @@ function CheckCard({
   const correct = selected !== null && selected === question.answerIndex;
   const remediation = remediationFor({ objectiveId, title: objectiveTitle, sectionTitle, hasLesson });
   const order = optionDisplayOrder(question.id, question.options.length);
-  const hintText = question.explanation.split(/(?<=[.!?])\s/)[0] ?? '';
+  // Answer-safe hint (see lesson-hints): no citation sentence, nothing that
+  // substantially states the correct option; null hides the affordance.
+  const hintText = safeHint(question.explanation, question.options[question.answerIndex] ?? '');
+  // Teaching first, "Source: …" as a smaller trailing footnote (kept for trust).
+  const { body: explanationBody, citation: explanationCitation } = splitLeadingCitation(question.explanation);
 
   function submit() {
     if (selected === null || revealed) return;
     setRevealed(true);
-    onResult?.(selected === question!.answerIndex);
+    onResult?.(selected === question!.answerIndex, hint);
     void recordPracticeAnswer({
       questionId: question!.id,
       topicId: question!.topicId,
       selectedIndex: selected,
       isCorrect: selected === question!.answerIndex,
       difficultyValue: question!.difficultyValue,
+      // A hint opened BEFORE answering means a correct here isn't independent
+      // recall — the server withholds mastery/SRS credit for it.
+      assisted: hint,
       isSample,
     }).then((result) => {
       if (result.sessionExpired) onSessionExpired?.();
@@ -993,7 +1144,7 @@ function CheckCard({
           </OptionButton>
         ))}
       </OptionGroup>
-      {!revealed && hint && (
+      {!revealed && hint && hintText !== null && (
         <Callout tone="neutral">{hintText}</Callout>
       )}
       {!revealed ? (
@@ -1003,7 +1154,7 @@ function CheckCard({
               <ArrowLeft size={16} aria-hidden="true" /> Back
             </Button>
           )}
-          {!hint && (
+          {!hint && hintText !== null && (
             <button
               type="button"
               onClick={() => setHint(true)}
@@ -1016,13 +1167,21 @@ function CheckCard({
         </div>
       ) : correct ? (
         <div className="flex flex-col gap-2">
-          <Callout tone="success" role="status">Right. {question.explanation}</Callout>
+          <Callout tone="success" role="status">
+            <span className="flex flex-col gap-1">
+              <span>Right. {explanationBody}</span>
+              {explanationCitation && (
+                <span className="text-label text-text-muted">{explanationCitation}</span>
+              )}
+            </span>
+          </Callout>
           <Button onClick={onDone}>Next →</Button>
         </div>
       ) : (
         <div className="flex flex-col gap-2">
           <Callout tone="amber" role="status">Not quite — here&apos;s the trap.</Callout>
-          <p className="text-body text-text-secondary">{question.explanation}</p>
+          <p className="text-body text-text-secondary">{explanationBody}</p>
+          {explanationCitation && <p className="text-label text-text-muted">{explanationCitation}</p>}
           <p className="text-label text-text-muted">
             Re-read &ldquo;{reteachHeading}&rdquo; above, or{' '}
             <Link href={remediation.reteachHref} className="text-accent underline-offset-2 hover:underline">ask the Chief about this one</Link>.

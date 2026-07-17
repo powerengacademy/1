@@ -33,6 +33,8 @@ import { optionDisplayOrder } from '@/lib/option-order';
 import { cn } from '@/lib/utils';
 import type { ExamAnswer, ExamConfig, ExamResult, PublicQuestion } from '@/contracts';
 import { PASS_MARK } from '@/contracts';
+import { MOCK_PASS_THRESHOLD, REQUIRED_MOCKS } from '@/modules/learning';
+import { buildExamVerdict, type SittingKind } from '@/modules/learning/exam-verdict';
 import { CodeLookup } from '@/modules/learning/components/code-lookup';
 import { trackEvent } from '@/lib/analytics/track-event';
 import {
@@ -54,6 +56,13 @@ interface ExamRunnerProps {
   isSample: boolean;
   /** Display-only paper label for the briefing eyebrow (e.g. "4A"). */
   paperCode?: string | null;
+  /** Qualifying mocks already banked for this paper (server-counted at page
+   *  load) — lets the verdict credit "mock k of N" and the briefing show the
+   *  goal-gradient. null = unknown/not paper-scoped. */
+  qualifyingBefore?: number | null;
+  /** Server-rendered "past sittings" list, shown on the pre-start briefing only
+   *  (never during the live exam). */
+  recentSittings?: React.ReactNode;
 }
 
 function formatClock(totalSeconds: number): string {
@@ -82,6 +91,8 @@ export function ExamRunner({
   topicTitles,
   isSample,
   paperCode = null,
+  qualifyingBefore = null,
+  recentSittings = null,
 }: ExamRunnerProps) {
   const reduced = useReducedMotionSafe();
   // Effective question set + attempt id: the props are the freshly-sampled set
@@ -157,6 +168,20 @@ export function ExamRunner({
       setAnswerKey(data.answerKey);
       setExplanations(data.explanations ?? {});
       setSubmitted(true);
+      // Make the URL this attempt's PERMALINK so a refresh reloads the graded
+      // sitting from the server (/exam/attempts/[id]) instead of minting a new
+      // exam — and Back can't resurrect the dead in-progress state (the entry
+      // is replaced, not pushed). replaceState, NOT router.replace: the grade
+      // route never blocks results on persistence, so if the attempt row
+      // failed to write we must keep these in-memory results on screen rather
+      // than navigate into a 404. Sample exams persist nothing — skip.
+      if (!isSample) {
+        try {
+          window.history.replaceState(null, '', `/exam/attempts/${examAttemptId}`);
+        } catch {
+          // URL polish only — the results are already rendered.
+        }
+      }
     } catch (e) {
       // Answers stay in state — the learner can retry without losing work.
       reportError(e, { boundary: 'exam-runner/submit', examAttemptId });
@@ -261,8 +286,10 @@ export function ExamRunner({
     const durationLabel = h >= 1 ? (m > 0 ? `${h}h ${m}m` : `${h}h`) : `${m} min`;
     // THE PRE-START BRIEFING — cast iron, full content width, ONE unmissable
     // action with its contract printed under it ("Not now" demoted to a text
-    // link: Hick's law, one button on this screen).
+    // link: Hick's law, one button on this screen). Past sittings ride below
+    // the briefing (server-rendered) and vanish once the clock starts.
     return (
+      <>
       <section
         aria-labelledby="exam-briefing-heading"
         className="overflow-hidden rounded-2xl bg-iron text-on-iron shadow-lg"
@@ -285,9 +312,17 @@ export function ExamRunner({
             </p>
             <p className="mt-3 font-mono text-xs leading-relaxed text-on-iron-muted">
               Aim higher than the pass mark — clearing{' '}
-              <b className="font-semibold text-on-iron">85%+</b> under the clock is how you prove
-              you&apos;re ready.
+              <b className="font-semibold text-on-iron">{Math.round(MOCK_PASS_THRESHOLD * 100)}%+</b>{' '}
+              under the clock is how you prove you&apos;re ready.
             </p>
+            {config.paperId !== null && qualifyingBefore !== null && (
+              <p className="mt-2 font-mono text-xs leading-relaxed text-on-iron-muted">
+                Qualifying mocks banked on this paper:{' '}
+                <b className="font-semibold text-on-iron">
+                  {Math.min(qualifyingBefore, REQUIRED_MOCKS)} of {REQUIRED_MOCKS}
+                </b>
+              </p>
+            )}
           </div>
           <div className="rounded-xl border border-on-iron/15 bg-on-iron/5 p-5">
             <h3 className="font-mono text-[10px] uppercase tracking-[0.22em] text-on-iron-muted">
@@ -330,6 +365,8 @@ export function ExamRunner({
           />
         </div>
       </section>
+      {recentSittings}
+      </>
     );
   }
 
@@ -343,6 +380,8 @@ export function ExamRunner({
         explanations={explanations}
         topicTitles={topicTitles}
         examAttemptId={examAttemptId}
+        sittingKind={config.paperId !== null ? 'paper' : 'class'}
+        qualifyingBefore={qualifyingBefore}
       />
     );
   }
@@ -662,9 +701,22 @@ interface ExamResultsProps {
   explanations: Record<string, string>;
   topicTitles: Record<string, string>;
   examAttemptId: string;
+  /** How this sitting relates to the exam-ready gate — drives the verdict band copy. */
+  sittingKind?: SittingKind;
+  /** Qualifying mocks banked on this paper BEFORE this sitting (null = unknown). */
+  qualifyingBefore?: number | null;
+  /** Replay eyebrow override, e.g. "Past sitting · Jul 12, 2026" (attempt page). */
+  sittingLabel?: string | null;
+  /** Stored answers whose question has since been retired (replay page only). */
+  unresolvedCount?: number;
 }
 
-function ExamResults({
+/**
+ * The graded verdict + wrong-first answer review. Exported: the attempt replay
+ * page (/exam/attempts/[id]) renders the SAME component from the persisted row,
+ * so live results and replays can never diverge.
+ */
+export function ExamResults({
   result,
   questions,
   answers,
@@ -672,9 +724,24 @@ function ExamResults({
   explanations,
   topicTitles,
   examAttemptId,
+  sittingKind = 'class',
+  qualifyingBefore = null,
+  sittingLabel = null,
+  unresolvedCount = 0,
 }: ExamResultsProps) {
   const reduced = useReducedMotionSafe();
   const pct = Math.round(result.score * 100);
+  // Band-aware verdict (audit: "do it twice and you're exam-ready" told a 65%
+  // passer a falsehood — the gate is REQUIRED_MOCKS timed mocks at
+  // MOCK_PASS_THRESHOLD). Every number below derives from readiness.ts.
+  const verdict = buildExamVerdict({
+    correct: result.correct,
+    total: result.total,
+    score: result.score,
+    passMark: result.passMark,
+    kind: sittingKind,
+    qualifyingBefore,
+  });
   const container = reduced
     ? reduce({ initial: {}, enter: { transition: { staggerChildren: 0.06 } } })
     : { initial: {}, enter: { transition: { staggerChildren: 0.06 } } };
@@ -714,16 +781,20 @@ function ExamResults({
           <div>
             <p className="flex items-center gap-2.5 font-mono text-[11px] uppercase tracking-[0.22em] text-on-iron-muted">
               <span aria-hidden="true" className="h-[3px] w-3.5 bg-danger" />
-              Graded result
+              {sittingLabel ?? 'Graded result'}
             </p>
             <p className="mt-4 font-serif text-[30px] font-semibold leading-[1.08] tracking-tight text-on-iron sm:text-[36px]">
               {pct}% —{' '}
-              <em className="not-italic text-accent-bright">{result.passed ? 'Pass.' : 'Not yet.'}</em>
+              <em className="not-italic text-accent-bright">
+                {verdict.band === 'qualifying'
+                  ? 'Qualifying.'
+                  : verdict.band === 'pass'
+                    ? 'Pass.'
+                    : 'Not yet.'}
+              </em>
             </p>
             <p className="mt-3 max-w-[52ch] text-[15px] leading-relaxed text-on-iron-muted">
-              {result.passed
-                ? "That's a pass. Do it twice and you're exam-ready."
-                : `${result.correct} of ${result.total} correct — not yet. Here's exactly where the marks went.`}
+              {verdict.detail}
             </p>
           </div>
         </div>
@@ -743,8 +814,23 @@ function ExamResults({
             className="absolute inset-y-0 w-[3px] bg-danger"
             style={{ left: `${result.passMark * 100}%` }}
           />
+          {/* The qualifying line (readiness.ts) — the bar that actually banks. */}
+          {sittingKind !== 'chapter' && (
+            <div
+              className="absolute inset-y-0 w-[3px] bg-on-iron/60"
+              style={{ left: `${MOCK_PASS_THRESHOLD * 100}%` }}
+            />
+          )}
         </div>
       </section>
+
+      {unresolvedCount > 0 && (
+        <Callout tone="amber">
+          {unresolvedCount} question{unresolvedCount === 1 ? '' : 's'} from this sitting{' '}
+          {unresolvedCount === 1 ? 'has' : 'have'} since been retired from the bank — showing the{' '}
+          {questions.length} still available. The graded score above is unchanged.
+        </Callout>
+      )}
 
       <section className="flex flex-col gap-3">
         <h2 className="font-serif text-h3 font-semibold text-text">By objective</h2>

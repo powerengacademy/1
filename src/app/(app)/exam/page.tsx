@@ -11,8 +11,13 @@ import { loadQuestions } from '@/modules/practice/data/questions';
 import { getProfile } from '@/modules/auth';
 import { getPublishedCourseByClass, listPapersForCourse, listTopicsForCourse } from '@/modules/catalog';
 import { Lock } from 'lucide-react';
+import { isSupabaseConfigured } from '@/lib/env';
+import { createClient, getCachedUser } from '@/lib/supabase/server';
+import { MOCK_PASS_THRESHOLD, REQUIRED_MOCKS } from '@/modules/learning';
+import { isFullSitting, isQualifyingSitting } from '@/modules/learning/exam-verdict';
 import { ExamRunner } from './exam-runner';
 import { ExamResumeRow } from './exam-resume-row';
+import { RecentSittings, type SittingSummary } from './recent-sittings';
 import { loadAnyAccess, loadCoveredPaperIds } from '@/modules/payments/access';
 import { UpgradeWall } from '@/modules/payments/components/upgrade-wall';
 
@@ -137,11 +142,83 @@ export default async function ExamPage({
     );
   }
 
+  // PAST SITTINGS (audit: the graded review was one refresh from loss) — every
+  // submitted attempt has a permanent replay at /exam/attempts/[id]; surface the
+  // recent full sittings here, plus this paper's banked qualifying-mock count for
+  // the briefing/verdict. All best-effort: a failed read never blocks the exam.
+  let recentSittings: SittingSummary[] = [];
+  let qualifyingBefore: number | null = null;
+  if (isSupabaseConfigured) {
+    try {
+      const user = await getCachedUser();
+      if (user) {
+        const supabase = createClient();
+        const paperCodeById = new Map(papers.map((p) => [p.id, p.code]));
+        const { data: attemptRows } = await supabase
+          .from('exam_attempts')
+          .select('id, paper_id, score, passed, total_questions, duration_seconds, submitted_at')
+          .eq('user_id', user.id)
+          .eq('course_id', course.id)
+          .eq('status', 'submitted')
+          .order('submitted_at', { ascending: false })
+          .limit(12);
+        recentSittings = ((attemptRows ?? []) as {
+          id: string;
+          paper_id: string | null;
+          score: number | null;
+          passed: boolean | null;
+          total_questions: number | null;
+          duration_seconds: number | null;
+          submitted_at: string | null;
+        }[])
+          .filter((r) => r.submitted_at !== null && typeof r.score === 'number')
+          .filter((r) =>
+            // Full sittings only — the short chapter checks live on /learn.
+            isFullSitting({
+              paperId: r.paper_id,
+              totalQuestions: r.total_questions,
+              durationSeconds: r.duration_seconds,
+              score: r.score,
+            }),
+          )
+          .slice(0, 6)
+          .map((r) => ({
+            id: r.id,
+            submittedAtIso: r.submitted_at as string,
+            paperCode: r.paper_id ? (paperCodeById.get(r.paper_id) ?? null) : null,
+            scorePct: Math.round((r.score as number) * 100),
+            qualifying: isQualifyingSitting({
+              paperId: r.paper_id,
+              totalQuestions: r.total_questions,
+              durationSeconds: r.duration_seconds,
+              score: r.score,
+            }),
+            passed: r.passed === true,
+          }));
+        if (selectedPaper) {
+          const { count, error } = await supabase
+            .from('exam_attempts')
+            .select('id', { count: 'exact', head: true })
+            .eq('user_id', user.id)
+            .eq('paper_id', selectedPaper.id)
+            .eq('status', 'submitted')
+            .gte('score', MOCK_PASS_THRESHOLD)
+            .gt('duration_seconds', 0);
+          // Unknown on error → the verdict uses k-free copy, never a wrong k.
+          qualifyingBefore = error ? null : (count ?? null);
+        }
+      }
+    } catch {
+      // History is a bonus surface — the simulator itself must always run.
+    }
+  }
+
   if ((papers.length > 1 && !selectedPaper && !wholeClass) || (paperParam === 'all' && !ownsWholeClass)) {
     // THE BRIEFING — a full-width cast-iron picker where the paper choice IS
     // the action (Hick: no competing CTA on this screen); a live attempt is
-    // the loudest object on it (Zeigarnik).
+    // the loudest object on it (Zeigarnik). Past sittings sit quietly below.
     return (
+      <div className="flex flex-col gap-6">
       <section className="overflow-hidden rounded-2xl bg-iron text-on-iron shadow-lg">
         <div className="p-6 md:p-8">
           <p className="flex items-center gap-2.5 font-mono text-[11px] uppercase tracking-[0.22em] text-on-iron-muted">
@@ -153,7 +230,8 @@ export default async function ExamPage({
           </h1>
           <p className="mt-3 max-w-[52ch] text-[15px] leading-relaxed text-on-iron-muted">
             The real exam is one paper at a time — pick yours and the simulator assembles it at the
-            real weightings. Score 85+ and you&apos;re ready everywhere.
+            real weightings. Clear {Math.round(MOCK_PASS_THRESHOLD * 100)}%+ under the clock to bank
+            a qualifying mock — {REQUIRED_MOCKS} bank the exam-ready gate.
           </p>
           {/* Live-attempt notice — an in-progress snapshot would be silently
               discarded by starting a different paper; surface it first. */}
@@ -214,6 +292,8 @@ export default async function ExamPage({
           <div className="h-full w-12 bg-accent-bright" />
         </div>
       </section>
+      <RecentSittings sittings={recentSittings} />
+      </div>
     );
   }
 
@@ -308,6 +388,8 @@ export default async function ExamPage({
         topicTitles={topicTitles}
         isSample={isSample}
         paperCode={selectedPaper?.code ?? null}
+        qualifyingBefore={qualifyingBefore}
+        recentSittings={<RecentSittings sittings={recentSittings} />}
       />
     </div>
   );

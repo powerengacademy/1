@@ -162,8 +162,11 @@ export default async function LearnPage({
           behind={today.behind}
           hasReviews={today.items.some((i) => i.type === 'review')}
           readinessScore={readiness.score}
-          solid={readiness.solidObjectives}
-          total={readiness.totalObjectives}
+          // "Objectives solid" comes from the PATH (raw-mastery band) so it always
+          // matches the map's green checks on this same screen; readiness.score
+          // legitimately keeps the review-decay penalty.
+          solid={path.solidObjectives}
+          total={path.totalObjectives}
           planMinutes={today.estMinutes}
         />
 
@@ -187,8 +190,10 @@ export default async function LearnPage({
                 <div className="flex flex-col gap-3">
                   <div className="flex flex-wrap gap-4">
                     <Stat value={`${readiness.score}%`} label="Readiness" />
+                    {/* Solid count from the PATH (raw band) — must agree with the
+                        map beside it; the ring/score above keep decay. */}
                     <Stat
-                      value={`${readiness.solidObjectives}/${readiness.totalObjectives}`}
+                      value={`${path.solidObjectives}/${path.totalObjectives}`}
                       label="Objectives solid"
                     />
                     {/* Hidden until they've passed at least one timed mock — no "0/10". */}

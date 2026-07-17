@@ -8,9 +8,12 @@ import { classifyObjective, effectiveMastery, needsWork, type Band } from './ban
  *  - COMPRESSION: solid objectives collapse; a strong diagnostic ("confirm")
  *    skips the full lesson for a short confirmation set.
  *  - DWELL: weak objectives get extended practice.
- *  - SRS interleave markers + DECAY: bands run on effective mastery (raw decayed
- *    by overdue reviews), so a neglected topic resurfaces — the same signal the
- *    coach and readiness use.
+ *  - SRS interleave markers + DECAY: resume PRIORITY runs on effective mastery
+ *    (raw decayed by overdue reviews) so a neglected topic resurfaces — the same
+ *    signal the coach and readiness use. Every DISPLAY value (band, status,
+ *    steps, solid counts, section/chapter rollups) runs on RAW mastery so the
+ *    map can never contradict its own green checks; decay stays visible as the
+ *    due-review pip and the readiness instruments.
  *  - RESUME: the single next objective to work, skipping anything not yet
  *    servable (no verified content) so the path never dead-ends.
  */
@@ -53,10 +56,11 @@ export interface ObjectiveNode {
   objectiveId: string;
   title: string;
   sectionId: string;
+  /** RAW-mastery band — every display surface (node color, grids, tallies) agrees with it. */
   band: Band;
   status: NodeStatus;
   mastery: number; // raw, for display
-  effectiveMastery: number; // post-decay, drives banding
+  effectiveMastery: number; // post-decay; drives resume priority + coach/readiness
   attempts: number;
   questionCount: number;
   hasLesson: boolean;
@@ -76,6 +80,7 @@ export interface SectionNode {
   status: NodeStatus;
   objectives: ObjectiveNode[];
   total: number;
+  /** Raw-band solid count — matches the green checks rendered under this header. */
   solidCount: number;
   /** Soft-gate: true only when every objective is solid (a poor chapter exam undoes it). */
   chapterComplete: boolean;
@@ -95,6 +100,7 @@ export interface LearningPath {
   sections: SectionNode[];
   resume: ResumePointer | null;
   totalObjectives: number;
+  /** Raw-band counts — always match the map's node display (decay shows via pips/readiness). */
   solidObjectives: number;
   weakObjectives: number;
   servableObjectives: number;
@@ -113,7 +119,7 @@ function practiceHref(id: string): string {
   return `/practice?topic=${id}`;
 }
 
-function buildSteps(o: ObjectiveInput, band: Band, servable: boolean, eff: number): PathStep[] {
+function buildSteps(o: ObjectiveInput, band: Band, servable: boolean, mastery: number): PathStep[] {
   if (!servable) return [];
   const steps: PathStep[] = [];
   const review = (): void => {
@@ -134,7 +140,7 @@ function buildSteps(o: ObjectiveInput, band: Band, servable: boolean, eff: numbe
   }
 
   if (o.hasLesson) {
-    steps.push({ kind: 'lesson', label: 'Study the lesson', href: objectiveHref(o.objectiveId), done: eff >= 65 });
+    steps.push({ kind: 'lesson', label: 'Study the lesson', href: objectiveHref(o.objectiveId), done: mastery >= 65 });
   }
   if (o.questionCount > 0) {
     steps.push({
@@ -154,7 +160,7 @@ function buildSteps(o: ObjectiveInput, band: Band, servable: boolean, eff: numbe
  * learner who demonstrated mastery stays "mastered" (green) on the map even
  * while SRS reviews are due — the due reviews surface as the review pip, and
  * the DECAYED band still drives everything mechanical (focus rotation, alarms,
- * resume priority, compression), so neglecting reviews still costs readiness.
+ * resume priority), so neglecting reviews still costs readiness.
  * Before this, finishing an objective at solid could flip back to an orange
  * "in progress" dot the next day purely from review decay (live report:
  * "elementary algebra and trig is done but not showing done").
@@ -166,6 +172,11 @@ function statusFor(rawBand: Band, servable: boolean, attempts: number): NodeStat
   return 'available';
 }
 
+/**
+ * Reason copy routes through the RAW (display) band, so it can never call a node
+ * the same screen labels Mastered a "weak spot". A display-mastered objective is
+ * only ever selected because review decay demoted its effective band — say so.
+ */
 function resumeReason(band: Band): string {
   switch (band) {
     case 'weak':
@@ -176,6 +187,8 @@ function resumeReason(band: Band): string {
       return 'Your diagnostic was strong — confirm it holds, then move on.';
     case 'untouched':
       return 'Next in your path. Start with the lesson, then practice.';
+    case 'solid':
+      return 'Mastered — reviews due. A quick review keeps it locked in.';
     default:
       return 'Continue your path.';
   }
@@ -210,28 +223,40 @@ export function buildLearningPath(input: BuildPathInput): LearningPath {
 
     for (const o of objectives) {
       const eff = effectiveMastery(o.mastery, o.overdueReviewCount, o.maxOverdueDays);
-      const band = classifyObjective(eff, o.attempts); // decay drives banding
-      const rawBand = classifyObjective(o.mastery, o.attempts); // demonstrated mastery drives display
+      // DECAYED band: resume PRIORITY only — a neglected topic still resurfaces first.
+      const effBand = classifyObjective(eff, o.attempts);
+      // RAW band: every display value (status, band, steps, counts, rollups). The
+      // map must agree with its own green checks — decay shows as the due-review
+      // pip and the readiness instruments, never as a same-screen contradiction
+      // (fc0b776 split node COLOR to raw; this finishes the split for the rest).
+      const rawBand = classifyObjective(o.mastery, o.attempts);
       const servable = o.hasLesson || o.questionCount > 0;
       if (o.questionCount > 0) sectionHasQuestions = true;
       const status = statusFor(rawBand, servable, o.attempts);
-      const steps = buildSteps(o, band, servable, eff);
+      const steps = buildSteps(o, rawBand, servable, o.mastery);
 
       totalObjectives += 1;
-      if (band === 'solid') {
+      if (rawBand === 'solid') {
         solidCount += 1;
         solidObjectives += 1;
       }
-      if (band === 'weak') weakObjectives += 1;
+      if (rawBand === 'weak') weakObjectives += 1;
       if (servable) servableObjectives += 1;
 
-      const isResume = resume === null && servable && needsWork(band);
+      const isResume = resume === null && servable && needsWork(effBand);
       if (isResume) {
         resume = {
           objectiveId: o.objectiveId,
           title: o.title,
-          href: band === 'confirm' || !o.hasLesson ? practiceHref(o.objectiveId) : objectiveHref(o.objectiveId),
-          reason: resumeReason(band),
+          // Route matches the node's own step list: a display-mastered node
+          // (selected only via decay) has exactly one step — its due reviews.
+          href:
+            rawBand === 'solid'
+              ? '/review'
+              : rawBand === 'confirm' || !o.hasLesson
+                ? practiceHref(o.objectiveId)
+                : objectiveHref(o.objectiveId),
+          reason: resumeReason(rawBand),
         };
       }
 
@@ -239,7 +264,7 @@ export function buildLearningPath(input: BuildPathInput): LearningPath {
         objectiveId: o.objectiveId,
         title: o.title,
         sectionId: o.sectionId,
-        band,
+        band: rawBand,
         status,
         mastery: Math.round(o.mastery),
         effectiveMastery: Math.round(eff),
@@ -248,8 +273,8 @@ export function buildLearningPath(input: BuildPathInput): LearningPath {
         hasLesson: o.hasLesson,
         dueReviewCount: o.dueReviewCount,
         servable,
-        compressed: band === 'solid' || band === 'confirm',
-        dwell: band === 'weak',
+        compressed: rawBand === 'solid' || rawBand === 'confirm',
+        dwell: rawBand === 'weak',
         isResume,
         steps,
       });

@@ -179,6 +179,19 @@ function clampIndex(index: number, count: number): number {
 }
 
 /**
+ * Invariant on any repair that touches the MASTERY phase: a run can never carry
+ * more mastery-correct credit than mastery answers it has actually graded
+ * (`masteryCorrect <= masteryIndex`, the answered-so-far cursor). Without this,
+ * a saved 2-of-3-answered position whose set shrank to 2 keeps masteryCorrect 2
+ * against a clamped cursor — and the runner's pass check (correct / CURRENT set
+ * size) grades it as a 2/2 pass the learner never earned.
+ */
+function clampMasteryCorrect(position: PersistedPhase): PersistedPhase {
+  if (position.masteryCorrect <= position.masteryIndex) return position;
+  return { ...position, masteryCorrect: position.masteryIndex };
+}
+
+/**
  * Product decision after a live incident (a content edit reset a learner
  * mid-lesson): a saved position must NEVER be thrown away outright. When
  * `matchesCurrentFlow` says the phase-appropriate slot no longer exists,
@@ -213,29 +226,40 @@ export function repairToCurrentFlow(
       if (position.practiceIndex < flow.practiceCount) return position;
       if (flow.practiceCount > 0) return { ...position, practiceIndex: flow.practiceCount - 1 };
       // The practice pool is EMPTY — its cursor clamps to 0, and the entered
-      // phase's own cursor starts clean rather than carrying anything stale.
-      if (flow.masteryCount > 0) return { ...position, phase: 'mastery', practiceIndex: 0, masteryIndex: 0 };
+      // phase's own cursor starts clean rather than carrying anything stale
+      // (including masteryCorrect, which can never exceed the zeroed cursor).
+      if (flow.masteryCount > 0) {
+        return clampMasteryCorrect({ ...position, phase: 'mastery', practiceIndex: 0, masteryIndex: 0 });
+      }
       // Both pools empty — every question cursor clamps to 0.
       return repairToCurrentFlow(
-        { ...position, phase: 'teach', practiceIndex: 0, masteryIndex: 0, stepIndex: flow.steps.length - 1 },
+        clampMasteryCorrect({
+          ...position,
+          phase: 'teach',
+          practiceIndex: 0,
+          masteryIndex: 0,
+          stepIndex: flow.steps.length - 1,
+        }),
         flow,
       );
     }
     case 'mastery': {
       if (position.masteryIndex < flow.masteryCount) return position;
-      if (flow.masteryCount > 0) return { ...position, masteryIndex: flow.masteryCount - 1 };
+      if (flow.masteryCount > 0) {
+        return clampMasteryCorrect({ ...position, masteryIndex: flow.masteryCount - 1 });
+      }
       // The mastery pool is EMPTY — its cursor clamps to 0. The practice
       // cursor is already-earned progress: clamp it into the CURRENT pool
       // (the runner indexes practiceQs with it if the learner re-advances;
       // an out-of-range stale value would silently skip practice entirely).
       return repairToCurrentFlow(
-        {
+        clampMasteryCorrect({
           ...position,
           phase: 'teach',
           masteryIndex: 0,
           practiceIndex: clampIndex(position.practiceIndex, flow.practiceCount),
           stepIndex: flow.steps.length - 1,
-        },
+        }),
         flow,
       );
     }

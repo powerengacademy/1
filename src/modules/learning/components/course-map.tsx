@@ -123,14 +123,20 @@ function orderSections(sections: SectionNode[]): SectionNode[] {
 function getPathStats(sections: SectionNode[]): {
   solidCount: number;
   totalObjectives: number;
+  /** Objectives currently wearing the amber due-review pip. */
+  needsReviewCount: number;
 } {
   let solidCount = 0;
   let totalObjectives = 0;
+  let needsReviewCount = 0;
   for (const s of sections) {
     solidCount += s.solidCount;
     totalObjectives += s.total;
+    for (const o of s.objectives) {
+      if (o.servable && o.dueReviewCount > 0) needsReviewCount += 1;
+    }
   }
-  return { solidCount, totalObjectives };
+  return { solidCount, totalObjectives, needsReviewCount };
 }
 
 // ---------------------------------------------------------------------------
@@ -140,9 +146,11 @@ function getPathStats(sections: SectionNode[]): {
 function ClimbHeader({
   solidCount,
   totalObjectives,
+  needsReviewCount,
 }: {
   solidCount: number;
   totalObjectives: number;
+  needsReviewCount: number;
 }) {
   const pct = totalObjectives > 0 ? Math.round((solidCount / totalObjectives) * 100) : 0;
   return (
@@ -151,6 +159,15 @@ function ClimbHeader({
         <span className="font-semibold text-text">{solidCount}</span>
         {' / '}
         {totalObjectives} objectives solid
+        {/* The solid count runs on RAW mastery (it matches the green checks
+            below); due reviews get their own explained number instead of
+            silently deflating "solid" into a same-screen contradiction. */}
+        {needsReviewCount > 0 && (
+          <span className="text-warning-text">
+            {' · '}
+            {needsReviewCount} need{needsReviewCount === 1 ? 's' : ''} review
+          </span>
+        )}
       </p>
       <ProgressBar
         value={pct}
@@ -305,7 +322,7 @@ function ClimbView({
   reduced: boolean;
 }) {
   const ordered = React.useMemo(() => orderSections(sections), [sections]);
-  const { solidCount, totalObjectives } = React.useMemo(
+  const { solidCount, totalObjectives, needsReviewCount } = React.useMemo(
     () => getPathStats(ordered),
     [ordered],
   );
@@ -334,7 +351,11 @@ function ClimbView({
   return (
     <div className="flex flex-col">
       {/* Sticky mini-header */}
-      <ClimbHeader solidCount={solidCount} totalObjectives={totalObjectives} />
+      <ClimbHeader
+        solidCount={solidCount}
+        totalObjectives={totalObjectives}
+        needsReviewCount={needsReviewCount}
+      />
 
       {/* Trail */}
       <div className="relative flex flex-col items-center px-4 pb-8 pt-4">

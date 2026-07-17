@@ -348,3 +348,51 @@ describe('repairToCurrentFlow (never reset a learner — clamp, do not discard)'
     expect(repairToCurrentFlow(d, flow)).toBe(d);
   });
 });
+
+describe('repairToCurrentFlow — masteryCorrect clamp (a run can never carry more correct than answered)', () => {
+  // Same fixture as above: practiceCount 3, masteryCount 2.
+  const flow: ResumableFlowShape = {
+    steps: [{ type: 'teach' }, { type: 'teach' }],
+    practiceCount: 3,
+    masteryCount: 2,
+  };
+
+  it('a shrunk mastery pool clamps masteryCorrect to the repaired cursor (2-of-3-answered can no longer grade as 2/2)', () => {
+    // Saved against a 3-question set: 2 answered, both correct. The set shrank
+    // to 2 — the cursor clamps to 1, so the saved correct count of 2 would
+    // exceed the answers this run can still account for. Clamp it with it.
+    const p = pos({ phase: 'mastery', masteryIndex: 2, masteryCorrect: 2 });
+    expect(repairToCurrentFlow(p, flow)).toEqual(
+      pos({ phase: 'mastery', masteryIndex: 1, masteryCorrect: 1 }),
+    );
+  });
+
+  it('an in-range mastery position keeps its masteryCorrect untouched (no repair, no clamp)', () => {
+    const p = pos({ phase: 'mastery', masteryIndex: 1, masteryCorrect: 1 });
+    expect(repairToCurrentFlow(p, flow)).toBe(p);
+  });
+
+  it('mastery pool emptied -> teach zeroes masteryCorrect along with the cursor', () => {
+    const noMastery: ResumableFlowShape = { ...flow, masteryCount: 0 };
+    const p = pos({ phase: 'mastery', masteryIndex: 2, masteryCorrect: 2, practiceIndex: 1 });
+    expect(repairToCurrentFlow(p, noMastery)).toEqual(
+      pos({ phase: 'teach', stepIndex: 1, practiceIndex: 1 }),
+    );
+  });
+
+  it('practice pool emptied -> mastery entry zeroes a stale masteryCorrect (rail-jump leftovers)', () => {
+    // A practice-phase position can carry a nonzero masteryCorrect via the
+    // step-rail review nav; entering mastery at cursor 0 must not keep it.
+    const noPractice: ResumableFlowShape = { ...flow, practiceCount: 0 };
+    const p = pos({ phase: 'practice', practiceIndex: 4, masteryCorrect: 2 });
+    expect(repairToCurrentFlow(p, noPractice)).toEqual(
+      pos({ phase: 'mastery', masteryIndex: 0, masteryCorrect: 0 }),
+    );
+  });
+
+  it('both pools emptied -> teach zeroes every mastery counter too', () => {
+    const empty: ResumableFlowShape = { ...flow, practiceCount: 0, masteryCount: 0 };
+    const p = pos({ phase: 'practice', practiceIndex: 2, masteryIndex: 3, masteryCorrect: 3 });
+    expect(repairToCurrentFlow(p, empty)).toEqual(pos({ phase: 'teach', stepIndex: 1 }));
+  });
+});

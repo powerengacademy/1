@@ -7,7 +7,7 @@ import { reportServerError } from '@/lib/monitoring/report';
 import { toPublicQuestions } from '@/modules/practice';
 import { assembleMockExam } from '@/modules/learning';
 import { loadMockPaperPools } from '@/modules/learning/data';
-import { loadAccessForPaper } from '@/modules/payments/access';
+import { entitlementsUnavailableResponse, loadPaperAccessGate } from '@/modules/payments/access';
 
 /**
  * Assemble a full MOCK paper, sampled in proportion to the authentic per-section
@@ -41,7 +41,11 @@ export async function POST(request: Request) {
   try {
     const pool = await loadMockPaperPools(parsed.data.paperId);
     if (!pool) return NextResponse.json({ error: 'not_found' }, { status: 404 });
-    if (!(await loadAccessForPaper(pool.courseId, pool.paperId)).hasAccess) {
+    // 'unknown' = the entitlement read failed — 503 + retry, never a 402 for a
+    // possibly-paying learner (audit: entitlement unknown-state).
+    const access = await loadPaperAccessGate(pool.courseId, pool.paperId);
+    if (access === 'unknown') return entitlementsUnavailableResponse();
+    if (!access.hasAccess) {
       return NextResponse.json({ error: 'payment_required' }, { status: 402 });
     }
 

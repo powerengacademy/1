@@ -115,6 +115,76 @@ describe('buildLearningPath', () => {
     expect(path.sections[0]!.objectives[0]!.steps.some((s) => s.kind === 'review')).toBe(true);
   });
 
+  describe('review decay on a raw-mastered objective (display consistency, fc0b776 finished)', () => {
+    // mastery 85 @ 8 attempts => raw band 'solid'; overdue penalty
+    // min(25, 4*3 + 9) = 21 => effective 64 => decayed band 'weak'.
+    const decayedSolid = (id: string, sectionId: string, sortOrder = 0): ObjectiveInput =>
+      obj({
+        objectiveId: id,
+        sectionId,
+        sortOrder,
+        mastery: 85,
+        attempts: 8,
+        dueReviewCount: 4,
+        overdueReviewCount: 4,
+        maxOverdueDays: 9,
+      });
+
+    it('keeps node status, band, steps, header count and section rollup on the raw band', () => {
+      const path = buildLearningPath({ sections: [section('s1', 0, [decayedSolid('o1', 's1')])] });
+      const s = path.sections[0]!;
+      const o = s.objectives[0]!;
+      // The node displays mastered (green check) ...
+      expect(o.status).toBe('mastered');
+      expect(o.band).toBe('solid');
+      expect(o.compressed).toBe(true);
+      expect(o.dwell).toBe(false);
+      // ... its step list matches the check: review only, never "Study the lesson" ...
+      expect(o.steps.map((st) => st.kind)).toEqual(['review']);
+      // ... and every rollup a header renders agrees with the green node under it.
+      expect(path.solidObjectives).toBe(1);
+      expect(path.weakObjectives).toBe(0);
+      expect(s.solidCount).toBe(1);
+      expect(s.status).toBe('mastered');
+      expect(s.chapterComplete).toBe(true);
+      // Decay still shows: the due-review count drives the amber pip.
+      expect(o.dueReviewCount).toBe(4);
+      expect(o.effectiveMastery).toBe(64);
+    });
+
+    it('still resumes on the decayed objective, but the reason speaks decay-truth, never "weak spot"', () => {
+      const path = buildLearningPath({ sections: [section('s1', 0, [decayedSolid('o1', 's1')])] });
+      // Decay keeps its mechanical job: resume priority selects the neglected node.
+      expect(path.resume?.objectiveId).toBe('o1');
+      expect(path.sections[0]!.objectives[0]!.status).toBe('mastered');
+      // The reason can never contradict the Mastered label the same screen shows.
+      expect(path.resume!.reason).not.toMatch(/weak spot/i);
+      expect(path.resume!.reason).toMatch(/mastered/i);
+      expect(path.resume!.reason).toMatch(/review/i);
+      // And the pointer routes to the node's only remaining step — its reviews.
+      expect(path.resume!.href).toBe('/review');
+    });
+
+    it('a decayed-solid sibling never drags a mixed section rollup below its display', () => {
+      const path = buildLearningPath({
+        sections: [
+          section('s1', 0, [
+            decayedSolid('o1', 's1', 0),
+            obj({ objectiveId: 'o2', sectionId: 's1', sortOrder: 1, mastery: 40, attempts: 6 }),
+          ]),
+        ],
+      });
+      const s = path.sections[0]!;
+      expect(s.solidCount).toBe(1); // the green check still counts as solid
+      expect(s.chapterComplete).toBe(false); // o2 is genuinely weak
+      expect(path.weakObjectives).toBe(1); // only o2 — decay never fakes a raw hole
+      // Decay priority: the neglected mastered node resurfaces before o2 ...
+      expect(path.resume?.objectiveId).toBe('o1');
+      // ... with the decay-truth reason, not a band the display contradicts.
+      expect(path.resume!.reason).toMatch(/reviews due/i);
+    });
+  });
+
   it('keeps each paper\'s syllabus contiguous in a whole-class view instead of interleaving by raw sortOrder', () => {
     // Regression: paper 4A's sections (A, B, C...) and paper 4B's sections
     // (B1, B2, B3...) each have their OWN sortOrder sequence starting at 0.

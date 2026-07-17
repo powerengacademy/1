@@ -1,7 +1,8 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { SAMPLE_QUESTIONS, SAMPLE_TOPIC_TITLES } from '@/modules/practice';
+import { recordReview } from '@/modules/practice/persistence';
 import { ReviewRunner, type ReviewCard } from '../review-runner';
 
 // Mock the 'use server' persistence action (it imports next/headers); the sample
@@ -25,24 +26,119 @@ const cards: ReviewCard[] = SAMPLE_QUESTIONS.slice(0, 2).map((q, i) => ({
   lapses: 0,
 }));
 
+/** Click the option whose text IS/ISN'T the correct answer (display order is shuffled). */
+async function answer(user: ReturnType<typeof userEvent.setup>, card: ReviewCard, correct: boolean) {
+  const q = card.question;
+  const correctText = q.options[q.answerIndex]!;
+  const options = screen.getAllByRole('radio');
+  const target = options.find((o) =>
+    correct ? o.textContent?.includes(correctText) : !o.textContent?.includes(correctText),
+  )!;
+  await user.click(target);
+  await user.click(screen.getByRole('button', { name: /show answer/i }));
+}
+
+beforeEach(() => {
+  vi.mocked(recordReview).mockClear();
+});
+
 describe('ReviewRunner interaction', () => {
-  it('requires a selection to reveal, then advances on a rating', async () => {
+  it('requires a selection to reveal, then advances on a rating (correct = all four grades)', async () => {
     const user = userEvent.setup();
-    render(<ReviewRunner cards={cards} topicTitles={SAMPLE_TOPIC_TITLES} isSample />);
+    render(<ReviewRunner sets={[cards]} topicTitles={SAMPLE_TOPIC_TITLES} isSample />);
 
     const showAnswer = screen.getByRole('button', { name: /show answer/i });
     expect(showAnswer).toBeDisabled();
 
-    const options = screen.getAllByRole('radio');
-    await user.click(options[0]!);
-    expect(options[0]!).toHaveAttribute('data-state', 'selected');
-    expect(showAnswer).toBeEnabled();
+    await answer(user, cards[0]!, true);
+    expect(screen.getByText(/^correct\.\s*$/i)).toBeInTheDocument();
 
-    await user.click(showAnswer);
-    expect(screen.getByText(/^(correct|not quite)\.$/i)).toBeInTheDocument();
+    // A correct answer offers the full tier, Good/Easy included.
+    expect(screen.getByRole('button', { name: /^good$/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^easy$/i })).toBeInTheDocument();
 
     // Self-rate -> advance to the second card.
     await user.click(screen.getByRole('button', { name: /^good$/i }));
     expect(screen.getByText('2/2')).toBeInTheDocument();
+    expect(vi.mocked(recordReview)).toHaveBeenCalledTimes(1);
+    expect(vi.mocked(recordReview).mock.calls[0]![0]).toMatchObject({ grade: 4 });
+  });
+
+  it('offers ONLY the lapse tier after a wrong answer (server-clamp mirror) and re-queues it', async () => {
+    const user = userEvent.setup();
+    render(<ReviewRunner sets={[cards]} topicTitles={SAMPLE_TOPIC_TITLES} isSample />);
+
+    await answer(user, cards[0]!, false);
+    expect(screen.getByText(/not quite\./i)).toBeInTheDocument();
+
+    // Good/Easy would show schedules the server never writes for a wrong answer.
+    expect(screen.queryByRole('button', { name: /^good$/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^easy$/i })).not.toBeInTheDocument();
+    // Honest intervals: both lapse grades come back tomorrow.
+    expect(screen.getAllByText(/in 1 day/i).length).toBeGreaterThanOrEqual(2);
+
+    // Rating Again (grade 1) persists once and re-queues the card at the END
+    // of the set: the working queue grows from 2 to 3.
+    await user.click(screen.getByRole('button', { name: /^again$/i }));
+    expect(screen.getByText('2/3')).toBeInTheDocument();
+    expect(vi.mocked(recordReview)).toHaveBeenCalledTimes(1);
+    expect(vi.mocked(recordReview).mock.calls[0]![0]).toMatchObject({ grade: 1 });
+  });
+
+  it('re-serves a lapsed card display-only (no second persist) until retrieved, then completes', async () => {
+    const user = userEvent.setup();
+    const single = [cards[0]!];
+    render(<ReviewRunner sets={[single]} topicTitles={SAMPLE_TOPIC_TITLES} isSample />);
+
+    // Miss the scheduled review -> lapse, rated Hard (grade 2).
+    await answer(user, single[0]!, false);
+    await user.click(screen.getByRole('button', { name: /^hard$/i }));
+    expect(vi.mocked(recordReview)).toHaveBeenCalledTimes(1);
+    expect(vi.mocked(recordReview).mock.calls[0]![0]).toMatchObject({ grade: 2 });
+
+    // The same card re-serves as pure retrieval practice: no rating buttons,
+    // no second write — just Continue after the reveal. (findBy: AnimatePresence
+    // mode="wait" mounts the re-serve only after the exit animation resolves.)
+    expect(await screen.findByText(/retrieval pass/i)).toBeInTheDocument();
+    await answer(user, single[0]!, true);
+    expect(screen.queryByRole('button', { name: /^again$/i })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /^continue$/i }));
+    expect(vi.mocked(recordReview)).toHaveBeenCalledTimes(1); // still one write
+
+    // Session closed on a successful retrieval.
+    expect(screen.getByText(/review complete/i)).toBeInTheDocument();
+  });
+
+  it('pauses at a set checkpoint with an honest stop, and Continue serves the next set', async () => {
+    const user = userEvent.setup();
+    render(
+      <ReviewRunner sets={[[cards[0]!], [cards[1]!]]} topicTitles={SAMPLE_TOPIC_TITLES} isSample />,
+    );
+
+    // Entry headline frames the SET, not the whole backlog.
+    expect(screen.getByText(/1 more behind them/i)).toBeInTheDocument();
+
+    await answer(user, cards[0]!, true);
+    await user.click(screen.getByRole('button', { name: /^good$/i }));
+
+    // Between sets: "{n} re-secured — {remaining} left" + Continue / Done.
+    expect(screen.getByText(/1 re-secured/i)).toBeInTheDocument();
+    expect(screen.getByText(/queued for tomorrow/i)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /^continue — next 1 card$/i }));
+    expect(screen.getByText(cards[1]!.question.stem)).toBeInTheDocument();
+  });
+
+  it('Done at a checkpoint ends the session and reports the remainder as queued', async () => {
+    const user = userEvent.setup();
+    render(
+      <ReviewRunner sets={[[cards[0]!], [cards[1]!]]} topicTitles={SAMPLE_TOPIC_TITLES} isSample />,
+    );
+
+    await answer(user, cards[0]!, true);
+    await user.click(screen.getByRole('button', { name: /^good$/i }));
+    await user.click(screen.getByRole('button', { name: /done for today/i }));
+
+    expect(screen.getByText(/review complete/i)).toBeInTheDocument();
+    expect(screen.getByText(/1 QUEUED/i)).toBeInTheDocument();
   });
 });

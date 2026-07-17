@@ -37,6 +37,8 @@ import {
 } from './learning-exam-resume';
 import { cn } from '@/lib/utils';
 import type { PublicQuestion } from '@/contracts';
+import { MOCK_PASS_THRESHOLD } from '../readiness';
+import { buildExamVerdict } from '../exam-verdict';
 
 /**
  * Shared client runner for CHAPTER and MOCK exams. It assembles from the given
@@ -217,6 +219,17 @@ export function LearningExamRunner({
       }
       setResult((await res.json()) as GradeResponse);
       setPhase('done');
+      // The graded sitting persists to exam_attempts — make the URL its
+      // permanent replay (/exam/attempts/[id]) so a refresh reloads THIS
+      // result instead of assembling a fresh paper, and Back can't resurrect
+      // the dead in-progress state. replaceState (not a navigation): grading
+      // never blocks on persistence, so the in-memory result must stay on
+      // screen even if the row write hiccupped.
+      try {
+        window.history.replaceState(null, '', `/exam/attempts/${data.examAttemptId}`);
+      } catch {
+        // URL polish only.
+      }
     } catch (e) {
       reportError(e, { boundary: 'learning-exam-runner/submit', gradeUrl });
       setError('Could not grade the exam. Please try submitting again.');
@@ -280,7 +293,8 @@ export function LearningExamRunner({
         </p>
         {examKind === 'mock' && (
           <p className="text-label text-accent font-semibold">
-            Passing mocks at 85%+ under the clock is how you prove you&apos;re ready.
+            Passing mocks at {Math.round(MOCK_PASS_THRESHOLD * 100)}%+ under the clock is how you
+            prove you&apos;re ready.
           </p>
         )}
         <div className="flex flex-wrap gap-3">
@@ -323,13 +337,50 @@ export function LearningExamRunner({
 
   if (phase === 'done' && result) {
     const r = result.result;
+    // Band-aware verdict for MOCKS (same drift-proof source as /exam): a 65%+
+    // pass must never read as exam-ready when the gate is MOCK_PASS_THRESHOLD.
+    // Chapter exams keep their formative 65% framing (they never bank).
+    const verdict =
+      examKind === 'mock'
+        ? buildExamVerdict({
+            correct: r.correct,
+            total: r.total,
+            score: r.score,
+            passMark: r.passMark,
+            kind: 'paper',
+            qualifyingBefore: null,
+          })
+        : null;
     return (
       <div className="flex flex-col gap-6">
         <Card variant="feature" padding="lg" className="flex flex-col gap-4">
           <div className="flex items-center justify-between">
             <h2 className="font-serif text-h3 font-semibold text-text">{title} — result</h2>
-            <Badge tone={r.passed ? 'live' : 'fault'}>{r.passed ? 'Passed' : 'Below pass'}</Badge>
+            <Badge
+              tone={
+                verdict
+                  ? verdict.band === 'qualifying'
+                    ? 'live'
+                    : verdict.band === 'pass'
+                      ? 'amber'
+                      : 'fault'
+                  : r.passed
+                    ? 'live'
+                    : 'fault'
+              }
+            >
+              {verdict
+                ? verdict.band === 'qualifying'
+                  ? 'Qualifying'
+                  : verdict.band === 'pass'
+                    ? 'Pass — not qualifying'
+                    : 'Below pass'
+                : r.passed
+                  ? 'Passed'
+                  : 'Below pass'}
+            </Badge>
           </div>
+          {verdict && <p className="text-body text-text-secondary">{verdict.detail}</p>}
           <div className="flex flex-wrap items-center gap-6">
             {/* The signature score instrument — PASS·65 redline tick + honest alarm-red
                 only on a genuine graded fail (score zoneMode). The one live dial here. */}

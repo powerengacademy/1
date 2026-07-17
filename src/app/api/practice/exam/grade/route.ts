@@ -1,14 +1,19 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { ExamConfig, ExamSubmission, PASS_MARK } from '@/contracts';
-import { gradeExam, updateMastery } from '@/modules/practice';
+import { gradeExam } from '@/modules/practice';
 import { loadQuestions } from '@/modules/practice/data/questions';
+import {
+  applyExamMasteryFold,
+  clampExamDurationSeconds,
+  isDuplicateExamAttempt,
+  loadStoredExamResult,
+} from '@/modules/practice/exam-fold';
 import { isSupabaseConfigured } from '@/lib/env';
 import { createClient, getCachedUser } from '@/lib/supabase/server';
 import { reportServerError } from '@/lib/monitoring/report';
-import { selectRowsStrict, upsertRows } from '@/modules/auth/db';
-import { persistExamSubmission, intakeReviewCard } from '@/modules/practice/persistence-db';
-import { loadAnyAccess } from '@/modules/payments/access';
+import { persistExamSubmission } from '@/modules/practice/persistence-db';
+import { entitlementsUnavailableResponse, loadAnyAccessGate } from '@/modules/payments/access';
 import { getProfile } from '@/modules/auth';
 import { getPublishedCourseByClass, listTopicsForCourse } from '@/modules/catalog';
 import { enforceRateLimit, clientIp } from '@/lib/security/rate-limit';
@@ -65,8 +70,14 @@ export async function POST(request: Request) {
   }
 
   try {
-  if (isSupabaseConfigured && !(await loadAnyAccess())) {
-    return NextResponse.json({ error: 'payment_required' }, { status: 402 });
+  if (isSupabaseConfigured) {
+    // 'unknown' = the entitlement read failed — 503 + retry, never a 402 that
+    // paywalls a possibly-paying learner mid-exam (audit: entitlement unknown-state).
+    const access = await loadAnyAccessGate();
+    if (access === 'unknown') return entitlementsUnavailableResponse();
+    if (!access) {
+      return NextResponse.json({ error: 'payment_required' }, { status: 402 });
+    }
   }
 
   // SERVER-DERIVE the scope — never trust the client's config.courseId/paperId for the
@@ -127,7 +138,15 @@ export async function POST(request: Request) {
     }
   }
 
-  const result = gradeExam(examQuestions, submission, {
+  // Client durationSeconds is ADVISORY (part of the client-forgeable-exam
+  // finding): clamp to the sim's configured limit + the generous global cap
+  // before it feeds the result, the derived started_at, and study-day minutes.
+  const gradedSubmission: ExamSubmission = {
+    ...submission,
+    durationSeconds: clampExamDurationSeconds(submission.durationSeconds, config.durationSeconds),
+  };
+
+  const result = gradeExam(examQuestions, gradedSubmission, {
     // SERVER-AUTHORITATIVE pass mark — never trust the client config (a client could POST
     // passMark:0 to force a "Pass" that persists). 65% SOPEEC is the only valid value here.
     passMark: PASS_MARK,
@@ -153,63 +172,43 @@ export async function POST(request: Request) {
         const nowIso = now.toISOString();
         const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
 
-        // Build a questionId → correct map from the graded result.
-        const answerMap = new Map(
-          submission.answers.map((a) => [a.questionId, a.selectedIndex]),
-        );
-
-        // Feed mastery AND schedule missed questions for spaced review (parity with
-        // practice + mock exams). Fold per TOPIC in one read-modify-write — a 100-question
-        // paper has many questions per topic, so firing applyMasteryDelta per question in
-        // parallel lost-updates all but the last (under-crediting mastery). Mirror the
-        // mock/chapter routes: read mastery once, accumulate per topic, upsert once.
-        // STRICT read scoped to the touched topics: a failed read must abort the
-        // fold (throw into the catch below), not seed every topic's score at 0.
-        const masteryRows = await selectRowsStrict(supabase, 'mastery', {
-          eq: { column: 'user_id', value: user.id },
-          in: { column: 'topic_id', values: [...new Set(examQuestions.map((q) => q.topicId))] },
-        });
-        const working = new Map<string, { score: number; attempts: number }>();
-        for (const q of examQuestions) {
-          if (!working.has(q.topicId)) {
-            const ex = masteryRows.find((r) => r.topic_id === q.topicId);
-            working.set(q.topicId, { score: ex?.score ?? 0, attempts: ex?.attempts_count ?? 0 });
+        // IDEMPOTENT on the client-supplied examAttemptId (uuid PK): insert the
+        // attempt row FIRST. The UI's own retry + the auto-submit loop can
+        // re-POST the same attempt; a duplicate must not re-fold mastery or
+        // re-bump study-day totals.
+        try {
+          await persistExamSubmission(
+            supabase,
+            user.id,
+            {
+              examAttemptId: gradedSubmission.examAttemptId,
+              courseId,
+              paperId,
+              result,
+              answers: gradedSubmission.answers,
+              startedAtIso: new Date(now.getTime() - result.durationSeconds * 1000).toISOString(),
+            },
+            nowIso,
+            today,
+          );
+        } catch (e) {
+          if (isDuplicateExamAttempt(e)) {
+            // Already graded: return the STORED result (never deny the learner
+            // their result) without re-running the fold or the study-day bump.
+            const stored = await loadStoredExamResult(supabase, user.id, gradedSubmission.examAttemptId);
+            return NextResponse.json({ result: stored ?? result, answerKey, explanations });
           }
-          const cur = working.get(q.topicId)!;
-          const correct = answerMap.get(q.id) === q.answerIndex;
-          const upd = updateMastery({
-            current: cur.score,
-            correct,
-            difficultyValue: q.difficultyValue ?? 0.5,
-            attemptsCount: cur.attempts,
-          });
-          cur.score = upd.score;
-          cur.attempts = upd.attemptsCount;
-          if (!correct) await intakeReviewCard(supabase, user.id, q.id, today, nowIso);
-        }
-        const masteryUpserts = [...working.entries()].map(([topicId, v]) => ({
-          user_id: user.id,
-          topic_id: topicId,
-          score: v.score,
-          attempts_count: v.attempts,
-          last_practiced_at: nowIso,
-          updated_at: nowIso,
-        }));
-        if (masteryUpserts.length > 0) {
-          await upsertRows(supabase, 'mastery', masteryUpserts, { onConflict: 'user_id,topic_id' });
+          throw e;
         }
 
-        await persistExamSubmission(
+        // Feed mastery AND schedule missed questions for spaced review (parity
+        // with practice + mock exams) — the shared per-topic fold (exam-fold.ts):
+        // one strict read, EMA accumulated per topic, one upsert per topic.
+        await applyExamMasteryFold(
           supabase,
           user.id,
-          {
-            examAttemptId: submission.examAttemptId,
-            courseId,
-            paperId,
-            result,
-            answers: submission.answers,
-            startedAtIso: new Date(now.getTime() - result.durationSeconds * 1000).toISOString(),
-          },
+          examQuestions,
+          gradedSubmission.answers,
           nowIso,
           today,
         );

@@ -16,7 +16,10 @@
  * / SSR-safe, so no hydration mismatch). Vary the seed to vary the order across
  * attempts — the timed exam seeds with its attempt id (per-attempt variation where
  * gameability matters most); formative surfaces seed by question id (stable, bias
- * still removed in aggregate).
+ * still removed in aggregate). The guided lesson's mastery-check RETRY passes an
+ * `attemptNonce` (its retry counter) so a re-test never replays the order the
+ * learner just saw the answer revealed in — nonce 0 (the first attempt) is
+ * byte-identical to the plain id-seeded order, so SSR/hydration stay stable.
  */
 
 /** xfnv1a string hash → 32-bit seed. */
@@ -42,12 +45,16 @@ function mulberry32(a: number): () => number {
 
 /**
  * Permutation of [0..n-1] (original option indices) in the order they should be
- * displayed. Deterministic for a given (seed, n). n ≤ 1 returns identity.
+ * displayed. Deterministic for a given (seed, n, attemptNonce). n ≤ 1 returns
+ * identity. `attemptNonce` reshuffles per ATTEMPT while staying deterministic:
+ * 0 (the default, a first attempt) leaves the seed untouched — existing callers
+ * and server/client renders agree byte-for-byte — and each nonzero nonce derives
+ * a distinct but stable order for that (seed, nonce) pair.
  */
-export function optionDisplayOrder(seed: string, n: number): number[] {
+export function optionDisplayOrder(seed: string, n: number, attemptNonce = 0): number[] {
   const order = Array.from({ length: Math.max(0, n) }, (_, i) => i);
   if (n <= 1) return order;
-  const rand = mulberry32(hashSeed(seed));
+  const rand = mulberry32(hashSeed(attemptNonce === 0 ? seed : `${seed}::attempt-${attemptNonce}`));
   // Fisher–Yates.
   for (let i = n - 1; i > 0; i--) {
     const j = Math.floor(rand() * (i + 1));

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildLessonFlowFromMarkdown, teachChunkCount } from '../lesson-flow';
+import { buildLessonFlowFromMarkdown, drawMasteryRetrySet, teachChunkCount, type LessonFlow } from '../lesson-flow';
 
 const BODY = `## Why this matters on the plant floor
 A relief valve protects the boiler. This is the hook.
@@ -493,5 +493,80 @@ Source: X.`;
     // The real trailing summary block is still correctly excluded.
     const summaryStep = flow.steps.find((s) => s.type === 'teach' && (s as any).heading.startsWith('Common misconceptions')) as any;
     expect(summaryStep.misconceptions).toBe(true);
+  });
+});
+
+describe('drawMasteryRetrySet — a retry is a fresh test, not a memory replay', () => {
+  const baseFlow = (partial: Partial<LessonFlow>): LessonFlow => ({
+    orient: { outcome: 'X', hook: '' },
+    steps: [],
+    practiceQuestionIds: [],
+    masteryQuestionIds: [],
+    sourceNote: null,
+    underQuestioned: false,
+    ...partial,
+  });
+  const check = (questionId: string, i: number) => ({
+    type: 'check' as const,
+    id: `check-${i}`,
+    questionId,
+    reteachHeading: 'H',
+  });
+
+  it('prefers servable bank questions the flow never surfaced (unplaced spares) over anything seen', () => {
+    const flow = baseFlow({
+      masteryQuestionIds: ['m1', 'm2'],
+      practiceQuestionIds: ['p1'],
+      steps: [check('c1', 0)],
+    });
+    const servable = new Set(['m1', 'm2', 'p1', 'c1', 'x1', 'x2']);
+    expect(drawMasteryRetrySet(flow, servable, new Set(['m1', 'm2']))).toEqual(['x1', 'x2']);
+  });
+
+  it('falls back to placed checks (seen longest ago) then practice when no unsurfaced questions exist', () => {
+    const flow = baseFlow({
+      masteryQuestionIds: ['m1', 'm2'],
+      practiceQuestionIds: ['p1'],
+      steps: [check('c1', 0)],
+    });
+    const servable = new Set(['m1', 'm2', 'p1', 'c1']);
+    expect(drawMasteryRetrySet(flow, servable, new Set(['m1', 'm2']))).toEqual(['c1', 'p1']);
+  });
+
+  it('reuses previously-used mastery items ONLY when the bank is exhausted (original order)', () => {
+    const flow = baseFlow({ masteryQuestionIds: ['m1', 'm2'] });
+    const servable = new Set(['m1', 'm2']);
+    expect(drawMasteryRetrySet(flow, servable, new Set(['m1', 'm2']))).toEqual(['m1', 'm2']);
+  });
+
+  it('a second retry keeps rotating: the first retry draw joins usedMasteryIds and is avoided next', () => {
+    const flow = baseFlow({
+      masteryQuestionIds: ['m1', 'm2'],
+      practiceQuestionIds: ['p1', 'p2'],
+    });
+    const servable = new Set(['m1', 'm2', 'p1', 'p2', 'x1']);
+    const used = new Set(['m1', 'm2']);
+    const first = drawMasteryRetrySet(flow, servable, used);
+    expect(first).toEqual(['x1', 'p1']); // tier 1 spare, then tier 2 practice
+    for (const id of first) used.add(id);
+    // Next retry: p2 is the only untouched question; the rest must be reuse.
+    const second = drawMasteryRetrySet(flow, servable, used);
+    expect(second[0]).toBe('p2');
+    expect(second).toHaveLength(2);
+    expect(second[1]).toBe('m1'); // exhausted -> original mastery order
+  });
+
+  it('the draw size matches the SERVABLE original mastery set (pass bar stays comparable)', () => {
+    const flow = baseFlow({ masteryQuestionIds: ['m1', 'm2', 'm3'], practiceQuestionIds: ['p1'] });
+    // m3 has no loaded Question row — the current attempt runs 2 questions, so the retry draws 2.
+    const servable = new Set(['m1', 'm2', 'p1', 'x1', 'x2', 'x3']);
+    expect(drawMasteryRetrySet(flow, servable, new Set(['m1', 'm2']))).toHaveLength(2);
+  });
+
+  it('never draws a non-servable id and returns [] when no mastery question is servable', () => {
+    const flow = baseFlow({ masteryQuestionIds: ['m1', 'm2'], practiceQuestionIds: ['p1'] });
+    expect(drawMasteryRetrySet(flow, new Set(['p1']), new Set())).toEqual([]);
+    const some = drawMasteryRetrySet(flow, new Set(['m1', 'p1']), new Set(['m1']));
+    expect(some).toEqual(['p1']);
   });
 });

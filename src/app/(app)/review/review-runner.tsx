@@ -20,6 +20,7 @@ import {
 } from '@/components/ui';
 import { ReportProblem } from '@/components/feedback/report-problem';
 import { optionDisplayOrder } from '@/lib/option-order';
+import { SM2 } from '@/contracts';
 import type { Question, SrsGrade } from '@/contracts';
 import { scheduleSrsReview } from '@/modules/practice';
 import { recordReview } from '@/modules/practice/persistence';
@@ -37,20 +38,59 @@ export interface ReviewCard {
 }
 
 interface ReviewRunnerProps {
-  cards: ReviewCard[];
+  /**
+   * The due queue, priority-ordered (weakest first) and pre-chunked into
+   * serving sets of REVIEW_SET_SIZE (see modules/practice/data/srs.ts). The
+   * runner serves one set at a time with a checkpoint between sets.
+   */
+  sets: ReviewCard[][];
   topicTitles: Record<string, string>;
   isSample: boolean;
   /** True when a signed-in learner's queue could not be read (see loadDueQueue). */
   loadError?: boolean;
 }
 
-/** Self-rating buttons mapped to SM-2 grades (Again resets; Good/Easy advance). */
-const RATINGS: { label: string; grade: SrsGrade }[] = [
+/**
+ * Self-rating tiers mapped to SM-2 grades. They MIRROR the server clamp in
+ * persistReview (modules/practice/persistence-db.ts):
+ *  - CORRECT answer: all four grades stand as sent (Again lapses; Hard/Good/
+ *    Easy advance).
+ *  - WRONG answer: any grade >= SM2.PASS_GRADE is clamped server-side to
+ *    lapse-grade 1, so Good/Easy are never offered — only the lapse tier the
+ *    server honors as sent: Again (1, full miss) and Hard (2, nearly had it;
+ *    both lapse, only the ease penalty differs). The per-button interval
+ *    preview therefore always shows what the server will actually write.
+ */
+const CORRECT_RATINGS: { label: string; grade: SrsGrade }[] = [
   { label: 'Again', grade: 2 },
   { label: 'Hard', grade: 3 },
   { label: 'Good', grade: 4 },
   { label: 'Easy', grade: 5 },
 ];
+const WRONG_RATINGS: { label: string; grade: SrsGrade }[] = [
+  { label: 'Again', grade: 1 },
+  { label: 'Hard', grade: 2 },
+];
+
+/**
+ * Max same-session re-serves of a lapsed card. A card that lapses re-enters
+ * the END of the current set so every set closes with a successful retrieval
+ * of each missed item — capped so a stubborn card can't make a set unwinnable.
+ */
+const RESERVE_CAP = 2;
+
+/**
+ * One slot in the current set's working queue. `serve` 0 is the scheduled SM-2
+ * review (persisted); 1..RESERVE_CAP are same-session re-serves of a lapsed
+ * card — display-only retrieval practice, never persisted (classic SM-2's
+ * end-of-day repeat step does not touch ease/intervals).
+ */
+interface QueueEntry {
+  card: ReviewCard;
+  serve: number;
+}
+
+const toEntries = (set: ReviewCard[]): QueueEntry[] => set.map((card) => ({ card, serve: 0 }));
 
 function intervalLabel(days: number): string {
   if (days <= 0) return 'today';
@@ -129,17 +169,27 @@ function GhostDial() {
 
 /**
  * SRS review session (CLAUDE.md §5.6) — Direction A: an iron SHIFT BRIEFING
- * strip over a centered flow chamber. Work the due-today queue: retrieve,
- * reveal, self-rate; each rating's SM-2 contract is printed under its button.
- * All scheduling/persistence/state logic unchanged from the prior composition.
+ * strip over a centered flow chamber. Work the due queue ONE SET at a time:
+ * retrieve, reveal, self-rate; each rating's SM-2 contract is printed under its
+ * button. Between sets, a checkpoint offers an honest stop ("the rest are
+ * queued for tomorrow"). Lapsed cards re-enter the end of the current set
+ * (display-only re-serves) so every set closes on successful retrievals.
  */
-export function ReviewRunner({ cards, topicTitles, isSample, loadError }: ReviewRunnerProps) {
+export function ReviewRunner({ sets, topicTitles, isSample, loadError }: ReviewRunnerProps) {
   const reduced = useReducedMotionSafe();
-  const [position, setPosition] = React.useState(0);
+  const [setIdx, setSetIdx] = React.useState(0);
+  /** The current set's live queue — grows at the end when a card lapses. */
+  const [working, setWorking] = React.useState<QueueEntry[]>(() => toEntries(sets[0] ?? []));
+  const [pos, setPos] = React.useState(0);
   const [selected, setSelected] = React.useState<number | null>(null);
   const [revealed, setRevealed] = React.useState(false);
   const [completed, setCompleted] = React.useState(0);
   const [nextDue, setNextDue] = React.useState<number | null>(null);
+  /** True once the learner chose "Done" at a set checkpoint. */
+  const [stopped, setStopped] = React.useState(false);
+
+  const totalCards = sets.reduce((n, s) => n + s.length, 0);
+  const remaining = totalCards - completed;
 
   if (loadError) {
     // The queue could not be READ (mirrors the dashboard's "couldn't fully
@@ -156,7 +206,7 @@ export function ReviewRunner({ cards, topicTitles, isSample, loadError }: Review
     );
   }
 
-  if (cards.length === 0) {
+  if (totalCards === 0) {
     // ALL-CLEAR — the most-seen daily state gets a designed iron panel, not an
     // apologetic empty state. "All caught up" phrase preserved (e2e pin).
     return (
@@ -207,8 +257,12 @@ export function ReviewRunner({ cards, topicTitles, isSample, loadError }: Review
     );
   }
 
-  if (position >= cards.length) {
-    // SHIFT COMPLETE — the goal reached; full redline. "Review complete" (e2e pin).
+  const setFinished = pos >= working.length;
+  const isLastSet = setIdx >= sets.length - 1;
+
+  if (stopped || (setFinished && isLastSet)) {
+    // SHIFT COMPLETE — the goal reached (or an honest early stop at a
+    // checkpoint); full redline. "Review complete" (e2e pin).
     return (
       <motion.div variants={reduced ? reduce(listItem) : listItem} initial="initial" animate="enter">
         <section
@@ -231,8 +285,9 @@ export function ReviewRunner({ cards, topicTitles, isSample, loadError }: Review
               re-secured.
             </h2>
             <p className="mt-2 max-w-[52ch] text-[14px] leading-relaxed text-on-iron-muted">
-              Every rating you logged just set that card&apos;s next surfacing. Nothing else to do
-              here today.
+              {remaining > 0
+                ? `Every rating you logged set that card's next surfacing. The other ${remaining} stay due — they'll be waiting in tomorrow's queue.`
+                : "Every rating you logged just set that card's next surfacing. Nothing else to do here today."}
             </p>
             <div className="mt-5 flex flex-wrap items-center gap-4">
               <Button asChild size="lg" className="w-full sm:w-auto">
@@ -248,7 +303,7 @@ export function ReviewRunner({ cards, topicTitles, isSample, loadError }: Review
           </div>
           <dl className="grid grid-cols-2 border-t border-on-iron/15 bg-iron-800">
             <StripCell label="Reviewed">{completed}</StripCell>
-            <StripCell label="Queue">CLEAR</StripCell>
+            <StripCell label="Queue">{remaining > 0 ? `${remaining} QUEUED` : 'CLEAR'}</StripCell>
           </dl>
           <div aria-hidden="true" className="h-[3px] bg-accent-bright" />
         </section>
@@ -256,14 +311,91 @@ export function ReviewRunner({ cards, topicTitles, isSample, loadError }: Review
     );
   }
 
-  const card = cards[position];
-  if (!card) return null;
+  if (setFinished) {
+    // SET CHECKPOINT — between sets, an honest stop point: nothing left behind
+    // is lost, it simply stays due and returns tomorrow (goal-gradient without
+    // backlog shock).
+    const nextSet = sets[setIdx + 1] ?? [];
+    return (
+      <motion.div variants={reduced ? reduce(listItem) : listItem} initial="initial" animate="enter">
+        <section
+          aria-labelledby="review-checkpoint-heading"
+          className="overflow-hidden rounded-2xl bg-iron text-on-iron shadow-lg"
+        >
+          <div className="p-6 md:p-8">
+            <p className="flex items-center gap-2.5 font-mono text-[11px] uppercase tracking-[0.22em] text-on-iron-muted">
+              <span aria-hidden="true" className="h-[3px] w-3.5 bg-danger" /> Set clear —
+              checkpoint
+            </p>
+            <h2
+              id="review-checkpoint-heading"
+              className="mt-4 font-serif text-[26px] font-semibold leading-[1.1] tracking-tight text-on-iron sm:text-[30px] [text-wrap:balance]"
+            >
+              <em className="not-italic text-accent-bright">{completed} re-secured</em> —{' '}
+              {remaining} left.
+            </h2>
+            <p className="mt-2 max-w-[52ch] text-[14px] leading-relaxed text-on-iron-muted">
+              Stop here and the rest are queued for tomorrow — the scheduler holds them. Or take
+              the next set while you&apos;re warm.
+            </p>
+            <div className="mt-5 flex flex-wrap items-center gap-4">
+              <Button
+                size="lg"
+                className="w-full sm:w-auto"
+                onClick={() => {
+                  const next = setIdx + 1;
+                  setSetIdx(next);
+                  setWorking(toEntries(sets[next] ?? []));
+                  setPos(0);
+                }}
+              >
+                Continue — next {nextSet.length} card{nextSet.length === 1 ? '' : 's'}
+              </Button>
+              <button
+                type="button"
+                onClick={() => setStopped(true)}
+                className="inline-flex min-h-11 items-center font-medium text-on-iron/85 underline underline-offset-4 hover:text-on-iron"
+              >
+                Done for today
+              </button>
+            </div>
+          </div>
+          <dl className="grid grid-cols-2 border-t border-on-iron/15 bg-iron-800">
+            <StripCell label="Reviewed">{completed}</StripCell>
+            <StripCell label="Remaining">{remaining}</StripCell>
+          </dl>
+          <div aria-hidden="true" className="h-[3px] bg-iron-700">
+            <div
+              className="h-full bg-accent-bright transition-[width] duration-500 motion-reduce:transition-none"
+              style={{ width: `${(completed / totalCards) * 100}%` }}
+            />
+          </div>
+        </section>
+      </motion.div>
+    );
+  }
+
+  const entry = working[pos];
+  if (!entry) return null;
+  // Destructured consts so the narrowing survives into the hoisted handlers.
+  const { card, serve } = entry;
   const { question: q, ease, intervalDays, reps, lapses } = card;
   const isCorrect = selected !== null && selected === q.answerIndex;
   const topicTitle = topicTitles[q.topicId] ?? 'Review';
   // Presentational option shuffle (Stage-1 #3): deterministic by question id.
   const order = optionDisplayOrder(q.id, q.options.length);
-  const objectiveCount = new Set(cards.map((c) => c.question.topicId)).size;
+  const objectiveCount = new Set(sets.flat().map((c) => c.question.topicId)).size;
+  const currentSet = sets[setIdx] ?? [];
+  const setStart = sets.slice(0, setIdx).reduce((n, s) => n + s.length, 0);
+  const restBehind = totalCards - setStart - currentSet.length;
+  // Only the tier the server will honor (see CORRECT_RATINGS/WRONG_RATINGS).
+  const ratings = isCorrect ? CORRECT_RATINGS : WRONG_RATINGS;
+
+  function advance() {
+    setSelected(null);
+    setRevealed(false);
+    setPos((p) => p + 1);
+  }
 
   function rate(grade: SrsGrade) {
     const out = scheduleSrsReview({ ease, intervalDays, reps, lapses, grade });
@@ -271,6 +403,8 @@ export function ReviewRunner({ cards, topicTitles, isSample, loadError }: Review
     // Persist server-authoritatively: the server loads the card's CURRENT
     // schedule and re-grades `selected` (original index space) itself — the
     // local `out` above is display-only (no-op for the in-memory demo queue).
+    // Because the offered grades mirror the server clamp, `out` matches what
+    // the server writes.
     void recordReview({
       questionId: q.id,
       grade,
@@ -279,13 +413,28 @@ export function ReviewRunner({ cards, topicTitles, isSample, loadError }: Review
     });
     setCompleted((c) => {
       const next = c + 1;
-      if (next >= cards.length) trackEvent('review_completed', { count: next });
+      if (next >= totalCards) trackEvent('review_completed', { count: next });
       return next;
     });
+    // Lapse: the card re-enters the END of this set so the set still closes
+    // with a successful retrieval of it (display-only re-serve, capped).
+    if (grade < SM2.PASS_GRADE) {
+      setWorking((w) => [...w, { card, serve: 1 }]);
+    }
     // Advance after a brief reveal of the next-due interval.
-    setPosition((p) => p + 1);
-    setSelected(null);
-    setRevealed(false);
+    advance();
+  }
+
+  function continueReserve() {
+    // Re-serves are DISPLAY-ONLY retrieval practice — never persisted. Classic
+    // SM-2's end-of-session repeat step leaves ease/intervals untouched; a
+    // second recordReview here would also double-bump the study day, double-
+    // count lapses on a second miss, and collapse the relearning ladder by a
+    // day on a success. A repeat miss re-queues again, up to RESERVE_CAP.
+    if (selected !== q.answerIndex && serve < RESERVE_CAP) {
+      setWorking((w) => [...w, { card, serve: serve + 1 }]);
+    }
+    advance();
   }
 
   return (
@@ -318,17 +467,35 @@ export function ReviewRunner({ cards, topicTitles, isSample, loadError }: Review
               briefing{isSample ? ' · demo' : ''}
             </p>
             <p className="mt-3 font-serif text-[24px] font-semibold leading-[1.1] tracking-tight text-on-iron sm:text-[28px] [text-wrap:balance]">
-              {cards.length} card{cards.length === 1 ? ' is' : 's are'}{' '}
-              <em className="not-italic text-accent-bright">fading today</em>. Catch them before
-              they slip.
+              {sets.length === 1 ? (
+                <>
+                  {totalCards} card{totalCards === 1 ? ' is' : 's are'}{' '}
+                  <em className="not-italic text-accent-bright">fading today</em>. Catch them
+                  before they slip.
+                </>
+              ) : restBehind > 0 ? (
+                // Frame the SET, not the backlog: "15 due now", never a wall of 94.
+                <>
+                  {currentSet.length} card{currentSet.length === 1 ? '' : 's'}{' '}
+                  <em className="not-italic text-accent-bright">due now</em> — {restBehind} more
+                  behind them.
+                </>
+              ) : (
+                <>
+                  Last set — {currentSet.length} card{currentSet.length === 1 ? '' : 's'}{' '}
+                  <em className="not-italic text-accent-bright">to clear the queue</em>.
+                </>
+              )}
             </p>
             <p className="mt-2 max-w-[52ch] text-[14px] leading-relaxed text-on-iron-muted">
               Recall each one, rate it honestly — the scheduler sets the next surfacing to the
               exact day it matters.
+              {sets.length > 1 &&
+                ' Worked in short sets: every checkpoint is a fair place to stop.'}
             </p>
           </div>
           <dl className="grid grid-cols-2 border-t border-on-iron/15 bg-iron-800 lg:grid-cols-4">
-            <StripCell label="Card">{`${position + 1}/${cards.length}`}</StripCell>
+            <StripCell label="Card">{`${pos + 1}/${working.length}`}</StripCell>
             <StripCell label="Reviewed">{completed}</StripCell>
             <StripCell label="Objectives">{objectiveCount}</StripCell>
             <StripCell label="Last interval">{nextDue !== null ? intervalLabel(nextDue) : '—'}</StripCell>
@@ -336,7 +503,7 @@ export function ReviewRunner({ cards, topicTitles, isSample, loadError }: Review
           <div aria-hidden="true" className="h-[3px] bg-iron-700">
             <div
               className="h-full bg-accent-bright transition-[width] duration-500 motion-reduce:transition-none"
-              style={{ width: `${(position / cards.length) * 100}%` }}
+              style={{ width: `${(pos / working.length) * 100}%` }}
             />
           </div>
         </header>
@@ -346,7 +513,7 @@ export function ReviewRunner({ cards, topicTitles, isSample, loadError }: Review
       <div className="mx-auto w-full max-w-3xl">
         <AnimatePresence mode="wait" initial={false}>
           <motion.div
-            key={card.cardId}
+            key={`${card.cardId}:${serve}`}
             variants={reduced ? reduce(chunkTransition) : chunkTransition}
             initial="initial"
             animate="enter"
@@ -361,6 +528,11 @@ export function ReviewRunner({ cards, topicTitles, isSample, loadError }: Review
                       {card.reps > 0 ? `Seen ${card.reps}×` : ''}
                       {card.reps > 0 && card.lapses > 0 ? ' · ' : ''}
                       {card.lapses > 0 ? `Lapsed ${card.lapses}×` : ''}
+                    </span>
+                  )}
+                  {serve > 0 && (
+                    <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-text-muted">
+                      Retrieval pass
                     </span>
                   )}
                 </div>
@@ -418,32 +590,55 @@ export function ReviewRunner({ cards, topicTitles, isSample, loadError }: Review
                       </span>
                     </span>
                   </Callout>
-                  <fieldset>
-                    <legend className="mb-3 font-mono text-[10px] uppercase tracking-[0.18em] text-text-muted">
-                      Log your recall — sets the next surfacing
-                    </legend>
-                    {/* Each rating's SM-2 contract printed OUTSIDE its button
-                        (accessible names stay exactly Again/Hard/Good/Easy). */}
-                    <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                      {RATINGS.map((r) => (
-                        <div key={r.label} className="flex flex-col items-stretch gap-1">
-                          <Button variant="ghost" fullWidth onClick={() => rate(r.grade)}>
-                            {r.label}
-                          </Button>
-                          <span
-                            aria-hidden="true"
-                            className="text-center font-mono text-[10px] tabular-nums text-text-muted"
-                          >
-                            →{' '}
-                            {intervalLabel(
-                              scheduleSrsReview({ ease, intervalDays, reps, lapses, grade: r.grade })
-                                .dueInDays,
-                            )}
-                          </span>
-                        </div>
-                      ))}
+                  {serve === 0 ? (
+                    <fieldset>
+                      <legend className="mb-3 font-mono text-[10px] uppercase tracking-[0.18em] text-text-muted">
+                        {isCorrect
+                          ? 'Log your recall — sets the next surfacing'
+                          : 'Missed — this card resets to tomorrow. How close were you?'}
+                      </legend>
+                      {/* Each rating's SM-2 contract printed OUTSIDE its button
+                          (accessible names stay exactly Again/Hard/Good/Easy). */}
+                      <div
+                        className={
+                          ratings.length === 2
+                            ? 'grid grid-cols-2 gap-2 sm:max-w-sm'
+                            : 'grid grid-cols-2 gap-2 sm:grid-cols-4'
+                        }
+                      >
+                        {ratings.map((r) => (
+                          <div key={r.label} className="flex flex-col items-stretch gap-1">
+                            <Button variant="ghost" fullWidth onClick={() => rate(r.grade)}>
+                              {r.label}
+                            </Button>
+                            <span
+                              aria-hidden="true"
+                              className="text-center font-mono text-[10px] tabular-nums text-text-muted"
+                            >
+                              →{' '}
+                              {intervalLabel(
+                                scheduleSrsReview({ ease, intervalDays, reps, lapses, grade: r.grade })
+                                  .dueInDays,
+                              )}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    </fieldset>
+                  ) : (
+                    // Re-serve of a lapsed card: pure retrieval practice — the
+                    // schedule was set by the first rating, so no re-rating.
+                    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                      <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-text-muted">
+                        {isCorrect
+                          ? 'Recovered — schedule already set for tomorrow.'
+                          : 'Still slipping — schedule already set for tomorrow.'}
+                      </p>
+                      <Button className="w-full sm:w-auto" onClick={continueReserve}>
+                        Continue
+                      </Button>
                     </div>
-                  </fieldset>
+                  )}
                 </motion.div>
               )}
             </Card>

@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { loadDueQueue } from '@/modules/practice/data/srs';
+import { chunkIntoSets, loadDueQueue, REVIEW_SET_SIZE } from '@/modules/practice/data/srs';
 import { ReviewRunner } from './review-runner';
 import { loadAnyAccess } from '@/modules/payments/access';
 import { UpgradeWall } from '@/modules/payments/components/upgrade-wall';
@@ -29,13 +29,16 @@ export default async function ReviewPage() {
     );
   }
   const { cards, topicTitles, isSample, loadError } = await loadDueQueue();
+  // The queue arrives priority-ordered (weakest cards first); serve it in sets
+  // with a checkpoint between them so a backlog never lands as one giant run.
+  const sets = chunkIntoSets(cards, REVIEW_SET_SIZE);
 
   return (
     <div className="flex flex-col gap-6">
       {/* The runner owns all visuals (shift briefing + flow chamber). */}
       <h1 className="sr-only">Review — due today</h1>
       <ReviewRunner
-        cards={cards}
+        sets={sets}
         topicTitles={topicTitles}
         isSample={isSample}
         loadError={loadError}

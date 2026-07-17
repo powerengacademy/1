@@ -624,3 +624,61 @@ export function buildLessonFlowFromMarkdown(
 export function teachChunkCount(flow: LessonFlow): number {
   return flow.steps.filter((s): s is TeachStep => s.type === 'teach').length;
 }
+
+/**
+ * A FRESH mastery set for "Try the mastery check again". The original
+ * masteryQuestionIds are a fixed slice at build time, so a naive retry replays
+ * the exact questions whose answers + explanations were revealed seconds
+ * earlier — a pass then measures short-term recall, not mastery. Draw a
+ * different set whenever the objective's bank allows, preferring the least
+ * recently exposed material:
+ *
+ *   1. servable bank questions the flow never surfaced at all (check questions
+ *      that found no open beat are silently dropped from `steps` — they exist
+ *      only in the caller's questionsById);
+ *   2. flow questions not yet used as a MASTERY item this run — placed check
+ *      questions first (seen longest ago, during teach), then guided practice;
+ *   3. only when the bank is exhausted, reuse mastery items (original mastery
+ *      order first, then anything else already used).
+ *
+ * Deterministic given its inputs — variation across attempts comes from
+ * `usedMasteryIds` growing (the caller adds each attempt's set before drawing),
+ * and the per-attempt option reshuffle (optionDisplayOrder attemptNonce)
+ * handles order memorization when reuse is unavoidable. The draw size matches
+ * the SERVABLE original mastery set, so the pass bar (a fixed share of the set)
+ * stays comparable across attempts.
+ */
+export function drawMasteryRetrySet(
+  flow: LessonFlow,
+  servableIds: ReadonlySet<string>,
+  usedMasteryIds: ReadonlySet<string>,
+): string[] {
+  const size = flow.masteryQuestionIds.filter((id) => servableIds.has(id)).length;
+  if (size === 0) return [];
+  const placedCheckIds = flow.steps
+    .filter((s): s is CheckStep => s.type === 'check')
+    .map((s) => s.questionId);
+  const surfaced = new Set([
+    ...flow.masteryQuestionIds,
+    ...flow.practiceQuestionIds,
+    ...placedCheckIds,
+  ]);
+  const drawn = new Set<string>();
+  const out: string[] = [];
+  const take = (ids: Iterable<string>) => {
+    for (const id of ids) {
+      if (out.length >= size) return;
+      if (!servableIds.has(id) || drawn.has(id)) continue;
+      drawn.add(id);
+      out.push(id);
+    }
+  };
+  // Tier 1 — never surfaced anywhere in the flow (and not already used as mastery).
+  take([...servableIds].filter((id) => !surfaced.has(id) && !usedMasteryIds.has(id)));
+  // Tier 2 — surfaced as checks/practice earlier in the lesson, never as mastery.
+  take([...placedCheckIds, ...flow.practiceQuestionIds].filter((id) => !usedMasteryIds.has(id)));
+  // Tier 3 — bank exhausted: reuse, original mastery set first.
+  take(flow.masteryQuestionIds);
+  take(usedMasteryIds);
+  return out;
+}

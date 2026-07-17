@@ -37,21 +37,40 @@ test('review: resolves to a working queue or the caught-up empty state', async (
   await expect(page.getByRole('button', { name: /report a problem/i }).first()).toBeVisible();
 
   // The queue size is data-dependent (cards accumulate), so we don't drain it —
-  // we prove the session is OPERABLE and ADVANCES: rate one card and assert it
-  // either moves to the next card, completes, or empties to caught-up.
+  // we prove the session is OPERABLE and ADVANCES: rate one card and assert the
+  // session moved on (next card, a re-serve of a lapsed card, a set checkpoint,
+  // completion, or caught-up).
   const stemBefore = (await page.locator('section h2').first().textContent())?.trim();
+  const briefing = page.locator('header[aria-label="Shift briefing"] dl');
+  const progressBefore = ((await briefing.textContent()) ?? '').trim();
 
   await page.getByRole('radio').first().click();
   await page.getByRole('button', { name: /show answer/i }).click();
-  await page.getByRole('button', { name: /^good$/i }).click();
+
+  // The rating tier mirrors the server's grade clamp: a CORRECT answer offers
+  // Again/Hard/Good/Easy; a WRONG one only Again/Hard. "Again" exists in both —
+  // wait for the tier to render, then prefer Good when it's offered.
+  const again = page.getByRole('button', { name: /^again$/i });
+  await expect(again).toBeVisible();
+  const good = page.getByRole('button', { name: /^good$/i });
+  if (await good.count()) {
+    await good.click();
+  } else {
+    await page.getByRole('button', { name: /^hard$/i }).click();
+  }
 
   await expect
     .poll(
       async () => {
         if ((await page.getByText(/review complete/i).count()) > 0) return true;
+        if ((await page.getByText(/re-secured/i).count()) > 0) return true; // set checkpoint
         if ((await caughtUp.count()) > 0) return true;
         const now = (await page.locator('section h2').first().textContent())?.trim();
-        return !!now && now !== stemBefore; // advanced to the next card
+        if (!!now && now !== stemBefore) return true; // advanced to the next card
+        // A lapsed card re-serves the SAME stem at the end of the set — the
+        // briefing strip (Card x/y · Reviewed n) still proves the advance.
+        const progressNow = ((await briefing.textContent()) ?? '').trim();
+        return progressNow !== progressBefore;
       },
       { timeout: 10000 },
     )

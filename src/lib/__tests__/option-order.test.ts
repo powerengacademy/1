@@ -41,6 +41,29 @@ describe('optionDisplayOrder', () => {
     }
   });
 
+  it('ATTEMPT NONCE: nonce 0 (the default) is byte-identical to the plain seed — SSR/hydration stable', () => {
+    for (const seed of ['q-a', 'q-b', 'q-c']) {
+      expect(optionDisplayOrder(seed, 4, 0)).toEqual(optionDisplayOrder(seed, 4));
+    }
+  });
+
+  it('ATTEMPT NONCE: a retry (nonzero nonce) reshuffles — a re-test never replays the just-revealed order', () => {
+    // Deterministic, so distinctness per (seed, nonce) pair is a stable fact,
+    // not a probabilistic one. Across a handful of nonces the orders must vary.
+    for (const seed of ['q-retry-1', 'q-retry-2', 'q-retry-3']) {
+      const orders = new Set([0, 1, 2, 3].map((nonce) => optionDisplayOrder(seed, 4, nonce).join(',')));
+      expect(orders.size).toBeGreaterThan(1);
+      // Every nonce still yields a valid permutation.
+      for (const nonce of [1, 2, 3]) {
+        expect([...optionDisplayOrder(seed, 4, nonce)].sort((a, b) => a - b)).toEqual([0, 1, 2, 3]);
+      }
+    }
+  });
+
+  it('ATTEMPT NONCE: deterministic per (seed, nonce) pair', () => {
+    expect(optionDisplayOrder('q9', 5, 3)).toEqual(optionDisplayOrder('q9', 5, 3));
+  });
+
   it('AGGREGATE DEBIAS: the correct option is ~uniform across display positions (no "always B")', () => {
     // Mimic the bank: correct option originally at index 1 ("B") 62% of the time.
     // After shuffling per question, the DISPLAYED position of the correct option

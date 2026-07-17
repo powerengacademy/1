@@ -4,11 +4,19 @@ import { ExamSubmission, PASS_MARK } from '@/contracts';
 import { isSupabaseConfigured } from '@/lib/env';
 import { createClient, getCachedUser } from '@/lib/supabase/server';
 import { reportServerError } from '@/lib/monitoring/report';
-import { gradeExam, updateMastery } from '@/modules/practice';
-import { persistExamSubmission, intakeReviewCard } from '@/modules/practice/persistence-db';
-import { selectRowsStrict, upsertRows } from '@/modules/auth/db';
+import { gradeExam } from '@/modules/practice';
+import { persistExamSubmission } from '@/modules/practice/persistence-db';
+import {
+  applyExamMasteryFold,
+  clampExamDurationSeconds,
+  isDuplicateExamAttempt,
+  loadStoredExamResult,
+} from '@/modules/practice/exam-fold';
+import { selectRows } from '@/modules/auth/db';
 import { loadSectionExamPool } from '@/modules/learning/data';
-import { loadAnyAccess } from '@/modules/payments/access';
+import { entitlementsUnavailableResponse, loadAnyAccessGate } from '@/modules/payments/access';
+import { enforceRateLimit } from '@/lib/security/rate-limit';
+import { heldResponse } from '@/lib/security/account-integrity';
 
 /**
  * Grade a CHAPTER exam (server-side; the client never holds the key before this).
@@ -29,11 +37,28 @@ function todayLocal(): string {
 }
 
 export async function POST(request: Request) {
-  if (!isSupabaseConfigured) return NextResponse.json({ error: 'not_configured' }, { status: 503 });
+  if (!isSupabaseConfigured) {
+    return NextResponse.json({ error: 'not_configured' }, { status: 503 });
+  }
   const user = await getCachedUser();
   if (!user) return NextResponse.json({ error: 'unauthorized' }, { status: 401 });
+
+  // Anti-scraping: cap how fast one account can grade (each grade returns the
+  // chapter's answer key + explanations). Same bucket + limits as the practice
+  // grader, so rotating graders can't multiply the cap.
+  const limited = await enforceRateLimit('exam-grade', user.id, 40, 60);
+  if (limited) return limited;
+
+  // Account-integrity: a held account can't pull answer keys via the grader.
+  const held = await heldResponse(user.id);
+  if (held) return held;
+
   // Paywall (free = first lesson only): chapter exams require a paid plan.
-  if (!(await loadAnyAccess())) {
+  // 'unknown' = the entitlement read failed — 503 + retry, never a 402 that
+  // paywalls a possibly-paying learner mid-exam (audit: entitlement unknown-state).
+  const access = await loadAnyAccessGate();
+  if (access === 'unknown') return entitlementsUnavailableResponse();
+  if (!access) {
     return NextResponse.json({ error: 'payment_required' }, { status: 402 });
   }
 
@@ -61,7 +86,18 @@ export async function POST(request: Request) {
   const examQuestions = pool.questions.filter((q) => submittedIds.has(q.id));
   if (examQuestions.length === 0) return NextResponse.json({ error: 'no_questions' }, { status: 400 });
 
-  const result = gradeExam(examQuestions, submission, { passMark: PASS_MARK });
+  // Client durationSeconds is ADVISORY: clamp to this chapter's time limit —
+  // ~75 s/question, the same budget the assembly route serves — before it
+  // feeds the result, the derived started_at, and study-day minutes.
+  const gradedSubmission: ExamSubmission = {
+    ...submission,
+    durationSeconds: clampExamDurationSeconds(
+      submission.durationSeconds,
+      examQuestions.length * 75,
+    ),
+  };
+
+  const result = gradeExam(examQuestions, gradedSubmission, { passMark: PASS_MARK });
   const answerKey: Record<string, number> = {};
   const explanations: Record<string, string> = {};
   for (const q of examQuestions) {
@@ -72,76 +108,69 @@ export async function POST(request: Request) {
   const supabase = createClient();
   const now = new Date().toISOString();
   const today = todayLocal();
-  const masteryByObjective: Record<string, number> = {};
+  let finalResult = result;
+  let masteryByObjective: Record<string, number> = {};
 
   try {
-    await persistExamSubmission(
-      supabase,
-      user.id,
-      {
-        examAttemptId: submission.examAttemptId,
-        courseId: pool.courseId,
-        paperId: null, // null => chapter exam (mocks set paper_id)
-        result,
-        answers: submission.answers,
-        startedAtIso: new Date(Date.now() - result.durationSeconds * 1000).toISOString(),
-      },
-      now,
-      today,
-    );
-
-    // Per-objective mastery from the ACTUAL answers, weighted by each question's
-    // real difficulty (EMA via updateMastery) — not a synthesized correct/wrong run.
-    const selectedByQuestion = new Map(submission.answers.map((a) => [a.questionId, a.selectedIndex]));
-    // STRICT read scoped to the touched topics — a failed read aborts the fold
-    // (caught below) instead of seeding every objective's score at 0.
-    const masteryRows = await selectRowsStrict(supabase, 'mastery', {
-      eq: { column: 'user_id', value: user.id },
-      in: { column: 'topic_id', values: [...new Set(examQuestions.map((q) => q.topicId))] },
-    });
-    const working = new Map<string, { score: number; attempts: number }>();
-    for (const q of examQuestions) {
-      if (!working.has(q.topicId)) {
-        const ex = masteryRows.find((r) => r.topic_id === q.topicId);
-        working.set(q.topicId, { score: ex?.score ?? 0, attempts: ex?.attempts_count ?? 0 });
-      }
-      const cur = working.get(q.topicId)!;
-      const selected = selectedByQuestion.get(q.id);
-      const correct = selected !== null && selected !== undefined && selected === q.answerIndex;
-      const upd = updateMastery({
-        current: cur.score,
-        correct,
-        difficultyValue: q.difficultyValue,
-        attemptsCount: cur.attempts,
+    // IDEMPOTENT on the client-supplied examAttemptId (uuid PK): the insert runs
+    // FIRST, so a duplicate submit (the UI's retry / auto-submit loop) never
+    // re-folds mastery or re-bumps study-day totals.
+    let duplicate = false;
+    try {
+      await persistExamSubmission(
+        supabase,
+        user.id,
+        {
+          examAttemptId: gradedSubmission.examAttemptId,
+          courseId: pool.courseId,
+          paperId: null, // null => chapter exam (mocks set paper_id)
+          result,
+          answers: gradedSubmission.answers,
+          startedAtIso: new Date(Date.now() - result.durationSeconds * 1000).toISOString(),
+        },
+        now,
+        today,
+      );
+    } catch (e) {
+      if (!isDuplicateExamAttempt(e)) throw e;
+      // Already graded: respond with the STORED result (never deny the learner
+      // their result) without re-running the fold or the study-day bump.
+      duplicate = true;
+      const stored = await loadStoredExamResult(supabase, user.id, gradedSubmission.examAttemptId);
+      if (stored) finalResult = stored;
+      // Display-only: the objectives' CURRENT scores (the fold already ran on
+      // the first submit), read tolerantly — an empty map degrades gracefully.
+      const rows = await selectRows(supabase, 'mastery', {
+        eq: { column: 'user_id', value: user.id },
+        in: { column: 'topic_id', values: [...new Set(examQuestions.map((q) => q.topicId))] },
       });
-      cur.score = upd.score;
-      cur.attempts = upd.attemptsCount;
-      if (!correct) await intakeReviewCard(supabase, user.id, q.id, today, now);
+      for (const r of rows) masteryByObjective[r.topic_id] = r.score;
     }
-    const ups = [...working.entries()].map(([topicId, v]) => {
-      masteryByObjective[topicId] = v.score;
-      return {
-        user_id: user.id,
-        topic_id: topicId,
-        score: v.score,
-        attempts_count: v.attempts,
-        last_practiced_at: now,
-        updated_at: now,
-      };
-    });
-    if (ups.length > 0) await upsertRows(supabase, 'mastery', ups, { onConflict: 'user_id,topic_id' });
+    if (!duplicate) {
+      // Per-objective mastery from the ACTUAL answers, weighted by each question's
+      // real difficulty (EMA via updateMastery) — the shared per-topic fold
+      // (exam-fold.ts): one strict read, one upsert per topic.
+      masteryByObjective = await applyExamMasteryFold(
+        supabase,
+        user.id,
+        examQuestions,
+        gradedSubmission.answers,
+        now,
+        today,
+      );
+    }
   } catch (e) {
     // Never deny the learner their result on a persistence hiccup — but log it.
     reportServerError(e, { boundary: 'api/learning/chapter-exam/grade', stage: 'persist' });
   }
 
   return NextResponse.json({
-    result,
+    result: finalResult,
     answerKey,
     explanations,
-    chapterPassed: result.passed,
+    chapterPassed: finalResult.passed,
     masteryByObjective,
-    note: result.passed
+    note: finalResult.passed
       ? 'Chapter cleared — these objectives count toward your readiness.'
       : 'Below 65% — the chapter is not complete. These objectives go back into your rotation.',
   });

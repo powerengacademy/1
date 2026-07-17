@@ -1,14 +1,21 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
-import { ExamSubmission, PASS_MARK, type Question } from '@/contracts';
+import { ExamSubmission, type Question } from '@/contracts';
 import { isSupabaseConfigured } from '@/lib/env';
 import { createClient, getCachedUser } from '@/lib/supabase/server';
 import { reportServerError } from '@/lib/monitoring/report';
-import { gradeExam, updateMastery } from '@/modules/practice';
-import { persistExamSubmission, intakeReviewCard } from '@/modules/practice/persistence-db';
-import { selectRowsStrict, upsertRows } from '@/modules/auth/db';
+import { gradeExam } from '@/modules/practice';
+import { persistExamSubmission } from '@/modules/practice/persistence-db';
+import {
+  applyExamMasteryFold,
+  clampExamDurationSeconds,
+  isDuplicateExamAttempt,
+  loadStoredExamResult,
+} from '@/modules/practice/exam-fold';
 import { loadMockPaperPools } from '@/modules/learning/data';
-import { loadAccessForPaper } from '@/modules/payments/access';
+import { entitlementsUnavailableResponse, loadPaperAccessGate } from '@/modules/payments/access';
+import { enforceRateLimit } from '@/lib/security/rate-limit';
+import { heldResponse } from '@/lib/security/account-integrity';
 
 /**
  * Grade a MOCK paper. Uses the SAME content gate as mock assembly
@@ -33,6 +40,16 @@ export async function POST(request: Request) {
   const user = await getCachedUser();
   if (!user) return NextResponse.json({ error: 'unauthorized' }, { status: 401 });
 
+  // Anti-scraping: cap how fast one account can grade (each grade returns an
+  // entire paper's answer key + explanations). Same bucket + limits as the
+  // practice grader, so rotating graders can't multiply the cap.
+  const limited = await enforceRateLimit('exam-grade', user.id, 40, 60);
+  if (limited) return limited;
+
+  // Account-integrity: a held account can't pull answer keys via the grader.
+  const held = await heldResponse(user.id);
+  if (held) return held;
+
   let body: unknown;
   try {
     body = await request.json();
@@ -51,7 +68,11 @@ export async function POST(request: Request) {
   try {
   const pool = await loadMockPaperPools(paperId);
   if (!pool) return NextResponse.json({ error: 'not_found' }, { status: 404 });
-  if (!(await loadAccessForPaper(pool.courseId, pool.paperId)).hasAccess) {
+  // 'unknown' = the entitlement read failed — 503 + retry, never a 402 that
+  // paywalls a possibly-paying learner mid-exam (audit: entitlement unknown-state).
+  const access = await loadPaperAccessGate(pool.courseId, pool.paperId);
+  if (access === 'unknown') return entitlementsUnavailableResponse();
+  if (!access.hasAccess) {
     return NextResponse.json({ error: 'payment_required' }, { status: 402 });
   }
 
@@ -60,7 +81,18 @@ export async function POST(request: Request) {
   const examQuestions = all.filter((q) => submittedIds.has(q.id));
   if (examQuestions.length === 0) return NextResponse.json({ error: 'no_questions' }, { status: 400 });
 
-  const result = gradeExam(examQuestions, submission, { passMark: pool.passMark });
+  // Client durationSeconds is ADVISORY: clamp to this paper's time limit —
+  // ~108 s/question, the same budget the assembly route serves — before it
+  // feeds the result, the derived started_at, and study-day minutes.
+  const gradedSubmission: ExamSubmission = {
+    ...submission,
+    durationSeconds: clampExamDurationSeconds(
+      submission.durationSeconds,
+      examQuestions.length * 108,
+    ),
+  };
+
+  const result = gradeExam(examQuestions, gradedSubmission, { passMark: pool.passMark });
   const answerKey: Record<string, number> = {};
   const explanations: Record<string, string> = {};
   for (const q of examQuestions) {
@@ -73,51 +105,37 @@ export async function POST(request: Request) {
   const today = todayLocal();
 
   try {
-    await persistExamSubmission(
-      supabase,
-      user.id,
-      {
-        examAttemptId: submission.examAttemptId,
-        courseId: pool.courseId,
-        paperId: pool.paperId, // set => counts as a mock for readiness
-        result,
-        answers: submission.answers,
-        startedAtIso: new Date(Date.now() - result.durationSeconds * 1000).toISOString(),
-      },
-      now,
-      today,
-    );
-
-    const selectedByQuestion = new Map(submission.answers.map((a) => [a.questionId, a.selectedIndex]));
-    // STRICT read scoped to the touched topics — a failed read aborts the fold
-    // (caught below) instead of seeding every topic's score at 0.
-    const masteryRows = await selectRowsStrict(supabase, 'mastery', {
-      eq: { column: 'user_id', value: user.id },
-      in: { column: 'topic_id', values: [...new Set(examQuestions.map((q) => q.topicId))] },
-    });
-    const working = new Map<string, { score: number; attempts: number }>();
-    for (const q of examQuestions) {
-      if (!working.has(q.topicId)) {
-        const ex = masteryRows.find((r) => r.topic_id === q.topicId);
-        working.set(q.topicId, { score: ex?.score ?? 0, attempts: ex?.attempts_count ?? 0 });
+    // IDEMPOTENT on the client-supplied examAttemptId (uuid PK): the insert runs
+    // FIRST, so a duplicate submit (the UI's retry / auto-submit loop) never
+    // re-folds mastery or re-bumps study-day totals.
+    try {
+      await persistExamSubmission(
+        supabase,
+        user.id,
+        {
+          examAttemptId: gradedSubmission.examAttemptId,
+          courseId: pool.courseId,
+          paperId: pool.paperId, // set => counts as a mock for readiness
+          result,
+          answers: gradedSubmission.answers,
+          startedAtIso: new Date(Date.now() - result.durationSeconds * 1000).toISOString(),
+        },
+        now,
+        today,
+      );
+    } catch (e) {
+      if (isDuplicateExamAttempt(e)) {
+        // Already graded: return the STORED result (never deny the learner
+        // their result) without re-running the fold or the study-day bump.
+        const stored = await loadStoredExamResult(supabase, user.id, gradedSubmission.examAttemptId);
+        return NextResponse.json({ result: stored ?? result, answerKey, explanations });
       }
-      const cur = working.get(q.topicId)!;
-      const selected = selectedByQuestion.get(q.id);
-      const correct = selected !== null && selected !== undefined && selected === q.answerIndex;
-      const upd = updateMastery({ current: cur.score, correct, difficultyValue: q.difficultyValue, attemptsCount: cur.attempts });
-      cur.score = upd.score;
-      cur.attempts = upd.attemptsCount;
-      if (!correct) await intakeReviewCard(supabase, user.id, q.id, today, now);
+      throw e;
     }
-    const ups = [...working.entries()].map(([topicId, v]) => ({
-      user_id: user.id,
-      topic_id: topicId,
-      score: v.score,
-      attempts_count: v.attempts,
-      last_practiced_at: now,
-      updated_at: now,
-    }));
-    if (ups.length > 0) await upsertRows(supabase, 'mastery', ups, { onConflict: 'user_id,topic_id' });
+
+    // Per-objective mastery + SRS intake from the actual answers — the shared
+    // per-topic fold (exam-fold.ts): one strict read, one upsert per topic.
+    await applyExamMasteryFold(supabase, user.id, examQuestions, gradedSubmission.answers, now, today);
   } catch (e) {
     // Result still returns even if persistence hiccups — but log it, never silent.
     reportServerError(e, { boundary: 'api/learning/mock-exam/grade', stage: 'persist' });

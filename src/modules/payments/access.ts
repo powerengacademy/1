@@ -1,7 +1,8 @@
 import 'server-only';
+import { NextResponse } from 'next/server';
 import type { AccessCheck } from '@/contracts';
 import { coveredPapers, hasAnyAccess, resolveAccess } from './access-resolver';
-import { loadEntitlementSet } from './data';
+import { loadEntitlementSet, loadEntitlementState } from './data';
 
 /**
  * @module modules/payments/access (server)
@@ -59,4 +60,53 @@ export async function loadCoveredPaperIds(
   paperIds: string[],
 ): Promise<'all' | Set<string>> {
   return coveredPapers(await loadEntitlementSet(), courseId, paperIds);
+}
+
+// ---- Gate variants (audit: entitlement unknown-state) -----------------------
+// A 402/paywall decision must distinguish "genuinely free" from "the entitlement
+// read FAILED". The tolerant loaders above degrade 'unknown' to free — fine for
+// display, but a route gate using them would 402 a paying learner mid-exam on a
+// transient blip. These variants surface 'unknown' so routes can 503-and-retry
+// (entitlementsUnavailableResponse) instead.
+
+/** {@link loadAnyAccess} for GATES: 'unknown' = the read failed — never treat as free. */
+export async function loadAnyAccessGate(): Promise<boolean | 'unknown'> {
+  const state = await loadEntitlementState();
+  return state.status === 'ok' ? hasAnyAccess(state.set) : 'unknown';
+}
+
+/** {@link loadAccessForPaper} for GATES — see loadAnyAccessGate. */
+export async function loadPaperAccessGate(
+  courseId: string,
+  paperId: string,
+): Promise<AccessCheck | 'unknown'> {
+  const state = await loadEntitlementState();
+  return state.status === 'ok' ? resolveAccess(state.set, courseId, paperId) : 'unknown';
+}
+
+/** {@link loadLessonAccess} for GATES — see loadAnyAccessGate. */
+export async function loadLessonAccessGate(
+  courseId: string,
+  paperId?: string | null,
+): Promise<AccessCheck | 'unknown'> {
+  const state = await loadEntitlementState();
+  return state.status === 'ok'
+    ? resolveAccess(state.set, courseId, paperId, { excludePractice: true })
+    : 'unknown';
+}
+
+/**
+ * The route-layer response when entitlements are 'unknown': 503 + retry
+ * guidance (the failure was already reported at the read). Deliberately NOT
+ * 402 — a read outage must never paywall a possibly-paying learner.
+ */
+export function entitlementsUnavailableResponse(): NextResponse {
+  return NextResponse.json(
+    {
+      error: 'entitlements_unavailable',
+      message:
+        'We could not confirm your plan just now — nothing was lost. Please retry in a moment.',
+    },
+    { status: 503, headers: { 'Retry-After': '5' } },
+  );
 }

@@ -8,7 +8,7 @@ import { reportServerError } from '@/lib/monitoring/report';
 import { toPublicQuestions } from '@/modules/practice';
 import { assembleChapterExam } from '@/modules/learning';
 import { loadSectionExamPool } from '@/modules/learning/data';
-import { loadAnyAccess } from '@/modules/payments/access';
+import { entitlementsUnavailableResponse, loadAnyAccessGate } from '@/modules/payments/access';
 
 /**
  * Assemble a CHAPTER exam for one section (stays within the section's objectives).
@@ -30,7 +30,11 @@ export async function POST(request: Request) {
   const held = await heldResponse(user.id);
   if (held) return held;
   // Paywall (free = first lesson only): chapter exams require a paid plan.
-  if (!(await loadAnyAccess())) {
+  // 'unknown' = the entitlement read failed — 503 + retry, never a 402 for a
+  // possibly-paying learner (audit: entitlement unknown-state).
+  const access = await loadAnyAccessGate();
+  if (access === 'unknown') return entitlementsUnavailableResponse();
+  if (!access) {
     return NextResponse.json({ error: 'payment_required' }, { status: 402 });
   }
 

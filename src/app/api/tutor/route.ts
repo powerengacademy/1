@@ -4,7 +4,11 @@ import { streamTutorTurn } from '@/modules/tutor';
 import { enforceTutorDailyCap, type TutorTier } from '@/modules/tutor/cap';
 import type { TutorTurnContext } from '@/modules/tutor/service';
 import { loadObjectiveLesson } from '@/modules/learning/data';
-import { loadAnyAccess, loadLessonAccess } from '@/modules/payments/access';
+import {
+  entitlementsUnavailableResponse,
+  loadAnyAccess,
+  loadLessonAccessGate,
+} from '@/modules/payments/access';
 import { getProfile } from '@/modules/auth';
 import { getPublishedCourseByClass } from '@/modules/catalog';
 import { createClient, getCachedUser } from '@/lib/supabase/server';
@@ -72,7 +76,11 @@ export async function POST(req: NextRequest): Promise<Response> {
     const course = profile?.targetClass
       ? await getPublishedCourseByClass(profile.targetClass)
       : null;
-    if (!course || !(await loadLessonAccess(course.id)).hasAccess) {
+    // 'unknown' = the entitlement read failed — 503 + retry, never a 402 for a
+    // possibly-paying learner (audit: entitlement unknown-state).
+    const lessonAccess = course ? await loadLessonAccessGate(course.id) : null;
+    if (lessonAccess === 'unknown') return entitlementsUnavailableResponse();
+    if (!course || !lessonAccess?.hasAccess) {
       return Response.json(
         {
           error:
