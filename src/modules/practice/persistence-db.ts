@@ -27,36 +27,83 @@ export function addDaysIso(today: string, days: number): string {
 }
 
 /**
- * SRS intake: create a review card for a missed question, due tomorrow, ONLY if
- * one does not already exist (ignoreDuplicates never resets a card with
- * progress). The seed the SM-2 review loop needs — without it the review queue
- * can never fill (CLAUDE.md §5.6).
+ * SRS intake: create review cards, ONLY for questions with no card yet
+ * (ignoreDuplicates never resets a card with progress). `dueInDays` sets the
+ * first surfacing — 1 (tomorrow) is the miss-intake default; 0 (today) is the
+ * most-urgent tier (certain-wrong misses); LESSON_PASS_INTAKE_DUE_DAYS for
+ * first-correct lesson material. All intakes start in the learning phase
+ * (interval 0, reps 0) — only the due date varies. The seed the SM-2 review
+ * loop needs — without it the review queue can never fill (CLAUDE.md §5.6).
  */
+export async function intakeReviewCards(
+  supabase: DbClient,
+  userId: string,
+  questionIds: string[],
+  today: string,
+  nowIso: string,
+  dueInDays = 1,
+): Promise<void> {
+  if (questionIds.length === 0) return;
+  await upsertRows(
+    supabase,
+    'srs_cards',
+    questionIds.map((questionId) => ({
+      user_id: userId,
+      question_id: questionId,
+      ease: SM2.DEFAULT_EASE,
+      interval_days: 0,
+      due_date: addDaysIso(today, dueInDays),
+      reps: 0,
+      lapses: 0,
+      last_grade: null,
+      last_reviewed_at: null,
+      updated_at: nowIso,
+    })),
+    { onConflict: 'user_id,question_id', ignoreDuplicates: true },
+  );
+}
+
+/** Single-question intake — see intakeReviewCards. */
 export async function intakeReviewCard(
   supabase: DbClient,
   userId: string,
   questionId: string,
   today: string,
   nowIso: string,
+  dueInDays = 1,
 ): Promise<void> {
-  await upsertRows(
+  await intakeReviewCards(supabase, userId, [questionId], today, nowIso, dueInDays);
+}
+
+/** First-correct lesson material enters review with a LONGER first interval
+ *  than a miss (due 5 days out vs. tomorrow): it was just demonstrated, so the
+ *  first spacing gap can afford to be wider. */
+export const LESSON_PASS_INTAKE_DUE_DAYS = 5;
+/** Defensive cap on one lesson-pass intake batch. */
+const LESSON_PASS_INTAKE_MAX = 50;
+
+/**
+ * On a lesson mastery-gate pass, put the questions answered CORRECTLY into the
+ * review queue too. Before this, only misses were intaken — first-attempt-correct
+ * material never entered srs_cards, so the UI promise "locked in your review
+ * queue until exam day" was false for exactly the material the learner knew.
+ * New cards are due LESSON_PASS_INTAKE_DUE_DAYS out; existing cards (any prior
+ * progress) are left untouched (ignoreDuplicates).
+ */
+export async function intakeLessonPassReviewCards(
+  supabase: DbClient,
+  userId: string,
+  correctQuestionIds: string[],
+  today: string,
+  nowIso: string,
+): Promise<void> {
+  await intakeReviewCards(
     supabase,
-    'srs_cards',
-    [
-      {
-        user_id: userId,
-        question_id: questionId,
-        ease: SM2.DEFAULT_EASE,
-        interval_days: 0,
-        due_date: addDaysIso(today, 1),
-        reps: 0,
-        lapses: 0,
-        last_grade: null,
-        last_reviewed_at: null,
-        updated_at: nowIso,
-      },
-    ],
-    { onConflict: 'user_id,question_id', ignoreDuplicates: true },
+    userId,
+    correctQuestionIds.slice(0, LESSON_PASS_INTAKE_MAX),
+    today,
+    nowIso,
+    LESSON_PASS_INTAKE_DUE_DAYS,
   );
 }
 
@@ -78,6 +125,11 @@ export async function intakeReviewCard(
  * compound the schedule far past what spacing has actually evidenced. Early
  * correct recall only refreshes last_reviewed_at. A miss lapses at any time
  * (real evidence the card isn't held).
+ *
+ * CERTAIN-WRONG: `certainWrong` (the learner was confident AND wrong — the
+ * costliest kind of miss, a held misconception) schedules the miss at the most
+ * urgent tier: due TODAY instead of tomorrow, for both a fresh intake and an
+ * existing card's lapse, so it surfaces first.
  */
 export async function syncReviewCardOnPracticeAnswer(
   supabase: DbClient,
@@ -86,13 +138,16 @@ export async function syncReviewCardOnPracticeAnswer(
   correct: boolean,
   nowIso: string,
   today: string,
+  certainWrong = false,
 ): Promise<void> {
   const card = await selectSingleRowStrict(supabase, 'srs_cards', [
     { column: 'user_id', value: userId },
     { column: 'question_id', value: questionId },
   ]);
   if (!card) {
-    if (!correct) await intakeReviewCard(supabase, userId, questionId, today, nowIso);
+    if (!correct) {
+      await intakeReviewCard(supabase, userId, questionId, today, nowIso, certainWrong ? 0 : 1);
+    }
     return;
   }
   if (correct && card.due_date > today) {
@@ -126,7 +181,8 @@ export async function syncReviewCardOnPracticeAnswer(
     lapses: card.lapses ?? 0,
     grade,
   });
-  const dueDate = addDaysIso(today, out.dueInDays);
+  // A certain-wrong lapse is due TODAY (most urgent), not the SM-2 lapse day.
+  const dueDate = !correct && certainWrong ? today : addDaysIso(today, out.dueInDays);
   await upsertRows(
     supabase,
     'srs_cards',
@@ -273,6 +329,11 @@ export interface PracticeAnswerInput {
   isCorrect: boolean;
   difficultyValue: number;
   timeMs?: number | null;
+  /** True when the learner saw a hint / the worked solution BEFORE answering —
+   *  a correct answer then isn't independent recall (see persistPracticeAnswer). */
+  assisted?: boolean;
+  /** Pre-reveal self-reported confidence (the mastery-check widget). */
+  confidence?: 'sure' | 'unsure';
 }
 
 /**
@@ -284,6 +345,20 @@ export interface PracticeAnswerInput {
  * unresolvable questionId. Every legitimately served real question is readable by its
  * answerer under RLS (entitlement, practice sub, free-preview, or staff); the in-memory
  * demo bank never reaches here (callers gate on `isSample`).
+ *
+ * ASSISTED (`assisted: true`): the learner saw a hint / the worked solution before
+ * answering, so a correct answer is NOT evidence of independent recall — counting it
+ * would inflate mastery and push SRS schedules out on material that isn't held.
+ * Assisted + correct: the attempt row is still recorded (real time on task; note the
+ * attempts table has no column that could carry the flag — context enum /
+ * selected_index / is_correct / time_ms only — so it is not persisted; adding one is
+ * a migration, out of scope), study-day counters still bump at the participation XP
+ * tier (2, not the correct-answer 10), but mastery and SRS are untouched. Assisted +
+ * incorrect: a miss is a miss regardless of help — the normal lapse/intake path runs.
+ *
+ * CERTAIN-WRONG (`confidence: 'sure'` + wrong): the miss is intaken/lapsed at the
+ * most-urgent tier (due today — see syncReviewCardOnPracticeAnswer) and the result
+ * carries `certainWrong: true` so the UI can show a calibration readout.
  */
 export async function persistPracticeAnswer(
   supabase: DbClient,
@@ -296,6 +371,7 @@ export async function persistPracticeAnswer(
   correct: boolean;
   answerIndex: number | null;
   explanation: string | null;
+  certainWrong: boolean;
 }> {
   const q = await selectSingleRowStrict(supabase, 'questions', [
     { column: 'id', value: input.questionId },
@@ -306,6 +382,8 @@ export async function persistPracticeAnswer(
   const correct = input.selectedIndex === q.answer_index;
   const topicId = q.topic_id;
   const difficultyValue = q.difficulty_value;
+  const assistedCorrect = correct && input.assisted === true;
+  const certainWrong = !correct && input.confidence === 'sure';
 
   await insertRows(supabase, 'attempts', [
     {
@@ -317,36 +395,64 @@ export async function persistPracticeAnswer(
       time_ms: input.timeMs ?? null,
     },
   ]);
-  const masteryScore = await applyMasteryDelta(supabase, userId, topicId, correct, difficultyValue, nowIso);
+  let masteryScore: number;
+  if (assistedCorrect) {
+    // No mastery EMA for assisted-correct — report the current score unchanged
+    // (STRICT read, same reasoning as applyMasteryDelta's).
+    const existing = await selectSingleRowStrict(supabase, 'mastery', [
+      { column: 'user_id', value: userId },
+      { column: 'topic_id', value: topicId },
+    ]);
+    masteryScore = existing?.score ?? 0;
+  } else {
+    masteryScore = await applyMasteryDelta(supabase, userId, topicId, correct, difficultyValue, nowIso);
+  }
   await bumpStudyDay(supabase, userId, today, {
     questions: 1,
     minutes: 1,
-    xp: correct ? 10 : 2,
+    xp: correct && !assistedCorrect ? 10 : 2,
   });
   // A missed practice question enters the spaced-repetition queue (SRS intake);
-  // an existing card for this question is rescheduled either way.
-  await syncReviewCardOnPracticeAnswer(supabase, userId, input.questionId, correct, nowIso, today);
+  // an existing card for this question is rescheduled either way. Assisted-correct
+  // never touches the schedule (not independent recall).
+  if (!assistedCorrect) {
+    await syncReviewCardOnPracticeAnswer(
+      supabase,
+      userId,
+      input.questionId,
+      correct,
+      nowIso,
+      today,
+      certainWrong,
+    );
+  }
   return {
     masteryScore,
     correct,
     answerIndex: q.answer_index,
     explanation: q.explanation,
+    certainWrong,
   };
 }
 
+/** The RESOLVED review state persistReviewOutcome writes from. Server-internal:
+ *  ease/intervalDays/reps/lapses are always loaded from the DB (persistReview,
+ *  persistFlashcardRating) — never accepted over the wire. */
 export interface ReviewInput {
   questionId: string;
-  topicId: string;
+  topicId?: string;
   grade: SrsGrade;
   isCorrect: boolean;
   ease: number;
   intervalDays: number;
   reps: number;
   lapses: number;
+  selectedIndex?: number | null;
 }
 
-/** Persist one SRS review: the new SM-2 schedule, the attempt, and study progress. */
-export async function persistReview(
+/** Persist one SRS review from RESOLVED state: the new SM-2 schedule, the
+ *  attempt, and study progress. Internal — wire callers go through persistReview. */
+export async function persistReviewOutcome(
   supabase: DbClient,
   userId: string,
   input: ReviewInput,
@@ -385,7 +491,7 @@ export async function persistReview(
       user_id: userId,
       question_id: input.questionId,
       context: 'srs',
-      selected_index: null,
+      selected_index: input.selectedIndex ?? null,
       is_correct: input.isCorrect,
       time_ms: null,
     },
@@ -396,6 +502,74 @@ export async function persistReview(
     xp: input.isCorrect ? 8 : 2,
   });
   return { dueInDays: out.dueInDays, dueDate };
+}
+
+/** The /review wire input: the client sends ONLY these three fields — never
+ *  schedule state (see persistReview). `selectedIndex` is in ORIGINAL option
+ *  index space (the runner selects original indices; lib/option-order shuffles
+ *  display only). */
+export interface ReviewGradeInput {
+  questionId: string;
+  grade: SrsGrade;
+  selectedIndex?: number | null;
+}
+
+/**
+ * Persist one /review self-rating SERVER-AUTHORITATIVELY.
+ *
+ * The card's ease/interval/reps/lapses are loaded from the DB here (STRICT
+ * single-row, like persistFlashcardRating) — never taken from the client. A
+ * client copy is a snapshot from page load: a stale tab used to clobber a
+ * fresher schedule written by practice/flashcards since then.
+ *
+ * If `selectedIndex` is present the MCQ answer is RE-GRADED server-side
+ * (against the stored answer_index — same index space, see ReviewGradeInput; a
+ * missing/unreadable question row throws, fail-closed like
+ * persistPracticeAnswer). An objectively WRONG answer must never advance the
+ * card as Hard/Good/Easy: any grade >= SM2.PASS_GRADE is clamped to lapse-grade
+ * 1; self-aware grades 1-2 are honored as sent (they lapse anyway; only the
+ * ease penalty differs). Without `selectedIndex` (pure recall rating) the grade
+ * stands and correctness follows the SM-2 pass split.
+ */
+export async function persistReview(
+  supabase: DbClient,
+  userId: string,
+  input: ReviewGradeInput,
+  nowIso: string,
+  today: string,
+): Promise<{ dueInDays: number; dueDate: string }> {
+  const card = await selectSingleRowStrict(supabase, 'srs_cards', [
+    { column: 'user_id', value: userId },
+    { column: 'question_id', value: input.questionId },
+  ]);
+  let grade = input.grade;
+  let isCorrect = grade >= SM2.PASS_GRADE;
+  if (input.selectedIndex !== null && input.selectedIndex !== undefined) {
+    const q = await selectSingleRowStrict(supabase, 'questions', [
+      { column: 'id', value: input.questionId },
+    ]);
+    if (!q) {
+      throw new Error(`review rating for unresolvable question ${input.questionId}`);
+    }
+    isCorrect = input.selectedIndex === q.answer_index;
+    if (!isCorrect && grade >= SM2.PASS_GRADE) grade = 1;
+  }
+  return persistReviewOutcome(
+    supabase,
+    userId,
+    {
+      questionId: input.questionId,
+      grade,
+      isCorrect,
+      selectedIndex: input.selectedIndex ?? null,
+      ease: card?.ease ?? SM2.DEFAULT_EASE,
+      intervalDays: card?.interval_days ?? 0,
+      reps: card?.reps ?? 0,
+      lapses: card?.lapses ?? 0,
+    },
+    nowIso,
+    today,
+  );
 }
 
 /**
@@ -423,8 +597,9 @@ export function buildFlashcardReviewInput(
 
 /**
  * Persist a Cards-mode flashcard rating: load the question's current SRS card
- * (defaults if new), apply SM-2, and upsert via persistReview — so a deck studied
- * in Cards mode actually schedules and reloads, instead of being silently dropped.
+ * (defaults if new), apply SM-2, and upsert via persistReviewOutcome — so a deck
+ * studied in Cards mode actually schedules and reloads, instead of being
+ * silently dropped.
  */
 export async function persistFlashcardRating(
   supabase: DbClient,
@@ -439,7 +614,7 @@ export async function persistFlashcardRating(
     { column: 'user_id', value: userId },
     { column: 'question_id', value: input.questionId },
   ]);
-  return persistReview(
+  return persistReviewOutcome(
     supabase,
     userId,
     buildFlashcardReviewInput(input.questionId, input.topicId, input.grade, card ?? undefined),

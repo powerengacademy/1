@@ -1,6 +1,12 @@
 import { describe, it, expect, vi } from 'vitest';
 import { makeFakeDb } from './fake-supabase';
-import { recordPracticeAnswer, checkPracticeAnswer } from '../persistence';
+import {
+  recordPracticeAnswer,
+  checkPracticeAnswer,
+  recordLessonMastered,
+  recordReview,
+} from '../persistence';
+import { LESSON_PASS_INTAKE_DUE_DAYS, addDaysIso } from '../persistence-db';
 
 /**
  * The server-action failure contract: the db helpers throw on any postgrest
@@ -95,5 +101,44 @@ describe('practice persistence server actions (failure contract)', () => {
     expect(res.ok).toBe(true);
     expect(res.correct).toBe(true);
     expect(res.answerIndex).toBe(0);
+  });
+});
+
+describe('wire contracts consumed by the runners', () => {
+  it('recordLessonMastered intakes correctQuestionIds at the lesson-pass interval', async () => {
+    const { client, calls } = makeFakeDb();
+    h.client = client;
+    const res = await recordLessonMastered({
+      topicId: 't1',
+      correctQuestionIds: ['qa', 'qb'],
+      isSample: false,
+    });
+    expect(res).toEqual({ ok: true });
+    expect(
+      calls.some((c) => c.table === 'mastery' && c.op === 'upsert'), // the floor
+    ).toBe(true);
+    const intake = calls.find((c) => c.table === 'srs_cards' && c.op === 'upsert');
+    expect(intake).toBeDefined();
+    const rows = intake!.rows as Record<string, unknown>[];
+    expect(rows.map((r) => r.question_id)).toEqual(['qa', 'qb']);
+    // Due 5 days out (vs. a miss-intake's tomorrow), computed from local today.
+    const d = new Date();
+    const today = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    expect(rows[0]!.due_date).toBe(addDaysIso(today, LESSON_PASS_INTAKE_DUE_DAYS));
+    expect(intake!.options).toMatchObject({ ignoreDuplicates: true });
+  });
+
+  it('recordReview sends only { questionId, grade, selectedIndex } and persists server-side', async () => {
+    const { client, calls } = makeFakeDb({
+      single: (table) =>
+        table === 'questions' ? { data: QUESTION_ROW, error: null } : { data: null, error: null },
+    });
+    h.client = client;
+    const res = await recordReview({ questionId: 'q1', grade: 5, selectedIndex: 0, isSample: false });
+    expect(res).toEqual({ ok: true });
+    const card = calls.find((c) => c.table === 'srs_cards' && c.op === 'upsert');
+    expect(card).toBeDefined();
+    // No card row existed: scheduled from SM-2 defaults, correct at grade 5.
+    expect((card!.rows as Record<string, unknown>[])[0]).toMatchObject({ reps: 1, last_grade: 5 });
   });
 });

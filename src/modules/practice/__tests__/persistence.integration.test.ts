@@ -113,13 +113,10 @@ describe.skipIf(!RUN)('persistence round-trip (real Supabase)', () => {
       nowIso,
       today,
     );
-    await persistReview(
-      writer,
-      userId,
-      { questionId, topicId, grade: 5, isCorrect: true, ease: 2.5, intervalDays: 1, reps: 1, lapses: 0 },
-      nowIso,
-      today,
-    );
+    // Server-authoritative: only { questionId, grade, selectedIndex } crosses the
+    // wire; the card's schedule state is loaded from the DB (defaults here — the
+    // correct practice answer above never intakes a card).
+    await persistReview(writer, userId, { questionId, grade: 5, selectedIndex: 0 }, nowIso, today);
     await bumpStudyDay(writer, userId, today, { questions: 3, minutes: 4, xp: 30 });
   }, 30_000);
 
@@ -150,7 +147,7 @@ describe.skipIf(!RUN)('persistence round-trip (real Supabase)', () => {
 
     const card = await fresh.from('srs_cards').select('*').eq('user_id', userId).eq('question_id', questionId).single();
     expect(card.error).toBeNull();
-    expect(card.data!.reps).toBeGreaterThanOrEqual(2);
+    expect(card.data!.reps).toBeGreaterThanOrEqual(1); // fresh card graded from DB defaults
     expect(card.data!.due_date >= today).toBe(true);
 
     const sd = await fresh.from('study_days').select('*').eq('user_id', userId).eq('day', today).single();

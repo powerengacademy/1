@@ -268,16 +268,13 @@ export function ReviewRunner({ cards, topicTitles, isSample, loadError }: Review
   function rate(grade: SrsGrade) {
     const out = scheduleSrsReview({ ease, intervalDays, reps, lapses, grade });
     setNextDue(out.dueInDays);
-    // Persist the new SM-2 schedule (no-op for the in-memory demo queue).
+    // Persist server-authoritatively: the server loads the card's CURRENT
+    // schedule and re-grades `selected` (original index space) itself — the
+    // local `out` above is display-only (no-op for the in-memory demo queue).
     void recordReview({
       questionId: q.id,
-      topicId: q.topicId,
       grade,
-      isCorrect,
-      ease,
-      intervalDays,
-      reps,
-      lapses,
+      selectedIndex: selected,
       isSample,
     });
     setCompleted((c) => {

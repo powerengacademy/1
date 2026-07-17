@@ -6,12 +6,13 @@ import { reportServerError } from '@/lib/monitoring/report';
 import type { SrsGrade } from '@/contracts';
 import {
   floorMasteryOnLessonPass,
+  intakeLessonPassReviewCards,
   intakeReviewCard,
   persistFlashcardRating,
   persistPracticeAnswer,
   persistReview,
   type PracticeAnswerInput,
-  type ReviewInput,
+  type ReviewGradeInput,
 } from './persistence-db';
 import { SAMPLE_QUESTIONS } from './sample-bank';
 
@@ -30,20 +31,20 @@ function todayLocal(): string {
 
 export async function recordPracticeAnswer(
   input: PracticeAnswerInput & { isSample: boolean },
-): Promise<{ ok: boolean; sessionExpired?: boolean; masteryScore?: number }> {
+): Promise<{ ok: boolean; sessionExpired?: boolean; masteryScore?: number; certainWrong?: boolean }> {
   if (input.isSample || !isSupabaseConfigured) return { ok: true };
   const user = await getCachedUser();
   if (!user) return { ok: false, sessionExpired: true };
   try {
     const supabase = createClient();
-    const { masteryScore } = await persistPracticeAnswer(
+    const { masteryScore, certainWrong } = await persistPracticeAnswer(
       supabase,
       user.id,
       input,
       new Date().toISOString(),
       todayLocal(),
     );
-    return { ok: true, masteryScore };
+    return { ok: true, masteryScore, certainWrong };
   } catch (e) {
     // The db helpers throw on any postgrest { error } (they never reject on
     // their own), so this catch is the live "couldn't save" path — log it.
@@ -67,6 +68,8 @@ export async function checkPracticeAnswer(
   explanation: string | null;
   masteryScore?: number;
   sessionExpired?: boolean;
+  /** True when the learner was confident AND wrong (calibration signal). */
+  certainWrong?: boolean;
 }> {
   if (input.isSample || !isSupabaseConfigured) {
     const s = SAMPLE_QUESTIONS.find((q) => q.id === input.questionId);
@@ -97,6 +100,7 @@ export async function checkPracticeAnswer(
       answerIndex: r.answerIndex,
       explanation: r.explanation,
       masteryScore: r.masteryScore,
+      certainWrong: r.certainWrong,
     };
   } catch (e) {
     reportServerError(e, { boundary: 'practice/checkPracticeAnswer' });
@@ -104,8 +108,13 @@ export async function checkPracticeAnswer(
   }
 }
 
+/**
+ * Persist one /review self-rating. The client sends ONLY
+ * { questionId, grade, selectedIndex } — the card's schedule state lives
+ * server-side and the MCQ answer is re-graded there (see persistReview).
+ */
 export async function recordReview(
-  input: ReviewInput & { isSample: boolean },
+  input: ReviewGradeInput & { isSample: boolean },
 ): Promise<{ ok: boolean }> {
   if (input.isSample || !isSupabaseConfigured) return { ok: true };
   const user = await getCachedUser();
@@ -150,17 +159,30 @@ export async function recordFlashcardRating(
 /**
  * Record that the learner PASSED a guided lesson's mastery gate: floors the
  * objective's mastery at solid so the map/dashboard/readiness reflect the
- * demonstrated mastery immediately (see floorMasteryOnLessonPass).
+ * demonstrated mastery immediately (see floorMasteryOnLessonPass), and intakes
+ * the questions answered correctly into the review queue (due 5 days out; a
+ * miss intakes due tomorrow) so first-attempt-correct material is really
+ * "locked in your review queue" too (see intakeLessonPassReviewCards).
  */
 export async function recordLessonMastered(
-  input: { topicId: string; isSample: boolean },
+  input: { topicId: string; correctQuestionIds?: string[]; isSample: boolean },
 ): Promise<{ ok: boolean }> {
   if (input.isSample || !isSupabaseConfigured) return { ok: true };
   const user = await getCachedUser();
   if (!user) return { ok: false };
   try {
     const supabase = createClient();
-    await floorMasteryOnLessonPass(supabase, user.id, input.topicId, new Date().toISOString());
+    const nowIso = new Date().toISOString();
+    await floorMasteryOnLessonPass(supabase, user.id, input.topicId, nowIso);
+    if (input.correctQuestionIds?.length) {
+      await intakeLessonPassReviewCards(
+        supabase,
+        user.id,
+        input.correctQuestionIds,
+        todayLocal(),
+        nowIso,
+      );
+    }
     return { ok: true };
   } catch (e) {
     reportServerError(e, { boundary: 'practice/recordLessonMastered' });

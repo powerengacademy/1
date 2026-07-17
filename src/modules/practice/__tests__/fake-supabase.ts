@@ -9,6 +9,8 @@ export interface DbCall {
   table: string;
   op: 'insert' | 'upsert' | 'update';
   rows: unknown;
+  /** The upsert options object (onConflict/ignoreDuplicates), when passed. */
+  options?: unknown;
 }
 
 type FakeError = { message: string; code?: string } | null;
@@ -33,8 +35,8 @@ export function makeFakeDb(config: FakeDbConfig = {}) {
   const client = {
     from(table: string) {
       const filters: Record<string, unknown> = {};
-      const mutate = (op: DbCall['op'], rows: unknown) => {
-        const call: DbCall = { table, op, rows };
+      const mutate = (op: DbCall['op'], rows: unknown, options?: unknown) => {
+        const call: DbCall = { table, op, rows, options };
         calls.push(call);
         return Promise.resolve((config.mutate ?? (() => ({ error: null })))(call));
       };
@@ -58,7 +60,7 @@ export function makeFakeDb(config: FakeDbConfig = {}) {
             (config.single ?? (() => ({ data: null, error: null })))(table, filters),
           ),
         insert: (rows: unknown) => mutate('insert', rows),
-        upsert: (rows: unknown) => mutate('upsert', rows),
+        upsert: (rows: unknown, options?: unknown) => mutate('upsert', rows, options),
         update: (rows: unknown) => ({ eq: () => mutate('update', rows) }),
         // Awaiting the builder itself resolves the list read (selectRows*).
         then: (
