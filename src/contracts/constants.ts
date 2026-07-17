@@ -209,13 +209,16 @@ export const TUTOR_FAIR_USE = {
  * marketing copy, SEO metadata, and the funnel. Never hardcode these in copy;
  * import from here so every surface agrees.
  *
- * Reconciliation (founder-confirmed 2026-06-28): the marketing question number
- * is the 3,487 served, human-verified question rows (PROJECT_STATE.md) — this
- * SUPERSEDES the older "2,927 original authored" figure everywhere.
+ * Reconciliation: the marketing question number is the live count of served
+ * (published + human_verified) question rows. Verified against production
+ * 2026-07-17 after the July 4 bank swap — 5,647 rows (the prior 3,487 predated
+ * the swap and undersold the bank by 38%). After any content promotion, run
+ * `node scripts/content-coverage-report.mjs`; it fails loudly when this
+ * constant drifts from the live count.
  */
 export const CONTENT_FACTS = {
   /** Served, human-verified question rows — the marketing question count. */
-  questionCount: 3487,
+  questionCount: 5647,
   /** Published guided lessons across the live classes (4th + 3rd). */
   lessonCount: 227,
   /** Wrong answer keys remaining after the independent audit. */

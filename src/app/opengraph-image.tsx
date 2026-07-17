@@ -1,4 +1,5 @@
 import { ImageResponse } from 'next/og';
+import { CONTENT_FACTS, formatCount } from '@/contracts/constants';
 
 // Default Open Graph / social share card (1200x630) for the whole site. A branded
 // dark card so every share to LinkedIn / X / iMessage renders with the wordmark
@@ -34,7 +35,7 @@ export default function OpengraphImage() {
           The clearest path to your power engineering ticket.
         </div>
         <div style={{ fontSize: 30, color: '#b8b0a4', marginTop: 30 }}>
-          Adaptive instruction · 3,487 audited questions · access until you pass
+          Adaptive instruction · {formatCount(CONTENT_FACTS.questionCount)} audited questions · access until you pass
         </div>
       </div>
     ),

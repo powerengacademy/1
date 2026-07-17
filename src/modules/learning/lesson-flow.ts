@@ -14,9 +14,10 @@
  * sentences; trivially short chunks merged). Checks target one per concept chunk,
  * EXCLUDING the misconceptions/summary block (consolidation, not new content),
  * and degrade gracefully on thin banks (checks are core retrieval, cut last).
- * `underQuestioned` flags objectives whose bank is too thin to check most chunks
- * — a content-pipeline signal (the real fix is more authored questions, which is
- * human-owned). Tuned across three adversarial review rounds.
+ * `underQuestioned` flags objectives whose bank fell short of the design target
+ * of checks (~75% of concept beats) — a content-pipeline signal (the real fix is
+ * more authored questions, which is human-owned). Tuned across three adversarial
+ * review rounds.
  */
 
 export interface LessonOrient {
@@ -617,7 +618,12 @@ export function buildLessonFlowFromMarkdown(
     practiceQuestionIds,
     masteryQuestionIds,
     sourceNote,
-    underQuestioned: need > 0 && checkAt.size < need,
+    // Fires when the BANK couldn't supply the design target of checks (~75% of
+    // concept beats — the same target the rich-bank split aims for above). The
+    // old `checkAt.size < need` compared against 100% of beats, which the split
+    // never targets, so the flag was true for every lesson with 4+ beats and
+    // useless as a content-triage signal.
+    underQuestioned: need > 0 && nChecks < Math.max(1, Math.ceil(need * 0.75)),
   };
 }
 

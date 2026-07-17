@@ -570,3 +570,27 @@ describe('drawMasteryRetrySet — a retry is a fresh test, not a memory replay',
     expect(some).toEqual(['p1']);
   });
 });
+
+describe('underQuestioned — a content-triage signal, not a constant', () => {
+  // Six well-fed concept beats; each carries enough words to survive chunk merging.
+  const SENTENCE =
+    'The idea in this beat carries enough words to stand as its own teaching chunk without being merged into a neighbouring chunk by the splitter. ';
+  const sixBeatBody = [
+    'A learner-facing intro paragraph that sets the scene for this objective on the plant floor.',
+    ...Array.from({ length: 6 }, (_, i) => `## Beat ${i + 1}\n${SENTENCE.repeat(3)}`),
+  ].join('\n\n');
+
+  it('does not flag a rich bank that meets the ~75% check target (the 95-question objective)', () => {
+    const ids = Array.from({ length: 30 }, (_, i) => `q${i}`);
+    expect(buildLessonFlowFromMarkdown(sixBeatBody, 'X', ids).underQuestioned).toBe(false);
+  });
+
+  it('does not flag a modest bank that still covers the beats (old definition flagged 227/227)', () => {
+    const ids = Array.from({ length: 8 }, (_, i) => `q${i}`);
+    expect(buildLessonFlowFromMarkdown(sixBeatBody, 'X', ids).underQuestioned).toBe(false);
+  });
+
+  it('flags a bank too thin to hit the check target on the same body', () => {
+    expect(buildLessonFlowFromMarkdown(sixBeatBody, 'X', ['q1', 'q2', 'q3']).underQuestioned).toBe(true);
+  });
+});
