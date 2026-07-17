@@ -1,6 +1,9 @@
 'use server';
 
 import { isSupabaseConfigured } from '@/lib/env';
+import { serverEnv } from '@/lib/env.server';
+import { sendEmail } from '@/lib/email/send';
+import { reportServerError } from '@/lib/monitoring/report';
 import { createClient, getCachedUser } from '@/lib/supabase/server';
 import { completeLessonPosition, persistLessonPosition } from './lesson-progress-db';
 import { sanitizeLessonPosition, type PersistedPhase } from './lesson-resume';
@@ -37,6 +40,50 @@ export async function saveLessonPosition(input: {
     );
     return { ok: true };
   } catch {
+    return { ok: false };
+  }
+}
+
+function positionSummary(p: PersistedPhase): string {
+  return `${p.phase} (step ${p.stepIndex}, practice ${p.practiceIndex}, mastery ${p.masteryIndex})`;
+}
+
+/**
+ * The paper trail for a "never reset a learner" repair (see
+ * lesson-resume.repairToCurrentFlow): a content edit shifted this lesson's
+ * flow shape while the learner had a saved position in it, so the resumed
+ * position was clamped to the nearest valid slot instead of restarting them.
+ * Internal-only — the learner is never emailed. Best-effort: never throws,
+ * never blocks the UI, and is a silent no-op when email isn't configured.
+ */
+export async function reportLessonPositionRepair(input: {
+  objectiveId: string;
+  objectiveTitle: string;
+  lessonId: string | null;
+  before: PersistedPhase;
+  after: PersistedPhase;
+}): Promise<{ ok: boolean }> {
+  if (!serverEnv.OPS_ALERT_EMAIL) return { ok: true };
+  try {
+    const user = await getCachedUser();
+    await sendEmail({
+      to: serverEnv.OPS_ALERT_EMAIL,
+      subject: `Lesson position repaired — ${input.objectiveTitle}`,
+      html: `
+        <p>A saved lesson position no longer matched its current content (a content edit shifted the flow) and was repaired instead of reset.</p>
+        <ul>
+          <li><strong>Learner:</strong> ${user?.email ?? 'unknown'} (${user?.id ?? 'unknown'})</li>
+          <li><strong>Objective:</strong> ${input.objectiveTitle} (${input.objectiveId})</li>
+          <li><strong>Lesson row:</strong> ${input.lessonId ?? 'none'}</li>
+          <li><strong>Before:</strong> ${positionSummary(input.before)}</li>
+          <li><strong>After (repaired):</strong> ${positionSummary(input.after)}</li>
+          <li><strong>When:</strong> ${new Date().toISOString()}</li>
+        </ul>
+      `,
+    });
+    return { ok: true };
+  } catch (err) {
+    reportServerError(err, { boundary: 'lesson-progress/reportLessonPositionRepair', objectiveId: input.objectiveId });
     return { ok: false };
   }
 }

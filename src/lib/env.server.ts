@@ -27,6 +27,10 @@ const serverSchema = z.object({
 
   RESEND_API_KEY: z.string().optional(),
   EMAIL_FROM: z.string().optional(),
+  /** Internal paper-trail recipient for learner-impacting incidents (e.g. a
+   * content edit that repaired a stale lesson position) — never sent to the
+   * learner themselves. Unset = no-op, same fail-safe pattern as email. */
+  OPS_ALERT_EMAIL: z.string().optional(),
 });
 
 export const serverEnv = serverSchema.parse({
@@ -43,6 +47,7 @@ export const serverEnv = serverSchema.parse({
   STRIPE_WEBHOOK_SECRET: process.env.STRIPE_WEBHOOK_SECRET,
   RESEND_API_KEY: process.env.RESEND_API_KEY,
   EMAIL_FROM: process.env.EMAIL_FROM,
+  OPS_ALERT_EMAIL: process.env.OPS_ALERT_EMAIL,
 });
 
 /**

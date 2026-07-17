@@ -6,6 +6,7 @@ import {
   lessonPositionFromRow,
   matchesCurrentFlow,
   parseLessonSnapshot,
+  repairToCurrentFlow,
   sanitizeLessonPosition,
   type PersistedPhase,
   type ResumableFlowShape,
@@ -255,5 +256,74 @@ describe('matchesCurrentFlow (content-edit shape-shift guard)', () => {
   it('always accepts orient and done, which carry no cursor', () => {
     expect(matchesCurrentFlow(pos({ phase: 'orient' }), flow)).toBe(true);
     expect(matchesCurrentFlow(pos({ phase: 'done' }), flow)).toBe(true);
+  });
+});
+
+describe('repairToCurrentFlow (never reset a learner — clamp, do not discard)', () => {
+  // Same fixture as matchesCurrentFlow above: index 2 flipped from teach to check.
+  const flow: ResumableFlowShape = {
+    steps: [
+      { type: 'teach' },
+      { type: 'teach' },
+      { type: 'check' }, // index 2, was a teach step before the edit
+      { type: 'teach' },
+    ],
+    practiceCount: 3,
+    masteryCount: 2,
+  };
+
+  it('returns an already-valid position unchanged', () => {
+    const p = pos({ phase: 'teach', stepIndex: 1 });
+    expect(repairToCurrentFlow(p, flow)).toBe(p);
+  });
+
+  it('a stale teach stepIndex advances to the next teach step forward', () => {
+    const p = pos({ phase: 'teach', stepIndex: 2 });
+    expect(repairToCurrentFlow(p, flow)).toEqual(pos({ phase: 'teach', stepIndex: 3 }));
+  });
+
+  it('a teach stepIndex past the end falls back to the LAST teach step (never orient)', () => {
+    const p = pos({ phase: 'teach', stepIndex: 99 });
+    expect(repairToCurrentFlow(p, flow)).toEqual(pos({ phase: 'teach', stepIndex: 3 }));
+  });
+
+  it('a lesson with zero teach steps is the one legitimate fallback to orient', () => {
+    const empty: ResumableFlowShape = { steps: [{ type: 'check' }], practiceCount: 0, masteryCount: 0 };
+    const p = pos({ phase: 'teach', stepIndex: 0 });
+    expect(repairToCurrentFlow(p, empty)).toEqual(pos({ phase: 'orient', stepIndex: 0 }));
+  });
+
+  it('a shrunk practice pool clamps to the last available practice question', () => {
+    const p = pos({ phase: 'practice', practiceIndex: 3 });
+    expect(repairToCurrentFlow(p, flow)).toEqual(pos({ phase: 'practice', practiceIndex: 2 }));
+  });
+
+  it('a practice position within range is unchanged', () => {
+    const p = pos({ phase: 'practice', practiceIndex: 2 });
+    expect(repairToCurrentFlow(p, flow)).toBe(p);
+  });
+
+  it('practice pool emptied entirely moves to the start of mastery', () => {
+    const noPractice: ResumableFlowShape = { ...flow, practiceCount: 0 };
+    const p = pos({ phase: 'practice', practiceIndex: 1 });
+    expect(repairToCurrentFlow(p, noPractice)).toEqual(pos({ phase: 'mastery', masteryIndex: 0 }));
+  });
+
+  it('practice AND mastery both emptied falls back to the last teach step', () => {
+    const empty: ResumableFlowShape = { ...flow, practiceCount: 0, masteryCount: 0 };
+    const p = pos({ phase: 'practice', practiceIndex: 1 });
+    expect(repairToCurrentFlow(p, empty)).toEqual(pos({ phase: 'teach', stepIndex: 3 }));
+  });
+
+  it('a shrunk mastery pool clamps to the last available mastery question', () => {
+    const p = pos({ phase: 'mastery', masteryIndex: 2 });
+    expect(repairToCurrentFlow(p, flow)).toEqual(pos({ phase: 'mastery', masteryIndex: 1 }));
+  });
+
+  it('orient and done are always returned unchanged', () => {
+    const o = pos({ phase: 'orient' });
+    const d = pos({ phase: 'done' });
+    expect(repairToCurrentFlow(o, flow)).toBe(o);
+    expect(repairToCurrentFlow(d, flow)).toBe(d);
   });
 });

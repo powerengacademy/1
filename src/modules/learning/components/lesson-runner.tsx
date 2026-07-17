@@ -30,13 +30,14 @@ import type { Question } from '@/contracts';
 import { recordPracticeAnswer, recordMissedForReview, recordLessonMastered } from '@/modules/practice/persistence';
 import { remediationFor } from '@/modules/learning';
 import type { LessonFlow, LessonStep, TeachStep } from '@/modules/learning/lesson-flow';
-import { clearLessonPosition, saveLessonPosition } from '@/modules/learning/lesson-progress';
+import { clearLessonPosition, reportLessonPositionRepair, saveLessonPosition } from '@/modules/learning/lesson-progress';
 import {
   chooseResumePosition,
   forCurrentLesson,
   isAhead,
   matchesCurrentFlow,
   readLessonSnapshot,
+  repairToCurrentFlow,
   type LessonPhase as Phase,
   type PersistedPhase,
 } from '@/modules/learning/lesson-resume';
@@ -287,6 +288,41 @@ const JUMP_TARGET_BASE: Omit<PersistedPhase, 'phase' | 'lessonId'> = {
   lessonAnswered: 0,
 };
 
+/**
+ * Merge the per-tab snapshot with the server position, then repair (never
+ * discard — see repairToCurrentFlow) against a content edit that shifted the
+ * flow shape since it was saved. `repairedFrom` is the pre-repair position,
+ * non-null only when a repair actually happened, so the caller can fire the
+ * one-time paper-trail report without redoing this resolution in an effect.
+ */
+function resolveSavedPosition(args: {
+  storageKey: string;
+  lessonId: string | null;
+  serverPosition: PersistedPhase | null | undefined;
+  jumpToPhase: 'practice' | undefined;
+  flow: LessonFlow;
+}): { saved: PersistedPhase | null; repairedFrom: PersistedPhase | null } {
+  const local = forCurrentLesson(readLessonSnapshot(args.storageKey), args.lessonId);
+  const server = forCurrentLesson(args.serverPosition ?? null, args.lessonId);
+  let resumed = chooseResumePosition(local, server);
+  let repairedFrom: PersistedPhase | null = null;
+  if (resumed) {
+    const shape = {
+      steps: args.flow.steps,
+      practiceCount: args.flow.practiceQuestionIds.length,
+      masteryCount: args.flow.masteryQuestionIds.length,
+    };
+    if (!matchesCurrentFlow(resumed, shape)) {
+      repairedFrom = resumed;
+      resumed = repairToCurrentFlow(resumed, shape);
+    }
+  }
+  if (!args.jumpToPhase) return { saved: resumed, repairedFrom };
+  const jumpTarget: PersistedPhase = { phase: args.jumpToPhase, ...JUMP_TARGET_BASE, lessonId: args.lessonId };
+  if (!resumed || isAhead(jumpTarget, resumed)) return { saved: jumpTarget, repairedFrom };
+  return { saved: resumed, repairedFrom };
+}
+
 export function LessonRunner(props: LessonRunnerProps) {
   const { flow, questionsById, objectiveId, objectiveTitle, sectionTitle, isSample, examMarks, serverPosition, jumpToPhase, lessonId = null } = props;
   const storageKey = `lesson-phase-${objectiveId}`;
@@ -303,26 +339,27 @@ export function LessonRunner(props: LessonRunnerProps) {
   // only when it's actually further along — so it can shortcut a fresh start
   // straight to practice, but can never pull a learner already mid-lesson (or
   // past practice) backwards.
-  const saved = React.useMemo<PersistedPhase | null>(() => {
-    const local = forCurrentLesson(readLessonSnapshot(storageKey), lessonId);
-    const server = forCurrentLesson(serverPosition ?? null, lessonId);
-    let resumed = chooseResumePosition(local, server);
-    // Same lessonId, different computed shape (e.g. a concept tag moved a
-    // check to a different beat since this position was saved) — see
-    // matchesCurrentFlow's docstring. Discard rather than resume into a
-    // mismatched slot.
-    if (resumed && !matchesCurrentFlow(resumed, {
-      steps: flow.steps,
-      practiceCount: flow.practiceQuestionIds.length,
-      masteryCount: flow.masteryQuestionIds.length,
-    })) {
-      resumed = null;
-    }
-    if (!jumpToPhase) return resumed;
-    const jumpTarget: PersistedPhase = { phase: jumpToPhase, ...JUMP_TARGET_BASE, lessonId };
-    if (!resumed || isAhead(jumpTarget, resumed)) return jumpTarget;
-    return resumed;
-  }, [storageKey, serverPosition, jumpToPhase, lessonId, flow]);
+  // A same-lesson content edit that shifts the flow's SHAPE (e.g. a concept
+  // tag retarget moves a check to a different beat) is REPAIRED, never
+  // discarded — a learner is never reset to the beginning by a content edit
+  // (live incident, 2026-07-16). `repairedFrom` is reported below.
+  const { saved, repairedFrom } = React.useMemo(
+    () => resolveSavedPosition({ storageKey, lessonId, serverPosition, jumpToPhase, flow }),
+    [storageKey, serverPosition, jumpToPhase, lessonId, flow],
+  );
+
+  const repairReportedRef = React.useRef(false);
+  React.useEffect(() => {
+    if (!repairedFrom || isSample || repairReportedRef.current) return;
+    repairReportedRef.current = true;
+    void reportLessonPositionRepair({
+      objectiveId,
+      objectiveTitle,
+      lessonId,
+      before: repairedFrom,
+      after: saved ?? repairedFrom,
+    });
+  }, [repairedFrom, saved, objectiveId, objectiveTitle, lessonId, isSample]);
 
   const [phase, setPhase] = React.useState<Phase>(saved?.phase ?? 'orient');
   const [stepIndex, setStepIndex] = React.useState(saved?.stepIndex ?? 0);

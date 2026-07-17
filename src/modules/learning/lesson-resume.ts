@@ -168,6 +168,55 @@ export function matchesCurrentFlow(position: PersistedPhase, flow: ResumableFlow
   }
 }
 
+/**
+ * Product decision after a live incident (a content edit reset a learner
+ * mid-lesson): a saved position must NEVER be thrown away outright. When
+ * `matchesCurrentFlow` says the phase-appropriate slot no longer exists,
+ * clamp to the nearest still-valid slot in the current flow instead of
+ * falling back to orient/step 0 — the learner stays roughly where they were,
+ * they're just never dropped into a check with no preceding teach content.
+ * Returns the position unchanged when it already matches. Only a lesson with
+ * literally zero teach steps (no content at all) falls back to orient.
+ */
+export function repairToCurrentFlow(
+  position: PersistedPhase,
+  flow: ResumableFlowShape,
+): PersistedPhase {
+  switch (position.phase) {
+    case 'teach': {
+      if (flow.steps[position.stepIndex]?.type === 'teach') return position;
+      const teachIdxs = flow.steps.reduce<number[]>((acc, s, i) => {
+        if (s.type === 'teach') acc.push(i);
+        return acc;
+      }, []);
+      if (teachIdxs.length === 0) return { ...position, phase: 'orient' };
+      const forward = teachIdxs.find((i) => i >= position.stepIndex);
+      return { ...position, stepIndex: forward ?? teachIdxs[teachIdxs.length - 1]! };
+    }
+    case 'practice': {
+      if (position.practiceIndex < flow.practiceCount) return position;
+      if (flow.practiceCount > 0) return { ...position, practiceIndex: flow.practiceCount - 1 };
+      // Moving to a different phase — its own cursor(s) start clean rather
+      // than carrying over a now-meaningless stale practiceIndex.
+      if (flow.masteryCount > 0) return { ...position, phase: 'mastery', practiceIndex: 0, masteryIndex: 0 };
+      return repairToCurrentFlow(
+        { ...position, phase: 'teach', practiceIndex: 0, stepIndex: flow.steps.length - 1 },
+        flow,
+      );
+    }
+    case 'mastery': {
+      if (position.masteryIndex < flow.masteryCount) return position;
+      if (flow.masteryCount > 0) return { ...position, masteryIndex: flow.masteryCount - 1 };
+      return repairToCurrentFlow(
+        { ...position, phase: 'teach', masteryIndex: 0, stepIndex: flow.steps.length - 1 },
+        flow,
+      );
+    }
+    default:
+      return position;
+  }
+}
+
 const PHASE_RANK: Record<LessonPhase, number> = {
   orient: 0,
   teach: 1,
