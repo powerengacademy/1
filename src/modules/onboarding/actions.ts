@@ -5,7 +5,8 @@ import type { ClassLevel } from '@/contracts';
 import { env, isSupabaseConfigured } from '@/lib/env';
 import { createClient, createAuthClient, getCachedUser } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
-import { insertRows, updateRow, upsertRows } from '@/modules/auth/db';
+import { reportServerError } from '@/lib/monitoring/report';
+import { DbError, insertRows, updateRow, upsertRows } from '@/modules/auth/db';
 import {
   type DiagnosticAnswer,
   diagnosticTopicSlugs,
@@ -59,8 +60,11 @@ async function updateProfile(update: ProfileUpdate): Promise<ActionState> {
   const supabase = createClient();
   const user = await getCachedUser();
   if (!user) return { ok: false, error: 'Your session has expired. Please sign in again.' };
-  const { error } = await updateRow(supabase, 'profiles', update, { column: 'id', value: user.id });
-  if (error) return { ok: false, error: error.message };
+  try {
+    await updateRow(supabase, 'profiles', update, { column: 'id', value: user.id });
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : 'Could not save. Please try again.' };
+  }
   // NOTE: intentionally NO revalidatePath here. These step actions run mid-flow
   // from the client orchestrator; revalidating the layout would re-render the
   // /onboarding server component and (once onboarded_at is set) redirect to
@@ -158,15 +162,24 @@ export async function submitDiagnostic(_prev: ActionState, form: FormData): Prom
   const targetClass = (profileRes.data as { target_class: ClassLevel | null } | null)?.target_class;
   if (!targetClass) return { ok: false, error: 'Choose your target class first.' };
 
-  const { error } = await updateRow(
-    supabase,
-    'profiles',
-    { onboarded_at: new Date().toISOString() },
-    { column: 'id', value: user.id },
-  );
-  if (error) return { ok: false, error: error.message };
+  try {
+    await updateRow(
+      supabase,
+      'profiles',
+      { onboarded_at: new Date().toISOString() },
+      { column: 'id', value: user.id },
+    );
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : 'Could not save. Please try again.' };
+  }
 
-  await writeDiagnosticBaseline(supabase, user.id, targetClass, getString(form, 'diagnostic'));
+  // Baseline is best-effort by design (empty catalog etc. skip gracefully) —
+  // a write failure is logged but never blocks completing onboarding.
+  try {
+    await writeDiagnosticBaseline(supabase, user.id, targetClass, getString(form, 'diagnostic'));
+  } catch (e) {
+    reportServerError(e, { boundary: 'onboarding/submitDiagnostic', stage: 'baseline' });
+  }
 
   // No revalidatePath: see updateProfile — revalidating mid-flow would redirect
   // /onboarding to /learn before the reveal renders. The reveal is fetched via a
@@ -257,13 +270,14 @@ export async function captureRevealEmail(_prev: ActionState, form: FormData): Pr
   // (deliberately) no UPDATE/SELECT policy on email_subscribers, and Postgres
   // rejects ANY `ON CONFLICT` arm under that policy shape even when no conflict
   // occurs — verified live against the prod schema. First capture wins; a
-  // duplicate (23505) reads as success so responses never leak list membership.
-  const { error } = await insertRows(supabase, 'email_subscribers', [payload]);
-  // The db-helper error type is narrowed to { message }; PostgrestError carries
-  // the SQLSTATE in `code` — read it without widening the helper's contract.
-  const sqlState = (error as { code?: string } | null)?.code;
-  if (error && sqlState !== '23505') {
-    return { ok: false, error: 'Could not save your email. Please try again.' };
+  // duplicate (23505, via DbError.code) reads as success so responses never leak
+  // list membership.
+  try {
+    await insertRows(supabase, 'email_subscribers', [payload]);
+  } catch (e) {
+    if (!(e instanceof DbError && e.code === '23505')) {
+      return { ok: false, error: 'Could not save your email. Please try again.' };
+    }
   }
   return { ok: true, message: 'Saved — your full path is ready.' };
 }
@@ -420,14 +434,19 @@ export async function createAccountFromFunnel(
     study_pace: isPace(pace) ? pace : null,
     onboarded_at: new Date().toISOString(),
   };
-  const { error: profileErr } = await updateRow(supabase, 'profiles', update, {
-    column: 'id',
-    value: userId,
-  });
-  if (profileErr) return { ok: false, error: profileErr.message };
+  try {
+    await updateRow(supabase, 'profiles', update, { column: 'id', value: userId });
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : 'Could not save. Please try again.' };
+  }
 
   // Write the SAME baseline mastery the engine expects (reuses the shared writer).
-  await writeDiagnosticBaseline(supabase, userId, targetClass, diagnostic);
+  // Best-effort by design — logged, never blocks the just-created account.
+  try {
+    await writeDiagnosticBaseline(supabase, userId, targetClass, diagnostic);
+  } catch (e) {
+    reportServerError(e, { boundary: 'onboarding/createAccountFromFunnel', stage: 'baseline' });
+  }
 
   // Honor the marketing opt-in: only when the learner EXPRESSLY checked it (CASL).
   // Mirrors the captureRevealEmail payload so the subscriber is segmented the same.
@@ -445,7 +464,11 @@ export async function createAccountFromFunnel(
       stopped_at: 'account',
     };
     // Best-effort: a failed opt-in write must not fail account creation.
-    await upsertRows(supabase, 'email_subscribers', [subscriber], { onConflict: 'email' });
+    try {
+      await upsertRows(supabase, 'email_subscribers', [subscriber], { onConflict: 'email' });
+    } catch (e) {
+      reportServerError(e, { boundary: 'onboarding/createAccountFromFunnel', stage: 'opt-in' });
+    }
   }
 
   // Record this device for account-integrity (best-effort; never blocks signup).

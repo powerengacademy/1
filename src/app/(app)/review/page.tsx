@@ -28,13 +28,18 @@ export default async function ReviewPage() {
       />
     );
   }
-  const { cards, topicTitles, isSample } = await loadDueQueue();
+  const { cards, topicTitles, isSample, loadError } = await loadDueQueue();
 
   return (
     <div className="flex flex-col gap-6">
       {/* The runner owns all visuals (shift briefing + flow chamber). */}
       <h1 className="sr-only">Review — due today</h1>
-      <ReviewRunner cards={cards} topicTitles={topicTitles} isSample={isSample} />
+      <ReviewRunner
+        cards={cards}
+        topicTitles={topicTitles}
+        isSample={isSample}
+        loadError={loadError}
+      />
     </div>
   );
 }

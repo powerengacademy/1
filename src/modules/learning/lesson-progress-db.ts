@@ -1,4 +1,4 @@
-import { selectRows, upsertRows } from '@/modules/auth/db';
+import { selectSingleRowStrict, upsertRows } from '@/modules/auth/db';
 import { lessonPositionFromRow, type PersistedPhase } from './lesson-resume';
 
 /**
@@ -71,16 +71,19 @@ export async function completeLessonPosition(
 /**
  * The learner's saved RESUMABLE position for one objective — null when there is
  * none, the row is the terminal 'done' marker, or the row fails validation.
+ * THROWS on a read failure (strict single-row) so the caller can distinguish
+ * "no saved position" from "couldn't read it" — treating a failed read as
+ * "start fresh" is the caller's deliberate, caught degradation.
  */
 export async function loadLessonPosition(
   supabase: DbClient,
   userId: string,
   topicId: string,
 ): Promise<PersistedPhase | null> {
-  const rows = await selectRows(supabase, 'lesson_progress', {
-    eq: { column: 'user_id', value: userId },
-  });
-  const row = rows.find((r) => r.topic_id === topicId);
+  const row = await selectSingleRowStrict(supabase, 'lesson_progress', [
+    { column: 'user_id', value: userId },
+    { column: 'topic_id', value: topicId },
+  ]);
   const position = row ? lessonPositionFromRow(row) : null;
   return position && position.phase !== 'done' ? position : null;
 }

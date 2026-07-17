@@ -2,6 +2,7 @@
 
 import { isSupabaseConfigured } from '@/lib/env';
 import { createClient, getCachedUser } from '@/lib/supabase/server';
+import { reportServerError } from '@/lib/monitoring/report';
 import type { SrsGrade } from '@/contracts';
 import {
   floorMasteryOnLessonPass,
@@ -43,7 +44,10 @@ export async function recordPracticeAnswer(
       todayLocal(),
     );
     return { ok: true, masteryScore };
-  } catch {
+  } catch (e) {
+    // The db helpers throw on any postgrest { error } (they never reject on
+    // their own), so this catch is the live "couldn't save" path — log it.
+    reportServerError(e, { boundary: 'practice/recordPracticeAnswer' });
     return { ok: false };
   }
 }
@@ -94,7 +98,8 @@ export async function checkPracticeAnswer(
       explanation: r.explanation,
       masteryScore: r.masteryScore,
     };
-  } catch {
+  } catch (e) {
+    reportServerError(e, { boundary: 'practice/checkPracticeAnswer' });
     return { ok: false, correct: false, answerIndex: null, explanation: null };
   }
 }
@@ -109,7 +114,8 @@ export async function recordReview(
     const supabase = createClient();
     await persistReview(supabase, user.id, input, new Date().toISOString(), todayLocal());
     return { ok: true };
-  } catch {
+  } catch (e) {
+    reportServerError(e, { boundary: 'practice/recordReview' });
     return { ok: false };
   }
 }
@@ -135,7 +141,8 @@ export async function recordFlashcardRating(
       todayLocal(),
     );
     return { ok: true };
-  } catch {
+  } catch (e) {
+    reportServerError(e, { boundary: 'practice/recordFlashcardRating' });
     return { ok: false };
   }
 }
@@ -155,7 +162,8 @@ export async function recordLessonMastered(
     const supabase = createClient();
     await floorMasteryOnLessonPass(supabase, user.id, input.topicId, new Date().toISOString());
     return { ok: true };
-  } catch {
+  } catch (e) {
+    reportServerError(e, { boundary: 'practice/recordLessonMastered' });
     return { ok: false };
   }
 }
@@ -171,7 +179,8 @@ export async function recordMissedForReview(
     const supabase = createClient();
     await intakeReviewCard(supabase, user.id, input.questionId, todayLocal(), new Date().toISOString());
     return { ok: true };
-  } catch {
+  } catch (e) {
+    reportServerError(e, { boundary: 'practice/recordMissedForReview' });
     return { ok: false };
   }
 }

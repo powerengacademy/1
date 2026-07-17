@@ -1,5 +1,5 @@
 import { SM2, type ExamAnswer, type ExamResult, type SrsGrade } from '@/contracts';
-import { insertRows, selectRows, upsertRows } from '@/modules/auth/db';
+import { insertRows, selectSingleRowStrict, upsertRows } from '@/modules/auth/db';
 import { updateMastery } from './adaptive/mastery';
 import { scheduleSrsReview } from './srs/scheduler';
 
@@ -71,6 +71,13 @@ export async function intakeReviewCard(
  * (effectiveMastery) — even though they'd just demonstrated recall of it.
  * No existing card + correct: no-op (unchanged). No existing card + incorrect:
  * intake a new one due tomorrow (unchanged).
+ *
+ * DUE-DATE GUARD: the full SM-2 advance applies only when the card is due or
+ * overdue. A correct answer on a NOT-yet-due card is early recall — practice can
+ * touch the same question daily, and advancing reps/interval each time would
+ * compound the schedule far past what spacing has actually evidenced. Early
+ * correct recall only refreshes last_reviewed_at. A miss lapses at any time
+ * (real evidence the card isn't held).
  */
 export async function syncReviewCardOnPracticeAnswer(
   supabase: DbClient,
@@ -80,10 +87,35 @@ export async function syncReviewCardOnPracticeAnswer(
   nowIso: string,
   today: string,
 ): Promise<void> {
-  const rows = await selectRows(supabase, 'srs_cards', { eq: { column: 'user_id', value: userId } });
-  const card = rows.find((r) => r.question_id === questionId);
+  const card = await selectSingleRowStrict(supabase, 'srs_cards', [
+    { column: 'user_id', value: userId },
+    { column: 'question_id', value: questionId },
+  ]);
   if (!card) {
     if (!correct) await intakeReviewCard(supabase, userId, questionId, today, nowIso);
+    return;
+  }
+  if (correct && card.due_date > today) {
+    // Early recall on a not-yet-due card: keep the schedule as-is (see doc above).
+    await upsertRows(
+      supabase,
+      'srs_cards',
+      [
+        {
+          user_id: userId,
+          question_id: questionId,
+          ease: card.ease,
+          interval_days: card.interval_days,
+          due_date: card.due_date,
+          reps: card.reps,
+          lapses: card.lapses,
+          last_grade: card.last_grade,
+          last_reviewed_at: nowIso,
+          updated_at: nowIso,
+        },
+      ],
+      { onConflict: 'user_id,question_id' },
+    );
     return;
   }
   const grade: SrsGrade = correct ? 4 : 1;
@@ -116,7 +148,9 @@ export async function syncReviewCardOnPracticeAnswer(
   );
 }
 
-/** Read-modify-write a topic's mastery from one attempt. Returns the new score. */
+/** Read-modify-write a topic's mastery from one attempt. Returns the new score.
+ *  The read is STRICT (throws on failure): treating a failed read as "no row"
+ *  would seed `current: 0` and rewrite a real score toward zero. */
 export async function applyMasteryDelta(
   supabase: DbClient,
   userId: string,
@@ -125,8 +159,10 @@ export async function applyMasteryDelta(
   difficultyValue: number,
   nowIso: string,
 ): Promise<number> {
-  const rows = await selectRows(supabase, 'mastery', { eq: { column: 'user_id', value: userId } });
-  const existing = rows.find((r) => r.topic_id === topicId);
+  const existing = await selectSingleRowStrict(supabase, 'mastery', [
+    { column: 'user_id', value: userId },
+    { column: 'topic_id', value: topicId },
+  ]);
   const next = updateMastery({
     current: existing?.score ?? 0,
     correct,
@@ -168,8 +204,12 @@ export async function floorMasteryOnLessonPass(
   topicId: string,
   nowIso: string,
 ): Promise<void> {
-  const rows = await selectRows(supabase, 'mastery', { eq: { column: 'user_id', value: userId } });
-  const existing = rows.find((r) => r.topic_id === topicId);
+  // STRICT read: a failed read seeding `existing = null` would upsert 80 OVER a
+  // higher real score — violating "never lowers anything".
+  const existing = await selectSingleRowStrict(supabase, 'mastery', [
+    { column: 'user_id', value: userId },
+    { column: 'topic_id', value: topicId },
+  ]);
   const score = Math.max(existing?.score ?? 0, 80);
   const attempts = Math.max(existing?.attempts_count ?? 0, 5);
   if (existing && existing.score >= score && existing.attempts_count >= attempts) return;
@@ -205,10 +245,11 @@ export async function bumpStudyDay(
   today: string,
   delta: { questions: number; minutes: number; xp: number },
 ): Promise<void> {
-  const rows = await selectRows(supabase, 'study_days', {
-    eq: { column: 'user_id', value: userId },
-  });
-  const existing = rows.find((r) => r.day === today);
+  // STRICT read: a failed read here would reset today's counters to the delta.
+  const existing = await selectSingleRowStrict(supabase, 'study_days', [
+    { column: 'user_id', value: userId },
+    { column: 'day', value: today },
+  ]);
   await upsertRows(
     supabase,
     'study_days',
@@ -238,6 +279,11 @@ export interface PracticeAnswerInput {
  * Persist one practice answer: the attempt, the mastery update, and study progress.
  * SERVER-AUTHORITATIVE: the grade is RE-DERIVED from the stored answer_index, never the
  * client-supplied isCorrect — so a forged isCorrect cannot inflate mastery / readiness / SRS.
+ * FAIL-CLOSED: if the question row cannot be resolved (read error OR no row) this THROWS —
+ * it never grades from client fields and never advances mastery/SRS/study-day/XP for an
+ * unresolvable questionId. Every legitimately served real question is readable by its
+ * answerer under RLS (entitlement, practice sub, free-preview, or staff); the in-memory
+ * demo bank never reaches here (callers gate on `isSample`).
  */
 export async function persistPracticeAnswer(
   supabase: DbClient,
@@ -251,22 +297,15 @@ export async function persistPracticeAnswer(
   answerIndex: number | null;
   explanation: string | null;
 }> {
-  // Re-grade against the stored answer_index (the user is entitled to the served question,
-  // so RLS returns its row incl. answer_index). Fall back to the client value only if the
-  // row is unreadable (e.g. a founder-preview draft), where forgery is not a concern.
-  const qRows = await selectRows(supabase, 'questions', {
-    eq: { column: 'id', value: input.questionId },
-  });
-  const q = qRows[0] as
-    | { answer_index?: number; topic_id?: string; difficulty_value?: number; explanation?: string }
-    | undefined;
-  const correct =
-    q && typeof q.answer_index === 'number'
-      ? input.selectedIndex === q.answer_index
-      : input.isCorrect;
-  const topicId = (q?.topic_id as string | undefined) ?? input.topicId;
-  const difficultyValue =
-    typeof q?.difficulty_value === 'number' ? q.difficulty_value : input.difficultyValue;
+  const q = await selectSingleRowStrict(supabase, 'questions', [
+    { column: 'id', value: input.questionId },
+  ]);
+  if (!q) {
+    throw new Error(`practice answer for unresolvable question ${input.questionId}`);
+  }
+  const correct = input.selectedIndex === q.answer_index;
+  const topicId = q.topic_id;
+  const difficultyValue = q.difficulty_value;
 
   await insertRows(supabase, 'attempts', [
     {
@@ -290,8 +329,8 @@ export async function persistPracticeAnswer(
   return {
     masteryScore,
     correct,
-    answerIndex: typeof q?.answer_index === 'number' ? q.answer_index : null,
-    explanation: q?.explanation ?? null,
+    answerIndex: q.answer_index,
+    explanation: q.explanation,
   };
 }
 
@@ -394,12 +433,16 @@ export async function persistFlashcardRating(
   nowIso: string,
   today: string,
 ): Promise<{ dueInDays: number; dueDate: string }> {
-  const rows = await selectRows(supabase, 'srs_cards', { eq: { column: 'user_id', value: userId } });
-  const card = rows.find((r) => r.question_id === input.questionId);
+  // STRICT single-row read: a failed read treated as "new card" would reset an
+  // established card's schedule to the SM-2 defaults.
+  const card = await selectSingleRowStrict(supabase, 'srs_cards', [
+    { column: 'user_id', value: userId },
+    { column: 'question_id', value: input.questionId },
+  ]);
   return persistReview(
     supabase,
     userId,
-    buildFlashcardReviewInput(input.questionId, input.topicId, input.grade, card),
+    buildFlashcardReviewInput(input.questionId, input.topicId, input.grade, card ?? undefined),
     nowIso,
     today,
   );

@@ -393,8 +393,11 @@ export async function saveTargetClass(_prev: ActionState, form: FormData): Promi
     exam_date: parsed.data.examDate ? parsed.data.examDate : null,
     goal: parsed.data.goal ? parsed.data.goal : null,
   };
-  const { error } = await updateRow(supabase, 'profiles', update, { column: 'id', value: user.id });
-  if (error) return { ok: false, error: error.message };
+  try {
+    await updateRow(supabase, 'profiles', update, { column: 'id', value: user.id });
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : 'Could not save. Please try again.' };
+  }
 
   revalidatePath('/', 'layout');
   redirect('/onboarding/diagnostic');
@@ -421,10 +424,19 @@ export async function completeDiagnostic(_prev: ActionState, form: FormData): Pr
   if (!targetClass) redirect('/onboarding/class');
 
   const update: ProfileUpdate = { onboarded_at: new Date().toISOString() };
-  const { error } = await updateRow(supabase, 'profiles', update, { column: 'id', value: user.id });
-  if (error) return { ok: false, error: error.message };
+  try {
+    await updateRow(supabase, 'profiles', update, { column: 'id', value: user.id });
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : 'Could not save. Please try again.' };
+  }
 
-  await writeDiagnosticBaseline(supabase, user.id, targetClass, getString(form, 'diagnostic'));
+  // Baseline is best-effort by design (empty catalog etc. skip gracefully) —
+  // a write failure is logged but never blocks completing onboarding.
+  try {
+    await writeDiagnosticBaseline(supabase, user.id, targetClass, getString(form, 'diagnostic'));
+  } catch (e) {
+    reportServerError(e, { boundary: 'auth/completeDiagnostic', stage: 'baseline' });
+  }
 
   revalidatePath('/', 'layout');
   redirect('/onboarding/plan');
@@ -457,11 +469,11 @@ export async function updateProfile(_prev: ActionState, form: FormData): Promise
   // Never CLEAR an existing target class from the account form — nulling it would
   // bounce an onboarded learner back into the journey. Only set when provided.
   if (parsed.data.targetClass) profileUpdate.target_class = parsed.data.targetClass as ClassLevel;
-  const { error } = await updateRow(supabase, 'profiles', profileUpdate, {
-    column: 'id',
-    value: user.id,
-  });
-  if (error) return { ok: false, error: error.message };
+  try {
+    await updateRow(supabase, 'profiles', profileUpdate, { column: 'id', value: user.id });
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : 'Could not save. Please try again.' };
+  }
 
   // Confirming/updating the exam date re-syncs the access window to cover it
   // (6-month floor, exam + 30-day grace, 9-month cap). Best-effort — a sync

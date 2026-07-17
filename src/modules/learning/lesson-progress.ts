@@ -39,7 +39,10 @@ export async function saveLessonPosition(input: {
       new Date().toISOString(),
     );
     return { ok: true };
-  } catch {
+  } catch (e) {
+    // The db helpers throw on any postgrest { error }; this is the live
+    // "position didn't save" path — log it (the client retries on next change).
+    reportServerError(e, { boundary: 'lesson-progress/saveLessonPosition' });
     return { ok: false };
   }
 }
@@ -100,7 +103,8 @@ export async function clearLessonPosition(input: {
     const supabase = createClient();
     await completeLessonPosition(supabase, user.id, input.objectiveId, new Date().toISOString());
     return { ok: true };
-  } catch {
+  } catch (e) {
+    reportServerError(e, { boundary: 'lesson-progress/clearLessonPosition' });
     return { ok: false };
   }
 }

@@ -1,6 +1,7 @@
 import 'server-only';
 import { isSupabaseConfigured } from '@/lib/env';
 import { createClient, getCachedUser } from '@/lib/supabase/server';
+import { reportServerError } from '@/lib/monitoring/report';
 import { SM2 } from '@/contracts';
 import type { Question } from '@/contracts';
 import type { Database } from '@/lib/supabase/database.types';
@@ -34,15 +35,26 @@ export interface DueQueue {
   cards: DueCard[];
   topicTitles: Record<string, string>;
   isSample: boolean;
+  /**
+   * True when a signed-in learner's queue could not be READ — /review renders a
+   * "couldn't load" error state (mirrors the dashboard's loadError) instead of
+   * demo content or a false "all caught up". Their cards are untouched.
+   */
+  loadError: boolean;
 }
 
 /** Build the due-today review queue for the current user. */
 export async function loadDueQueue(): Promise<DueQueue> {
-  // Demo queue ONLY when there is no real data path (no Supabase / dev). Never for
-  // a real authed learner.
+  // Demo queue ONLY when there is no real data path (unconfigured / signed-out
+  // dev walkthrough). Never for a real authed learner — a read failure for them
+  // is an ERROR state, not a demo swap that discards their work.
   const demoQueue = async (): Promise<DueQueue> => {
     const { questions, topicTitles } = await loadQuestions();
-    return { cards: questions.map(toFreshCard), topicTitles, isSample: true };
+    return { cards: questions.map(toFreshCard), topicTitles, isSample: true, loadError: false };
+  };
+  const errorQueue = (err: unknown): DueQueue => {
+    reportServerError(err, { boundary: 'practice/loadDueQueue' });
+    return { cards: [], topicTitles: {}, isSample: false, loadError: true };
   };
 
   if (!isSupabaseConfigured) return demoQueue();
@@ -60,10 +72,12 @@ export async function loadDueQueue(): Promise<DueQueue> {
       .lte('due_date', today)
       .order('due_date', { ascending: true });
 
-    if (error) return demoQueue();
+    if (error) return errorQueue(error);
     const cardRows = (data ?? []) as SrsCardRow[];
     // Genuinely nothing due -> the real "all caught up" empty state (never demo).
-    if (cardRows.length === 0) return { cards: [], topicTitles: {}, isSample: false };
+    if (cardRows.length === 0) {
+      return { cards: [], topicTitles: {}, isSample: false, loadError: false };
+    }
 
     // Resolve each due card to its question by id (content-gated, cap-proof).
     const questions = await loadQuestionsByIds(cardRows.map((c) => c.question_id));
@@ -83,9 +97,11 @@ export async function loadDueQueue(): Promise<DueQueue> {
     }
 
     const topicTitles = await loadTopicTitlesByIds(due.map((d) => d.question.topicId));
-    return { cards: due, topicTitles, isSample: false };
-  } catch {
-    return demoQueue();
+    return { cards: due, topicTitles, isSample: false, loadError: false };
+  } catch (err) {
+    // Configured environment + something threw (auth read, question resolve):
+    // surface the error state — never swap a possibly-real learner onto demo.
+    return errorQueue(err);
   }
 }
 

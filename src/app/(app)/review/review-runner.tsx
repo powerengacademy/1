@@ -40,6 +40,8 @@ interface ReviewRunnerProps {
   cards: ReviewCard[];
   topicTitles: Record<string, string>;
   isSample: boolean;
+  /** True when a signed-in learner's queue could not be read (see loadDueQueue). */
+  loadError?: boolean;
 }
 
 /** Self-rating buttons mapped to SM-2 grades (Again resets; Good/Easy advance). */
@@ -131,13 +133,28 @@ function GhostDial() {
  * reveal, self-rate; each rating's SM-2 contract is printed under its button.
  * All scheduling/persistence/state logic unchanged from the prior composition.
  */
-export function ReviewRunner({ cards, topicTitles, isSample }: ReviewRunnerProps) {
+export function ReviewRunner({ cards, topicTitles, isSample, loadError }: ReviewRunnerProps) {
   const reduced = useReducedMotionSafe();
   const [position, setPosition] = React.useState(0);
   const [selected, setSelected] = React.useState<number | null>(null);
   const [revealed, setRevealed] = React.useState(false);
   const [completed, setCompleted] = React.useState(0);
   const [nextDue, setNextDue] = React.useState<number | null>(null);
+
+  if (loadError) {
+    // The queue could not be READ (mirrors the dashboard's "couldn't fully
+    // refresh" notice) — an honest error state, never demo content and never a
+    // false "all caught up". The learner's cards and schedule are untouched.
+    return (
+      <Callout tone="amber" role="status">
+        We couldn&apos;t load your review queue just now — your cards and progress are safe.{' '}
+        <a href="/review" className="font-medium underline underline-offset-2">
+          Try again
+        </a>
+        .
+      </Callout>
+    );
+  }
 
   if (cards.length === 0) {
     // ALL-CLEAR — the most-seen daily state gets a designed iron panel, not an

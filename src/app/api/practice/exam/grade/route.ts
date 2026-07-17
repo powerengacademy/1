@@ -6,7 +6,7 @@ import { loadQuestions } from '@/modules/practice/data/questions';
 import { isSupabaseConfigured } from '@/lib/env';
 import { createClient, getCachedUser } from '@/lib/supabase/server';
 import { reportServerError } from '@/lib/monitoring/report';
-import { selectRows, upsertRows } from '@/modules/auth/db';
+import { selectRowsStrict, upsertRows } from '@/modules/auth/db';
 import { persistExamSubmission, intakeReviewCard } from '@/modules/practice/persistence-db';
 import { loadAnyAccess } from '@/modules/payments/access';
 import { getProfile } from '@/modules/auth';
@@ -163,8 +163,11 @@ export async function POST(request: Request) {
         // paper has many questions per topic, so firing applyMasteryDelta per question in
         // parallel lost-updates all but the last (under-crediting mastery). Mirror the
         // mock/chapter routes: read mastery once, accumulate per topic, upsert once.
-        const masteryRows = await selectRows(supabase, 'mastery', {
+        // STRICT read scoped to the touched topics: a failed read must abort the
+        // fold (throw into the catch below), not seed every topic's score at 0.
+        const masteryRows = await selectRowsStrict(supabase, 'mastery', {
           eq: { column: 'user_id', value: user.id },
+          in: { column: 'topic_id', values: [...new Set(examQuestions.map((q) => q.topicId))] },
         });
         const working = new Map<string, { score: number; attempts: number }>();
         for (const q of examQuestions) {
@@ -211,8 +214,10 @@ export async function POST(request: Request) {
           today,
         );
       }
-    } catch {
-      // swallow — the learner still gets their result
+    } catch (e) {
+      // The learner still gets their result (deliberate: grading never blocks on
+      // persistence) — but a lost write/aborted fold is logged, never silent.
+      reportServerError(e, { boundary: 'api/practice/exam/grade', stage: 'persist' });
     }
   }
 

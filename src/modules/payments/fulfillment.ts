@@ -13,6 +13,19 @@ import type { ClassLevel } from '@/contracts';
  */
 
 /**
+ * postgrest-js NEVER throws — even a network/fetch failure resolves to a
+ * `{ error }` result. An unchecked write here would let the webhook route
+ * return 200, record the event as fulfilled, and stop Stripe's retries while
+ * the customer got nothing (or a revoked user kept access). So every DB result
+ * in this module is checked and failures throw loudly: the route's catch turns
+ * them into a 500 WITHOUT recording the event id, and Stripe's redelivery
+ * re-runs the (idempotent) fulfillment.
+ */
+function must(error: { message: string } | null, op: string): void {
+  if (error) throw new Error(`[payments/fulfillment] ${op} failed: ${error.message}`);
+}
+
+/**
  * Upsert a subscription row from a verified webhook event.
  *
  * `eventCreatedAt` is the Stripe event.created (unix seconds). It powers the
@@ -43,11 +56,14 @@ export async function applySubscriptionUpsert(
 
   // Prefer keying on the Stripe subscription id; on conflict update in place.
   if (upsert.stripeSubscriptionId) {
-    const { data: existing } = await admin
+    const { data: existing, error: lookupError } = await admin
       .from('subscriptions')
       .select('id, tier, course_id, paper_id, last_event_at')
       .eq('stripe_subscription_id', upsert.stripeSubscriptionId)
       .maybeSingle();
+    // A failed lookup must NOT read as "no existing row" — falling through to
+    // insert would fork the subscription and skip the monotonicity guard.
+    must(lookupError, 'subscriptions lookup');
 
     if (existing) {
       const ex = existing as {
@@ -73,11 +89,13 @@ export async function applySubscriptionUpsert(
         payload.course_id = ex.course_id;
         payload.paper_id = ex.paper_id;
       }
-      await admin.from('subscriptions').update(payload).eq('id', ex.id);
+      const { error } = await admin.from('subscriptions').update(payload).eq('id', ex.id);
+      must(error, 'subscriptions update');
       return;
     }
   }
-  await admin.from('subscriptions').insert(payload);
+  const { error } = await admin.from('subscriptions').insert(payload);
+  must(error, 'subscriptions insert');
 }
 
 /**
@@ -92,15 +110,19 @@ export async function applyPracticeFocus(input: {
   paperId: string;
 }): Promise<void> {
   const admin = createAdminClient();
-  const { data: course } = await admin
+  // A failed course lookup would silently drop the target_class half of the
+  // focus — throw so the retry applies the full scope instead.
+  const { data: course, error: courseError } = await admin
     .from('courses')
     .select('class_level')
     .eq('id', input.courseId)
     .maybeSingle();
+  must(courseError, 'courses lookup');
   const classLevel = (course as { class_level: ClassLevel } | null)?.class_level ?? null;
   const update: { target_paper: string; target_class?: ClassLevel } = { target_paper: input.paperId };
   if (classLevel) update.target_class = classLevel;
-  await admin.from('profiles').update(update).eq('id', input.userId);
+  const { error } = await admin.from('profiles').update(update).eq('id', input.userId);
+  must(error, 'profiles focus update');
 }
 
 /**
@@ -114,7 +136,7 @@ export async function applyPracticePaperSwitch(input: {
   paperId: string;
 }): Promise<void> {
   const admin = createAdminClient();
-  await admin
+  const { error } = await admin
     .from('subscriptions')
     .update({
       course_id: input.courseId,
@@ -124,6 +146,7 @@ export async function applyPracticePaperSwitch(input: {
     .eq('user_id', input.userId)
     .eq('tier', 'practice')
     .in('status', ['active', 'trialing', 'past_due']);
+  must(error, 'practice paper-switch update');
   await applyPracticeFocus(input);
 }
 
@@ -142,11 +165,14 @@ export async function applyEnrollmentGrant(
   // Bound the access window (founder-confirmed model): 6 months, extended to
   // cover the exam date the learner gave at onboarding (so nobody is stranded
   // before their exam), capped at 9 months. A failed-result reopen refreshes it.
-  const { data: prof } = await admin
+  // A failed read here would silently compute the SHORT window (no exam
+  // extension) — throw and let the retry grant the correct one.
+  const { data: prof, error: profError } = await admin
     .from('profiles')
     .select('exam_date')
     .eq('id', grant.userId)
     .maybeSingle();
+  must(profError, 'profiles exam_date lookup');
   const examDate = prof?.exam_date ? new Date(`${prof.exam_date}T00:00:00Z`) : null;
   const expiresAt = computeAccessExpiry(new Date(), examDate).toISOString();
 
@@ -159,7 +185,10 @@ export async function applyEnrollmentGrant(
     .eq('user_id', grant.userId)
     .eq('course_id', grant.courseId);
   query = grant.paperId ? query.eq('paper_id', grant.paperId) : query.is('paper_id', null);
-  const { data: existing } = await query.maybeSingle();
+  const { data: existing, error: lookupError } = await query.maybeSingle();
+  // A failed lookup must NOT read as "no existing row" — falling through to
+  // insert would duplicate the enrollment and skip the monotonicity guard.
+  must(lookupError, 'enrollments lookup');
 
   if (existing) {
     const ex = existing as { id: string; last_event_at: number | null };
@@ -168,7 +197,7 @@ export async function applyEnrollmentGrant(
     if (eventCreatedAt != null && ex.last_event_at != null && eventCreatedAt < ex.last_event_at) {
       return;
     }
-    await admin
+    const { error } = await admin
       .from('enrollments')
       .update({
         active: true,
@@ -178,10 +207,11 @@ export async function applyEnrollmentGrant(
         last_event_at: eventCreatedAt ?? ex.last_event_at,
       })
       .eq('id', ex.id);
+    must(error, 'enrollments update');
     return;
   }
 
-  await admin.from('enrollments').insert({
+  const { error } = await admin.from('enrollments').insert({
     user_id: grant.userId,
     course_id: grant.courseId,
     paper_id: grant.paperId,
@@ -191,6 +221,7 @@ export async function applyEnrollmentGrant(
     stripe_payment_id: grant.stripePaymentId,
     last_event_at: eventCreatedAt ?? null,
   });
+  must(error, 'enrollments insert');
 }
 
 /**
@@ -208,10 +239,11 @@ export async function revokeEnrollmentsByPayment(
   // Stamp last_event_at so a later-arriving OLDER grant event can't re-activate
   // this enrollment via the monotonicity guard (audit P0-1). Refund/dispute
   // events always post AFTER the grant, so this is the newer event.
-  await admin
+  const { error } = await admin
     .from('enrollments')
     .update({ active: false, last_event_at: eventCreatedAt ?? null })
     .eq('stripe_payment_id', paymentIntentId);
+  must(error, 'enrollments revoke');
 }
 
 /**
@@ -229,7 +261,7 @@ export async function revokeSubscriptionByCustomer(
   const admin = createAdminClient();
   // Stamp last_event_at so a stale subscription.updated(active) retry that is
   // OLDER than this revoke can't flip the row back to active (audit P0-1).
-  await admin
+  const { error } = await admin
     .from('subscriptions')
     .update({
       status: 'canceled',
@@ -238,6 +270,7 @@ export async function revokeSubscriptionByCustomer(
     })
     .eq('stripe_customer_id', stripeCustomerId)
     .in('status', ['active', 'trialing', 'past_due']);
+  must(error, 'subscriptions revoke');
 }
 
 /**
@@ -251,17 +284,19 @@ export async function syncAccessWindowToExamDate(
   examDate: string | null,
 ): Promise<void> {
   const admin = createAdminClient();
-  const { data: enrollments } = await admin
+  const { data: enrollments, error: lookupError } = await admin
     .from('enrollments')
     .select('id, granted_at')
     .eq('user_id', userId)
     .eq('active', true);
+  must(lookupError, 'enrollments window lookup');
   if (!enrollments || enrollments.length === 0) return;
 
   const exam = examDate ? new Date(`${examDate}T00:00:00Z`) : null;
   for (const e of enrollments) {
     const grantedAt = e.granted_at ? new Date(e.granted_at) : new Date();
     const expiresAt = computeAccessExpiry(grantedAt, exam).toISOString();
-    await admin.from('enrollments').update({ expires_at: expiresAt }).eq('id', e.id);
+    const { error } = await admin.from('enrollments').update({ expires_at: expiresAt }).eq('id', e.id);
+    must(error, 'enrollments expiry update');
   }
 }

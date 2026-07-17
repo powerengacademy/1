@@ -6,7 +6,7 @@ import { createClient, getCachedUser } from '@/lib/supabase/server';
 import { reportServerError } from '@/lib/monitoring/report';
 import { gradeExam, updateMastery } from '@/modules/practice';
 import { persistExamSubmission, intakeReviewCard } from '@/modules/practice/persistence-db';
-import { selectRows, upsertRows } from '@/modules/auth/db';
+import { selectRowsStrict, upsertRows } from '@/modules/auth/db';
 import { loadMockPaperPools } from '@/modules/learning/data';
 import { loadAccessForPaper } from '@/modules/payments/access';
 
@@ -89,7 +89,12 @@ export async function POST(request: Request) {
     );
 
     const selectedByQuestion = new Map(submission.answers.map((a) => [a.questionId, a.selectedIndex]));
-    const masteryRows = await selectRows(supabase, 'mastery', { eq: { column: 'user_id', value: user.id } });
+    // STRICT read scoped to the touched topics — a failed read aborts the fold
+    // (caught below) instead of seeding every topic's score at 0.
+    const masteryRows = await selectRowsStrict(supabase, 'mastery', {
+      eq: { column: 'user_id', value: user.id },
+      in: { column: 'topic_id', values: [...new Set(examQuestions.map((q) => q.topicId))] },
+    });
     const working = new Map<string, { score: number; attempts: number }>();
     for (const q of examQuestions) {
       if (!working.has(q.topicId)) {
@@ -113,8 +118,9 @@ export async function POST(request: Request) {
       updated_at: now,
     }));
     if (ups.length > 0) await upsertRows(supabase, 'mastery', ups, { onConflict: 'user_id,topic_id' });
-  } catch {
-    // Result still returns even if persistence hiccups.
+  } catch (e) {
+    // Result still returns even if persistence hiccups — but log it, never silent.
+    reportServerError(e, { boundary: 'api/learning/mock-exam/grade', stage: 'persist' });
   }
 
   return NextResponse.json({ result, answerKey, explanations });

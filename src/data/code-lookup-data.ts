@@ -375,6 +375,12 @@ const pipeWallThicknessFormula: CodeLookupEntry = {
     'Add mill tolerance (typically +12.5%) and any corrosion/erosion allowance to t to get the specified nominal wall thickness. Always verify the current edition of B31.1 for applicable S and y values for the specific material and temperature.',
 };
 
+// AUDIT NOTE (2026-07-17): this entry previously shipped the formula INVERTED
+// as `W = (A · P) / 51.45` — a safety-critical error caught in audit. The
+// canonical source form of Napier's rule for saturated steam is W = A·P/70 in
+// lb/s; converting to lb/hr gives W = (3600/70)·A·P ≈ 51.43·A·P, conventionally
+// written with the constant 51.45. The constant is a MULTIPLIER: W = 51.45·A·P
+// (W in lb/hr, A in in², P in psia). Never divide by it.
 const napierSafetyValveFormula: CodeLookupEntry = {
   kind: 'formula',
   id: 'napier-safety-valve',
@@ -392,12 +398,12 @@ const napierSafetyValveFormula: CodeLookupEntry = {
     'capacity',
     'sizing',
   ],
-  formula: 'W = (A · P) / 51.45',
+  formula: 'W = 51.45 · A · P',
   variables: [
     { symbol: 'W', description: 'Theoretical steam flow capacity', units: 'lb/hr' },
     { symbol: 'A', description: 'Valve nozzle throat (curtain) area', units: 'in²' },
     { symbol: 'P', description: 'Absolute relieving pressure (set pressure + overpressure + 14.7)', units: 'psia' },
-    { symbol: '51.45', description: 'Napier constant (empirical, for saturated steam)', units: 'dimensionless' },
+    { symbol: '51.45', description: 'Napier constant — the empirical multiplier for saturated steam (A·P/70 lb/s expressed per hour: 3600/70 ≈ 51.45)', units: 'dimensionless' },
   ],
   notes:
     "Napier's rule is an approximation for saturated steam only. Actual rated capacity is derated by a coefficient of discharge (typically 0.90 per ASME) from theoretical. For SI-unit problems, use the valve's ASME-rated capacity in kg/hr directly.",

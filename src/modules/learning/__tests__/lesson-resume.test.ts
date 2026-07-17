@@ -315,6 +315,27 @@ describe('repairToCurrentFlow (never reset a learner — clamp, do not discard)'
     expect(repairToCurrentFlow(p, empty)).toEqual(pos({ phase: 'teach', stepIndex: 3 }));
   });
 
+  it('the empty-pool clamp is GENERAL: both pools emptied zeroes a stale mastery cursor too, not just practiceIndex', () => {
+    // A mastery cursor can be nonzero on a practice-phase position via the
+    // step-rail review nav (jump back to practice keeps masteryIndex). Both
+    // pools are gone — every question cursor must clamp to 0.
+    const empty: ResumableFlowShape = { ...flow, practiceCount: 0, masteryCount: 0 };
+    const p = pos({ phase: 'practice', practiceIndex: 1, masteryIndex: 5 });
+    expect(repairToCurrentFlow(p, empty)).toEqual(pos({ phase: 'teach', stepIndex: 3 }));
+  });
+
+  it('mastery pool emptied (practice intact) falls back to teach and clamps the carried practice cursor into the CURRENT pool', () => {
+    // The learner finished an 8-question practice pool (cursor 7) and was in
+    // mastery; an edit empties mastery and shrinks practice to 2. The stale
+    // cursor 7 must clamp to 1 — the runner indexes practiceQs with it when
+    // the learner re-advances, and out-of-range would skip practice entirely.
+    const noMastery: ResumableFlowShape = { ...flow, practiceCount: 2, masteryCount: 0 };
+    const p = pos({ phase: 'mastery', masteryIndex: 4, practiceIndex: 7 });
+    expect(repairToCurrentFlow(p, noMastery)).toEqual(
+      pos({ phase: 'teach', stepIndex: 3, practiceIndex: 1 }),
+    );
+  });
+
   it('a shrunk mastery pool clamps to the last available mastery question', () => {
     const p = pos({ phase: 'mastery', masteryIndex: 2 });
     expect(repairToCurrentFlow(p, flow)).toEqual(pos({ phase: 'mastery', masteryIndex: 1 }));

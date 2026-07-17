@@ -169,6 +169,16 @@ export function matchesCurrentFlow(position: PersistedPhase, flow: ResumableFlow
 }
 
 /**
+ * The general pool clamp: an index into an EMPTIED pool is meaningless and
+ * clamps to 0; an index past the end of a SHRUNK pool clamps to the last
+ * slot; an in-range index is preserved. Every cursor a repair carries across
+ * phases goes through this — never a special case per pool.
+ */
+function clampIndex(index: number, count: number): number {
+  return count > 0 ? Math.min(index, count - 1) : 0;
+}
+
+/**
  * Product decision after a live incident (a content edit reset a learner
  * mid-lesson): a saved position must NEVER be thrown away outright. When
  * `matchesCurrentFlow` says the phase-appropriate slot no longer exists,
@@ -177,6 +187,12 @@ export function matchesCurrentFlow(position: PersistedPhase, flow: ResumableFlow
  * they're just never dropped into a check with no preceding teach content.
  * Returns the position unchanged when it already matches. Only a lesson with
  * literally zero teach steps (no content at all) falls back to orient.
+ *
+ * Cursor invariants on a repaired result: any question cursor pointing into
+ * an emptied pool clamps to 0 (never a stale value the runner would index
+ * with); a phase-moving repair starts the ENTERED phase's cursor clean at 0;
+ * a completed earlier phase's cursor is clamped into the CURRENT pool so
+ * already-earned progress survives without ever pointing out of range.
  */
 export function repairToCurrentFlow(
   position: PersistedPhase,
@@ -196,19 +212,30 @@ export function repairToCurrentFlow(
     case 'practice': {
       if (position.practiceIndex < flow.practiceCount) return position;
       if (flow.practiceCount > 0) return { ...position, practiceIndex: flow.practiceCount - 1 };
-      // Moving to a different phase — its own cursor(s) start clean rather
-      // than carrying over a now-meaningless stale practiceIndex.
+      // The practice pool is EMPTY — its cursor clamps to 0, and the entered
+      // phase's own cursor starts clean rather than carrying anything stale.
       if (flow.masteryCount > 0) return { ...position, phase: 'mastery', practiceIndex: 0, masteryIndex: 0 };
+      // Both pools empty — every question cursor clamps to 0.
       return repairToCurrentFlow(
-        { ...position, phase: 'teach', practiceIndex: 0, stepIndex: flow.steps.length - 1 },
+        { ...position, phase: 'teach', practiceIndex: 0, masteryIndex: 0, stepIndex: flow.steps.length - 1 },
         flow,
       );
     }
     case 'mastery': {
       if (position.masteryIndex < flow.masteryCount) return position;
       if (flow.masteryCount > 0) return { ...position, masteryIndex: flow.masteryCount - 1 };
+      // The mastery pool is EMPTY — its cursor clamps to 0. The practice
+      // cursor is already-earned progress: clamp it into the CURRENT pool
+      // (the runner indexes practiceQs with it if the learner re-advances;
+      // an out-of-range stale value would silently skip practice entirely).
       return repairToCurrentFlow(
-        { ...position, phase: 'teach', masteryIndex: 0, stepIndex: flow.steps.length - 1 },
+        {
+          ...position,
+          phase: 'teach',
+          masteryIndex: 0,
+          practiceIndex: clampIndex(position.practiceIndex, flow.practiceCount),
+          stepIndex: flow.steps.length - 1,
+        },
         flow,
       );
     }
