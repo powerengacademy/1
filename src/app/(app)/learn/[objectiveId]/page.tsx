@@ -2,7 +2,8 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { Breadcrumb, Callout } from '@/components/ui';
 import { buildBreadcrumb } from '@/modules/catalog/labels';
-import { loadGuidedLesson } from '@/modules/learning/data';
+import { getLearningOverview, loadGuidedLesson } from '@/modules/learning/data';
+import { nextObjectiveOnPath, type NextObjectiveLink } from '@/modules/learning/lesson-flow';
 import { getProfile } from '@/modules/auth';
 import { LessonRunner } from '@/modules/learning/components/lesson-runner';
 import { LessonReader } from '@/modules/learning/components/lesson-reader';
@@ -37,13 +38,20 @@ export default async function ObjectiveLessonPage({
   params: { objectiveId: string };
   searchParams: { mode?: string; jump?: string };
 }) {
-  const [view, firstLessonBegun, profile, objectiveMastery, savedPosition] = await Promise.all([
-    loadGuidedLesson(params.objectiveId),
-    getFirstLessonBegun(),
-    getProfile(),
-    getObjectiveMastery(params.objectiveId),
-    getSavedLessonPosition(params.objectiveId),
-  ]);
+  const modeParam = searchParams.mode;
+  const mode: LessonMode =
+    modeParam === 'read' ? 'read' : modeParam === 'cards' ? 'cards' : 'learn';
+
+  const [view, firstLessonBegun, profile, objectiveMastery, savedPosition, nextObjective] =
+    await Promise.all([
+      loadGuidedLesson(params.objectiveId),
+      getFirstLessonBegun(),
+      getProfile(),
+      getObjectiveMastery(params.objectiveId),
+      getSavedLessonPosition(params.objectiveId),
+      // Only the guided runner's done card chains — skip the path load elsewhere.
+      mode === 'learn' ? getNextObjectiveOnPath(params.objectiveId) : Promise.resolve(null),
+    ]);
   if (!view) notFound();
 
   // Lesson entitlement gate (mirrors exam/page.tsx). Preview objectives are a free
@@ -81,9 +89,6 @@ export default async function ObjectiveLessonPage({
     }
   }
 
-  const modeParam = searchParams.mode;
-  const mode: LessonMode =
-    modeParam === 'read' ? 'read' : modeParam === 'cards' ? 'cards' : 'learn';
   // From the Read view's "Prove it" CTA — skip straight to guided practice
   // instead of restarting the lesson at orient (see lesson-reader.tsx).
   const jumpToPhase = searchParams.jump === 'practice' ? 'practice' : undefined;
@@ -152,6 +157,7 @@ export default async function ObjectiveLessonPage({
           examMarks={view.examMarks}
           serverPosition={savedPosition}
           jumpToPhase={jumpToPhase}
+          nextObjective={nextObjective}
         />
       )}
     </article>
@@ -172,6 +178,26 @@ async function getFirstLessonBegun(): Promise<boolean> {
     return data?.first_lesson_begun ?? false;
   } catch {
     return true;
+  }
+}
+
+/**
+ * The learner's NEXT objective after this one, in the EXACT order the learn
+ * map renders their path: getLearningOverview() builds the same
+ * buildLearningPath result the map consumes (papers grouped by code, sections
+ * and objectives by sort order, scoped to entitlement + focus), and
+ * nextObjectiveOnPath picks the first not-yet-mastered servable objective
+ * after the current one (else the next servable in sequence, else null).
+ * Null (end of path / signed-out / objective off the learner's path) keeps
+ * the done card's single "Back to your path" action. Best-effort: a load
+ * failure only costs the chaining CTA, never the lesson.
+ */
+async function getNextObjectiveOnPath(objectiveId: string): Promise<NextObjectiveLink | null> {
+  try {
+    const overview = await getLearningOverview();
+    return nextObjectiveOnPath(overview.path, objectiveId);
+  } catch {
+    return null;
   }
 }
 

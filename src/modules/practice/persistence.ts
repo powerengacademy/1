@@ -3,6 +3,7 @@
 import { isSupabaseConfigured } from '@/lib/env';
 import { createClient, getCachedUser } from '@/lib/supabase/server';
 import { reportServerError } from '@/lib/monitoring/report';
+import { captureServerEventLazy } from '@/lib/analytics/capture-lazy';
 import type { SrsGrade } from '@/contracts';
 import {
   floorMasteryOnLessonPass,
@@ -40,13 +41,22 @@ export async function recordPracticeAnswer(
   if (!user) return { ok: false, sessionExpired: true };
   try {
     const supabase = createClient();
-    const { masteryScore, certainWrong } = await persistPracticeAnswer(
+    const { masteryScore, certainWrong, correct } = await persistPracticeAnswer(
       supabase,
       user.id,
       input,
       new Date().toISOString(),
       await userToday(supabase, user.id),
     );
+    // Server-authoritative engagement telemetry: emitted HERE, from the path
+    // that persisted the attempt row, so the founder's activation math can't be
+    // forged by a scripted client (the /api/analytics bridge drops this event).
+    // captureServerEventLazy is total (never throws) — it can't fail the save.
+    await captureServerEventLazy({
+      event: 'practice_answered',
+      userId: user.id,
+      props: { correct, topicId: input.topicId },
+    });
     return { ok: true, masteryScore, certainWrong };
   } catch (e) {
     // The db helpers throw on any postgrest { error } (they never reject on
@@ -97,6 +107,12 @@ export async function checkPracticeAnswer(
       new Date().toISOString(),
       await userToday(supabase, user.id),
     );
+    // Server-authoritative practice_answered — see recordPracticeAnswer.
+    await captureServerEventLazy({
+      event: 'practice_answered',
+      userId: user.id,
+      props: { correct: r.correct, topicId: input.topicId },
+    });
     return {
       ok: true,
       correct: r.correct,
@@ -186,6 +202,22 @@ export async function recordLessonMastered(
         nowIso,
       );
     }
+    // Server-authoritative engagement telemetry, emitted from the ONE server
+    // path that knows a mastery-gate pass happened (this action floors the
+    // mastery row). Passing the gate is both "crossed the mastery gate"
+    // (mastery_passed) and "finished the lesson" (lesson_completed), so emit
+    // both — the /api/analytics bridge now drops client copies of either.
+    // captureServerEventLazy is total (never throws) — it can't fail the save.
+    await captureServerEventLazy({
+      event: 'mastery_passed',
+      userId: user.id,
+      props: { topicId: input.topicId },
+    });
+    await captureServerEventLazy({
+      event: 'lesson_completed',
+      userId: user.id,
+      props: { topicId: input.topicId },
+    });
     return { ok: true };
   } catch (e) {
     reportServerError(e, { boundary: 'practice/recordLessonMastered' });

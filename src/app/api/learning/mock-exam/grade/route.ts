@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
-import { ExamSubmission, type Question } from '@/contracts';
+import { ExamSubmission } from '@/contracts';
 import { isSupabaseConfigured } from '@/lib/env';
 import { createClient, getCachedUser } from '@/lib/supabase/server';
 import { reportServerError } from '@/lib/monitoring/report';
@@ -12,7 +12,7 @@ import {
   isDuplicateExamAttempt,
   loadStoredExamResult,
 } from '@/modules/practice/exam-fold';
-import { loadMockPaperPools } from '@/modules/learning/data';
+import { loadPaperGradingPool } from '@/modules/learning/data';
 import { entitlementsUnavailableResponse, loadPaperAccessGate } from '@/modules/payments/access';
 import { enforceRateLimit } from '@/lib/security/rate-limit';
 import { heldResponse } from '@/lib/security/account-integrity';
@@ -20,11 +20,13 @@ import { loadUserTimeZone } from '@/modules/auth/timezone';
 import { resolveUserTimeZone, todayInTimeZone } from '@/lib/dates';
 
 /**
- * Grade a MOCK paper. Uses the SAME content gate as mock assembly
- * (loadMockPaperPools) so a draft-mode mock grades against the pool it was built
- * from — never the production-only loadQuestions filter. Records a per-paper
- * attempt (paper_id set) that the readiness model counts as a timed mock, and
- * updates per-objective mastery from the actual answers.
+ * Grade a MOCK paper. Fetches ONLY the submitted question ids, scoped to this
+ * paper's objectives (loadPaperGradingPool) — never the paper's whole bank per
+ * submission. Uses the SAME content gate as mock assembly so a draft-mode mock
+ * grades against the pool it was built from — never the production-only
+ * loadQuestions filter. Records a per-paper attempt (paper_id set) that the
+ * readiness model counts as a timed mock, and updates per-objective mastery
+ * from the actual answers.
  */
 const Body = z.object({
   examAttemptId: z.string().uuid(),
@@ -63,7 +65,13 @@ export async function POST(request: Request) {
   }
 
   try {
-  const pool = await loadMockPaperPools(paperId);
+  // Only the submitted ids resolve — and only when they belong to this paper's
+  // objectives, so the answer-key response can never cross the per-paper
+  // entitlement boundary (same set the old whole-bank intersection produced).
+  const pool = await loadPaperGradingPool(
+    paperId,
+    submission.answers.map((a) => a.questionId),
+  );
   if (!pool) return NextResponse.json({ error: 'not_found' }, { status: 404 });
   // 'unknown' = the entitlement read failed — 503 + retry, never a 402 that
   // paywalls a possibly-paying learner mid-exam (audit: entitlement unknown-state).
@@ -73,9 +81,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'payment_required' }, { status: 402 });
   }
 
-  const all: Question[] = pool.pools.flatMap((p) => p.questions);
-  const submittedIds = new Set(submission.answers.map((a) => a.questionId));
-  const examQuestions = all.filter((q) => submittedIds.has(q.id));
+  const examQuestions = pool.questions;
   if (examQuestions.length === 0) return NextResponse.json({ error: 'no_questions' }, { status: 400 });
 
   // Client durationSeconds is ADVISORY: clamp to this paper's time limit —

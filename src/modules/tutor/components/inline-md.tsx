@@ -22,8 +22,37 @@ import { renderToString } from 'katex';
 
 const INLINE = /\$\$([\s\S]+?)\$\$|\*\*([^*]+?)\*\*|`([^`\n]+?)`|\*([^*\n]+?)\*/g;
 
+/**
+ * Bounded LRU memo for KaTeX output. renderToString is by far the most
+ * expensive step in this renderer, and the same expressions recur across a
+ * session (the model restates the governing formula while teaching; the
+ * streaming bubble re-parses its whole content on every flush). A Map keeps
+ * insertion order, so refreshing an entry on hit (delete + set) and evicting
+ * the first key on overflow gives least-recently-used behavior for free.
+ * 128 entries of KaTeX html (~1-5 KB each) keeps the cache well under ~1 MB.
+ */
+const MATH_CACHE_MAX = 128;
+const mathCache = new Map<string, string>();
+
+function katexHtml(latex: string): string {
+  const cached = mathCache.get(latex);
+  if (cached !== undefined) {
+    // Refresh recency so a formula in active use never falls off the end.
+    mathCache.delete(latex);
+    mathCache.set(latex, cached);
+    return cached;
+  }
+  const html = renderToString(latex, { throwOnError: false, displayMode: true });
+  mathCache.set(latex, html);
+  if (mathCache.size > MATH_CACHE_MAX) {
+    const oldest = mathCache.keys().next().value;
+    if (oldest !== undefined) mathCache.delete(oldest);
+  }
+  return html;
+}
+
 function renderMath(latex: string, key: number): React.ReactNode {
-  const html = renderToString(latex.trim(), { throwOnError: false, displayMode: true });
+  const html = katexHtml(latex.trim());
   // eslint-disable-next-line react/no-danger -- katex.renderToString output only, `trust` left at its safe default (false)
   return <span key={key} className="my-1 block overflow-x-auto" dangerouslySetInnerHTML={{ __html: html }} />;
 }

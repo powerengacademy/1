@@ -13,7 +13,7 @@ import {
   loadStoredExamResult,
 } from '@/modules/practice/exam-fold';
 import { selectRows } from '@/modules/auth/db';
-import { loadSectionExamPool } from '@/modules/learning/data';
+import { loadSectionGradingPool } from '@/modules/learning/data';
 import { entitlementsUnavailableResponse, loadAnyAccessGate } from '@/modules/payments/access';
 import { enforceRateLimit } from '@/lib/security/rate-limit';
 import { heldResponse } from '@/lib/security/account-integrity';
@@ -76,11 +76,16 @@ export async function POST(request: Request) {
   }
 
   try {
-  const pool = await loadSectionExamPool(sectionId);
+  // Only the submitted ids resolve — scoped to this section's objectives, never
+  // the section's whole pool re-fetched per submission (same set the old
+  // pool-intersection produced, without the wholesale transfer).
+  const pool = await loadSectionGradingPool(
+    sectionId,
+    submission.answers.map((a) => a.questionId),
+  );
   if (!pool) return NextResponse.json({ error: 'not_found' }, { status: 404 });
 
-  const submittedIds = new Set(submission.answers.map((a) => a.questionId));
-  const examQuestions = pool.questions.filter((q) => submittedIds.has(q.id));
+  const examQuestions = pool.questions;
   if (examQuestions.length === 0) return NextResponse.json({ error: 'no_questions' }, { status: 400 });
 
   // Client durationSeconds is ADVISORY: clamp to this chapter's time limit —

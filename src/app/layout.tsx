@@ -7,9 +7,10 @@ import { siteUrl } from '@/modules/marketing';
 import { Toaster } from '@/components/ui';
 import { AnalyticsProvider } from './analytics-provider';
 import './globals.css';
-// KaTeX styles for math rendering in lesson content ($…$ / $$…$$). Loaded app-wide
-// so both the in-app lesson runner and the public lesson preview render stacked math.
-import 'katex/dist/katex.min.css';
+// NOTE: katex.min.css is intentionally NOT imported here. Math renders only in the
+// (app) group (lesson runner/reader, tutor, practice sheet) and the public lesson
+// preview — the stylesheet is imported at those boundaries so marketing/auth/
+// onboarding visitors never download it.
 
 // Display headings: Archivo (nameplate grotesque) — keeps the --font-serif var name
 // so no component rewires; it is now a sans, not a serif.

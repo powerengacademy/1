@@ -1,12 +1,19 @@
 import { createClient, getCachedUser } from '@/lib/supabase/server';
 import { isSupabaseConfigured } from '@/lib/env';
 import { dayDiff, resolveUserTimeZone, todayInTimeZone } from '@/lib/dates';
-import type { Database } from '@/lib/supabase/database.types';
 import type { ClassLevel, LearnerState, NextAction, Profile, StudyDay } from '@/contracts';
 import { CLASS_LEVELS } from '@/contracts';
 import { reportServerError } from '@/lib/monitoring/report';
-import { loadQuestionsByIds } from '@/modules/practice/data/questions';
-import { mapMastery, mapProfile, mapStudyDay, mapTopic } from './mappers';
+import { getProfile } from '@/modules/auth';
+import { filterServableQuestionIds } from '@/modules/practice/data/questions';
+import {
+  readCourseTopics,
+  readMastery,
+  readPublishedCourse,
+  readSrsSchedule,
+  readSubmittedExams,
+} from '@/modules/learning/learner-reads';
+import { mapMastery, mapStudyDay, mapTopic } from './mappers';
 import { joinTopicMastery, summarizeMastery, weakestFirst, type TopicMastery } from './mastery';
 import { computeStreak, type StreakInfo } from './streak';
 import { buildStudyPlan, type StudyPlan } from './study-plan';
@@ -62,8 +69,6 @@ export interface DashboardData {
  * between the two so a 15-question chapter exam can never masquerade as a sim.
  */
 const FULL_SIM_MIN_QUESTIONS = 40;
-
-type SrsCardDueRow = { question_id: string };
 
 type ExamAttemptStatRow = {
   score: number | null;
@@ -162,13 +167,10 @@ export async function getDashboardData(): Promise<DashboardData> {
 async function loadLiveDashboard(userId: string): Promise<DashboardData> {
   const supabase = createClient();
 
-  // Profile (may not exist yet for a fresh signup).
-  const { data: profileRow } = await supabase
-    .from('profiles')
-    .select('*')
-    .eq('id', userId)
-    .maybeSingle();
-  const profile = profileRow ? mapProfile(profileRow) : null;
+  // Profile (may not exist yet for a fresh signup) — auth's request-memoized
+  // getProfile, so /dashboard's parallel getLearningOverview shares the SAME
+  // profiles read instead of each loader issuing its own.
+  const profile = await getProfile();
 
   // The learner's own calendar day — the reference for the streak, "due today"
   // counts, and the study plan (UTC until their client syncs a timezone).
@@ -177,56 +179,32 @@ async function loadLiveDashboard(userId: string): Promise<DashboardData> {
   const targetClass = resolveTargetClass(profile);
 
   // Course for the target class -> its topics define the syllabus mastery wall.
-  // Note: filtering an enum column by a non-literal value widens supabase-js's
-  // inferred row type to `never`, so we re-assert the (correct) selected shape.
-  const courseRes = await supabase
-    .from('courses')
-    .select('id')
-    .eq('class_level', targetClass)
-    .eq('status', 'published')
-    .order('sort_order', { ascending: true })
-    .limit(1)
-    .maybeSingle();
-  const courseRow = courseRes.data as { id: string } | null;
+  // Shared request-memoized reader (learner-reads) — getLearningOverview
+  // resolves the same course in the same request.
+  const course = await readPublishedCourse(targetClass);
 
   // Topics for the target course — OBJECTIVES ONLY (parent_topic_id IS NOT NULL).
   // Section-parent rows have no mastery rows; including them dilutes averages and
-  // inflates the denominator. (ALIGNMENT_SPEC §1: "filter to objectives".)
-  const courseId = courseRow?.id ?? null;
-  const topicRows: Database['public']['Tables']['topics']['Row'][] = [];
-  if (courseId) {
-    const { data } = await supabase
-      .from('topics')
-      .select('*')
-      .eq('course_id', courseId)
-      .not('parent_topic_id', 'is', null) // objectives only — exclude section parents
-      .order('sort_order', { ascending: true });
-    if (data) topicRows.push(...data);
-  }
+  // inflates the denominator. (ALIGNMENT_SPEC §1: "filter to objectives".) The
+  // shared reader returns ALL topic rows once per request; filter in memory.
+  const courseId = course?.id ?? null;
+  const topicRows = courseId
+    ? (await readCourseTopics(courseId)).filter((t) => t.parent_topic_id !== null)
+    : [];
 
-  // Fetch the learner's rows in parallel.
-  const [masteryRes, studyDaysRes, examRes, srsRes, diagRes] = await Promise.all([
-    supabase.from('mastery').select('*').eq('user_id', userId),
+  // Fetch the learner's rows in parallel. mastery / exam_attempts / srs_cards go
+  // through the request-memoized shared readers so this page's parallel
+  // getLearningOverview call reuses the same single fetch per table.
+  const [masteryRows, studyDaysRes, examRows, srsRows, diagRes] = await Promise.all([
+    readMastery(userId),
     supabase
       .from('study_days')
       .select('*')
       .eq('user_id', userId)
       .order('day', { ascending: false })
       .limit(400),
-    supabase
-      .from('exam_attempts')
-      .select('score, paper_id, total_questions, duration_seconds')
-      .eq('user_id', userId)
-      .eq('status', 'submitted'),
-    // Fetch question_id (not a head:true count) so the count below can exclude
-    // cards whose question was retired by a content promotion — otherwise this
-    // number silently drifts from what loadDueQueue() actually shows on /review,
-    // which already skips those same cards (practice/data/srs.ts).
-    supabase
-      .from('srs_cards')
-      .select('question_id')
-      .eq('user_id', userId)
-      .lte('due_date', today),
+    readSubmittedExams(userId),
+    readSrsSchedule(userId),
     supabase
       .from('attempts')
       .select('id', { count: 'exact', head: true })
@@ -236,7 +214,7 @@ async function loadLiveDashboard(userId: string): Promise<DashboardData> {
   ]);
 
   const topics = topicRows.map(mapTopic);
-  const mastery = (masteryRes.data ?? []).map(mapMastery);
+  const mastery = masteryRows.map(mapMastery);
   const studyDays = (studyDaysRes.data ?? []).map(mapStudyDay);
 
   const joined = joinTopicMastery(topics, mastery);
@@ -248,7 +226,7 @@ async function loadLiveDashboard(userId: string): Promise<DashboardData> {
   // paper_id null. isFullTimedSimulation keeps this aligned with the readiness
   // model's notion of a qualifying timed mock (per-paper, timed) while also
   // admitting the course-level full sim.
-  const simScores = ((examRes.data ?? []) as ExamAttemptStatRow[])
+  const simScores = (examRows as ExamAttemptStatRow[])
     .filter(isFullTimedSimulation)
     .map((r) => r.score)
     .filter((s): s is number => typeof s === 'number');
@@ -261,9 +239,11 @@ async function loadLiveDashboard(userId: string): Promise<DashboardData> {
   // Resolve by id (content-gated) rather than trusting the raw row count — a
   // card whose question was retired by a content promotion resolves to nothing
   // here, exactly like loadDueQueue() skips it on /review (practice/data/srs.ts).
-  const dueQuestionIds = ((srsRes.data ?? []) as SrsCardDueRow[]).map((r) => r.question_id);
-  const servableDueQuestions = await loadQuestionsByIds(dueQuestionIds);
-  const dueReviewCount = servableDueQuestions.length;
+  // The shared schedule read returns EVERY card (question_id + due_date only);
+  // the due cut happens here in the learner's own calendar day, and the servable
+  // check is an id-only projection — never full question rows just to count.
+  const dueQuestionIds = srsRows.filter((r) => r.due_date <= today).map((r) => r.question_id);
+  const dueReviewCount = (await filterServableQuestionIds(dueQuestionIds)).size;
   // Diagnostic counts as done if there are diagnostic attempts OR any mastery recorded.
   const hasCompletedDiagnostic =
     Boolean(profile?.onboardedAt) || (diagRes.count ?? 0) > 0 || mastery.length > 0;

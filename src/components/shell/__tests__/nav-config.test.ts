@@ -5,7 +5,9 @@ import {
   BOTTOM_NAV_MORE,
   BOTTOM_NAV_PRIMARY,
   MARKETING_NAV,
+  formatBadgeCount,
   navForTier,
+  withBadge,
   type NavItem,
 } from '../nav-config';
 import { NAV_ICONS } from '../nav-icons';
@@ -164,5 +166,52 @@ describe('navForTier — plan-aware navigation', () => {
         for (const value of Object.values(item)) expect(typeof value).not.toBe('function');
       }
     }
+  });
+});
+
+/**
+ * The Review due-count badge (UX loop-closure #2): AppShell threads the SRS due
+ * count onto the Review tile via withBadge. It must never mutate the canonical
+ * config, never badge a locked tile, and stay serializable.
+ */
+describe('withBadge / formatBadgeCount — the Review due-count pill', () => {
+  it('attaches the count to the matching href only', () => {
+    const nav = navForTier('full');
+    const badged = withBadge(nav.primary, '/review', 7);
+    expect(badged.find((i) => i.href === '/review')?.badgeCount).toBe(7);
+    for (const item of badged.filter((i) => i.href !== '/review')) {
+      expect(item.badgeCount).toBeUndefined();
+    }
+  });
+
+  it('never mutates the canonical items (returns fresh arrays)', () => {
+    const nav = navForTier('full');
+    withBadge(nav.primary, '/review', 12);
+    expect(nav.primary.find((i) => i.href === '/review')?.badgeCount).toBeUndefined();
+  });
+
+  it('is a no-op for 0 / null / undefined counts (nav renders identically)', () => {
+    const nav = navForTier('full');
+    expect(withBadge(nav.primary, '/review', 0)).toEqual(nav.primary);
+    expect(withBadge(nav.primary, '/review', null)).toEqual(nav.primary);
+    expect(withBadge(nav.primary, '/review', undefined)).toEqual(nav.primary);
+  });
+
+  it('never badges a LOCKED destination (no due-count nag behind an upgrade wall)', () => {
+    const nav = navForTier('free'); // Review is locked on the free tier
+    const badged = withBadge(nav.primary, '/review', 5);
+    expect(badged.find((i) => i.href === '/review')?.badgeCount).toBeUndefined();
+  });
+
+  it('badged items still round-trip the server→client boundary', () => {
+    const badged = withBadge(navForTier('full').primary, '/review', 42);
+    expect(JSON.parse(JSON.stringify(badged))).toEqual(badged);
+  });
+
+  it('caps the display at 99+', () => {
+    expect(formatBadgeCount(1)).toBe('1');
+    expect(formatBadgeCount(99)).toBe('99');
+    expect(formatBadgeCount(100)).toBe('99+');
+    expect(formatBadgeCount(1234)).toBe('99+');
   });
 });

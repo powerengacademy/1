@@ -625,6 +625,56 @@ export function teachChunkCount(flow: LessonFlow): number {
   return flow.steps.filter((s): s is TeachStep => s.type === 'teach').length;
 }
 
+/** The done card's chaining link: where the learner goes NEXT on their path. */
+export interface NextObjectiveLink {
+  objectiveId: string;
+  title: string;
+  href: string;
+}
+
+/** The structural slice of the learn map's path this helper needs (satisfied by
+ *  buildLearningPath's LearningPath — no import, so no coupling to path.ts). */
+interface PathLike {
+  sections: ReadonlyArray<{
+    objectives: ReadonlyArray<{
+      objectiveId: string;
+      title: string;
+      /** Raw-mastery band ('solid' = mastered on the map). */
+      band: string;
+      servable: boolean;
+    }>;
+  }>;
+}
+
+/**
+ * The learner's next objective AFTER `currentObjectiveId`, in the EXACT order
+ * the learn map renders the path (buildLearningPath: papers grouped by code,
+ * sections by sort order, objectives by sort order — the caller passes that
+ * already-built path, so this can never disagree with the map).
+ *
+ * Preference: the first not-yet-mastered (raw band != 'solid') servable
+ * objective after the current one; else the next servable objective in
+ * sequence (revisiting a mastered one is still forward motion); else null —
+ * end of the path, current objective not on it, or signed-out — and the done
+ * card keeps its single "Back to your path" action. Non-servable objectives
+ * are never offered: their lesson page is a "being prepared" dead end.
+ */
+export function nextObjectiveOnPath(
+  path: PathLike,
+  currentObjectiveId: string,
+): NextObjectiveLink | null {
+  const flat = path.sections.flatMap((s) => s.objectives);
+  const idx = flat.findIndex((o) => o.objectiveId === currentObjectiveId);
+  if (idx === -1) return null;
+  const after = flat.slice(idx + 1);
+  const pick =
+    after.find((o) => o.servable && o.band !== 'solid') ??
+    after.find((o) => o.servable) ??
+    null;
+  if (!pick) return null;
+  return { objectiveId: pick.objectiveId, title: pick.title, href: `/learn/${pick.objectiveId}` };
+}
+
 /**
  * A FRESH mastery set for "Try the mastery check again". The original
  * masteryQuestionIds are a fixed slice at build time, so a naive retry replays

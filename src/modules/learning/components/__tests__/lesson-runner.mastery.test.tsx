@@ -161,6 +161,10 @@ describe('LessonRunner — completion reflects ACTUAL performance', () => {
     await user.click(screen.getByRole('button', { name: /let.*get into it/i }));
     // Guided practice answered WRONG.
     await answerQuestion(user, q2, wrongIndex(q2), /check answer/i, /to the mastery check/i);
+    // The miss triggers the clean-up round (one fresh shot, reshuffled options).
+    // Missing it AGAIN moves on — and REPLACES the earlier grade (no double count).
+    expect(screen.getByText(/clean up your misses/i)).toBeInTheDocument();
+    await answerQuestion(user, q2, wrongIndex(q2), /check answer/i, /to the mastery check/i, 1);
     // The single mastery question answered RIGHT.
     await answerQuestion(user, q1, q1.answerIndex, /check answer/i, /see result/i);
 

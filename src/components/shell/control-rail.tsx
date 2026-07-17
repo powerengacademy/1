@@ -8,7 +8,7 @@ import { ArrowUpRight, Lock, PanelLeft, PanelLeftClose, Search } from 'lucide-re
 import { cn } from '@/lib/utils';
 import { navIndicator, useReducedMotionSafe } from '@/components/ui';
 import { NAV_ICONS } from './nav-icons';
-import type { NavItem } from './nav-config';
+import { formatBadgeCount, type NavItem } from './nav-config';
 import { useShell } from './shell-provider';
 
 /** Its OWN layoutId — never shared with the bottom-nav indicator. */
@@ -21,7 +21,24 @@ function isActive(pathname: string, href: string): boolean {
 function accessName(item: NavItem): string {
   if (item.access === 'locked') return `${item.label} — upgrade to unlock`;
   if (item.access === 'upgrade') return `${item.label} — limited on your plan`;
+  if (item.badgeCount && item.badgeCount > 0) return `${item.label} — ${item.badgeCount} due`;
   return item.label;
+}
+
+/** The rail's count pill (e.g. due reviews) — decorative; the count lives in
+ *  the accessible name via accessName. */
+function RailBadge({ count, className }: { count: number; className?: string }) {
+  return (
+    <span
+      aria-hidden="true"
+      className={cn(
+        'grid place-items-center rounded-pill bg-accent font-mono font-semibold leading-none text-text-on-accent',
+        className,
+      )}
+    >
+      {formatBadgeCount(count)}
+    </span>
+  );
 }
 
 function RailLink({ item, expanded }: { item: NavItem; expanded: boolean }) {
@@ -30,11 +47,12 @@ function RailLink({ item, expanded }: { item: NavItem; expanded: boolean }) {
   const active = isActive(pathname, item.href);
   const Icon = NAV_ICONS[item.iconKey];
   const name = accessName(item);
+  const badged = !item.access && typeof item.badgeCount === 'number' && item.badgeCount > 0;
   return (
     <Link
       href={item.href}
       aria-current={active ? 'page' : undefined}
-      aria-label={item.access ? name : undefined}
+      aria-label={name !== item.label ? name : undefined}
       title={!expanded ? name : undefined}
       className={cn(
         'relative flex min-h-[44px] items-center rounded-lg text-sm transition-colors duration-fast ease-standard',
@@ -65,6 +83,12 @@ function RailLink({ item, expanded }: { item: NavItem; expanded: boolean }) {
             aria-hidden="true"
           />
         )}
+        {!expanded && badged && (
+          <RailBadge
+            count={item.badgeCount as number}
+            className="absolute -right-2.5 -top-2 h-4 min-w-[16px] px-1 text-[10px]"
+          />
+        )}
       </span>
       {expanded && <span className="flex-1 truncate">{item.label}</span>}
       {expanded && item.access === 'locked' && (
@@ -72,6 +96,12 @@ function RailLink({ item, expanded }: { item: NavItem; expanded: boolean }) {
       )}
       {expanded && item.access === 'upgrade' && (
         <ArrowUpRight size={13} className="text-accent" aria-hidden="true" />
+      )}
+      {expanded && badged && (
+        <RailBadge
+          count={item.badgeCount as number}
+          className="h-5 min-w-[20px] px-1.5 text-[11px]"
+        />
       )}
     </Link>
   );

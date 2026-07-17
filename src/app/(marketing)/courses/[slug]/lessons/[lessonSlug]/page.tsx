@@ -1,5 +1,9 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
+// The ONE marketing surface that renders math (rehype-katex below): the public
+// lesson preview. Scoped here (katex.min.css left the root layout) so the rest
+// of the marketing site never downloads the KaTeX stylesheet.
+import 'katex/dist/katex.min.css';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import remarkMath from 'remark-math';

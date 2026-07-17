@@ -16,15 +16,32 @@ import {
   useReducedMotionSafe,
   navIndicator,
 } from '@/components/ui';
-import { BOTTOM_NAV_MORE, BOTTOM_NAV_PRIMARY, type NavItem } from './nav-config';
+import { BOTTOM_NAV_MORE, BOTTOM_NAV_PRIMARY, formatBadgeCount, type NavItem } from './nav-config';
 import { NAV_ICONS } from './nav-icons';
 import { useShell } from './shell-provider';
 
-/** Accessible name suffix for a plan-aware nav item (locked / capped). */
+/** Accessible name suffix for a plan-aware nav item (locked / capped / due count). */
 function accessLabel(it: NavItem): string | undefined {
   if (it.access === 'locked') return `${it.label} — upgrade to unlock`;
   if (it.access === 'upgrade') return `${it.label} — limited on your plan`;
+  if (it.badgeCount && it.badgeCount > 0) return `${it.label} — ${it.badgeCount} due`;
   return undefined;
+}
+
+/** The count pill on a nav tile (e.g. due reviews). Purely decorative — the
+ *  count is carried in the accessible name via accessLabel. */
+function BadgePill({ count, className }: { count: number; className?: string }) {
+  return (
+    <span
+      aria-hidden="true"
+      className={cn(
+        'grid h-4 min-w-[16px] place-items-center rounded-pill bg-accent px-1 font-mono text-[10px] font-semibold leading-none text-text-on-accent',
+        className,
+      )}
+    >
+      {formatBadgeCount(count)}
+    </span>
+  );
 }
 
 /** The corner cue marking a primary tile as a locked / capped upgrade entry. */
@@ -164,7 +181,12 @@ export function BottomNav({
                   />
                 )}
                 <AccessCue access={it.access} />
-                <Icon size={20} aria-hidden="true" />
+                <span className="relative">
+                  <Icon size={20} aria-hidden="true" />
+                  {!it.access && typeof it.badgeCount === 'number' && it.badgeCount > 0 && (
+                    <BadgePill count={it.badgeCount} className="absolute -right-2.5 -top-1.5" />
+                  )}
+                </span>
                 <span className="max-w-full truncate font-sans text-[11px] uppercase tracking-tight leading-none">
                   {it.label}
                 </span>
@@ -257,6 +279,9 @@ function MoreSheetLink({ item, active }: { item: NavItem; active: boolean }) {
         )}
         {item.access === 'upgrade' && (
           <span className="ml-auto h-1.5 w-1.5 rounded-full bg-accent" aria-hidden="true" />
+        )}
+        {!item.access && typeof item.badgeCount === 'number' && item.badgeCount > 0 && (
+          <BadgePill count={item.badgeCount} className="ml-auto h-5 min-w-[20px] px-1.5 text-[11px]" />
         )}
       </Link>
     </SheetClose>

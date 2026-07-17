@@ -59,3 +59,95 @@ describe('PracticeRunner interaction', () => {
     expect(screen.getByRole('button', { name: /check answer/i })).toBeDisabled();
   });
 });
+
+/** Answer the current question (any option) and reveal the grade. */
+async function answerOne(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(screen.getAllByRole('radio')[0]!);
+  await user.click(screen.getByRole('button', { name: /check answer/i }));
+  await screen.findByText(/^(correct|not quite)\.$/i);
+}
+
+describe('PracticeRunner session container', () => {
+  it('plan mode: finishing the set shows the completion screen with Done + Keep drilling', async () => {
+    const user = userEvent.setup();
+    render(
+      <PracticeRunner
+        questions={SAMPLE_QUESTIONS}
+        topicTitles={SAMPLE_TOPIC_TITLES}
+        isSample
+        session={{ mode: 'plan', setSize: 2 }}
+      />,
+    );
+
+    await answerOne(user);
+    await user.click(screen.getByRole('button', { name: /next question/i }));
+    await answerOne(user);
+
+    // At the boundary the primary action becomes "Finish set" — never "Next question".
+    expect(screen.queryByRole('button', { name: /next question/i })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /finish set/i }));
+
+    // Completion screen: correct-of-answered, Done back to the plan, Keep drilling.
+    expect(screen.getByRole('heading', { name: /set complete/i })).toBeInTheDocument();
+    expect(screen.getByText(/2 of 2 right/i)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /done — back to your plan/i })).toHaveAttribute(
+      'href',
+      '/learn',
+    );
+
+    // "Keep drilling" opens an endless continuation with a fresh, answerable question.
+    await user.click(screen.getByRole('button', { name: /keep drilling/i }));
+    expect(screen.getAllByRole('radio')[0]!).not.toBeDisabled();
+    expect(screen.getByRole('button', { name: /check answer/i })).toBeDisabled();
+  });
+
+  it('standalone (endless) mode: pauses at a lightweight set checkpoint, then continues', async () => {
+    const user = userEvent.setup();
+    render(
+      <PracticeRunner
+        questions={SAMPLE_QUESTIONS}
+        topicTitles={SAMPLE_TOPIC_TITLES}
+        isSample
+        session={{ mode: 'endless', setSize: 2 }}
+      />,
+    );
+
+    await answerOne(user);
+    await user.click(screen.getByRole('button', { name: /next question/i }));
+    await answerOne(user);
+    await user.click(screen.getByRole('button', { name: /finish set/i }));
+
+    // Lightweight checkpoint — keep-going framing with an honest way out.
+    expect(screen.getByRole('heading', { name: /set complete — keep going\?/i })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /done for today/i })).toHaveAttribute('href', '/learn');
+
+    await user.click(screen.getByRole('button', { name: /keep drilling — next 2/i }));
+    expect(screen.getAllByRole('radio')[0]!).not.toBeDisabled();
+  });
+
+  it('shows the set position in the instrument readout, clamped to the pool', () => {
+    render(
+      <PracticeRunner
+        questions={SAMPLE_QUESTIONS}
+        topicTitles={SAMPLE_TOPIC_TITLES}
+        isSample
+        session={{ mode: 'endless', setSize: 4 }}
+      />,
+    );
+    // First question of a set of 4 (the visible session container).
+    expect(screen.getByText('1/4')).toBeInTheDocument();
+  });
+
+  it('clamps an oversized set to the served pool (honest short set, no repeats)', () => {
+    render(
+      <PracticeRunner
+        questions={SAMPLE_QUESTIONS}
+        topicTitles={SAMPLE_TOPIC_TITLES}
+        isSample
+        session={{ mode: 'plan', setSize: 50 }}
+      />,
+    );
+    // The sample pool has 6 questions — a requested set of 50 serves as 6.
+    expect(screen.getByText(`1/${SAMPLE_QUESTIONS.length}`)).toBeInTheDocument();
+  });
+});

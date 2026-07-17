@@ -145,7 +145,6 @@ export function ExamRunner({
 
   const submit = React.useCallback(async () => {
     if (submitted || grading) return;
-    trackEvent('exam_submitted');
     setGrading(true);
     setError(null);
     try {

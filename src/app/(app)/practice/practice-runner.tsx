@@ -27,6 +27,13 @@ import type { PublicQuestion } from '@/contracts';
 import { masteryTone, type MasteryTone } from '@/contracts';
 import { selectNextQuestion } from '@/modules/practice';
 import { checkPracticeAnswer } from '@/modules/practice/persistence';
+import {
+  DEFAULT_SET_SIZE,
+  effectiveSetSize,
+  masteryMovement,
+  setProgress,
+  type PracticeSessionConfig,
+} from './session';
 
 const OPTION_KEYS = ['A', 'B', 'C', 'D', 'E', 'F'];
 const INITIAL_MASTERY = 25;
@@ -55,6 +62,12 @@ interface PracticeRunnerProps {
   /** Whether this learner owns the tutor (Paper/Class Pass) — gates the Ask-the-Chief
    *  affordance so Practice-subscription learners never see a link to an upgrade wall. */
   canAskChief?: boolean;
+  /**
+   * Session container (see ./session.ts): a plan-entered drill runs as a
+   * bounded set with a completion screen; a standalone visit stays endless but
+   * pauses at a set checkpoint. Defaults to endless sets of DEFAULT_SET_SIZE.
+   */
+  session?: PracticeSessionConfig;
 }
 
 interface SessionStats {
@@ -85,6 +98,7 @@ export function PracticeRunner({
   initialMastery,
   initialMasteryByTopic,
   canAskChief = true,
+  session = { mode: 'endless', setSize: DEFAULT_SET_SIZE },
 }: PracticeRunnerProps) {
   const reduced = useReducedMotionSafe();
   const startMastery = initialMastery ?? INITIAL_MASTERY;
@@ -111,6 +125,19 @@ export function PracticeRunner({
   const [current, setCurrent] = React.useState<PublicQuestion | null>(() =>
     selectNextQuestion({ questions, masteryScore: startMastery, seenIds: [] }),
   );
+  // SESSION CONTAINER (loop-closure): practice is no longer bottomless — every
+  // `setSize` graded answers, the loop pauses. A plan-entered drill gets a full
+  // completion screen the first time (its plan step can actually check off); a
+  // standalone visit gets the lightweight "Set complete — keep going?"
+  // checkpoint (echoing the review runner's set-checkpoint pattern).
+  const setSize = effectiveSetSize(session.setSize, questions.length);
+  const [checkpoint, setCheckpoint] = React.useState<'complete' | 'pause' | null>(null);
+  /** Totals at the moment the current set began (per-set readouts subtract it). */
+  const [setStart, setSetStart] = React.useState<SessionStats>({ answered: 0, correct: 0 });
+  /** True once a plan session's completion screen was passed via "Keep drilling". */
+  const [continuedPastPlan, setContinuedPastPlan] = React.useState(false);
+  /** Pre-session mastery per touched topic — the honest base for "mastery moved +N". */
+  const masteryStartRef = React.useRef<Record<string, number>>({});
 
   // Presentational option shuffle (Stage-1 #3): seed by question id — deterministic
   // and SSR-safe (no hydration drift). Selection/correctness stay in ORIGINAL-index
@@ -167,6 +194,11 @@ export function PracticeRunner({
       explanation: result.explanation,
     });
     if (typeof result.masteryScore === 'number') {
+      // First graded answer on this topic: record where its gauge STARTED so the
+      // completion screen can report real movement, not a fabricated delta.
+      if (!(topicId in masteryStartRef.current)) {
+        masteryStartRef.current[topicId] = masteryByTopic[topicId] ?? startMastery;
+      }
       setMasteryByTopic((m) => ({ ...m, [topicId]: result.masteryScore as number }));
     }
     setStats((s) => ({ answered: s.answered + 1, correct: s.correct + (result.correct ? 1 : 0) }));
@@ -190,6 +222,32 @@ export function PracticeRunner({
     setRevealed(false);
     setGraded(null);
   }
+
+  // Where the graded total sits relative to the set container.
+  const prog = setProgress(stats.answered, setSize);
+  // The set has just been fully answered and its checkpoint hasn't shown yet —
+  // the revealed question's primary action becomes "Finish set".
+  const boundaryPending = revealed && prog.atBoundary && checkpoint === null;
+  // A plan entry's FIRST finished set is the completion screen (the plan step is
+  // done); everything after "Keep drilling" — and every standalone set — pauses.
+  const planCompletionNext = session.mode === 'plan' && !continuedPastPlan;
+
+  function finishSet() {
+    setCheckpoint(planCompletionNext ? 'complete' : 'pause');
+  }
+
+  function resumeFromCheckpoint() {
+    setSetStart(stats);
+    setCheckpoint(null);
+    nextQuestion();
+  }
+
+  // In-set position for the readout: the question being WORKED before grading,
+  // the just-graded count after (so it never reads "0 of 12" mid-set).
+  const positionInSet = revealed ? prog.inSet : (stats.answered % setSize) + 1;
+  const answeredInSet = stats.answered - setStart.answered;
+  const correctInSet = stats.correct - setStart.correct;
+  const movement = masteryMovement(masteryStartRef.current, masteryByTopic);
 
   const topicTitle = topicTitles[current.topicId] ?? 'Practice';
   const container = reduced ? reduce(listContainer) : listContainer;
@@ -246,14 +304,31 @@ export function PracticeRunner({
           topicGroup={topicGroups?.[current.topicId]}
           answered={stats.answered}
           correct={stats.correct}
+          setLabel={`${Math.min(positionInSet, setSize)}/${setSize}`}
         />
       </motion.div>
 
       {/* Question card — keyed on the question id so each new question mounts fresh
           and RISES in (no hard snap). Keying (vs. AnimatePresence exit) keeps the
-          DOM swap instant, so the new question's options are immediately live. */}
+          DOM swap instant, so the new question's options are immediately live.
+          At a set boundary the card yields to the set checkpoint / completion. */}
       <motion.div variants={item} className="lg:order-2">
-        {(() => {
+        {checkpoint !== null ? (
+          <SetCheckpoint
+            variant={checkpoint}
+            reduced={reduced}
+            answeredInSet={answeredInSet}
+            correctInSet={correctInSet}
+            totalAnswered={stats.answered}
+            totalCorrect={stats.correct}
+            movement={movement}
+            setSize={setSize}
+            onContinue={() => {
+              if (checkpoint === 'complete') setContinuedPastPlan(true);
+              resumeFromCheckpoint();
+            }}
+          />
+        ) : (() => {
           const chunk = reduced ? reduce(chunkTransition) : chunkTransition;
           return (
             <motion.div key={current.id} variants={chunk} initial="initial" animate="enter">
@@ -317,6 +392,10 @@ export function PracticeRunner({
                     >
                       Check answer
                     </Button>
+                  ) : boundaryPending ? (
+                    <Button size="lg" className="w-full sm:w-auto" onClick={finishSet}>
+                      Finish set
+                    </Button>
                   ) : (
                     <Button size="lg" className="w-full sm:w-auto" onClick={nextQuestion}>
                       Next question
@@ -333,12 +412,126 @@ export function PracticeRunner({
 }
 
 /**
+ * SetCheckpoint — the session container's stop point, echoing the review
+ * runner's set-checkpoint voice (iron panel, redline, honest stop).
+ *  - 'complete': a plan-entered drill's first finished set — the drill step is
+ *    DONE; primary action returns to the plan, "Keep drilling" opens an
+ *    endless continuation.
+ *  - 'pause': the lightweight standalone / continuation checkpoint — "Set
+ *    complete — keep going?" with an honest way out.
+ */
+function SetCheckpoint({
+  variant,
+  reduced,
+  answeredInSet,
+  correctInSet,
+  totalAnswered,
+  totalCorrect,
+  movement,
+  setSize,
+  onContinue,
+}: {
+  variant: 'complete' | 'pause';
+  reduced: boolean;
+  answeredInSet: number;
+  correctInSet: number;
+  totalAnswered: number;
+  totalCorrect: number;
+  movement: number | null;
+  setSize: number;
+  onContinue: () => void;
+}) {
+  const complete = variant === 'complete';
+  const movementLabel =
+    movement === null ? '—' : movement > 0 ? `+${movement}` : `${movement}`;
+  return (
+    <motion.div
+      variants={reduced ? reduce(listItem) : listItem}
+      initial="initial"
+      animate="enter"
+    >
+      <section
+        aria-labelledby="practice-set-heading"
+        className="overflow-hidden rounded-2xl bg-iron text-on-iron shadow-lg"
+      >
+        <div className="p-6 md:p-8">
+          <p className="flex items-center gap-2.5 font-mono text-[11px] uppercase tracking-[0.22em] text-on-iron-muted">
+            <span aria-hidden="true" className="h-[3px] w-3.5 bg-danger" />{' '}
+            {complete ? 'Shift log — drill complete' : 'Set clear — checkpoint'}
+          </p>
+          <h2
+            id="practice-set-heading"
+            className="mt-4 font-serif text-[26px] font-semibold leading-[1.1] tracking-tight text-on-iron sm:text-[30px] [text-wrap:balance]"
+          >
+            {complete ? (
+              <>
+                Set complete.{' '}
+                <em className="not-italic text-accent-bright">
+                  {correctInSet} of {answeredInSet} right
+                </em>
+                .
+              </>
+            ) : (
+              <>
+                Set complete —{' '}
+                <em className="not-italic text-accent-bright">keep going?</em>
+              </>
+            )}
+          </h2>
+          <p className="mt-2 max-w-[52ch] text-[14px] leading-relaxed text-on-iron-muted">
+            {complete
+              ? movement !== null && movement > 0
+                ? `Your gauge moved +${movement} this session — that drill is done, and your plan holds your place.`
+                : 'That drill is done — every answer updated your gauge, and your plan holds your place.'
+              : `${correctInSet} of ${answeredInSet} right that set. Stop here and your gauge holds — or take another ${setSize} while you're warm.`}
+          </p>
+          <div className="mt-5 flex flex-wrap items-center gap-4">
+            {complete ? (
+              <>
+                <Button asChild size="lg" className="w-full sm:w-auto">
+                  <Link href="/learn">Done — back to your plan</Link>
+                </Button>
+                <button
+                  type="button"
+                  onClick={onContinue}
+                  className="inline-flex min-h-11 items-center font-medium text-on-iron/85 underline underline-offset-4 hover:text-on-iron"
+                >
+                  Keep drilling →
+                </button>
+              </>
+            ) : (
+              <>
+                <Button size="lg" className="w-full sm:w-auto" onClick={onContinue}>
+                  Keep drilling — next {setSize}
+                </Button>
+                <Link
+                  href="/learn"
+                  className="inline-flex min-h-11 items-center font-medium text-on-iron/85 underline underline-offset-4 hover:text-on-iron"
+                >
+                  Done for today
+                </Link>
+              </>
+            )}
+          </div>
+        </div>
+        <dl className="grid grid-cols-3 border-t border-on-iron/15 bg-iron-800">
+          <PanelStripCell label="Answered">{totalAnswered}</PanelStripCell>
+          <PanelStripCell label="Correct">{totalCorrect}</PanelStripCell>
+          <PanelStripCell label="Mastery">{movementLabel}</PanelStripCell>
+        </dl>
+        <div aria-hidden="true" className="h-[3px] bg-accent-bright" />
+      </section>
+    </motion.div>
+  );
+}
+
+/**
  * InstrumentPanel — the practice chamber's iron instrument stack (Direction A).
  * Mobile: a compact strip above the question so the stem stays above the fold.
  * Desktop: the sticky right column — gauge docked on a raised paper chip, mono
- * readouts, the session count (an open loop that only grows), and a redline
- * mastery edge. Tone is carried by the gauge needle/zones, never text color
- * (the paper-tuned mastery tones are not AA on iron).
+ * readouts, the set position (the session container's visible frame), and a
+ * redline mastery edge. Tone is carried by the gauge needle/zones, never text
+ * color (the paper-tuned mastery tones are not AA on iron).
  */
 function InstrumentPanel({
   mastery,
@@ -346,12 +539,15 @@ function InstrumentPanel({
   topicGroup,
   answered,
   correct,
+  setLabel,
 }: {
   mastery: number;
   topicTitle: string;
   topicGroup?: string;
   answered: number;
   correct: number;
+  /** "7/12" — position in the current set (the visible session container). */
+  setLabel: string;
 }) {
   return (
     <aside aria-label="Practice instruments" className="overflow-hidden rounded-2xl bg-iron text-on-iron shadow-lg">
@@ -393,7 +589,8 @@ function InstrumentPanel({
           </p>
         </div>
       </div>
-      <dl className="grid grid-cols-2 border-t border-on-iron/15 bg-iron-800">
+      <dl className="grid grid-cols-3 border-t border-on-iron/15 bg-iron-800">
+        <PanelStripCell label="Set">{setLabel}</PanelStripCell>
         <PanelStripCell label="Answered">{answered}</PanelStripCell>
         <PanelStripCell label="Correct">{correct}</PanelStripCell>
       </dl>

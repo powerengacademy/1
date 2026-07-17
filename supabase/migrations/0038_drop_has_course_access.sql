@@ -1,0 +1,28 @@
+-- ============================================================================
+-- 0038 — Drop the superseded has_course_access() predicate (dead weight).
+--
+-- has_course_access(uid, course) was created in 0011 and referenced only by
+-- 0012's original lessons_read / questions_read policies. 0016 (per-paper
+-- entitlement) DROPPED and recreated both policies against the paper-aware
+-- has_topic_access(uid, topic) — which does NOT delegate to has_course_access —
+-- and every later policy revision (0018, 0021, 0029, 0030) kept that shape.
+--
+-- Verified before dropping (audit "superseded predicate still callable"):
+--   * zero RLS policies reference it (0016+ recreated the only two that did);
+--   * zero app/server code calls it (no supabase.rpc('has_course_access') —
+--     repo-wide grep hits only comments/docs);
+--   * zero later migrations call it (0033 mentions it in a comment only).
+--
+-- Why drop rather than keep: it remained EXECUTE-able by anon/authenticated via
+-- PostgREST (/rest/v1/rpc/has_course_access) as a SECURITY DEFINER entitlement
+-- oracle over arbitrary (uid, course) pairs, and its pre-0016 semantics (no
+-- paper scoping, no past_due grace, no pass-guarantee window) no longer match
+-- the real entitlement model — a stale answer waiting to be trusted.
+--
+-- Note: 0033 deliberately did NOT revoke EXECUTE on predicate helpers that RLS
+-- policies still reference (revoking those breaks gated reads). That concern
+-- does not apply here: no policy references this function, so dropping it is
+-- safe and changes no app behaviour.
+-- ============================================================================
+
+drop function if exists public.has_course_access(uuid, uuid);

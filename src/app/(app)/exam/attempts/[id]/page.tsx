@@ -4,7 +4,7 @@ import { notFound } from 'next/navigation';
 import { isSupabaseConfigured } from '@/lib/env';
 import { createClient, getCachedUser } from '@/lib/supabase/server';
 import type { Database } from '@/lib/supabase/database.types';
-import { loadQuestions } from '@/modules/practice/data/questions';
+import { loadQuestionsForGrading } from '@/modules/practice/data/questions';
 import { listPapersForCourse } from '@/modules/catalog';
 import { MOCK_PASS_THRESHOLD } from '@/modules/learning';
 import { rebuildExamReplay } from '@/modules/learning/exam-replay';
@@ -51,7 +51,17 @@ export default async function ExamAttemptPage({ params }: { params: { id: string
 
   // Join the stored answers against the trusted bank (server-side; the sitting
   // is graded, so serving the key + explanations here mirrors post-submit).
-  const { questions: bank, topicTitles } = await loadQuestions(row.course_id);
+  // Fetch only the attempt's own questions — never the whole course bank.
+  const storedIds = Array.isArray(row.answers)
+    ? Array.from(
+        new Set(
+          (row.answers as Array<{ questionId?: unknown }>).flatMap((a) =>
+            typeof a?.questionId === 'string' ? [a.questionId] : []
+          )
+        )
+      )
+    : [];
+  const { questions: bank, topicTitles } = await loadQuestionsForGrading(storedIds);
   const replay = rebuildExamReplay(
     {
       id: row.id,

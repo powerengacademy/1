@@ -158,7 +158,13 @@ export function TutorChat({
   );
 
   const [messages, setMessages] = React.useState<UiMessage[]>([]);
-  const [draft, setDraft] = React.useState('');
+  // Latest committed log, readable from stable callbacks: `send` builds its
+  // history from this ref instead of closing over `messages`, so its identity
+  // (and the memoized Composer beneath it) survives every streamed flush.
+  const messagesRef = React.useRef<UiMessage[]>(messages);
+  React.useEffect(() => {
+    messagesRef.current = messages;
+  }, [messages]);
   const [selectedValue, setSelectedValue] = React.useState<string>(options[0]?.value ?? '');
   const selected = React.useMemo(
     () => options.find((o) => o.value === selectedValue) ?? options[0] ?? null,
@@ -187,6 +193,10 @@ export function TutorChat({
 
   const logRef = React.useRef<HTMLDivElement>(null);
   const inputRef = React.useRef<HTMLInputElement>(null);
+  // Imperative bridge into the isolated Composer (draft state lives there so a
+  // keystroke re-renders only the input row): `send` still clears the draft at
+  // exactly the point it used to call setDraft('').
+  const composerRef = React.useRef<ComposerHandle>(null);
 
   React.useEffect(() => {
     logRef.current?.scrollTo({ top: logRef.current.scrollHeight });
@@ -233,7 +243,7 @@ export function TutorChat({
       setErrorMsg(null);
       setLastSubmitted(trimmed);
 
-      const history: TutorChatMessage[] = messages.map((m) => ({
+      const history: TutorChatMessage[] = messagesRef.current.map((m) => ({
         role: m.role,
         content: m.content,
       }));
@@ -245,7 +255,7 @@ export function TutorChat({
         userMsg,
         { id: assistantId, role: 'assistant', content: '' },
       ]);
-      setDraft('');
+      composerRef.current?.clear();
       setStreaming(true);
 
       // `received` flips when the live stream emits a token; `handled` flips once
@@ -253,6 +263,50 @@ export function TutorChat({
       // so the finally-block degrade never double-runs.
       let received = false;
       let handled = false;
+
+      // STREAM BATCHING: tokens accumulate here and land in ONE state commit per
+      // animation frame instead of one per network chunk. rAF (over a fixed
+      // interval) because it batches every chunk that arrives within a frame,
+      // aligns commits with paint — never more than one log re-render per
+      // displayed frame, and it back-pressures naturally when a mid-range phone's
+      // frames run long — and goes idle the instant the stream pauses (no timer
+      // churn, no added first-token latency). `drainTokens` lands the tail
+      // synchronously at stream end / error, so the final content is never left
+      // waiting on a frame (e.g. a backgrounded tab throttling rAF).
+      let pendingTokens = '';
+      let cancelFlush: (() => void) | null = null;
+      const flushTokens = () => {
+        if (!pendingTokens) return;
+        const chunk = pendingTokens;
+        pendingTokens = '';
+        setMessages((prev) =>
+          prev.map((m) => (m.id === assistantId ? { ...m, content: m.content + chunk } : m)),
+        );
+      };
+      const scheduleFlush = () => {
+        if (cancelFlush) return;
+        if (typeof requestAnimationFrame === 'function') {
+          const id = requestAnimationFrame(() => {
+            cancelFlush = null;
+            flushTokens();
+          });
+          cancelFlush = () => cancelAnimationFrame(id);
+        } else {
+          // No rAF (non-browser runtime): a short timeout keeps the same batching.
+          const id = setTimeout(() => {
+            cancelFlush = null;
+            flushTokens();
+          }, 50);
+          cancelFlush = () => clearTimeout(id);
+        }
+      };
+      const drainTokens = () => {
+        if (cancelFlush) {
+          cancelFlush();
+          cancelFlush = null;
+        }
+        flushTokens();
+      };
 
       try {
         const res = await fetch('/api/tutor', {
@@ -342,11 +396,8 @@ export function TutorChat({
               break;
             case 'token':
               received = true;
-              setMessages((prev) =>
-                prev.map((m) =>
-                  m.id === assistantId ? { ...m, content: m.content + event.value } : m,
-                ),
-              );
+              pendingTokens += event.value;
+              scheduleFlush();
               break;
             case 'error':
               setErrorMsg(event.message);
@@ -402,8 +453,13 @@ export function TutorChat({
             }
           }
         }
+        // Stream complete: land any tokens still waiting on a frame.
+        drainTokens();
       } catch (err) {
         reportError(err, { boundary: 'tutor-chat/send' });
+        // Land what already streamed before the fallback overwrites the bubble
+        // (a queued flush must never append stale tokens AFTER the coach's reply).
+        drainTokens();
         // The live engine is unreachable. Surface the deterministic offline
         // coach so the learner keeps drilling, and explain the degraded mode.
         handled = true;
@@ -414,6 +470,9 @@ export function TutorChat({
           setMessages((prev) => prev.filter((m) => m.id !== assistantId));
         }
       } finally {
+        // Safety net: no pending flush may outlive the turn (no-op when the
+        // try/catch paths already drained).
+        drainTokens();
         setStreaming(false);
         // Stream opened cleanly but yielded no tokens (e.g. a mid-flight drop or a
         // done-only frame): degrade so the learner is never left with a blank
@@ -426,13 +485,8 @@ export function TutorChat({
         inputRef.current?.focus();
       }
     },
-    [messages, sessionId, streaming, activeTopicId, runOfflineFallback],
+    [sessionId, streaming, activeTopicId, runOfflineFallback],
   );
-
-  const onSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    void send(draft);
-  };
 
   const retry = () => {
     if (lastSubmitted) void send(lastSubmitted);
@@ -729,33 +783,18 @@ export function TutorChat({
         </motion.div>
       ) : (
         // Each turn fades/rises in as it lands (smooth send + receive).
+        // Memoized bubbles + stable ids: during a stream, only the ONE bubble
+        // whose content grows re-renders — settled turns keep their KaTeX tree.
         <AnimatePresence initial={false}>
           {messages.map((m) => (
-            <motion.div
+            <MessageBubble
               key={m.id}
-              variants={reduced ? reduce(messageMotion) : messageMotion}
-              initial="initial"
-              animate="enter"
-              // Measure control: bubbles cap at ~75-85% width so 1080px never
-              // reads as a skinny full-width line.
-              className={cn(m.role === 'user' ? 'lg:pl-[25%]' : 'lg:pr-[15%]')}
-            >
-              <ChatBubble role={m.role} avatarLabel={m.role === 'assistant' ? 'CH' : undefined}>
-                {m.content
-                  ? m.role === 'assistant'
-                    ? renderInlineMd(m.content)
-                    : m.content
-                  : m.role === 'assistant' && streaming
-                    ? <TypingIndicator />
-                    : ''}
-              </ChatBubble>
-              {m.role === 'assistant' && (m.citations?.length ?? 0) > 0 && (
-                <CitationRail
-                  citations={m.citations!}
-                  pending={streaming && m.content === ''}
-                />
-              )}
-            </motion.div>
+              role={m.role}
+              content={m.content}
+              citations={m.citations}
+              pending={streaming && m.content === ''}
+              reduced={reduced}
+            />
           ))}
         </AnimatePresence>
       )}
@@ -763,29 +802,14 @@ export function TutorChat({
   );
 
   const composer = (
-    <motion.form
-      onSubmit={onSubmit}
-      className="flex flex-none items-end gap-2 rounded-xl border border-border bg-surface-1 p-2 shadow-lg"
-      variants={reduced ? reduce(listItem) : listItem}
-    >
-      <div className="min-w-0 flex-1">
-        {/* Placeholder kept short enough to never clip inside a narrow mobile input. */}
-        <Input
-          ref={inputRef}
-          value={draft}
-          onChange={(e) => setDraft(e.target.value)}
-          placeholder={capHit ? 'Daily limit reached — resets daily' : 'Ask a question…'}
-          aria-label="Message the instructor"
-          enterKeyHint="send"
-          autoComplete="off"
-          disabled={streaming || capHit}
-          className="min-h-[44px] w-full border-transparent bg-surface-2"
-        />
-      </div>
-      <Button type="submit" size="lg" disabled={streaming || capHit || draft.trim().length === 0}>
-        {streaming ? 'Sending…' : 'Send'}
-      </Button>
-    </motion.form>
+    <Composer
+      ref={composerRef}
+      inputRef={inputRef}
+      onSend={send}
+      streaming={streaming}
+      capHit={capHit}
+      reduced={reduced}
+    />
   );
 
   const contractLine = (
@@ -879,6 +903,121 @@ export function TutorChat({
     </motion.div>
   );
 }
+
+/* ------------------------------------------------------------------------- */
+
+/**
+ * One settled or streaming turn in the log. React.memo + scalar props means a
+ * parent re-render (a streamed flush, a status flip, a quota tick) touches ONLY
+ * the bubble whose own props changed — on a math-heavy session that turns
+ * O(messages × math blocks) KaTeX re-renders per flush into O(1). The
+ * markdown/KaTeX parse itself is useMemo'd on the message content, so even a
+ * real re-render (e.g. `pending` flipping) never re-runs KaTeX for free.
+ *
+ * `citations` identity is stable for settled turns (the streaming reducer maps
+ * untouched messages through by reference), so the shallow compare holds.
+ *
+ * Exported for the render-count regression test only — not part of the module's
+ * public surface.
+ */
+export const MessageBubble = React.memo(function MessageBubble({
+  role,
+  content,
+  citations,
+  pending,
+  reduced,
+}: {
+  role: 'user' | 'assistant';
+  content: string;
+  citations?: TutorCitation[];
+  /** True only while this turn's stream is open and no token has landed yet. */
+  pending: boolean;
+  reduced: boolean;
+}) {
+  const rendered = React.useMemo(
+    () => (role === 'assistant' && content ? renderInlineMd(content) : null),
+    [role, content],
+  );
+  return (
+    <motion.div
+      variants={reduced ? reduce(messageMotion) : messageMotion}
+      initial="initial"
+      animate="enter"
+      // Measure control: bubbles cap at ~75-85% width so 1080px never
+      // reads as a skinny full-width line.
+      className={cn(role === 'user' ? 'lg:pl-[25%]' : 'lg:pr-[15%]')}
+    >
+      <ChatBubble role={role} avatarLabel={role === 'assistant' ? 'CH' : undefined}>
+        {content
+          ? role === 'assistant'
+            ? rendered
+            : content
+          : role === 'assistant' && pending
+            ? <TypingIndicator />
+            : ''}
+      </ChatBubble>
+      {role === 'assistant' && (citations?.length ?? 0) > 0 && (
+        <CitationRail citations={citations!} pending={pending} />
+      )}
+    </motion.div>
+  );
+});
+
+/** Imperative surface the chat exposes to its parent: clear-on-send only. */
+interface ComposerHandle {
+  clear: () => void;
+}
+
+/**
+ * The docked input row, owning the draft state. Isolating it means a keystroke
+ * re-renders this row alone — never the log, never a KaTeX tree. The parent
+ * clears the draft through the ref at the same point it used to setDraft('')
+ * (so quick-start chips and retry still clear a half-typed draft only when a
+ * send actually proceeds). Behavior, copy, and a11y attributes are unchanged.
+ */
+const Composer = React.memo(
+  React.forwardRef<
+    ComposerHandle,
+    {
+      onSend: (text: string) => void | Promise<void>;
+      streaming: boolean;
+      capHit: boolean;
+      reduced: boolean;
+      inputRef: React.RefObject<HTMLInputElement>;
+    }
+  >(function Composer({ onSend, streaming, capHit, reduced, inputRef }, ref) {
+    const [draft, setDraft] = React.useState('');
+    React.useImperativeHandle(ref, () => ({ clear: () => setDraft('') }), []);
+    return (
+      <motion.form
+        onSubmit={(e) => {
+          e.preventDefault();
+          void onSend(draft);
+        }}
+        className="flex flex-none items-end gap-2 rounded-xl border border-border bg-surface-1 p-2 shadow-lg"
+        variants={reduced ? reduce(listItem) : listItem}
+      >
+        <div className="min-w-0 flex-1">
+          {/* Placeholder kept short enough to never clip inside a narrow mobile input. */}
+          <Input
+            ref={inputRef}
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+            placeholder={capHit ? 'Daily limit reached — resets daily' : 'Ask a question…'}
+            aria-label="Message the instructor"
+            enterKeyHint="send"
+            autoComplete="off"
+            disabled={streaming || capHit}
+            className="min-h-[44px] w-full border-transparent bg-surface-2"
+          />
+        </div>
+        <Button type="submit" size="lg" disabled={streaming || capHit || draft.trim().length === 0}>
+          {streaming ? 'Sending…' : 'Send'}
+        </Button>
+      </motion.form>
+    );
+  }),
+);
 
 /* ------------------------------------------------------------------------- */
 

@@ -43,11 +43,14 @@ export async function POST(req: NextRequest): Promise<Response> {
     return new NextResponse(null, { status: 204 });
   }
 
-  // Reject SERVER-AUTHORITATIVE events from this public bridge (audit P1): a
-  // signed-in user must not be able to POST checkout_succeeded / signup_completed
-  // / tutor_message_sent / pass_reported and forge the founder's revenue,
-  // acquisition, or outcome telemetry. Those are emitted only by trusted server
-  // code (webhook, checkout/auth/growth/tutor) via captureServerEvent directly.
+  // Reject SERVER-AUTHORITATIVE events from this public bridge (audit P1 + the
+  // engagement-forgery follow-up): a caller must not be able to POST
+  // checkout_succeeded / signup_completed / tutor_message_sent / pass_reported —
+  // nor script lesson_completed / mastery_passed / exam_submitted /
+  // practice_answered — and forge the founder's revenue, activation, or
+  // retention telemetry. Those are emitted only by trusted server code (webhook,
+  // checkout/auth/growth/tutor, the practice persistence actions, and
+  // persistExamSubmission) via captureServerEvent directly.
   if (isServerAuthoritativeEvent(parsed.event)) {
     return new NextResponse(null, { status: 204 });
   }
@@ -64,7 +67,10 @@ export async function POST(req: NextRequest): Promise<Response> {
   await captureServerEvent({
     event: parsed.event,
     userId,
-    anonId: parsed.anonId ?? null,
+    // A signed-in event is attributed by user_id ONLY: the anon id is a
+    // client-supplied string, so accepting it alongside a real user would let a
+    // caller stitch their session onto an arbitrary anon funnel id (audit).
+    anonId: userId ? null : (parsed.anonId ?? null),
     props,
     path: parsed.path ?? null,
   });

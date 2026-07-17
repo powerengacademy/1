@@ -54,8 +54,17 @@ describe('analytics event taxonomy', () => {
       }
     });
 
-    it('leaves genuine client engagement events emittable', () => {
-      for (const e of ['funnel_started', 'lesson_completed', 'mastery_passed', 'practice_answered', 'exam_started']) {
+    it('flags the server-persisted engagement events as server-only (anti-forgery)', () => {
+      // These are emitted from the server paths that persist the underlying rows
+      // (practice persistence actions / persistExamSubmission) — the client
+      // bridge must drop them so scripted POSTs can't corrupt activation math.
+      for (const e of ['lesson_completed', 'mastery_passed', 'practice_answered', 'exam_submitted']) {
+        expect(isServerAuthoritativeEvent(e)).toBe(true);
+      }
+    });
+
+    it('leaves genuine client-only signals emittable', () => {
+      for (const e of ['funnel_started', 'lesson_started', 'exam_started', 'review_completed', 'session_return']) {
         expect(isServerAuthoritativeEvent(e)).toBe(false);
       }
     });

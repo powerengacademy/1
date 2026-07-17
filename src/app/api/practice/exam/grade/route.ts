@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { ExamConfig, ExamSubmission, PASS_MARK } from '@/contracts';
 import { gradeExam } from '@/modules/practice';
-import { loadQuestions } from '@/modules/practice/data/questions';
+import { loadQuestionsForGrading } from '@/modules/practice/data/questions';
 import {
   applyExamMasteryFold,
   clampExamDurationSeconds,
@@ -90,21 +90,14 @@ export async function POST(request: Request) {
     : null;
   const courseId = serverCourse?.id ?? config.courseId;
 
-  // Reload the trusted bank server-side (verified+published, or demo fallback).
-  const submittedIds = new Set(submission.answers.map((a) => a.questionId));
-  let { questions, topicTitles } = await loadQuestions(courseId);
-  // Only grade questions that were actually part of this submission, preserving
-  // the served order/denominator.
-  let examQuestions = questions.filter((q) => submittedIds.has(q.id));
-  // If the server-derived course has no overlap with the submitted questions — e.g. the
-  // learner changed their target class mid-exam — grade against the bank the submission
-  // actually came from rather than silently scoring 0% on an empty intersection.
-  if (examQuestions.length === 0 && config.courseId && config.courseId !== courseId) {
-    const fallback = await loadQuestions(config.courseId);
-    questions = fallback.questions;
-    topicTitles = fallback.topicTitles;
-    examQuestions = questions.filter((q) => submittedIds.has(q.id));
-  }
+  // Reload the trusted rows server-side for EXACTLY the submitted ids
+  // (verified+published; demo fallback only when unconfigured) — never the whole
+  // course bank per submission. The by-id read is course-agnostic, so it also
+  // covers the learner who changed target class mid-exam (the old whole-bank
+  // path needed a second full-bank fallback fetch for that); a retired/draft id
+  // simply doesn't resolve, exactly as it dropped out of the old bank filter.
+  const submittedIds = Array.from(new Set(submission.answers.map((a) => a.questionId)));
+  const { questions: examQuestions, topicTitles } = await loadQuestionsForGrading(submittedIds);
   if (examQuestions.length === 0) {
     return Response.json(
       { error: 'We could not grade this exam — no matching questions were found. Please retry.' },

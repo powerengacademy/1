@@ -1,6 +1,7 @@
 import { SM2, type ExamAnswer, type ExamResult, type SrsGrade } from '@/contracts';
 import { insertRows, selectSingleRowStrict, upsertRows } from '@/modules/auth/db';
 import { addDaysIso } from '@/lib/dates';
+import { captureServerEventLazy } from '@/lib/analytics/capture-lazy';
 import { updateMastery } from './adaptive/mastery';
 import { scheduleSrsReview } from './srs/scheduler';
 
@@ -661,5 +662,21 @@ export async function persistExamSubmission(
     questions: input.result.total,
     minutes: Math.max(1, Math.round(input.result.durationSeconds / 60)),
     xp: input.result.passed ? 50 : 15,
+  });
+  // Server-authoritative exam_submitted, emitted from the ONE path every grade
+  // route (full sim / mock / chapter exam) funnels through to persist the
+  // attempt row — so the founder's activation telemetry can't be forged by a
+  // scripted client (the /api/analytics bridge drops the event name), and the
+  // mock/chapter surfaces (which never client-emitted it) are now counted too.
+  // captureServerEventLazy is total (never throws) — it can't fail the grade.
+  await captureServerEventLazy({
+    event: 'exam_submitted',
+    userId,
+    props: {
+      courseId: input.courseId,
+      paperId: input.paperId,
+      score: input.result.score,
+      passed: input.result.passed,
+    },
   });
 }

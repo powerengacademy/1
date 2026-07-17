@@ -42,6 +42,33 @@ export interface NavItem {
    * Absent = fully included; rendered as a normal destination.
    */
   access?: 'locked' | 'upgrade';
+  /**
+   * Optional count pill (a plain number — serializable), e.g. due reviews on
+   * the Review tile. Rendered capped via formatBadgeCount; absent/0 = no pill.
+   */
+  badgeCount?: number;
+}
+
+/**
+ * Attach a count badge to the destination at `href` (returns new arrays — the
+ * canonical items stay untouched). A missing/zero count is a no-op, and a
+ * LOCKED destination never badges: a due count behind an upgrade wall reads as
+ * a nag, not information.
+ */
+export function withBadge(
+  items: NavItem[],
+  href: string,
+  count: number | null | undefined,
+): NavItem[] {
+  if (!count || count <= 0) return items;
+  return items.map((it) =>
+    it.href === href && it.access !== 'locked' ? { ...it, badgeCount: count } : it,
+  );
+}
+
+/** Display form of a badge count — capped at 99+ so the pill never stretches. */
+export function formatBadgeCount(count: number): string {
+  return count > 99 ? '99+' : String(count);
 }
 
 /**

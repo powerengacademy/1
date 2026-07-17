@@ -11,6 +11,7 @@ import { toPublicQuestions } from '@/modules/practice';
 import { loadAverageMastery, loadMasteryByTopic } from '@/modules/practice/data/mastery';
 import { loadObjectiveOptions, loadUnitOptions } from '@/modules/catalog/objective-groups';
 import { PracticeRunner } from './practice-runner';
+import { resolveSessionConfig } from './session';
 import { TopicPicker, type TopicOption } from './topic-picker';
 import { loadAnyAccess, loadCoveredPaperIds, loadLessonAccess } from '@/modules/payments/access';
 import { listPapersForCourse } from '@/modules/catalog';
@@ -73,7 +74,7 @@ function ChamberNotice({
 export default async function PracticePage({
   searchParams,
 }: {
-  searchParams?: { topic?: string; unit?: string; focus?: string; mode?: string };
+  searchParams?: { topic?: string; unit?: string; focus?: string; mode?: string; session?: string };
 }) {
   // Paywall (free = first lesson only). Gate BEFORE any loaders so a free account
   // never runs the heavy bank query — minimal compute for non-paying users.
@@ -221,6 +222,16 @@ export default async function PracticePage({
   const canUseTutor = tutorAccess.hasAccess;
   const initialMastery = avgMastery ?? undefined;
 
+  // SESSION CONTAINER (loop-closure): a drill entry from the plan / coach /
+  // dashboard ("?topic=…" or "?focus=weak", when the scope actually applied)
+  // runs as a bounded set with a completion screen, so a plan "Drill" step can
+  // finish. "?session=N" sizes it explicitly; a standalone visit stays endless
+  // with a set checkpoint every DEFAULT_SET_SIZE questions.
+  const session = resolveSessionConfig({
+    sessionParam: typeof searchParams?.session === 'string' ? searchParams.session : undefined,
+    scopedEntry: weakActive || Boolean(activeTopicId),
+  });
+
   return (
     <div className="flex flex-col gap-6">
       {/* Chrome recedes: heading + picker share one row at 1440 (kills the
@@ -253,6 +264,7 @@ export default async function PracticePage({
         initialMastery={initialMastery}
         initialMasteryByTopic={initialMasteryByTopic}
         canAskChief={canUseTutor}
+        session={session}
       />
       {/* Standing honest line per spec 7.5.2 — a footline, not a boxed alert. */}
       <div className="border-t border-border pt-4">

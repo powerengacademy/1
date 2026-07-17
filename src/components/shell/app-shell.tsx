@@ -9,10 +9,11 @@ import { ShellProvider, NAV_COOKIE, type NavMode } from './shell-provider';
 import { AccountMenu } from './account-menu';
 import { SkipLink } from './skip-link';
 import { TimezoneSync } from './timezone-sync';
-import { navForTier, type NavTier, type NavItem } from './nav-config';
+import { navForTier, withBadge, type NavTier, type NavItem } from './nav-config';
 import { getProfile } from '@/modules/auth';
 import { loadEntitlementSet } from '@/modules/payments/data';
 import { resolveAccess } from '@/modules/payments/access-resolver';
+import { loadDueQueue } from '@/modules/practice/data/srs';
 import type { EntitlementSet } from '@/contracts';
 
 /**
@@ -51,6 +52,28 @@ function resolveNavTier(set: EntitlementSet): NavTier {
   return 'free';
 }
 
+/** How long (ms) the nav will wait for the due count before painting without it. */
+const BADGE_FETCH_BUDGET_MS = 1500;
+
+/**
+ * The Review nav badge's due count — every working SRS product runs on that
+ * number being visible from anywhere in the app. Reuses loadDueQueue (the same
+ * loader /review renders from, so the badge NEVER disagrees with the page it
+ * opens) with fire-and-forget semantics: a bounded wait, and null on ANY
+ * failure, demo data, or slow read — the nav renders identically without it.
+ */
+async function loadReviewDueCount(): Promise<number | null> {
+  try {
+    const count = loadDueQueue().then((queue) =>
+      queue.isSample || queue.loadError ? null : queue.cards.length,
+    );
+    const budget = new Promise<null>((resolve) => setTimeout(() => resolve(null), BADGE_FETCH_BUDGET_MS));
+    return await Promise.race([count, budget]);
+  } catch {
+    return null;
+  }
+}
+
 /**
  * AppShell — chrome for the authenticated app (the (app) route group). The FORGE
  * "Control Rail+" shell: a persistent labeled instrument rail on desktop (lg+) that
@@ -64,11 +87,21 @@ function resolveNavTier(set: EntitlementSet): NavTier {
  * they don't own. Admins also get a first-class Admin rail tile + palette entry.
  */
 export async function AppShell({ children }: { children: React.ReactNode }) {
-  const [profile, entitlements] = await Promise.all([getProfile(), loadEntitlementSet()]);
+  const [profile, entitlements, reviewDue] = await Promise.all([
+    getProfile(),
+    loadEntitlementSet(),
+    loadReviewDueCount(),
+  ]);
   const name = profile?.displayName ?? profile?.fullName ?? null;
   const initials = initialsFrom(name);
   const isAdmin = profile?.role === 'admin';
-  const nav = navForTier(resolveNavTier(entitlements));
+  const tierNav = navForTier(resolveNavTier(entitlements));
+  // Thread the due count onto the Review tile in EVERY surface this shell
+  // renders (rail, bottom bar, more sheet) — withBadge is a no-op on 0/null.
+  const nav = {
+    primary: withBadge(tierNav.primary, '/review', reviewDue),
+    more: withBadge(tierNav.more, '/review', reviewDue),
+  };
   const adminItem: NavItem | null = isAdmin
     ? { label: 'Admin', href: '/admin', iconKey: 'admin' }
     : null;

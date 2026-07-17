@@ -72,8 +72,6 @@ export async function loadEntitlementState(): Promise<EntitlementState> {
     tier: s.tier,
     status: s.status,
     current_period_end: s.current_period_end,
-    // course_id/paper_id added in 0029 (the per-paper practice scope); not yet in the
-    // generated Row type, so read defensively from the runtime payload.
     course_id: (s as { course_id?: string | null }).course_id ?? null,
     paper_id: (s as { paper_id?: string | null }).paper_id ?? null,
   }));

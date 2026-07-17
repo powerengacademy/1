@@ -29,7 +29,7 @@ import { optionDisplayOrder } from '@/lib/option-order';
 import type { Question } from '@/contracts';
 import { recordPracticeAnswer, recordMissedForReview, recordLessonMastered } from '@/modules/practice/persistence';
 import { remediationFor } from '@/modules/learning';
-import { drawMasteryRetrySet, type LessonFlow, type LessonStep, type TeachStep } from '@/modules/learning/lesson-flow';
+import { drawMasteryRetrySet, type LessonFlow, type LessonStep, type NextObjectiveLink, type TeachStep } from '@/modules/learning/lesson-flow';
 import { safeHint, splitLeadingCitation } from '@/modules/learning/lesson-hints';
 import { clearLessonPosition, reportLessonPositionRepair, saveLessonPosition } from '@/modules/learning/lesson-progress';
 import {
@@ -43,18 +43,24 @@ import {
   type PersistedPhase,
 } from '@/modules/learning/lesson-resume';
 import { getMoment, type MotivatorMoment, type MotivatorMomentType } from '@/lib/motivator';
-import { trackEvent } from '@/lib/analytics/track-event';
 import { MotivatorCard } from '@/components/learning/MotivatorCard';
 
 /**
  * The lesson ENGINE (one spine, every objective): ORIENT -> TEACH IN CHUNKS with
- * CHECK-AS-YOU-GO -> GUIDED PRACTICE -> MASTERY CHECK. Renders any conforming
- * LessonFlow. Source content is rendered verbatim (accuracy first); checks give
- * immediate feedback and re-teach the specific miss (remediationFor); the mastery
- * check writes mastery (EMA) and schedules SRS on misses.
+ * CHECK-AS-YOU-GO -> GUIDED PRACTICE -> (clean-up round for any misses) ->
+ * MASTERY CHECK. Renders any conforming LessonFlow. Source content is rendered
+ * verbatim (accuracy first); checks give immediate feedback and re-teach the
+ * specific miss (remediationFor); teach/practice misses get ONE fresh retrieval
+ * shot before the mastery gate; the mastery check writes mastery (EMA) and
+ * schedules SRS on misses. On completion the done card chains straight into the
+ * learner's next objective on the path (nextObjective).
  */
 
 const MASTERY_PASS = 0.7;
+
+/** Max items in the end-of-practice "clean up your misses" round (most recent
+ *  misses first) — a short relearning loop, never a second full lesson. */
+const MISS_ROUND_CAP = 5;
 
 /** Collapses rapid advances (e.g. skimming chunks) into one server position write. */
 const POSITION_SAVE_DEBOUNCE_MS = 800;
@@ -80,6 +86,14 @@ interface LessonRunnerProps {
    * position, so it can never regress real progress from the normal flow.
    */
   jumpToPhase?: 'practice';
+  /**
+   * The learner's next objective on their path, computed server-side from the
+   * SAME ordered path the learn map renders (see nextObjectiveOnPath). The
+   * done card chains straight into it at the peak-motivation moment; null
+   * (end of path, signed-out, objective off-path) keeps the single
+   * "Back to your path" action.
+   */
+  nextObjective?: NextObjectiveLink | null;
 }
 
 const md = (text: string) => (
@@ -371,7 +385,7 @@ function resolveSavedPosition(args: {
 }
 
 export function LessonRunner(props: LessonRunnerProps) {
-  const { flow, questionsById, objectiveId, objectiveTitle, sectionTitle, isSample, examMarks, serverPosition, jumpToPhase, lessonId = null } = props;
+  const { flow, questionsById, objectiveId, objectiveTitle, sectionTitle, isSample, examMarks, serverPosition, jumpToPhase, lessonId = null, nextObjective = null } = props;
   const storageKey = `lesson-phase-${objectiveId}`;
 
   // Restore in-progress state: the per-tab sessionStorage snapshot (survives a
@@ -461,6 +475,29 @@ export function LessonRunner(props: LessonRunnerProps) {
   /** 0=normal · 1=reteach · 2=chief · 3=pause */
   const [struggleLevel, setStruggleLevel] = React.useState<0 | 1 | 2 | 3>(0);
   const [masteryFailCount, setMasteryFailCount] = React.useState(0);
+  /** Missed teach-check / guided-practice question ids this run, in
+   *  chronological order — the relearning queue for the end-of-practice
+   *  clean-up round. A later correct answer on the same item removes it.
+   *  Mastery misses never join (they have their own retry + SRS path). */
+  const missedLessonIdsRef = React.useRef<string[]>([]);
+  /** Last graded outcome per teach-check / practice / clean-up item — lets a
+   *  RE-SERVE of the same item (the clean-up round, a re-armed check after
+   *  "Try again", a step-rail replay) REPLACE its previous grade in the
+   *  whole-lesson tally instead of double-counting. The per-item mirror of
+   *  the mastery retry's bulk un-count (see the retry button below); mastery
+   *  answers never route through it, so the two can't double-subtract. */
+  const gradedOutcomeRef = React.useRef<Map<string, boolean>>(new Map());
+  /** The end-of-practice "clean up your misses" round: one fresh shot at each
+   *  missed item (reshuffled options, no hints); a second miss just moves on.
+   *  Per-tab only — like the mastery retry draw, a resume mid-round falls
+   *  back to the persisted phase cursor (the persisted schema carries no round). */
+  const [missRound, setMissRound] = React.useState<{ ids: string[]; index: number } | null>(null);
+  /** The teach-beat step index the struggle card's "Try again" replays — set
+   *  by a teach-phase check miss (the beat that check follows), cleared by any
+   *  other graded answer. Null = no reteach anchor exists: practice/mastery
+   *  items are plain pool slices with no beat anchoring (see the mastery-retry
+   *  note below), so the card shows an honest dismiss instead of a dead retry. */
+  const [reteachStepIndex, setReteachStepIndex] = React.useState<number | null>(null);
 
   const triggerMoment = React.useCallback((type: MotivatorMomentType) => {
     const moment = getMoment(type, shownMomentsRef.current);
@@ -572,7 +609,8 @@ export function LessonRunner(props: LessonRunnerProps) {
       triggerMoment('lesson_practice_done');
     } else if (phase === 'done') {
       triggerMoment(mastered ? 'lesson_mastery_pass' : 'lesson_complete');
-      trackEvent(mastered ? 'mastery_passed' : 'lesson_completed');
+      // mastery_passed / lesson_completed are server-emitted (recordLessonMastered);
+      // the analytics route rejects client copies.
     }
     // Intentionally phase-only: fires once per phase TRANSITION; `mastered` and
     // `triggerMoment` are read at transition time, never re-fire on their own.
@@ -581,7 +619,6 @@ export function LessonRunner(props: LessonRunnerProps) {
 
   const recordResult = React.useCallback((correct: boolean) => {
     setLessonAnswered((n) => n + 1);
-    trackEvent('practice_answered', { correct });
     if (correct) {
       setLessonCorrect((n) => n + 1);
       triggerMoment('lesson_first_correct');
@@ -653,6 +690,61 @@ export function LessonRunner(props: LessonRunnerProps) {
   const jumpTo = (step: 0 | 1 | 2) => {
     if (step === 0) { setStepIndex(0); setPhase('teach'); }
     else if (step === 1) { setPracticeIndex(0); setPhase('practice'); }
+  };
+
+  /**
+   * Grade a teach-check / guided-practice / clean-up answer into the whole-
+   * lesson tally and maintain the relearning queue. A re-serve of an item
+   * already graded this run replaces its previous grade (un-count first, then
+   * recordResult re-counts) — the tally reads the LATEST attempt per item,
+   * exactly how the mastery retry treats its whole set.
+   */
+  const recordGraded = (questionId: string, correct: boolean) => {
+    const prev = gradedOutcomeRef.current.get(questionId);
+    if (prev !== undefined) {
+      setLessonAnswered((a) => Math.max(0, a - 1));
+      if (prev) setLessonCorrect((c) => Math.max(0, c - 1));
+    }
+    gradedOutcomeRef.current.set(questionId, correct);
+    const queue = missedLessonIdsRef.current.filter((id) => id !== questionId);
+    if (!correct) queue.push(questionId);
+    missedLessonIdsRef.current = queue;
+    recordResult(correct);
+  };
+
+  /**
+   * The practice -> mastery transition. Before the mastery gate, re-serve what
+   * was missed during teach/practice ONCE — a short clean-up round so no
+   * in-lesson miss ends as a read-the-answer event: most recent misses first,
+   * capped at MISS_ROUND_CAP, options reshuffled (attemptNonce), hints hidden.
+   * One successful retrieval clears an item; a second miss just moves on after
+   * the reveal (no loop). With nothing missed this is exactly the old direct
+   * transition into mastery/done.
+   */
+  const beginMasteryGate = () => {
+    const ids = [...missedLessonIdsRef.current]
+      .reverse()
+      .slice(0, MISS_ROUND_CAP)
+      .filter((id) => questionsById[id]);
+    missedLessonIdsRef.current = [];
+    if (ids.length > 0) {
+      setMissRound({ ids, index: 0 });
+      // The round renders under the practice phase (see the practice branch).
+      setPhase('practice');
+    } else {
+      setMissRound(null);
+      setPhase(masteryQs.length ? 'mastery' : 'done');
+    }
+  };
+
+  /** The teach beat the check at `checkStepIndex` follows — the "Try again"
+   *  replay target. Walks past back-to-back checks; null when no teach beat
+   *  precedes (a flow opening with a check), hiding the affordance honestly. */
+  const reteachAnchorFor = (checkStepIndex: number): number | null => {
+    for (let i = checkStepIndex - 1; i >= 0; i--) {
+      if (flow.steps[i]?.type === 'teach') return i;
+    }
+    return null;
   };
 
   // The single content node for the active phase. Each gets a stable `key` so
@@ -756,8 +848,11 @@ export function LessonRunner(props: LessonRunnerProps) {
           </div>
         )}
         <p className="text-body text-text-secondary">
+          {/* Truthful queue copy (persistence-db intake): cold-correct answers
+              intake due 5 days out (recordLessonMastered), misses due tomorrow
+              (certain-wrong misses today — named separately above). */}
           {mastered
-            ? 'This objective is logged toward your readiness. Anything you missed will come back in your reviews.'
+            ? 'This objective is logged toward your readiness. What you answered cold is queued for review in 5 days; anything you missed comes back tomorrow.'
             : masteryTotal < 2
               ? "Your mastery for this objective keeps building as you practice and clear reviews — one check isn't the whole picture. Anything you missed is scheduled for review."
               : "You missed a few — those are scheduled for review. Revisit the lesson or ask the Chief, then come back to the check."}
@@ -770,7 +865,19 @@ export function LessonRunner(props: LessonRunnerProps) {
         )}
         {flow.sourceNote && <p className="text-label text-text-muted">{flow.sourceNote}</p>}
         <div className="flex flex-wrap gap-3">
-          <Button asChild><Link href="/learn">Back to your path</Link></Button>
+          {/* Chain straight into the next objective at the peak-motivation
+              moment (a 227-objective grind lives on momentum) — the path link
+              demotes to a secondary ghost. At the end of the path (or off it)
+              there is no next, and "Back to your path" stays the one action. */}
+          {nextObjective ? (
+            <Button asChild className="max-w-full">
+              <Link href={nextObjective.href} className="min-w-0 overflow-hidden">
+                <span className="truncate">Next: {nextObjective.title} →</span>
+              </Link>
+            </Button>
+          ) : (
+            <Button asChild><Link href="/learn">Back to your path</Link></Button>
+          )}
           {!mastered && masteryTotal >= 2 && (
             <Button
               variant="ghost"
@@ -813,6 +920,9 @@ export function LessonRunner(props: LessonRunnerProps) {
               Try the mastery check again
             </Button>
           )}
+          {nextObjective && (
+            <Button asChild variant="ghost"><Link href="/learn">Back to your path</Link></Button>
+          )}
           <TutorSheet topicId={objectiveId} topicTitle={objectiveTitle}>
             <Button variant="ghost" type="button">Ask the Chief</Button>
           </TutorSheet>
@@ -826,7 +936,10 @@ export function LessonRunner(props: LessonRunnerProps) {
     const step: LessonStep | undefined = flow.steps[stepIndex];
     const advance = () => {
       if (stepIndex + 1 < flow.steps.length) setStepIndex(stepIndex + 1);
-      else setPhase(practiceQs.length ? 'practice' : masteryQs.length ? 'mastery' : 'done');
+      else if (practiceQs.length) setPhase('practice');
+      // No guided practice — the mastery gate (and any pending clean-up round
+      // for missed checks) comes straight after teach.
+      else beginMasteryGate();
     };
     // BACK: previous chunk/step, or out to ORIENT from the first step.
     const goBack = () => {
@@ -886,7 +999,10 @@ export function LessonRunner(props: LessonRunnerProps) {
               onBack={goBack}
               onDone={advance}
               onResult={(correct, assisted) => {
-                recordResult(correct);
+                // A miss anchors the struggle card's "Try again" to THIS
+                // check's beat; any other graded answer clears a stale anchor.
+                setReteachStepIndex(correct ? null : reteachAnchorFor(stepIndex));
+                recordGraded(step.questionId, correct);
                 if (correct && !assisted) unassistedCorrectIdsRef.current.add(step.questionId);
                 else if (correct) setAssistedCorrectCount((n) => n + 1);
               }}
@@ -897,35 +1013,80 @@ export function LessonRunner(props: LessonRunnerProps) {
       </div>
     );
   } else if (phase === 'practice') {
-    const q = practiceQs[practiceIndex];
-    if (!q) { setPhase(masteryQs.length ? 'mastery' : 'done'); return null; }
-    key = `practice-${practiceIndex}`;
-    node = (
-      <Card padding="lg" className="flex flex-col gap-3">
-        <LessonStepRail active={1} onJump={totalTeach > 0 ? jumpTo : undefined} />
-        <div className="flex items-center justify-between">
-          <span className="font-mono text-label uppercase tracking-label text-text-muted">Guided practice</span>
-          <span className="font-mono text-micro text-text-muted">{practiceIndex + 1}/{practiceQs.length}</span>
-        </div>
-        <p className="text-label text-text-secondary">Now you try — same ideas, less hand-holding.</p>
-        <QuestionCard
-          key={q.id}
-          question={q}
-          objectiveId={objectiveId}
-          isSample={isSample}
-          scaffold
-          ctaLabel={practiceIndex + 1 < practiceQs.length ? 'Next' : 'To the mastery check'}
-          onSessionExpired={onSessionExpired}
-          onAnswered={(correct, assisted) => {
-            recordResult(correct);
-            if (correct && !assisted) unassistedCorrectIdsRef.current.add(q.id);
-            else if (correct) setAssistedCorrectCount((n) => n + 1);
-            if (practiceIndex + 1 < practiceQs.length) setPracticeIndex(practiceIndex + 1);
-            else setPhase(masteryQs.length ? 'mastery' : 'done');
-          }}
-        />
-      </Card>
-    );
+    if (missRound) {
+      // ---- CLEAN-UP ROUND (relearning loop) ---- One fresh, unscaffolded
+      // shot at each teach/practice miss before the mastery gate: options
+      // reshuffled via attemptNonce, no hint affordance (scaffold off), one
+      // successful retrieval clears the item, a second miss moves on after
+      // the reveal. recordGraded replaces the item's earlier grade in the
+      // lesson tally, so re-serving never double-counts.
+      const roundId = missRound.ids[missRound.index];
+      const q = roundId ? questionsById[roundId] : undefined;
+      if (!q) { setMissRound(null); setPhase(masteryQs.length ? 'mastery' : 'done'); return null; }
+      const isLastRoundItem = missRound.index + 1 >= missRound.ids.length;
+      key = `cleanup-${missRound.index}`;
+      node = (
+        <Card padding="lg" className="flex flex-col gap-3">
+          <LessonStepRail active={1} onJump={totalTeach > 0 ? jumpTo : undefined} />
+          <div className="flex items-center justify-between">
+            <span className="font-mono text-label uppercase tracking-label text-text-muted">Clean up your misses</span>
+            <span className="font-mono text-micro text-text-muted">{missRound.index + 1}/{missRound.ids.length}</span>
+          </div>
+          <p className="text-label text-text-secondary">
+            Before the mastery check — one fresh shot at what you missed. No hints this time.
+          </p>
+          <QuestionCard
+            key={`cleanup-${q.id}`}
+            question={q}
+            objectiveId={objectiveId}
+            isSample={isSample}
+            attemptNonce={1}
+            ctaLabel={isLastRoundItem ? (masteryQs.length ? 'To the mastery check' : 'Finish') : 'Next'}
+            onSessionExpired={onSessionExpired}
+            onAnswered={(correct) => {
+              setReteachStepIndex(null);
+              recordGraded(q.id, correct);
+              // No scaffold here, so a correct is genuinely unassisted — it
+              // earns its place in the mastery-pass SRS intake.
+              if (correct) unassistedCorrectIdsRef.current.add(q.id);
+              if (!isLastRoundItem) setMissRound({ ids: missRound.ids, index: missRound.index + 1 });
+              else { setMissRound(null); setPhase(masteryQs.length ? 'mastery' : 'done'); }
+            }}
+          />
+        </Card>
+      );
+    } else {
+      const q = practiceQs[practiceIndex];
+      if (!q) { setPhase(masteryQs.length ? 'mastery' : 'done'); return null; }
+      key = `practice-${practiceIndex}`;
+      node = (
+        <Card padding="lg" className="flex flex-col gap-3">
+          <LessonStepRail active={1} onJump={totalTeach > 0 ? jumpTo : undefined} />
+          <div className="flex items-center justify-between">
+            <span className="font-mono text-label uppercase tracking-label text-text-muted">Guided practice</span>
+            <span className="font-mono text-micro text-text-muted">{practiceIndex + 1}/{practiceQs.length}</span>
+          </div>
+          <p className="text-label text-text-secondary">Now you try — same ideas, less hand-holding.</p>
+          <QuestionCard
+            key={q.id}
+            question={q}
+            objectiveId={objectiveId}
+            isSample={isSample}
+            scaffold
+            ctaLabel={practiceIndex + 1 < practiceQs.length ? 'Next' : 'To the mastery check'}
+            onSessionExpired={onSessionExpired}
+            onAnswered={(correct, assisted) => {
+              setReteachStepIndex(null);
+              recordGraded(q.id, correct);
+              if (correct && !assisted) unassistedCorrectIdsRef.current.add(q.id);
+              else if (correct) setAssistedCorrectCount((n) => n + 1);
+              if (practiceIndex + 1 < practiceQs.length) setPracticeIndex(practiceIndex + 1);
+              else beginMasteryGate();
+            }}
+          />
+        </Card>
+      );
+    }
   } else {
     // ---- MASTERY CHECK ----
     const q = masteryQs[masteryIndex];
@@ -981,6 +1142,10 @@ export function LessonRunner(props: LessonRunnerProps) {
           onAnswered={(correct) => {
             const wasCertain = confidenceLevel === 'certain';
             setConfidenceLevel(null); // reset for next question
+            // Mastery items carry no reteach anchor (plain pool slice — see
+            // the retry-button note); clear any stale check anchor so the
+            // struggle card never offers a wrong "Try again" target.
+            setReteachStepIndex(null);
             recordResult(correct);
             setMasteryAnswered((n) => n + 1);
             if (correct) {
@@ -1037,13 +1202,39 @@ export function LessonRunner(props: LessonRunnerProps) {
               </>
             )}
             <div className="flex flex-wrap gap-2">
-              <Button
-                size="sm"
-                variant="ghost"
-                onClick={() => setStruggleLevel(0)}
-              >
-                Try again →
-              </Button>
+              {reteachStepIndex !== null ? (
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => {
+                    // REAL retry: replay the teach beat the missed check
+                    // follows — advancing re-arms the check right after it
+                    // (fresh card state via the step key). An in-flight
+                    // clean-up round is abandoned; its unanswered items go
+                    // back into the relearning queue for the next gate.
+                    if (missRound) {
+                      missedLessonIdsRef.current = [
+                        ...missRound.ids.slice(missRound.index).reverse(),
+                        ...missedLessonIdsRef.current,
+                      ];
+                      setMissRound(null);
+                    }
+                    setStruggleLevel(0);
+                    setPhase('teach');
+                    setStepIndex(reteachStepIndex);
+                  }}
+                >
+                  Try again →
+                </Button>
+              ) : (
+                // No reteach anchor exists for practice/mastery misses
+                // (documented limitation — mastery ids are a plain pool slice
+                // with no beat anchoring): show an honest dismiss, never a
+                // dead "Try again" control.
+                <Button size="sm" variant="ghost" onClick={() => setStruggleLevel(0)}>
+                  Keep going →
+                </Button>
+              )}
               <TutorSheet topicId={objectiveId} topicTitle={objectiveTitle}>
                 <Button size="sm" variant="ghost" type="button">
                   Ask the Chief

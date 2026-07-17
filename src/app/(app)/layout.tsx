@@ -1,3 +1,8 @@
+// KaTeX styles for every in-app math surface ($…$ / $$…$$): the lesson runner +
+// reader (/learn), the tutor page, and the TutorSheet chat bubbles that can open
+// from practice/lessons. Imported at the (app) boundary — NOT the root layout —
+// so marketing pages don't pay for it.
+import 'katex/dist/katex.min.css';
 import { AppShell } from '@/components/shell';
 import { SecurityHold } from '@/components/shell/security-hold';
 import { isSupabaseConfigured } from '@/lib/env';

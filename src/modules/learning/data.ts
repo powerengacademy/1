@@ -6,8 +6,20 @@ import { isSupabaseConfigured } from '@/lib/env';
 import { PASS_MARK, type ClassLevel, type Question } from '@/contracts';
 import { getProfile } from '@/modules/auth';
 import { dayDiff, resolveUserTimeZone, todayInTimeZone } from '@/lib/dates';
-import { mapQuestionRow } from '@/modules/practice/data/questions';
+import {
+  QUESTION_ROW_COLUMNS,
+  loadQuestionsByIds,
+  mapQuestionRow,
+} from '@/modules/practice/data/questions';
 import type { Database } from '@/lib/supabase/database.types';
+import {
+  readCourseTopics,
+  readMastery,
+  readPublishedCourse,
+  readSrsSchedule,
+  readSubmittedExams,
+} from './learner-reads';
+import { groupMockPools } from './mock-pools';
 import {
   resolveContentGate,
   servableLessonStatuses,
@@ -90,23 +102,6 @@ function emptyOverview(): LearningOverview {
   };
 }
 
-/** Resolve the published course for the learner's target class. */
-async function resolveCourse(
-  supabase: ReturnType<typeof createClient>,
-  targetClass: ClassLevel,
-): Promise<{ id: string; slug: string; classLevel: ClassLevel; title: string } | null> {
-  const { data } = await supabase
-    .from('courses')
-    .select('*')
-    .eq('class_level', targetClass)
-    .eq('status', 'published')
-    .order('sort_order', { ascending: true })
-    .limit(1)
-    .maybeSingle();
-  const row = data as { id: string; slug: string; class_level: ClassLevel; title: string } | null;
-  return row ? { id: row.id, slug: row.slug, classLevel: row.class_level, title: row.title } : null;
-}
-
 interface CourseStructure {
   sections: TopicRow[];
   objectives: TopicRow[];
@@ -117,11 +112,12 @@ async function loadStructure(
   supabase: ReturnType<typeof createClient>,
   courseId: string,
 ): Promise<CourseStructure> {
-  const [{ data: topicData }, { data: paperData }] = await Promise.all([
-    supabase.from('topics').select('*').eq('course_id', courseId).order('sort_order', { ascending: true }),
+  // Topics come from the request-memoized shared reader (the dashboard loader
+  // reads the same rows in the same request); papers stay a direct read.
+  const [topics, { data: paperData }] = await Promise.all([
+    readCourseTopics(courseId),
     supabase.from('papers').select('*').eq('course_id', courseId).order('sort_order', { ascending: true }),
   ]);
-  const topics = (topicData ?? []) as TopicRow[];
   const papers = (paperData ?? []) as PaperRow[];
   return {
     sections: topics.filter((t) => t.parent_topic_id === null),
@@ -142,9 +138,11 @@ async function loadServableQuestionIndex(
   const PAGE = 1000;
   const rows: { id: string; topic_id: string }[] = [];
   for (let from = 0; ; from += PAGE) {
+    // ids + topic ids ONLY — this index exists to COUNT per objective and map
+    // question->topic; the gate columns are already enforced by the .in filters.
     const { data, error } = await supabase
       .from('questions')
-      .select('id, topic_id, verification_status, status')
+      .select('id, topic_id')
       .eq('course_id', courseId)
       .in('verification_status', gate.verificationStatuses)
       .in('status', gate.statuses)
@@ -172,7 +170,7 @@ export async function getLearningOverview(): Promise<LearningOverview> {
   const targetClass = (profile?.targetClass ?? '4th') as ClassLevel;
   const supabase = createClient();
   const content = contentClient();
-  const course = await resolveCourse(supabase, targetClass);
+  const course = await readPublishedCourse(targetClass);
   if (!course) {
     const base = emptyOverview();
     return { ...base, configured: true };
@@ -219,24 +217,22 @@ export async function getLearningOverview(): Promise<LearningOverview> {
     : allObjectives;
   const objectiveIds = objectives.map((o) => o.id);
 
-  const [{ data: lessonData }, qIndex, { data: masteryData }, { data: srsData }, { data: examData }] =
-    await Promise.all([
-      objectiveIds.length
-        ? content.from('lessons').select('topic_id, status').in('topic_id', objectiveIds).in('status', lessonStatuses)
-        : Promise.resolve({ data: [] as { topic_id: string; status: string }[] }),
-      loadServableQuestionIndex(content, course.id),
-      supabase.from('mastery').select('topic_id, score, attempts_count').eq('user_id', user.id),
-      supabase.from('srs_cards').select('question_id, due_date').eq('user_id', user.id),
-      supabase
-        .from('exam_attempts')
-        .select('paper_id, score, duration_seconds, status')
-        .eq('user_id', user.id)
-        .eq('status', 'submitted'),
-    ]);
+  // mastery / srs_cards / exam_attempts go through the request-memoized shared
+  // readers (learner-reads) — the dashboard loader reads the same tables in the
+  // same request, so both loaders now share one fetch per table.
+  const [{ data: lessonData }, qIndex, masteryData, srsData, examData] = await Promise.all([
+    objectiveIds.length
+      ? content.from('lessons').select('topic_id, status').in('topic_id', objectiveIds).in('status', lessonStatuses)
+      : Promise.resolve({ data: [] as { topic_id: string; status: string }[] }),
+    loadServableQuestionIndex(content, course.id),
+    readMastery(user.id),
+    readSrsSchedule(user.id),
+    readSubmittedExams(user.id),
+  ]);
 
   const lessonObjectiveIds = new Set((lessonData ?? []).map((l) => (l as { topic_id: string }).topic_id));
   const masteryByObjective = new Map<string, { score: number; attempts: number }>();
-  for (const m of (masteryData ?? []) as { topic_id: string; score: number; attempts_count: number }[]) {
+  for (const m of masteryData) {
     masteryByObjective.set(m.topic_id, { score: m.score, attempts: m.attempts_count });
   }
 
@@ -244,7 +240,7 @@ export async function getLearningOverview(): Promise<LearningOverview> {
   const dueByObjective = new Map<string, number>();
   const overdueByObjective = new Map<string, number>();
   const maxOverdueByObjective = new Map<string, number>();
-  for (const card of (srsData ?? []) as { question_id: string; due_date: string }[]) {
+  for (const card of srsData) {
     const objId = qIndex.topicByQuestion.get(card.question_id);
     if (!objId) continue;
     const diff = dayDiff(today, card.due_date); // due - today
@@ -258,11 +254,7 @@ export async function getLearningOverview(): Promise<LearningOverview> {
   }
 
   // Mocks (per-paper attempts) for readiness.
-  const mocks: MockRecord[] = ((examData ?? []) as {
-    paper_id: string | null;
-    score: number | null;
-    duration_seconds: number | null;
-  }[])
+  const mocks: MockRecord[] = examData
     .filter((e) => e.paper_id !== null && typeof e.score === 'number')
     // When focused on ONE paper, the readiness gate + certificate must count ONLY that
     // paper's mocks. Objectives are already scoped to the focused paper, so counting a
@@ -408,10 +400,10 @@ export async function loadSectionExamPool(sectionId: string): Promise<SectionExa
   const supabase = contentClient();
   const { data: sectionRow } = await supabase
     .from('topics')
-    .select('*')
+    .select('id, course_id, paper_id, title')
     .eq('id', sectionId)
     .maybeSingle();
-  const section = sectionRow as TopicRow | null;
+  const section = sectionRow as Pick<TopicRow, 'id' | 'course_id' | 'paper_id' | 'title'> | null;
   if (!section) return null;
 
   const { data: objData } = await supabase
@@ -425,11 +417,11 @@ export async function loadSectionExamPool(sectionId: string): Promise<SectionExa
   const gate = servableQuestionFilter(resolveContentGate());
   const { data: qData } = await supabase
     .from('questions')
-    .select('*')
+    .select(QUESTION_ROW_COLUMNS)
     .in('topic_id', objectiveIds)
     .in('verification_status', gate.verificationStatuses)
     .in('status', gate.statuses);
-  const questions = ((qData ?? []) as Database['public']['Tables']['questions']['Row'][]).map(mapQuestionRow);
+  const questions = ((qData ?? []) as unknown as Database['public']['Tables']['questions']['Row'][]).map(mapQuestionRow);
   return { courseId: section.course_id, paperId: section.paper_id, sectionTitle: section.title, questions };
 }
 
@@ -445,39 +437,54 @@ export interface MockPaperPools {
 export async function loadMockPaperPools(paperId: string): Promise<MockPaperPools | null> {
   if (!isSupabaseConfigured) return null;
   const supabase = contentClient();
-  const { data: paperRow } = await supabase.from('papers').select('*').eq('id', paperId).maybeSingle();
-  const paper = paperRow as PaperRow | null;
+  const { data: paperRow } = await supabase
+    .from('papers')
+    .select('id, course_id, code')
+    .eq('id', paperId)
+    .maybeSingle();
+  const paper = paperRow as Pick<PaperRow, 'id' | 'course_id' | 'code'> | null;
   if (!paper) return null;
 
   const { data: sectionData } = await supabase
     .from('topics')
-    .select('*')
+    .select('id, title')
     .eq('paper_id', paperId)
     .is('parent_topic_id', null)
     .order('sort_order', { ascending: true });
-  const sections = (sectionData ?? []) as TopicRow[];
+  const sections = (sectionData ?? []) as { id: string; title: string }[];
+
+  // TWO content queries total (this used to run two PER SECTION — ~16-20 round
+  // trips per mock request): every objective via one .in(parent_topic_id), then
+  // every servable question via one PAGINATED .in(topic_id) — the same shape
+  // loadStructure uses. The pagination also lifts the old silent ~1000-row cap
+  // a single per-section select had. Regrouping is pure (mock-pools.ts).
+  const objectivePairs: { id: string; parent_topic_id: string | null }[] = [];
+  if (sections.length > 0) {
+    const { data: objData } = await supabase
+      .from('topics')
+      .select('id, parent_topic_id')
+      .in('parent_topic_id', sections.map((s) => s.id));
+    objectivePairs.push(...((objData ?? []) as { id: string; parent_topic_id: string | null }[]));
+  }
 
   const gate = servableQuestionFilter(resolveContentGate());
-  const pools: MockPaperPools['pools'] = [];
-  for (const s of sections) {
-    const { data: objData } = await supabase.from('topics').select('id').eq('parent_topic_id', s.id);
-    const objectiveIds = ((objData ?? []) as { id: string }[]).map((o) => o.id);
-    if (objectiveIds.length === 0) continue;
-    const { data: qData } = await supabase
-      .from('questions')
-      .select('*')
-      .in('topic_id', objectiveIds)
-      .in('verification_status', gate.verificationStatuses)
-      .in('status', gate.statuses);
-    const questions = ((qData ?? []) as Database['public']['Tables']['questions']['Row'][]).map(mapQuestionRow);
-    if (questions.length === 0) continue;
-    const sectionKey = sectionKeyFromTitle(s.title);
-    const frac = paper.code && sectionKey ? sectionWeightFraction(paper.code, sectionKey) : null;
-    pools.push({
-      sectionKey: sectionKey ?? s.id,
-      weight: frac ?? 1 / Math.max(1, sections.length),
-      questions,
-    });
+  const objectiveIds = objectivePairs.map((o) => o.id);
+  const questionRows: Database['public']['Tables']['questions']['Row'][] = [];
+  if (objectiveIds.length > 0) {
+    const PAGE = 1000;
+    for (let from = 0; ; from += PAGE) {
+      const { data, error } = await supabase
+        .from('questions')
+        .select(QUESTION_ROW_COLUMNS)
+        .in('topic_id', objectiveIds)
+        .in('verification_status', gate.verificationStatuses)
+        .in('status', gate.statuses)
+        .order('id', { ascending: true })
+        .range(from, from + PAGE - 1);
+      if (error || !data || data.length === 0) break;
+      questionRows.push(...(data as unknown as Database['public']['Tables']['questions']['Row'][]));
+      if (data.length < PAGE) break;
+    }
   }
 
   return {
@@ -485,7 +492,113 @@ export async function loadMockPaperPools(paperId: string): Promise<MockPaperPool
     paperId: paper.id,
     paperCode: paper.code,
     passMark: PASS_MARK,
-    pools,
+    pools: groupMockPools(paper.code, sections, objectivePairs, questionRows.map(mapQuestionRow)),
+  };
+}
+
+// ---- Scoped grading loaders (grade routes only — never the whole bank) ----
+
+/** Resolve a set of submitted ids to servable Questions, kept only when they
+ *  belong to the given objective scope (entitlement boundary: a grade response
+ *  returns answer keys, so ids outside the paper/section must not resolve). */
+async function loadSubmittedQuestionsInScope(
+  questionIds: string[],
+  objectiveIds: ReadonlySet<string>,
+): Promise<Question[]> {
+  if (questionIds.length === 0 || objectiveIds.size === 0) return [];
+  const submitted = await loadQuestionsByIds(questionIds);
+  return submitted.filter((q) => objectiveIds.has(q.topicId));
+}
+
+export interface PaperGradingPool {
+  courseId: string;
+  paperId: string;
+  passMark: number;
+  /** The submitted questions that are servable AND belong to this paper. */
+  questions: Question[];
+}
+
+/**
+ * The trusted grading set for a MOCK submission: exactly the submitted ids
+ * (batched .in), scoped to this paper's objectives — never the paper's whole
+ * bank, which the grade route previously re-fetched per submission via
+ * loadMockPaperPools. Same content gate as mock assembly (loadQuestionsByIds
+ * reads through contentClient + servableQuestionFilter), so a draft-mode mock
+ * still grades against the pool it was built from. Null only when the paper
+ * does not exist.
+ */
+export async function loadPaperGradingPool(
+  paperId: string,
+  questionIds: string[],
+): Promise<PaperGradingPool | null> {
+  if (!isSupabaseConfigured) return null;
+  const supabase = contentClient();
+  const { data: paperRow } = await supabase
+    .from('papers')
+    .select('id, course_id')
+    .eq('id', paperId)
+    .maybeSingle();
+  const paper = paperRow as { id: string; course_id: string } | null;
+  if (!paper) return null;
+
+  const { data: sectionData } = await supabase
+    .from('topics')
+    .select('id')
+    .eq('paper_id', paperId)
+    .is('parent_topic_id', null);
+  const sectionIds = ((sectionData ?? []) as { id: string }[]).map((s) => s.id);
+  const objectiveIds = new Set<string>();
+  if (sectionIds.length > 0) {
+    const { data: objData } = await supabase
+      .from('topics')
+      .select('id')
+      .in('parent_topic_id', sectionIds);
+    for (const o of (objData ?? []) as { id: string }[]) objectiveIds.add(o.id);
+  }
+
+  return {
+    courseId: paper.course_id,
+    paperId: paper.id,
+    passMark: PASS_MARK,
+    questions: await loadSubmittedQuestionsInScope(questionIds, objectiveIds),
+  };
+}
+
+export interface SectionGradingPool {
+  courseId: string;
+  /** The submitted questions that are servable AND belong to this section. */
+  questions: Question[];
+}
+
+/**
+ * The trusted grading set for a CHAPTER-exam submission: exactly the submitted
+ * ids, scoped to this section's objectives — never the section's whole pool
+ * (the grade route previously re-fetched it per submission via
+ * loadSectionExamPool). Null only when the section topic does not exist.
+ */
+export async function loadSectionGradingPool(
+  sectionId: string,
+  questionIds: string[],
+): Promise<SectionGradingPool | null> {
+  if (!isSupabaseConfigured) return null;
+  const supabase = contentClient();
+  const { data: sectionRow } = await supabase
+    .from('topics')
+    .select('id, course_id')
+    .eq('id', sectionId)
+    .maybeSingle();
+  const section = sectionRow as { id: string; course_id: string } | null;
+  if (!section) return null;
+
+  const { data: objData } = await supabase
+    .from('topics')
+    .select('id')
+    .eq('parent_topic_id', sectionId);
+  const objectiveIds = new Set(((objData ?? []) as { id: string }[]).map((o) => o.id));
+
+  return {
+    courseId: section.course_id,
+    questions: await loadSubmittedQuestionsInScope(questionIds, objectiveIds),
   };
 }
 
@@ -617,11 +730,11 @@ export async function loadGuidedLesson(objectiveId: string): Promise<GuidedLesso
   const qgate = servableQuestionFilter(gate);
   const { data: qData } = await supabase
     .from('questions')
-    .select('*')
+    .select(QUESTION_ROW_COLUMNS)
     .eq('topic_id', objectiveId)
     .in('verification_status', qgate.verificationStatuses)
     .in('status', qgate.statuses);
-  const questions = ((qData ?? []) as Database['public']['Tables']['questions']['Row'][]).map(mapQuestionRow);
+  const questions = ((qData ?? []) as unknown as Database['public']['Tables']['questions']['Row'][]).map(mapQuestionRow);
   const questionsById: Record<string, Question> = {};
   for (const q of questions) questionsById[q.id] = q;
 
@@ -679,7 +792,7 @@ export async function loadLearnerPapers(): Promise<LearnerPapers | null> {
   const profile = await getProfile();
   const targetClass = (profile?.targetClass ?? '4th') as ClassLevel;
   const supabase = createClient();
-  const course = await resolveCourse(supabase, targetClass);
+  const course = await readPublishedCourse(targetClass);
   if (!course) return null;
   const { data } = await supabase
     .from('papers')

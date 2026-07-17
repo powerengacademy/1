@@ -62,18 +62,24 @@ export function isAnalyticsEvent(value: unknown): value is AnalyticsEvent {
 }
 
 /**
- * SERVER-AUTHORITATIVE events (audit P1). These represent facts only trusted
- * server code can know — revenue (checkout_*), identity (signup/signin), the
- * metered tutor, server-derived readiness, and the north-star outcome. They are
- * emitted ONLY from server code via captureServerEvent (Stripe webhook, checkout
- * route, auth/growth actions, tutor route) and must NEVER be accepted from the
- * public /api/analytics bridge — otherwise any signed-in user could POST
- * {event:'checkout_succeeded'} and forge the founder's revenue/acquisition math.
+ * SERVER-AUTHORITATIVE events (audit P1 + the engagement-forgery follow-up).
+ * These represent facts only trusted server code can know — revenue
+ * (checkout_*), identity (signup/signin), the metered tutor, server-derived
+ * readiness, the north-star outcome, AND the core engagement facts the server
+ * already persists as rows (practice answers, lesson mastery-gate passes, exam
+ * submissions). They are emitted ONLY from server code via captureServerEvent
+ * (Stripe webhook, checkout route, auth/growth actions, tutor route, the
+ * practice persistence actions, persistExamSubmission) and must NEVER be
+ * accepted from the public /api/analytics bridge — otherwise anyone could POST
+ * {event:'checkout_succeeded'} (or script lesson_completed / mastery_passed /
+ * exam_submitted / practice_answered) and forge the founder's revenue,
+ * activation, and retention math.
  *
- * Everything NOT in this set is client-emittable engagement/funnel telemetry
- * (funnel_*, lesson/practice/exam/review activity, session_return). The events
- * test asserts these two groups exhaustively partition ANALYTICS_EVENTS, so a
- * newly-added event must be consciously classified rather than silently trusted.
+ * Everything NOT in this set is client-emittable telemetry the server has no
+ * row for (funnel_*, lesson_started, exam_started, review_completed,
+ * session_return). The events test asserts these two groups exhaustively
+ * partition ANALYTICS_EVENTS, so a newly-added event must be consciously
+ * classified rather than silently trusted.
  */
 export const SERVER_AUTHORITATIVE_EVENTS = [
   'signup_completed',
@@ -81,6 +87,10 @@ export const SERVER_AUTHORITATIVE_EVENTS = [
   'checkout_started',
   'checkout_succeeded',
   'checkout_cancelled',
+  'lesson_completed',
+  'mastery_passed',
+  'practice_answered',
+  'exam_submitted',
   'tutor_message_sent',
   'tutor_cap_reached',
   'readiness_changed',

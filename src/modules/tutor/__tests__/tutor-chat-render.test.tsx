@@ -1,0 +1,149 @@
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { describe, it, expect, vi, beforeAll, beforeEach } from 'vitest';
+
+/**
+ * Render-count regression tests for the chat's performance contract:
+ *  - a composer keystroke re-renders ONLY the input row (no bubble work),
+ *  - during a stream only the ONE growing bubble re-renders,
+ *  - settled bubbles never re-run their markdown/KaTeX parse.
+ * The spies wrap the REAL implementations, so behavior stays byte-identical —
+ * we only count calls.
+ */
+
+// ReportProblem pulls a 'use server' feedback action via next/headers; stub it
+// so the chat renders under jsdom (same pattern as review-runner.test.tsx).
+vi.mock('@/components/feedback/report-problem', () => ({
+  ReportProblem: () => <button type="button">Report a problem</button>,
+}));
+
+// Call-count spy on the expensive parse (markdown + KaTeX), real output kept.
+vi.mock('../components/inline-md', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../components/inline-md')>();
+  return { ...actual, renderInlineMd: vi.fn(actual.renderInlineMd) };
+});
+
+// Render spy on the bubble primitive: one call per (re-)rendered chat bubble.
+vi.mock('@/components/ui', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/components/ui')>();
+  return { ...actual, ChatBubble: vi.fn(actual.ChatBubble) };
+});
+
+import { ChatBubble } from '@/components/ui';
+import { renderInlineMd } from '../components/inline-md';
+import { MessageBubble, TutorChat } from '../components/tutor-chat';
+
+const FINAL_1 = 'The **safety valve** lifts at $$P = 500$$ kPa.';
+
+function frame(event: Record<string, unknown>): string {
+  return `data: ${JSON.stringify(event)}\n\n`;
+}
+
+/** Minimal SSE body: one network chunk per frame, then done. */
+function sseBody(frames: string[]) {
+  let i = 0;
+  const encoder = new TextEncoder();
+  return {
+    getReader: () => ({
+      read: (): Promise<{ done: boolean; value?: Uint8Array }> =>
+        Promise.resolve(
+          i < frames.length ? { done: false, value: encoder.encode(frames[i++]!) } : { done: true },
+        ),
+    }),
+  };
+}
+
+const streams: string[][] = [];
+const fetchMock = vi.fn(async () => {
+  const frames = streams.shift() ?? [];
+  return { ok: true, status: 200, body: sseBody(frames) } as unknown as Response;
+});
+
+const inlineCallsWith = (text: string): number =>
+  vi.mocked(renderInlineMd).mock.calls.filter(([t]) => t === text).length;
+const bubbleCallsWith = (children: string): number =>
+  vi.mocked(ChatBubble).mock.calls.filter(([p]) => p.children === children).length;
+
+beforeAll(() => {
+  // jsdom has no Element.prototype.scrollTo (CSSOM View); the log auto-scrolls.
+  Element.prototype.scrollTo = vi.fn() as unknown as typeof Element.prototype.scrollTo;
+});
+
+beforeEach(() => {
+  streams.length = 0;
+  vi.mocked(renderInlineMd).mockClear();
+  vi.mocked(ChatBubble).mockClear();
+  fetchMock.mockClear();
+  vi.stubGlobal('fetch', fetchMock);
+});
+
+describe('TutorChat render isolation (performance contract)', () => {
+  it('settled bubbles do not re-render on composer keystrokes or a later stream', async () => {
+    streams.push(
+      [
+        frame({ type: 'mode', value: 'live' }),
+        frame({ type: 'token', value: 'The **safety valve** ' }),
+        frame({ type: 'token', value: 'lifts at $$P = 500$$ kPa.' }),
+        frame({ type: 'done', sessionId: 'sess-1', tokensUsed: 10 }),
+      ],
+      [
+        frame({ type: 'token', value: 'Second answer.' }),
+        frame({ type: 'done', sessionId: 'sess-1', tokensUsed: 4 }),
+      ],
+    );
+
+    const user = userEvent.setup();
+    render(<TutorChat initialTopicId="topic-1" initialTopicTitle="Boiler safety" />);
+
+    const input = screen.getByLabelText('Message the instructor');
+    await user.type(input, 'What is a safety valve?');
+    await user.click(screen.getByRole('button', { name: 'Send' }));
+
+    // Turn 1 settles: streamed content rendered, composer re-enabled.
+    await screen.findByText('safety valve');
+    await waitFor(() => expect(input).not.toBeDisabled());
+
+    // The full message was parsed exactly once — later parent re-renders
+    // (streaming flag flip, done/session state) hit the memo, not KaTeX.
+    expect(inlineCallsWith(FINAL_1)).toBe(1);
+
+    const inlineTotal = vi.mocked(renderInlineMd).mock.calls.length;
+    const bubbleTotal = vi.mocked(ChatBubble).mock.calls.length;
+    const userBubbleRenders = bubbleCallsWith('What is a safety valve?');
+    expect(userBubbleRenders).toBeGreaterThan(0);
+
+    // COMPOSER ISOLATION: keystrokes re-render only the input row — zero
+    // bubble renders, zero markdown/KaTeX parses anywhere in the log.
+    await user.type(input, 'Tell me more');
+    expect(vi.mocked(ChatBubble).mock.calls.length).toBe(bubbleTotal);
+    expect(vi.mocked(renderInlineMd).mock.calls.length).toBe(inlineTotal);
+
+    // SECOND STREAM: only the new turn's bubbles render; the settled turn-1
+    // bubbles are never re-rendered or re-parsed while chunks arrive.
+    await user.click(screen.getByRole('button', { name: 'Send' }));
+    await screen.findByText('Second answer.');
+    await waitFor(() => expect(input).not.toBeDisabled());
+
+    expect(inlineCallsWith(FINAL_1)).toBe(1);
+    expect(bubbleCallsWith('What is a safety valve?')).toBe(userBubbleRenders);
+  });
+
+  it('MessageBubble bails out on identical props and never re-parses unchanged content', () => {
+    const content = 'Head is $$h = P / (\\rho g)$$ metres.';
+    const { rerender } = render(
+      <MessageBubble role="assistant" content={content} pending={false} reduced={false} />,
+    );
+    expect(inlineCallsWith(content)).toBe(1);
+    const bubbleTotal = vi.mocked(ChatBubble).mock.calls.length;
+
+    // Identical props: React.memo skips the render entirely.
+    rerender(<MessageBubble role="assistant" content={content} pending={false} reduced={false} />);
+    expect(vi.mocked(ChatBubble).mock.calls.length).toBe(bubbleTotal);
+    expect(inlineCallsWith(content)).toBe(1);
+
+    // A prop change re-renders the bubble, but the parse stays keyed on content.
+    rerender(<MessageBubble role="assistant" content={content} pending reduced={false} />);
+    expect(vi.mocked(ChatBubble).mock.calls.length).toBe(bubbleTotal + 1);
+    expect(inlineCallsWith(content)).toBe(1);
+  });
+});

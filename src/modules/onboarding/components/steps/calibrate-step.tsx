@@ -73,7 +73,7 @@ export function CalibrateStep({
           ? `Let's see where you're starting, ${firstName.trim()}.`
           : "Let's see where you're starting."
       }
-      subtitle="Answer honestly — every answer tunes your path."
+      subtitle="Answer honestly — these readings set your baseline, so you can see real movement from day one."
       footer={
         <>
           <Button
