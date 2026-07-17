@@ -34,6 +34,7 @@ export function mapProfile(row: ProfileRow): Profile {
       ? (row.motivator_moments_shown as string[])
       : [],
     lastSeenAt: row.last_seen_at ?? null,
+    timezone: row.timezone ?? null,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };

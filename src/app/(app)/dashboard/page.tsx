@@ -3,6 +3,7 @@ import { Callout } from '@/components/ui';
 import { getDashboardData } from '@/modules/dashboard';
 import { overallMastery } from '@/modules/dashboard/mastery';
 import { computeStreak } from '@/modules/dashboard/streak';
+import { resolveUserTimeZone, todayInTimeZone } from '@/lib/dates';
 import { getLearningOverview } from '@/modules/learning/data';
 import { EXAM_WEIGHTINGS, sectionKeyFromTitle } from '@/modules/learning';
 import { ControlBand } from '@/modules/dashboard/components/control-band';
@@ -67,7 +68,9 @@ export default async function DashboardPage() {
   const daysUntilExam =
     countdown.daysUntilExam !== null && !countdown.isPast ? countdown.daysUntilExam : null;
 
-  const today = new Date().toISOString().slice(0, 10);
+  // The learner's own calendar day (stored timezone; UTC until synced) — the
+  // same reference the write paths use, so the streak never breaks on UTC rollover.
+  const today = todayInTimeZone(resolveUserTimeZone(data.profile?.timezone));
   const streak = computeStreak(data.studyDays, today);
 
   return (

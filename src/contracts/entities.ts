@@ -63,6 +63,9 @@ export const Profile = z.object({
   firstLessonBegun: z.boolean().default(false),
   motivatorMomentsShown: z.array(z.string()).default([]),
   lastSeenAt: Timestamp.nullable().default(null),
+  /** Validated IANA timezone synced from the learner's device (lib/dates).
+   *  Null = not yet synced; day boundaries then fall back to UTC. */
+  timezone: z.string().nullable().default(null),
   createdAt: Timestamp,
   updatedAt: Timestamp,
 });

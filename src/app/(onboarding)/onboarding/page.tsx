@@ -3,7 +3,7 @@ import { redirect } from 'next/navigation';
 import { getProfile, isOnboarded } from '@/modules/auth';
 import { isPersona, type Persona } from '@/modules/onboarding';
 import { OnboardingFlow } from '@/modules/onboarding/components/onboarding-flow';
-import { todayIso } from '@/modules/dashboard';
+import { resolveUserTimeZone, todayInTimeZone } from '@/lib/dates';
 import { PRICING_PLANS } from '@/modules/payments/pricing';
 
 export const metadata: Metadata = {
@@ -46,7 +46,7 @@ export default async function OnboardingPage() {
         targetClass: profile?.targetClass ?? null,
         targetDate: profile?.examDate ?? '',
       }}
-      today={todayIso()}
+      today={todayInTimeZone(resolveUserTimeZone(profile?.timezone))}
       plans={consumerPlans}
     />
   );

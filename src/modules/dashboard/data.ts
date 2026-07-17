@@ -1,5 +1,6 @@
 import { createClient, getCachedUser } from '@/lib/supabase/server';
 import { isSupabaseConfigured } from '@/lib/env';
+import { dayDiff, resolveUserTimeZone, todayInTimeZone } from '@/lib/dates';
 import type { Database } from '@/lib/supabase/database.types';
 import type { ClassLevel, LearnerState, NextAction, Profile, StudyDay } from '@/contracts';
 import { CLASS_LEVELS } from '@/contracts';
@@ -52,14 +53,6 @@ export interface DashboardData {
    * crashing — the flow engine still returns a sensible next action.
    */
   loadError: boolean;
-}
-
-/** Reference "today" as YYYY-MM-DD (local). Centralized so the timezone decision lives here. */
-export function todayIso(now: Date = new Date()): string {
-  const y = now.getFullYear();
-  const m = String(now.getMonth() + 1).padStart(2, '0');
-  const d = String(now.getDate()).padStart(2, '0');
-  return `${y}-${m}-${d}`;
 }
 
 /**
@@ -135,7 +128,9 @@ function resolveTargetClass(profile: Profile | null): ClassLevel {
 }
 
 export async function getDashboardData(): Promise<DashboardData> {
-  const today = todayIso();
+  // UTC reference day for the profile-less fallbacks below; the live path
+  // derives "today" from the learner's stored timezone (lib/dates) instead.
+  const today = todayInTimeZone('UTC');
 
   if (!isSupabaseConfigured) {
     return emptyDashboard(null, today);
@@ -156,7 +151,7 @@ export async function getDashboardData(): Promise<DashboardData> {
   // From here a thrown query degrades to a safe view (loadError) instead of
   // bubbling to the route error boundary and blanking the whole dashboard.
   try {
-    return await loadLiveDashboard(user.id, today);
+    return await loadLiveDashboard(user.id);
   } catch (err) {
     reportServerError(err, { boundary: 'dashboard/getDashboardData', stage: 'data' });
     return emptyDashboard(null, today, true);
@@ -164,7 +159,7 @@ export async function getDashboardData(): Promise<DashboardData> {
 }
 
 /** The full live read + aggregation. Throws on a query failure; the caller degrades. */
-async function loadLiveDashboard(userId: string, today: string): Promise<DashboardData> {
+async function loadLiveDashboard(userId: string): Promise<DashboardData> {
   const supabase = createClient();
 
   // Profile (may not exist yet for a fresh signup).
@@ -174,6 +169,10 @@ async function loadLiveDashboard(userId: string, today: string): Promise<Dashboa
     .eq('id', userId)
     .maybeSingle();
   const profile = profileRow ? mapProfile(profileRow) : null;
+
+  // The learner's own calendar day — the reference for the streak, "due today"
+  // counts, and the study plan (UTC until their client syncs a timezone).
+  const today = todayInTimeZone(resolveUserTimeZone(profile?.timezone));
 
   const targetClass = resolveTargetClass(profile);
 
@@ -269,12 +268,7 @@ async function loadLiveDashboard(userId: string, today: string): Promise<Dashboa
   const hasCompletedDiagnostic =
     Boolean(profile?.onboardedAt) || (diagRes.count ?? 0) > 0 || mastery.length > 0;
 
-  const daysUntilExam = profile?.examDate
-    ? Math.round(
-        (Date.parse(`${profile.examDate}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) /
-          86_400_000,
-      )
-    : null;
+  const daysUntilExam = profile?.examDate ? dayDiff(today, profile.examDate) : null;
 
   const learnerState: LearnerState = {
     userId,

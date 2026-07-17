@@ -7,6 +7,7 @@ import {
   recordReview,
 } from '../persistence';
 import { LESSON_PASS_INTAKE_DUE_DAYS, addDaysIso } from '../persistence-db';
+import { todayInTimeZone } from '@/lib/dates';
 
 /**
  * The server-action failure contract: the db helpers throw on any postgrest
@@ -121,9 +122,9 @@ describe('wire contracts consumed by the runners', () => {
     expect(intake).toBeDefined();
     const rows = intake!.rows as Record<string, unknown>[];
     expect(rows.map((r) => r.question_id)).toEqual(['qa', 'qb']);
-    // Due 5 days out (vs. a miss-intake's tomorrow), computed from local today.
-    const d = new Date();
-    const today = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    // Due 5 days out (vs. a miss-intake's tomorrow). The fake profile has no
+    // stored timezone, so the action's day reference falls back to UTC.
+    const today = todayInTimeZone('UTC');
     expect(rows[0]!.due_date).toBe(addDaysIso(today, LESSON_PASS_INTAKE_DUE_DAYS));
     expect(intake!.options).toMatchObject({ ignoreDuplicates: true });
   });

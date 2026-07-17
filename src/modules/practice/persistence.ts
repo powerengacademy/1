@@ -15,6 +15,8 @@ import {
   type ReviewGradeInput,
 } from './persistence-db';
 import { SAMPLE_QUESTIONS } from './sample-bank';
+import { loadUserTimeZone } from '@/modules/auth/timezone';
+import { resolveUserTimeZone, todayInTimeZone } from '@/lib/dates';
 
 /**
  * Server actions that persist study progress to Supabase under RLS. Called from
@@ -23,10 +25,11 @@ import { SAMPLE_QUESTIONS } from './sample-bank';
  * ids are not in the DB — so callers pass `isSample`.
  */
 
-/** local YYYY-MM-DD, matching the dashboard's streak reference day. */
-function todayLocal(): string {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+/** The learner's own calendar day (YYYY-MM-DD) from their stored timezone —
+ *  the ONE reference day for study_days/streaks/SRS here (lib/dates). Falls
+ *  back to UTC until the client has synced a timezone. */
+async function userToday(supabase: ReturnType<typeof createClient>, userId: string): Promise<string> {
+  return todayInTimeZone(resolveUserTimeZone(await loadUserTimeZone(supabase, userId)));
 }
 
 export async function recordPracticeAnswer(
@@ -42,7 +45,7 @@ export async function recordPracticeAnswer(
       user.id,
       input,
       new Date().toISOString(),
-      todayLocal(),
+      await userToday(supabase, user.id),
     );
     return { ok: true, masteryScore, certainWrong };
   } catch (e) {
@@ -92,7 +95,7 @@ export async function checkPracticeAnswer(
       user.id,
       input,
       new Date().toISOString(),
-      todayLocal(),
+      await userToday(supabase, user.id),
     );
     return {
       ok: true,
@@ -121,7 +124,7 @@ export async function recordReview(
   if (!user) return { ok: false };
   try {
     const supabase = createClient();
-    await persistReview(supabase, user.id, input, new Date().toISOString(), todayLocal());
+    await persistReview(supabase, user.id, input, new Date().toISOString(), await userToday(supabase, user.id));
     return { ok: true };
   } catch (e) {
     reportServerError(e, { boundary: 'practice/recordReview' });
@@ -147,7 +150,7 @@ export async function recordFlashcardRating(
       user.id,
       { questionId: input.questionId, topicId: input.topicId, grade: input.grade },
       new Date().toISOString(),
-      todayLocal(),
+      await userToday(supabase, user.id),
     );
     return { ok: true };
   } catch (e) {
@@ -179,7 +182,7 @@ export async function recordLessonMastered(
         supabase,
         user.id,
         input.correctQuestionIds,
-        todayLocal(),
+        await userToday(supabase, user.id),
         nowIso,
       );
     }
@@ -199,7 +202,7 @@ export async function recordMissedForReview(
   if (!user) return { ok: false };
   try {
     const supabase = createClient();
-    await intakeReviewCard(supabase, user.id, input.questionId, todayLocal(), new Date().toISOString());
+    await intakeReviewCard(supabase, user.id, input.questionId, await userToday(supabase, user.id), new Date().toISOString());
     return { ok: true };
   } catch (e) {
     reportServerError(e, { boundary: 'practice/recordMissedForReview' });

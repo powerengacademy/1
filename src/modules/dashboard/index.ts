@@ -20,4 +20,4 @@ export {
   type StudyPlan,
   type ExamCountdown,
 } from './study-plan';
-export { getDashboardData, todayIso, type DashboardData } from './data';
+export { getDashboardData, type DashboardData } from './data';

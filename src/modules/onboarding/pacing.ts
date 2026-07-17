@@ -1,4 +1,5 @@
 import type { ClassLevel } from '@/contracts';
+import { dayDiff } from '@/lib/dates';
 
 /**
  * @module modules/onboarding/pacing
@@ -95,9 +96,10 @@ export function addWeeksIso(iso: string, weeks: number): string {
   return out.toISOString().slice(0, 10);
 }
 
-/** Whole days between two ISO dates (b - a). Pure (UTC). */
+/** Whole days between two ISO dates (b - a) — delegates to lib/dates' dayDiff
+ *  (the single day-arithmetic module); kept as a named export for callers. */
 export function daysBetween(a: string, b: string): number {
-  return Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / 86_400_000);
+  return dayDiff(a, b);
 }
 
 /**

@@ -18,6 +18,7 @@ import { getProfile } from '@/modules/auth';
 import { getPublishedCourseByClass, listTopicsForCourse } from '@/modules/catalog';
 import { enforceRateLimit, clientIp } from '@/lib/security/rate-limit';
 import { heldResponse } from '@/lib/security/account-integrity';
+import { resolveUserTimeZone, todayInTimeZone } from '@/lib/dates';
 
 /**
  * Server-side exam grading (CLAUDE.md §5.5, ARCHITECTURE.md §6).
@@ -170,7 +171,9 @@ export async function POST(request: Request) {
         const supabase = createClient();
         const now = new Date();
         const nowIso = now.toISOString();
-        const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+        // The learner's calendar day (stored timezone; UTC until synced) — the
+        // profile was already loaded above for the server-derived scope.
+        const today = todayInTimeZone(resolveUserTimeZone(profile?.timezone), now);
 
         // IDEMPOTENT on the client-supplied examAttemptId (uuid PK): insert the
         // attempt row FIRST. The UI's own retry + the auto-submit loop can

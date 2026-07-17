@@ -23,6 +23,7 @@ import {
   scoreDiagnostic,
 } from './diagnostic';
 import { selectRows, updateRow, upsertRows } from './db';
+import { isValidTimeZone } from '@/lib/dates';
 import { captureServerEvent } from '@/lib/analytics/capture';
 import { reportServerError } from '@/lib/monitoring/report';
 import { SITE } from '@/contracts';
@@ -350,6 +351,33 @@ export async function clearOwnHold(): Promise<void> {
   if (user) await clearActiveHolds(user.id, 'self');
   revalidatePath('/', 'layout');
   redirect('/dashboard');
+}
+
+/**
+ * Store the learner's device timezone on their profile (fired once per page
+ * load by TimezoneSync in the app shell). Day boundaries — streaks, study_days,
+ * SRS "due today", daily targets — derive from this via lib/dates. Fire-and-
+ * forget on the client: this action validates the zone (never stores an
+ * arbitrary string), skips the write when the stored value already matches, and
+ * NEVER throws — a timezone hiccup must never surface in the UI.
+ */
+export async function syncClientTimeZone(tz: unknown): Promise<void> {
+  if (!isSupabaseConfigured) return;
+  if (!isValidTimeZone(tz)) return;
+  try {
+    const user = await getCachedUser();
+    if (!user) return;
+    const supabase = createClient();
+    const { data } = await supabase
+      .from('profiles')
+      .select('timezone')
+      .eq('id', user.id)
+      .maybeSingle();
+    if ((data?.timezone ?? null) === tz) return; // already current — no write
+    await updateRow(supabase, 'profiles', { timezone: tz }, { column: 'id', value: user.id });
+  } catch {
+    /* non-critical — the server falls back to UTC until the next sync */
+  }
 }
 
 export async function signOut(): Promise<void> {

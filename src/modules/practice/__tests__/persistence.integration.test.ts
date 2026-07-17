@@ -6,6 +6,7 @@ import {
   persistPracticeAnswer,
   persistReview,
 } from '../persistence-db';
+import { todayInTimeZone } from '@/lib/dates';
 
 /**
  * REAL persistence round-trip (CLAUDE.md §5): generate progress as a signed-in
@@ -48,11 +49,6 @@ function shiftDaysIso(date: string, days: number): string {
   return d.toISOString().slice(0, 10);
 }
 
-function todayLocal(): string {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-}
-
 async function signedInClient(): Promise<SupabaseClient> {
   const c = createClient(URL!, ANON!, { auth: { persistSession: false, autoRefreshToken: false } });
   const { error } = await c.auth.signInWithPassword({ email: EMAIL, password: PASSWORD });
@@ -69,7 +65,8 @@ describe.skipIf(!RUN)('persistence round-trip (real Supabase)', () => {
   const topicId = crypto.randomUUID();
   const questionId = crypto.randomUUID();
   let userId = '';
-  const today = todayLocal();
+  // Mirrors the server's no-timezone fallback (lib/dates): UTC day reference.
+  const today = todayInTimeZone('UTC');
   const nowIso = new Date().toISOString();
 
   beforeAll(async () => {

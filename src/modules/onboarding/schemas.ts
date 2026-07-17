@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { ClassLevel } from '@/contracts';
+import { todayInTimeZone } from '@/lib/dates';
 import { PERSONAS } from './personas';
 import { PACES } from './pacing';
 
@@ -16,13 +17,14 @@ export const StudyPace = z.enum(PACES);
 
 /**
  * YYYY-MM-DD (a real calendar date) or empty. Fix 7: a booked exam date must be
- * today or later — comparing ISO strings is a correct date ordering, and UTC
- * "today" matches the rest of the pacing engine (addWeeksIso/daysBetween).
+ * today or later — comparing ISO strings is a correct date ordering. UTC "today"
+ * is deliberate here: a sync Zod refine can't read the profile's timezone, and
+ * UTC matches the rest of the pacing engine (addWeeksIso/daysBetween).
  */
 export const targetDateSchema = z
   .string()
   .regex(/^\d{4}-\d{2}-\d{2}$/, 'Choose a target date')
-  .refine((d) => d >= new Date().toISOString().slice(0, 10), 'Pick today or a date in the future')
+  .refine((d) => d >= todayInTimeZone('UTC'), 'Pick today or a date in the future')
   .optional()
   .or(z.literal(''));
 
@@ -100,6 +102,9 @@ export const createAccountSchema = z.object({
   pace: StudyPace.optional().or(z.literal('')),
   /** Raw diagnostic answers JSON held in client state through the funnel. */
   diagnostic: z.string().optional(),
+  /** The device's IANA timezone (Intl) so the new profile starts with correct
+   *  day boundaries; validated server-side (lib/dates) before it is stored. */
+  timezone: z.string().max(64).optional().or(z.literal('')),
   /** CASL consent for value-first lifecycle email (optional lead capture). */
   consent: z.coerce.boolean().optional(),
   /** Honeypot — bots fill hidden fields; must be empty. */

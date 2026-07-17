@@ -310,6 +310,13 @@ export function OnboardingFlow({ initial, today, plans: _plans }: OnboardingFlow
     const pace: Pace = hoursPerWeek >= 9 ? 'intense' : 'sustainable';
     form.set('pace', pace);
     form.set('diagnostic', diagnosticRaw);
+    // Seed the new profile's day-boundary timezone from the device (validated
+    // server-side; best-effort — the app shell re-syncs it on first load).
+    try {
+      form.set('timezone', Intl.DateTimeFormat().resolvedOptions().timeZone ?? '');
+    } catch {
+      /* Intl unavailable — the server keeps its UTC fallback */
+    }
     if (consent) form.set('consent', 'true');
     try {
       const res: ActionState = await createAccountFromFunnel({ ok: true }, form);

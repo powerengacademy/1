@@ -13,6 +13,8 @@ import { computeStreak } from '@/modules/dashboard/streak';
 import { mapStudyDay } from '@/modules/dashboard/mappers';
 import { createClient, getCachedUser } from '@/lib/supabase/server';
 import { isSupabaseConfigured } from '@/lib/env';
+import { loadUserTimeZone } from '@/modules/auth/timezone';
+import { resolveUserTimeZone, todayInTimeZone } from '@/lib/dates';
 
 export const metadata: Metadata = { title: 'Class home' };
 export const dynamic = 'force-dynamic';
@@ -340,14 +342,19 @@ async function getCurrentStreak(): Promise<number> {
     const user = await getCachedUser();
     if (!user) return 0;
     const supabase = createClient();
-    const { data } = await supabase
-      .from('study_days')
-      .select('*')
-      .eq('user_id', user.id)
-      .order('day', { ascending: false })
-      .limit(90);
+    const [{ data }, tz] = await Promise.all([
+      supabase
+        .from('study_days')
+        .select('*')
+        .eq('user_id', user.id)
+        .order('day', { ascending: false })
+        .limit(90),
+      loadUserTimeZone(supabase, user.id),
+    ]);
     const days = (data ?? []).map(mapStudyDay);
-    const today = new Date().toISOString().slice(0, 10);
+    // The learner's calendar day (stored timezone; UTC until synced) — matches
+    // the day the write paths stamp, so the chain never breaks on UTC rollover.
+    const today = todayInTimeZone(resolveUserTimeZone(tz));
     return computeStreak(days, today).current;
   } catch {
     return 0;

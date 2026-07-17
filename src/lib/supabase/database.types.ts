@@ -1034,6 +1034,7 @@ export type Database = {
           first_lesson_begun: boolean;
           motivator_moments_shown: Json;
           last_seen_at: string | null;
+          timezone: string | null;
           created_at: string;
           updated_at: string;
         };
@@ -1055,6 +1056,7 @@ export type Database = {
           first_lesson_begun?: boolean;
           motivator_moments_shown?: Json;
           last_seen_at?: string | null;
+          timezone?: string | null;
           created_at?: string;
           updated_at?: string;
         };
@@ -1076,6 +1078,7 @@ export type Database = {
           first_lesson_begun?: boolean;
           motivator_moments_shown?: Json;
           last_seen_at?: string | null;
+          timezone?: string | null;
           created_at?: string;
           updated_at?: string;
         };

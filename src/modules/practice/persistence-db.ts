@@ -1,7 +1,12 @@
 import { SM2, type ExamAnswer, type ExamResult, type SrsGrade } from '@/contracts';
 import { insertRows, selectSingleRowStrict, upsertRows } from '@/modules/auth/db';
+import { addDaysIso } from '@/lib/dates';
 import { updateMastery } from './adaptive/mastery';
 import { scheduleSrsReview } from './srs/scheduler';
+
+// Day-string arithmetic lives in lib/dates (the single day-boundary module);
+// re-exported here for existing importers of the scheduler's date math.
+export { addDaysIso } from '@/lib/dates';
 
 /**
  * @module modules/practice/persistence-db
@@ -18,13 +23,6 @@ import { scheduleSrsReview } from './srs/scheduler';
 
 /** Structural minimum so both the server client and a plain supabase-js client fit. */
 type DbClient = { from: (table: string) => unknown };
-
-/** Add `days` to a YYYY-MM-DD date, returning YYYY-MM-DD (UTC-safe). */
-export function addDaysIso(today: string, days: number): string {
-  const d = new Date(`${today}T00:00:00.000Z`);
-  d.setUTCDate(d.getUTCDate() + Math.max(0, Math.round(days)));
-  return d.toISOString().slice(0, 10);
-}
 
 /**
  * SRS intake: create review cards, ONLY for questions with no card yet

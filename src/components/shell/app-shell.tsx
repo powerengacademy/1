@@ -8,6 +8,7 @@ import { AppMain } from './app-main';
 import { ShellProvider, NAV_COOKIE, type NavMode } from './shell-provider';
 import { AccountMenu } from './account-menu';
 import { SkipLink } from './skip-link';
+import { TimezoneSync } from './timezone-sync';
 import { navForTier, type NavTier, type NavItem } from './nav-config';
 import { getProfile } from '@/modules/auth';
 import { loadEntitlementSet } from '@/modules/payments/data';
@@ -79,6 +80,9 @@ export async function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <ShellProvider initialMode={initialMode}>
       <div className="flex min-h-dvh bg-bg">
+        {/* Invisible: keep the profile's stored timezone in step with the device
+            so server-side day boundaries (streaks/SRS) use the learner's calendar. */}
+        <TimezoneSync storedTimeZone={profile?.timezone ?? null} />
         {/* WCAG 2.4.1 — first focusable element: skip past the nav to <main>. */}
         <SkipLink />
         {/* Desktop (lg+): the persistent Control Rail is the primary workspace nav. */}

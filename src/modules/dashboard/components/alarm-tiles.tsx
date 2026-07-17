@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
 import { ProgressBar } from '@/components/ui';
+import { resolveUserTimeZone, todayInTimeZone } from '@/lib/dates';
 import type { TopicMastery } from '../mastery';
 
 /**
@@ -19,11 +20,14 @@ const ACK_KEY = 'pea.alarm-acks.v1';
 
 type AckMap = Record<string, string>; // topicId -> YYYY-MM-DD acknowledged
 
-function todayLocal(): string {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(
-    d.getDate(),
-  ).padStart(2, '0')}`;
+/** The DEVICE's calendar day — correct for this per-device localStorage ack
+ *  (day-boundary helpers live in lib/dates; no local duplicates). */
+function deviceToday(): string {
+  try {
+    return todayInTimeZone(resolveUserTimeZone(Intl.DateTimeFormat().resolvedOptions().timeZone));
+  } catch {
+    return todayInTimeZone('UTC');
+  }
 }
 
 function readAcks(): AckMap {
@@ -46,7 +50,7 @@ export function AlarmTiles({ topics }: { topics: TopicMastery[] }) {
 
   if (topics.length === 0) return null;
 
-  const today = todayLocal();
+  const today = deviceToday();
   const isAcked = (id: string) => mounted && acks[id] === today;
   const unacked = topics.filter((t) => !isAcked(t.topicId)).length;
 

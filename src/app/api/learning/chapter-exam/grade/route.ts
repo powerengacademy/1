@@ -17,6 +17,8 @@ import { loadSectionExamPool } from '@/modules/learning/data';
 import { entitlementsUnavailableResponse, loadAnyAccessGate } from '@/modules/payments/access';
 import { enforceRateLimit } from '@/lib/security/rate-limit';
 import { heldResponse } from '@/lib/security/account-integrity';
+import { loadUserTimeZone } from '@/modules/auth/timezone';
+import { resolveUserTimeZone, todayInTimeZone } from '@/lib/dates';
 
 /**
  * Grade a CHAPTER exam (server-side; the client never holds the key before this).
@@ -30,11 +32,6 @@ const Body = z.object({
   sectionId: z.string().uuid(),
   submission: ExamSubmission,
 });
-
-function todayLocal(): string {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-}
 
 export async function POST(request: Request) {
   if (!isSupabaseConfigured) {
@@ -107,7 +104,9 @@ export async function POST(request: Request) {
 
   const supabase = createClient();
   const now = new Date().toISOString();
-  const today = todayLocal();
+  // The learner's calendar day (stored timezone; UTC until synced) — feeds the
+  // study-day bump and the miss intake's due dates (lib/dates).
+  const today = todayInTimeZone(resolveUserTimeZone(await loadUserTimeZone(supabase, user.id)));
   let finalResult = result;
   let masteryByObjective: Record<string, number> = {};
 

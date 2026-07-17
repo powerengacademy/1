@@ -2,6 +2,8 @@ import 'server-only';
 import { isSupabaseConfigured } from '@/lib/env';
 import { createClient, getCachedUser } from '@/lib/supabase/server';
 import { reportServerError } from '@/lib/monitoring/report';
+import { dayDiff, resolveUserTimeZone, todayInTimeZone } from '@/lib/dates';
+import { loadUserTimeZone } from '@/modules/auth/timezone';
 import { SM2 } from '@/contracts';
 import type { Question } from '@/contracts';
 import type { Database } from '@/lib/supabase/database.types';
@@ -63,8 +65,7 @@ const LAPSE_PRIORITY_WEIGHT = 2;
 
 /** Whole days `dueDate` is past `today` (0 when due today or future). YYYY-MM-DD in / out. */
 export function daysOverdue(dueDate: string, today: string): number {
-  const ms = Date.parse(`${today}T00:00:00.000Z`) - Date.parse(`${dueDate}T00:00:00.000Z`);
-  return Math.max(0, Math.round(ms / 86_400_000));
+  return Math.max(0, dayDiff(dueDate, today));
 }
 
 /**
@@ -124,7 +125,11 @@ export async function loadDueQueue(): Promise<DueQueue> {
     if (!user) return demoQueue();
     const supabase = createClient();
 
-    const today = new Date().toISOString().slice(0, 10);
+    // "Due today" in the LEARNER's calendar (their stored timezone, UTC until
+    // synced) — symmetric with the write paths, which schedule due_date from
+    // the same user-tz day (persistence-db/exam-fold via lib/dates). A card
+    // scheduled "tomorrow" in Toronto is due tomorrow in Toronto, not at 8 pm.
+    const today = todayInTimeZone(resolveUserTimeZone(await loadUserTimeZone(supabase, user.id)));
     const { data, error } = await supabase
       .from('srs_cards')
       .select('*')

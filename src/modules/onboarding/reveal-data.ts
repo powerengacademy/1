@@ -2,7 +2,8 @@ import 'server-only';
 import type { ClassLevel } from '@/contracts';
 import { getProfile } from '@/modules/auth';
 import { getLearningOverview } from '@/modules/learning/data';
-import { getDashboardData, todayIso } from '@/modules/dashboard';
+import { getDashboardData } from '@/modules/dashboard';
+import { resolveUserTimeZone, todayInTimeZone } from '@/lib/dates';
 import { scoreDiagnostic, type DiagnosticAnswer } from '@/modules/auth/diagnostic';
 import { computePacing, type PacingResult, type Pace, isPace } from './pacing';
 import { isPersona, type Persona } from './personas';
@@ -104,7 +105,9 @@ export async function getRevealData(diagnosticRaw?: string): Promise<RevealData>
   const pace = isPace(profile?.studyPace) ? (profile!.studyPace as Pace) : null;
   const firstName = (profile?.firstName ?? '').trim();
   const targetDate = profile?.examDate ?? null;
-  const today = todayIso();
+  // The learner's calendar day (stored timezone; UTC until synced) anchors the
+  // honest pacing math.
+  const today = todayInTimeZone(resolveUserTimeZone(profile?.timezone));
 
   const [overview, dashboard] = await Promise.all([getLearningOverview(), getDashboardData()]);
 

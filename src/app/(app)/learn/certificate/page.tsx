@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { Badge, Button, Card, SectionHeading } from '@/components/ui';
 import { getLearningOverview } from '@/modules/learning/data';
 import { getProfile } from '@/modules/auth';
+import { resolveUserTimeZone, todayInTimeZone } from '@/lib/dates';
 import { PassReportCard } from '@/modules/growth/components/pass-report-card';
 import { SITE } from '@/contracts';
 import { CertificatePrintButton } from './print-button';
@@ -29,7 +30,8 @@ export default async function CertificatePage() {
       ? `${profile.targetClass} Class`
       : 'your class';
   const paperSuffix = overview.focusedPaperCode ? ` · Paper ${overview.focusedPaperCode}` : '';
-  const today = new Date().toISOString().slice(0, 10);
+  // The certificate is dated in the learner's own calendar (UTC until synced).
+  const today = todayInTimeZone(resolveUserTimeZone(profile?.timezone));
 
   if (!r.ready) {
     const mocksLeft = Math.max(0, r.requiredMocks - r.qualifyingMocks);

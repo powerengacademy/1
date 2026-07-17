@@ -5,7 +5,7 @@ import { buildLessonFlowFromMarkdown, type LessonFlow } from './lesson-flow';
 import { isSupabaseConfigured } from '@/lib/env';
 import { PASS_MARK, type ClassLevel, type Question } from '@/contracts';
 import { getProfile } from '@/modules/auth';
-import { todayIso, dayDiff } from '@/modules/dashboard';
+import { dayDiff, resolveUserTimeZone, todayInTimeZone } from '@/lib/dates';
 import { mapQuestionRow } from '@/modules/practice/data/questions';
 import type { Database } from '@/lib/supabase/database.types';
 import {
@@ -68,8 +68,9 @@ function emptyOverview(): LearningOverview {
     gateIncludesDraft: resolveContentGate().includeDraft,
     path: EMPTY_PATH,
     readiness: computeReadiness({ objectives: [], mocks: [] }),
+    // No profile in the empty paths — UTC keeps the pre-timezone behavior.
     today: planTodaySession({
-      today: todayIso(),
+      today: todayInTimeZone('UTC'),
       examDate: null,
       daysUntilExam: null,
       objectives: [],
@@ -78,7 +79,7 @@ function emptyOverview(): LearningOverview {
       qualifyingMocks: 0,
     }),
     week: planWeek({
-      today: todayIso(),
+      today: todayInTimeZone('UTC'),
       examDate: null,
       daysUntilExam: null,
       objectives: [],
@@ -177,7 +178,9 @@ export async function getLearningOverview(): Promise<LearningOverview> {
     return { ...base, configured: true };
   }
 
-  const today = todayIso();
+  // The learner's own calendar day (stored timezone; UTC until synced) — the
+  // reference for SRS due/overdue tallies and the coach's daily/weekly plans.
+  const today = todayInTimeZone(resolveUserTimeZone(profile?.timezone));
   const gate = resolveContentGate();
   const lessonStatuses = servableLessonStatuses(gate);
 

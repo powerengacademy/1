@@ -24,6 +24,8 @@ import {
   createAccountSchema,
 } from './schemas';
 import { isPace, validateTargetDate } from './pacing';
+import { loadUserTimeZone } from '@/modules/auth/timezone';
+import { isValidTimeZone, resolveUserTimeZone, todayInTimeZone } from '@/lib/dates';
 
 type ProfileUpdate = Database['public']['Tables']['profiles']['Update'];
 type MasteryInsert = Database['public']['Tables']['mastery']['Insert'];
@@ -120,10 +122,13 @@ export async function saveClassAndDate(_prev: ActionState, form: FormData): Prom
   });
   if (!res.ok) return res;
 
-  // Honest date check (readiness unknown pre-diagnostic — use a conservative 0).
+  // Honest date check (readiness unknown pre-diagnostic — use a conservative 0),
+  // anchored to the learner's own calendar day (stored timezone; UTC until synced).
   let verdict: ReturnType<typeof validateTargetDate> | null = null;
   if (targetDate) {
-    const today = new Date().toISOString().slice(0, 10);
+    const user = await getCachedUser();
+    const tz = user ? await loadUserTimeZone(createClient(), user.id) : null;
+    const today = todayInTimeZone(resolveUserTimeZone(tz));
     verdict = validateTargetDate(
       { classLevel: parsed.data.targetClass, readiness: 0, from: today },
       targetDate,
@@ -315,6 +320,7 @@ export async function createAccountFromFunnel(
     targetDate: getString(form, 'targetDate'),
     pace: getString(form, 'pace'),
     diagnostic: getString(form, 'diagnostic'),
+    timezone: getString(form, 'timezone'),
     consent: getString(form, 'consent'),
     company: getString(form, 'company'),
   });
@@ -434,6 +440,9 @@ export async function createAccountFromFunnel(
     study_pace: isPace(pace) ? pace : null,
     onboarded_at: new Date().toISOString(),
   };
+  // Seed the day-boundary timezone at creation (validated IANA only — a bad
+  // value is simply dropped; the shell's TimezoneSync re-syncs on first load).
+  if (isValidTimeZone(parsed.data.timezone)) update.timezone = parsed.data.timezone;
   try {
     await updateRow(supabase, 'profiles', update, { column: 'id', value: userId });
   } catch (e) {

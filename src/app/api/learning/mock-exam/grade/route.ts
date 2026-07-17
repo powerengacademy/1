@@ -16,6 +16,8 @@ import { loadMockPaperPools } from '@/modules/learning/data';
 import { entitlementsUnavailableResponse, loadPaperAccessGate } from '@/modules/payments/access';
 import { enforceRateLimit } from '@/lib/security/rate-limit';
 import { heldResponse } from '@/lib/security/account-integrity';
+import { loadUserTimeZone } from '@/modules/auth/timezone';
+import { resolveUserTimeZone, todayInTimeZone } from '@/lib/dates';
 
 /**
  * Grade a MOCK paper. Uses the SAME content gate as mock assembly
@@ -29,11 +31,6 @@ const Body = z.object({
   paperId: z.string().uuid(),
   submission: ExamSubmission,
 });
-
-function todayLocal(): string {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-}
 
 export async function POST(request: Request) {
   if (!isSupabaseConfigured) return NextResponse.json({ error: 'not_configured' }, { status: 503 });
@@ -102,7 +99,9 @@ export async function POST(request: Request) {
 
   const supabase = createClient();
   const now = new Date().toISOString();
-  const today = todayLocal();
+  // The learner's calendar day (stored timezone; UTC until synced) — feeds the
+  // study-day bump and the miss intake's due dates (lib/dates).
+  const today = todayInTimeZone(resolveUserTimeZone(await loadUserTimeZone(supabase, user.id)));
 
   try {
     // IDEMPOTENT on the client-supplied examAttemptId (uuid PK): the insert runs

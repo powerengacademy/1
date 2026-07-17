@@ -1,4 +1,9 @@
 import type { StudyDay } from '@/contracts';
+import { dayDiff } from '@/lib/dates';
+
+// Day arithmetic lives in lib/dates (the single day-boundary module);
+// re-exported here for the module's existing consumers (study-plan, index).
+export { dayDiff } from '@/lib/dates';
 
 /**
  * Streak calculation from `study_days` (CLAUDE.md §3 goal-gradient / ethical
@@ -25,19 +30,6 @@ export interface StreakInfo {
 /** A day "counts" toward a streak when there was measurable activity. */
 function isActiveDay(d: StudyDay): boolean {
   return d.minutes > 0 || d.questionsAnswered > 0;
-}
-
-const MS_PER_DAY = 86_400_000;
-
-/** Parse a YYYY-MM-DD date into a UTC-midnight epoch (day arithmetic, no TZ drift). */
-function dayEpoch(day: string): number {
-  // day is "YYYY-MM-DD"; treat as UTC midnight for stable diffs.
-  return Date.parse(`${day}T00:00:00Z`);
-}
-
-/** Whole-day difference (b - a) between two YYYY-MM-DD strings. */
-export function dayDiff(a: string, b: string): number {
-  return Math.round((dayEpoch(b) - dayEpoch(a)) / MS_PER_DAY);
 }
 
 /**
@@ -86,17 +78,12 @@ export function computeStreak(days: StudyDay[], today: string): StreakInfo {
   let current = 0;
   if (anchor) {
     current = 1;
-    let cursor = anchor;
-    // Step backwards one day at a time while the previous day is active.
-    for (;;) {
-      const prevEpoch = dayEpoch(cursor) - MS_PER_DAY;
-      const prev = new Date(prevEpoch).toISOString().slice(0, 10);
-      if (activeSet.has(prev)) {
-        current += 1;
-        cursor = prev;
-      } else {
-        break;
-      }
+    // Walk backwards through the sorted unique active days while consecutive
+    // (equivalent to stepping back one calendar day at a time from the anchor).
+    let i = active.indexOf(anchor);
+    while (i > 0 && dayDiff(active[i - 1]!, active[i]!) === 1) {
+      current += 1;
+      i -= 1;
     }
   }
 
