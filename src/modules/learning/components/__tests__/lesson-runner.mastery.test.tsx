@@ -7,6 +7,7 @@ import type { Question } from '@/contracts';
 import { optionDisplayOrder } from '@/lib/option-order';
 import { LessonRunner } from '../lesson-runner';
 import type { LessonFlow } from '../../lesson-flow';
+import { saveLessonPosition } from '@/modules/learning/lesson-progress';
 
 // Server-action persistence pulls in next/headers — mock so we stay in jsdom.
 vi.mock('@/modules/practice/persistence', () => ({
@@ -222,5 +223,38 @@ describe('LessonRunner — jumpToPhase (Read view "Prove it" CTA, regression: lo
     expect(screen.getByText(/how sure\?/i)).toBeInTheDocument(); // confidence calibration — mastery phase only
     expect(screen.queryByText(/guided practice/i)).not.toBeInTheDocument();
     window.sessionStorage.clear();
+  });
+});
+
+describe('LessonRunner — flushes the pending position save on exit (live report: quick exits kept losing progress)', () => {
+  it('saves immediately when the tab is hidden, instead of waiting out the debounce', async () => {
+    const savePosition = vi.mocked(saveLessonPosition);
+    savePosition.mockClear();
+    const user = userEvent.setup();
+    renderRunner(flow({
+      steps: [
+        { type: 'teach', id: 't0', heading: 'Beat A', markdown: 'A content.', workedExample: false, misconceptions: false },
+        { type: 'teach', id: 't1', heading: 'Beat B', markdown: 'B content.', workedExample: false, misconceptions: false },
+      ],
+      masteryQuestionIds: [q1.id],
+    }));
+    await user.click(screen.getByRole('button', { name: /let.*get into it/i }));
+    await user.click(screen.getByRole('button', { name: /continue/i })); // teach step 0 -> 1
+
+    // The 800ms debounce hasn't elapsed — nothing saved yet.
+    expect(savePosition).not.toHaveBeenCalled();
+
+    Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true });
+    document.dispatchEvent(new Event('visibilitychange'));
+
+    expect(savePosition).toHaveBeenCalledTimes(1);
+    expect(savePosition).toHaveBeenCalledWith(
+      expect.objectContaining({
+        objectiveId: 'obj-1',
+        position: expect.objectContaining({ phase: 'teach', stepIndex: 1 }),
+      }),
+    );
+
+    Object.defineProperty(document, 'visibilityState', { value: 'visible', configurable: true });
   });
 });

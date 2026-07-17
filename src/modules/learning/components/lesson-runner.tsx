@@ -431,8 +431,27 @@ export function LessonRunner(props: LessonRunnerProps) {
     positionSaveTimer.current = setTimeout(() => {
       void saveLessonPosition({ objectiveId, position: state, isSample });
     }, POSITION_SAVE_DEBOUNCE_MS);
+    // A tab close/background within the debounce window drops the pending
+    // save forever — the timer never gets to fire once the tab is gone (live
+    // report: exiting mid-lesson a couple times kept losing progress back to
+    // an early step). Flush immediately instead of waiting out the debounce
+    // the moment the tab is hidden or the page is actually unloading.
+    const flushNow = () => {
+      if (positionSaveTimer.current) {
+        clearTimeout(positionSaveTimer.current);
+        positionSaveTimer.current = null;
+      }
+      void saveLessonPosition({ objectiveId, position: state, isSample });
+    };
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'hidden') flushNow();
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    window.addEventListener('pagehide', flushNow);
     return () => {
       if (positionSaveTimer.current) clearTimeout(positionSaveTimer.current);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+      window.removeEventListener('pagehide', flushNow);
     };
   }, [storageKey, objectiveId, isSample, phase, stepIndex, practiceIndex, masteryIndex, masteryCorrect, lessonCorrect, lessonAnswered, lessonId]);
 
