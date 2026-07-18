@@ -27,6 +27,7 @@ import {
   useReducedMotionSafe,
 } from '@/components/ui';
 import { ReportProblem } from '@/components/feedback/report-problem';
+import { TechnicalBlock, TechnicalText } from '@/components/technical-text';
 import { AnswerCheckmark } from '@/modules/practice/components/answer-checkmark';
 import { reportError } from '@/lib/monitoring/report';
 import { optionDisplayOrder } from '@/lib/option-order';
@@ -518,7 +519,7 @@ export function ExamRunner({
           </div>
           {/* The STEM — Archivo display voice, the same register as practice. */}
           <h2 className="mb-7 max-w-[36ch] font-serif text-[22px] font-semibold leading-[1.3] tracking-tight text-text sm:text-[26px]">
-            {current.stem}
+            <TechnicalText text={current.stem} />
           </h2>
 
           <OptionGroup label={`Question ${index + 1} answer choices`}>
@@ -530,7 +531,7 @@ export function ExamRunner({
                 onClick={() => setAnswers((a) => ({ ...a, [current.id]: origIdx }))}
                 className="min-h-[56px] sm:py-4"
               >
-                {current.options[origIdx]}
+                <TechnicalText text={current.options[origIdx] ?? ''} />
               </OptionButton>
             ))}
           </OptionGroup>
@@ -902,7 +903,7 @@ export function ExamResults({
                 </div>
                 {/* Big legible review question — sans. */}
                 <h3 className="mb-4 font-sans text-[17px] font-semibold leading-snug text-text">
-                  {q.stem}
+                  <TechnicalText text={q.stem} />
                 </h3>
                 <ul className="flex flex-col gap-1.5">
                   {optionDisplayOrder(`${q.id}:${examAttemptId}`, q.options.length).map(
@@ -927,7 +928,7 @@ export function ExamResults({
                           <span className="font-mono font-bold tabular-nums">
                             {OPTION_KEYS[pos] ?? pos + 1}
                           </span>
-                          <span className="flex-1">{q.options[origIdx]}</span>
+                          <span className="flex-1"><TechnicalText text={q.options[origIdx] ?? ''} /></span>
                           {isCorrect && <AnswerCheckmark size={18} />}
                           {isChosen && !isCorrect && (
                             <span className="font-sans text-micro uppercase tracking-wide text-text-muted">
@@ -941,7 +942,7 @@ export function ExamResults({
                 </ul>
                 {explanations[q.id] && (
                   <Callout className="mt-3" tone="neutral">
-                    {explanations[q.id]}
+                    <TechnicalBlock text={explanations[q.id]!} />
                   </Callout>
                 )}
                 <div className="mt-3 flex justify-end">

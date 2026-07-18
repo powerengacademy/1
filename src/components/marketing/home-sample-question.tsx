@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { AnimatePresence, motion } from 'framer-motion';
 import { RotateCcw } from 'lucide-react';
 import { Button, OptionButton, OptionGroup } from '@/components/ui';
+import { TechnicalBlock, TechnicalText } from '@/components/technical-text';
 import { cn } from '@/lib/utils';
 import { useReducedMotionSafe } from '@/lib/motion/use-reduced-motion-safe';
 import { FUNNEL_QUESTIONS } from '@/data/funnel-questions';
@@ -73,7 +74,7 @@ export function HomeSampleQuestion() {
 
       <div className="flex flex-col gap-5 p-5 sm:p-8">
       <p className="text-body-lg font-semibold text-text" id="home-sample-stem">
-        {QUESTION.stem}
+        <TechnicalText text={QUESTION.stem} />
       </p>
 
       <OptionGroup label="Answer choices" aria-labelledby="home-sample-stem">
@@ -95,7 +96,7 @@ export function HomeSampleQuestion() {
               disabled={revealed}
               onClick={() => !revealed && setSelected(oi)}
             >
-              {opt}
+              <TechnicalText text={opt} />
             </OptionButton>
           );
         })}
@@ -140,7 +141,7 @@ export function HomeSampleQuestion() {
               className="text-[14px] leading-normal text-text-secondary"
             >
               <span className="font-semibold text-text">Why the correct answer is right: </span>
-              {QUESTION.explanation}
+              <TechnicalBlock text={QUESTION.explanation} />
             </motion.p>
             {distractorNote && (
               <motion.p
@@ -150,7 +151,7 @@ export function HomeSampleQuestion() {
                 <span className="font-semibold text-text">
                   Why your specific choice is a common mistake:{' '}
                 </span>
-                {distractorNote}
+                <TechnicalText text={distractorNote} />
               </motion.p>
             )}
             <motion.p

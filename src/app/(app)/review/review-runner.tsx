@@ -19,6 +19,7 @@ import {
   useReducedMotionSafe,
 } from '@/components/ui';
 import { ReportProblem } from '@/components/feedback/report-problem';
+import { TechnicalBlock, TechnicalText } from '@/components/technical-text';
 import { optionDisplayOrder } from '@/lib/option-order';
 import { SM2 } from '@/contracts';
 import type { Question, SrsGrade } from '@/contracts';
@@ -538,7 +539,7 @@ export function ReviewRunner({ sets, topicTitles, isSample, loadError }: ReviewR
                 </div>
                 <ReportProblem kind="question" itemId={q.id} />
               </div>
-              <h2 className="mb-6 font-serif text-card-h3 font-semibold text-text">{q.stem}</h2>
+              <h2 className="mb-6 font-serif text-card-h3 font-semibold text-text"><TechnicalText text={q.stem} /></h2>
 
               <OptionGroup label="Answer choices">
                 {order.map((origIdx, pos) => {
@@ -556,7 +557,7 @@ export function ReviewRunner({ sets, topicTitles, isSample, loadError }: ReviewR
                       disabled={revealed}
                       onClick={() => setSelected(origIdx)}
                     >
-                      {q.options[origIdx]}
+                      <TechnicalText text={q.options[origIdx] ?? ''} />
                     </OptionButton>
                   );
                 })}
@@ -586,7 +587,8 @@ export function ReviewRunner({ sets, topicTitles, isSample, loadError }: ReviewR
                         <strong className="font-serif">
                           {isCorrect ? 'Correct. ' : 'Not quite. '}
                         </strong>
-                        {q.explanation}
+                        {/* Worked chains become aligned step blocks (phrasing-safe). */}
+                        <TechnicalBlock text={q.explanation} />
                       </span>
                     </span>
                   </Callout>

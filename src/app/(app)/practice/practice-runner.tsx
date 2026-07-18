@@ -21,6 +21,7 @@ import {
   useReducedMotionSafe,
 } from '@/components/ui';
 import { ReportProblem } from '@/components/feedback/report-problem';
+import { TechnicalText } from '@/components/technical-text';
 import { AnswerFeedback } from '@/modules/practice/components/answer-feedback';
 import { optionDisplayOrder } from '@/lib/option-order';
 import type { PublicQuestion } from '@/contracts';
@@ -342,7 +343,7 @@ export function PracticeRunner({
                 {/* The STEM is the chamber's dominant object — Archivo display
                     voice, same register as the hero and the Control Room. */}
                 <h2 className="mb-7 max-w-[36ch] font-serif text-[22px] font-semibold leading-[1.3] tracking-tight text-text sm:text-[26px]">
-                  {current.stem}
+                  <TechnicalText text={current.stem} />
                 </h2>
 
                 <OptionGroup label="Answer choices">
@@ -362,7 +363,7 @@ export function PracticeRunner({
                         onClick={() => setSelected(origIdx)}
                         className="min-h-[56px] sm:py-4"
                       >
-                        {current!.options[origIdx]}
+                        <TechnicalText text={current!.options[origIdx] ?? ''} />
                       </OptionButton>
                     );
                   })}

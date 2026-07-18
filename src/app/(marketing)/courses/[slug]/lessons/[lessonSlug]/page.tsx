@@ -11,6 +11,7 @@ import rehypeKatex from 'rehype-katex';
 import Link from 'next/link';
 import { Clock, BookOpen } from 'lucide-react';
 import { Container, Breadcrumb, Badge, Button, Callout } from '@/components/ui';
+import { rehypeTechnicalText } from '@/lib/technical-text';
 import { ReadingRedline } from '@/components/marketing/reading-redline';
 import { ReportProblem } from '@/components/feedback/report-problem';
 import { CONTENT_FACTS, SITE } from '@/contracts';
@@ -93,7 +94,9 @@ export default async function LessonPage({ params }: PageProps) {
                 as JSX expressions; remark-math + rehype-katex render $…$ / $$…$$. */}
             <ReactMarkdown
               remarkPlugins={[remarkGfm, remarkMath]}
-              rehypePlugins={[rehypeKatex]}
+              // Typographic pass AFTER KaTeX — same pipeline as the app's
+              // lesson runner/reader, so the public preview matches.
+              rehypePlugins={[rehypeKatex, rehypeTechnicalText]}
             >
               {lesson.body}
             </ReactMarkdown>

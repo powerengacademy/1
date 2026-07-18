@@ -3,6 +3,7 @@
 import * as React from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Button, OptionButton, OptionGroup } from '@/components/ui';
+import { TechnicalBlock, TechnicalText } from '@/components/technical-text';
 import {
   DIAGNOSTIC_QUESTIONS,
   isCorrect,
@@ -119,7 +120,7 @@ export function CalibrateStep({
           {/* The lit question card — the one bright object on the stage. */}
           <div className="flex flex-col gap-4 rounded-2xl bg-surface-1 p-5 shadow-lg sm:p-7">
             <p className="text-[17px] font-semibold leading-snug text-text" id={`cal-q-${q.id}`}>
-              {q.stem}
+              <TechnicalText text={q.stem} />
             </p>
             <OptionGroup label={`Question ${index + 1}`} aria-labelledby={`cal-q-${q.id}`}>
               {q.options.map((opt, oi) => {
@@ -140,7 +141,7 @@ export function CalibrateStep({
                     disabled={revealed !== null}
                     onClick={() => choose(oi)}
                   >
-                    {opt}
+                    <TechnicalText text={opt} />
                   </OptionButton>
                 );
               })}
@@ -167,14 +168,14 @@ export function CalibrateStep({
                   {q.explanation && (
                     <p className="text-[14px] leading-normal text-text-secondary">
                       <span className="font-semibold text-text">Why the correct answer is right: </span>
-                      {q.explanation}
+                      <TechnicalBlock text={q.explanation} />
                     </p>
                   )}
 
                   {distractorNote && (
                     <p className="text-[14px] leading-normal text-text-secondary">
                       <span className="font-semibold text-text">Why your choice is a common mistake: </span>
-                      {distractorNote}
+                      <TechnicalText text={distractorNote} />
                     </p>
                   )}
                 </motion.div>

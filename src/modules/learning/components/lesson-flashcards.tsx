@@ -7,6 +7,7 @@ import type { Question } from '@/contracts';
 import { useReducedMotionSafe } from '@/lib/motion/use-reduced-motion-safe';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui';
+import { TechnicalBlock, TechnicalText } from '@/components/technical-text';
 import { recordFlashcardRating } from '@/modules/practice/persistence';
 
 // ---------------------------------------------------------------------------
@@ -40,13 +41,20 @@ const RATING_OPTIONS: RatingOption[] = [
 // Helpers
 // ---------------------------------------------------------------------------
 
-/** Build the back-face text for a card from a Question. */
-function buildCardBack(question: Question): string {
+/** Build the back face for a card from a Question — the correct answer, then
+ *  the why (typeset: worked chains become step blocks; phrasing-safe spans). */
+function buildCardBack(question: Question): React.ReactNode {
   const answer = question.options[question.answerIndex] ?? '—';
-  if (question.explanation) {
-    return `${answer}\n\nWhy: ${question.explanation}`;
-  }
-  return answer;
+  return (
+    <span className="flex flex-col gap-3">
+      <span className="font-semibold"><TechnicalText text={answer} /></span>
+      {question.explanation && (
+        <span>
+          Why: <TechnicalBlock text={question.explanation} />
+        </span>
+      )}
+    </span>
+  );
 }
 
 // ---------------------------------------------------------------------------
@@ -89,8 +97,8 @@ function DeckProgressBar({
 // ---------------------------------------------------------------------------
 
 interface FlashCardProps {
-  front: string;
-  back: string;
+  front: React.ReactNode;
+  back: React.ReactNode;
   isFlipped: boolean;
   onFlip: () => void;
   /** Unique key to force re-mount when the card changes. */
@@ -162,7 +170,7 @@ function FlashCard({ front, back, isFlipped, onFlip, cardKey }: FlashCardProps) 
               <span className="text-label font-medium uppercase tracking-wider text-accent">
                 Answer
               </span>
-              <p className="whitespace-pre-line text-body text-text">{back}</p>
+              <p className="text-body text-text">{back}</p>
             </motion.div>
           )}
         </AnimatePresence>
@@ -218,7 +226,7 @@ function FlashCard({ front, back, isFlipped, onFlip, cardKey }: FlashCardProps) 
             <span className="text-label font-medium uppercase tracking-wider text-accent">
               Answer
             </span>
-            <p className="whitespace-pre-line text-body text-text">{back}</p>
+            <p className="text-body text-text">{back}</p>
           </div>
         </motion.div>
       </button>
@@ -359,7 +367,7 @@ export function LessonFlashcards({
   }
 
   // currentQuestion is guaranteed non-null here (totalCards > 0 and !isDone)
-  const front = currentQuestion!.stem;
+  const front = <TechnicalText text={currentQuestion!.stem} />;
   const back = buildCardBack(currentQuestion!);
 
   return (

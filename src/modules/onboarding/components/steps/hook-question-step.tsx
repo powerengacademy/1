@@ -3,6 +3,7 @@
 import * as React from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Button, OptionButton, OptionGroup } from '@/components/ui';
+import { TechnicalBlock, TechnicalText } from '@/components/technical-text';
 import { cn } from '@/lib/utils';
 import type { ClassLevel, PaperCode } from '@/contracts';
 import { FUNNEL_QUESTIONS, getFunnelQuestion } from '@/data/funnel-questions';
@@ -101,7 +102,7 @@ export function HookQuestionStep({
           <span>not scored</span>
         </div>
         <p className="mt-4 text-[17px] font-semibold leading-snug text-text" id="hook-q-stem">
-          {question.stem}
+          <TechnicalText text={question.stem} />
         </p>
         <div className="mt-4">
           <OptionGroup label="Question options" aria-labelledby="hook-q-stem">
@@ -123,7 +124,7 @@ export function HookQuestionStep({
                   disabled={revealed}
                   onClick={() => !revealed && setSelected(oi)}
                 >
-                  {opt}
+                  <TechnicalText text={opt} />
                 </OptionButton>
               );
             })}
@@ -151,13 +152,13 @@ export function HookQuestionStep({
 
               <p className="text-[14px] leading-normal text-text-secondary">
                 <span className="font-semibold text-text">Why the correct answer is right: </span>
-                {question.explanation}
+                <TechnicalBlock text={question.explanation} />
               </p>
 
               {distractorNote && (
                 <p className="text-[14px] leading-normal text-text-secondary">
                   <span className="font-semibold text-text">Why your choice is a common mistake: </span>
-                  {distractorNote}
+                  <TechnicalText text={distractorNote} />
                 </p>
               )}
 

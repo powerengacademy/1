@@ -7,6 +7,7 @@ import remarkGfm from 'remark-gfm';
 import remarkMath from 'remark-math';
 import rehypeKatex from 'rehype-katex';
 import { Button, Callout } from '@/components/ui';
+import { rehypeTechnicalText } from '@/lib/technical-text';
 import type { LessonFlow } from '../lesson-flow';
 
 interface LessonReaderProps {
@@ -109,7 +110,9 @@ function MarkdownBody({ text }: { text: string }) {
     <div className="flex flex-col gap-3 text-body-lg leading-relaxed text-text">
       <ReactMarkdown
         remarkPlugins={[remarkGfm, remarkMath]}
-        rehypePlugins={[rehypeKatex]}
+        // Typographic pass AFTER KaTeX (authored $…$ math untouched) — plain
+        // calc chains, carets and units in prose get real glyphs.
+        rehypePlugins={[rehypeKatex, rehypeTechnicalText]}
         components={{
           p: ({ children }) => <p>{children}</p>,
           strong: ({ children }) => (

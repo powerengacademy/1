@@ -23,6 +23,7 @@ import {
   useReducedMotionSafe,
 } from '@/components/ui';
 import { ReportProblem } from '@/components/feedback/report-problem';
+import { TechnicalBlock, TechnicalText } from '@/components/technical-text';
 import { AnswerCheckmark } from '@/modules/practice/components/answer-checkmark';
 import { CodeLookup } from './code-lookup';
 import { reportError } from '@/lib/monitoring/report';
@@ -457,7 +458,7 @@ export function LearningExamRunner({
                   </div>
                   {/* Big legible review question — sans. */}
                   <p className="font-sans text-[17px] font-semibold leading-snug text-text">
-                    {q.stem}
+                    <TechnicalText text={q.stem} />
                   </p>
                   <ul className="flex flex-col gap-1.5">
                     {/* Same shuffle + seed as the active grid, so review letters match
@@ -484,7 +485,7 @@ export function LearningExamRunner({
                             <span className="font-mono font-bold tabular-nums">
                               {String.fromCharCode(65 + dp)}
                             </span>
-                            <span className="flex-1">{q.options[origIdx]}</span>
+                            <span className="flex-1"><TechnicalText text={q.options[origIdx] ?? ''} /></span>
                             {isCorrect && <AnswerCheckmark size={18} />}
                             {isChosen && !isCorrect && (
                               <span className="font-sans text-micro uppercase tracking-wide text-text-muted">
@@ -497,7 +498,7 @@ export function LearningExamRunner({
                     )}
                   </ul>
                   {result.explanations[q.id] && (
-                    <Callout tone="neutral">{result.explanations[q.id]}</Callout>
+                    <Callout tone="neutral"><TechnicalBlock text={result.explanations[q.id]!} /></Callout>
                   )}
                   <div className="flex justify-end">
                     <ReportProblem kind="question" itemId={q.id} />
@@ -599,7 +600,7 @@ export function LearningExamRunner({
             className="font-sans text-[18px] font-semibold leading-snug text-text"
           >
             <span className="font-mono tabular-nums text-text-muted">{safeIndex + 1}.</span>{' '}
-            {current.stem}
+            <TechnicalText text={current.stem} />
           </p>
           <Button
             variant="ghost"
@@ -623,7 +624,7 @@ export function LearningExamRunner({
                 selected={answers[current.id] === origIdx}
                 onClick={() => setAnswers((prev) => ({ ...prev, [current.id]: origIdx }))}
               >
-                {current.options[origIdx]}
+                <TechnicalText text={current.options[origIdx] ?? ''} />
               </OptionButton>
             ),
           )}

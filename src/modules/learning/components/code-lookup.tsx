@@ -4,6 +4,7 @@ import * as React from 'react';
 import { X, BookOpen } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Dialog, DialogClose, DialogContent, DialogTitle } from '@/components/ui/dialog';
+import { TechnicalText } from '@/components/technical-text';
 import { CODE_LOOKUP_DATA, type CodeLookupEntry } from '@/data/code-lookup-data';
 
 // ---------------------------------------------------------------------------
@@ -103,17 +104,22 @@ function TableResult({ entry }: { entry: Extract<CodeLookupEntry, { kind: 'table
 function FormulaResult({ entry }: { entry: Extract<CodeLookupEntry, { kind: 'formula' }> }) {
   return (
     <div className="space-y-3">
+      {/* Formulas/symbols are KNOWN equations — TechnicalText with math forced
+          so `^` exponents and P1-style subscripts typeset (most entries are
+          already authored with · and unicode and pass through verbatim). */}
       <pre className="overflow-x-auto rounded-md bg-surface-2 px-4 py-3 font-mono text-[15px] leading-relaxed text-text">
-        {entry.formula}
+        <TechnicalText text={entry.formula} math />
       </pre>
       <ul className="space-y-1">
         {entry.variables.map((v) => (
           <li key={v.symbol} className="flex gap-2 text-sm">
-            <code className="shrink-0 font-mono font-semibold text-accent">{v.symbol}</code>
+            <code className="shrink-0 font-mono font-semibold text-accent">
+              <TechnicalText text={v.symbol} math />
+            </code>
             <span className="text-text-secondary">
               — {v.description}
               {v.units ? (
-                <span className="ml-1 text-text-secondary/70">({v.units})</span>
+                <span className="ml-1 text-text-secondary/70">(<TechnicalText text={v.units} math />)</span>
               ) : null}
             </span>
           </li>
@@ -121,7 +127,7 @@ function FormulaResult({ entry }: { entry: Extract<CodeLookupEntry, { kind: 'for
       </ul>
       {entry.notes != null && (
         <p className="rounded-md border-l-[3px] border-l-border bg-surface-1 px-3 py-2 text-sm text-text-secondary">
-          {entry.notes}
+          <TechnicalText text={entry.notes} />
         </p>
       )}
     </div>
