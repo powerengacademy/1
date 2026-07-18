@@ -20,6 +20,11 @@ import {
  * PHRASING content (span/sub/sup only — never div/p), so both components are
  * safe inside <p>, <span> and Callout children without invalid nesting or
  * hydration reparse hazards; the chain block is a span with `block` display.
+ *
+ * The step-reveal variant for wrong-answer feedback lives in the sibling
+ * 'use client' module (technical-text-reveal.tsx) so THIS module stays a
+ * server-component default. It reuses EquationChainRows / TT_CHAIN_PANEL_CLASS
+ * below — one markup source, the two variants can never drift.
  */
 
 export function TechnicalText({ text, math = false }: { text: string; math?: boolean }) {
@@ -55,29 +60,46 @@ export function TechnicalText({ text, math = false }: { text: string; math?: boo
   );
 }
 
+/** The chain panel's quiet bordered look — shared with the reveal variant,
+ *  which nests its own scroll wrapper so its controls never scroll sideways. */
+export const TT_CHAIN_PANEL_CLASS =
+  'my-2 block rounded-md border border-border/70 bg-surface-1 px-3.5 py-2.5';
+
 /**
- * The aligned worked-step block: first line `lead = step₁`, every following
- * line's `=` aligned under the first via a two-column grid. Quiet bordered
- * panel, mono + tabular-nums (the instrument-readout voice), horizontal
- * scroll INSIDE the block on narrow screens — the page never scrolls.
+ * The aligned worked-step ROWS: first line `lead = step₁`, every following
+ * line's `=` aligned under the first via a two-column grid, mono +
+ * tabular-nums (the instrument-readout voice). Exported for the interactive
+ * reveal variant (technical-text-reveal.tsx), which renders the same rows a
+ * step at a time.
+ */
+export function EquationChainRows({ lead, steps }: { lead: string; steps: string[] }) {
+  return (
+    <span className="grid w-max grid-cols-[auto_auto] gap-x-2 gap-y-1 font-mono text-[0.92em] leading-relaxed tabular-nums text-text">
+      <span className="whitespace-nowrap text-right">
+        <TechnicalText text={lead} math />
+      </span>
+      {steps.map((step, i) => (
+        <React.Fragment key={i}>
+          {i > 0 && <span aria-hidden="true" />}
+          <span className="whitespace-nowrap">
+            {'= '}
+            <TechnicalText text={step} math />
+          </span>
+        </React.Fragment>
+      ))}
+    </span>
+  );
+}
+
+/**
+ * The non-interactive chain block: the aligned rows in the quiet panel, with
+ * horizontal scroll INSIDE the block on narrow screens — the page never
+ * scrolls.
  */
 function EquationChain({ lead, steps }: { lead: string; steps: string[] }) {
   return (
-    <span className="my-2 block overflow-x-auto rounded-md border border-border/70 bg-surface-1 px-3.5 py-2.5">
-      <span className="grid w-max grid-cols-[auto_auto] gap-x-2 gap-y-1 font-mono text-[0.92em] leading-relaxed tabular-nums text-text">
-        <span className="whitespace-nowrap text-right">
-          <TechnicalText text={lead} math />
-        </span>
-        {steps.map((step, i) => (
-          <React.Fragment key={i}>
-            {i > 0 && <span aria-hidden="true" />}
-            <span className="whitespace-nowrap">
-              {'= '}
-              <TechnicalText text={step} math />
-            </span>
-          </React.Fragment>
-        ))}
-      </span>
+    <span className={`${TT_CHAIN_PANEL_CLASS} overflow-x-auto`}>
+      <EquationChainRows lead={lead} steps={steps} />
     </span>
   );
 }

@@ -3,13 +3,21 @@ import 'server-only';
 import Anthropic from '@anthropic-ai/sdk';
 import { randomUUID } from 'node:crypto';
 import type {
+  TutorAssessment,
   TutorChatMessage,
   TutorCitation,
+  TutorMode,
   TutorRequest,
   TutorStreamEvent,
 } from '@/contracts';
 import { serverEnv } from '@/lib/env.server';
-import { buildSystemPrompt, type TutorLessonContext, type TutorWeakArea } from './prompts';
+import {
+  buildSystemPrompt,
+  type TutorLessonContext,
+  type TutorSessionRecap,
+  type TutorWeakArea,
+} from './prompts';
+import type { TutorMissedQuestionContext } from './context';
 import { parseAssessment, masteryDeltasFor, stripAssessmentTag, ASSESS_PREFIX } from './assessment';
 import { runOfflineCoach } from './offline-coach';
 import { retrieveCitations } from './rag';
@@ -37,7 +45,23 @@ export interface TutorTurnContext {
   lessonContext?: TutorLessonContext | null;
   /** SERVER-derived weak objectives (spacing cues) — never client-supplied. */
   weakAreas?: TutorWeakArea[] | null;
+  /** The PERSISTENT session id the route resolved (session-store). Takes
+   *  precedence over the client-echoed request.sessionId in `done` events, so
+   *  the thread always converges on its DB-backed session. */
+  sessionId?: string | null;
+  /** The question the learner just missed — ROUTE-VALIDATED (context.ts) before
+   *  it may enter the system prompt. */
+  missedQuestion?: TutorMissedQuestionContext | null;
+  /** Continuity recap for a resumed session — server-derived only. */
+  sessionRecap?: TutorSessionRecap | null;
 }
+
+/**
+ * How much history reaches the MODEL per turn (the storage cap is 40 in
+ * session-store; the wire cap is 40 in the TutorRequest contract). Twelve
+ * exchanges is plenty of continuity without paying for a runaway context.
+ */
+export const MODEL_HISTORY_MESSAGE_LIMIT = 24;
 
 /** Is the live Anthropic path available? (key present) */
 export function isLiveTutorAvailable(): boolean {
@@ -85,7 +109,9 @@ export async function* streamTutorTurn(
   request: TutorRequest,
   context: TutorTurnContext = {},
 ): AsyncGenerator<TutorStreamEvent> {
-  const sessionId = request.sessionId ?? randomUUID();
+  // Precedence: the route's DB-backed session > the client's echoed id > a
+  // fresh ephemeral id (memory unavailable — the turn still works, unremembered).
+  const sessionId = context.sessionId ?? request.sessionId ?? randomUUID();
   const topicKey = context.topicKey ?? null;
 
   // ---- Offline coach path (no key) ----
@@ -127,8 +153,19 @@ export async function* streamTutorTurn(
     yield { type: 'citation', value: citation };
   }
 
-  const system = buildSystemPrompt(citations, context.lessonContext, context.weakAreas);
-  const messages = toAnthropicMessages(request.history, request.message);
+  const system = buildSystemPrompt(
+    citations,
+    context.lessonContext,
+    context.weakAreas,
+    context.missedQuestion,
+    context.sessionRecap,
+  );
+  // Cap what the model sees: resumed threads can carry the full 40-message wire
+  // history, but the last ~12 exchanges are plenty of context per turn.
+  const messages = toAnthropicMessages(
+    request.history.slice(-MODEL_HISTORY_MESSAGE_LIMIT),
+    request.message,
+  );
 
   let raw = '';
   let tokensUsed = 0;
@@ -198,4 +235,67 @@ export async function* streamTutorTurn(
   }
 
   yield { type: 'done', sessionId, tokensUsed, inputTokens, outputTokens };
+}
+
+/** One completed exchange, as observed by the SERVER while streaming — the
+ *  only transcript session memory ever persists (never the client's copy). */
+export interface CompletedTutorExchange {
+  userMessage: string;
+  /** Concatenation of every streamed token — exactly what the learner saw
+   *  (assessment tag already stripped; truncation notice included when shown). */
+  assistantText: string;
+  assessment: TutorAssessment | null;
+  tokensUsed: number;
+  mode: TutorMode;
+}
+
+/**
+ * streamTutorTurn with WRITE-BEHIND session persistence. Yields the exact same
+ * event stream; when — and only when — the turn COMPLETES (a `done` event with
+ * assistant text), `persist` is invoked with the server-observed exchange.
+ *
+ * Guarantees:
+ *  - an errored/aborted turn is never persisted (nothing worth resuming into);
+ *  - a failing `persist` never surfaces into the stream (fire-and-forget);
+ *  - persistence runs AFTER the final frame, so it adds zero latency to tokens.
+ */
+export async function* streamTutorTurnWithPersistence(
+  request: TutorRequest,
+  context: TutorTurnContext,
+  persist: (exchange: CompletedTutorExchange) => Promise<void>,
+): AsyncGenerator<TutorStreamEvent> {
+  let assistantText = '';
+  let assessment: TutorAssessment | null = null;
+  let mode: TutorMode = 'live';
+  let tokensUsed = 0;
+  let completed = false;
+
+  for await (const event of streamTutorTurn(request, context)) {
+    switch (event.type) {
+      case 'token':
+        assistantText += event.value;
+        break;
+      case 'assessment':
+        assessment = event.value;
+        break;
+      case 'mode':
+        mode = event.value;
+        break;
+      case 'done':
+        completed = true;
+        tokensUsed = event.tokensUsed;
+        break;
+      default:
+        break;
+    }
+    yield event;
+  }
+
+  if (completed && assistantText.length > 0) {
+    try {
+      await persist({ userMessage: request.message, assistantText, assessment, tokensUsed, mode });
+    } catch {
+      // Fire-and-forget by contract: a failed persist never breaks the chat.
+    }
+  }
 }

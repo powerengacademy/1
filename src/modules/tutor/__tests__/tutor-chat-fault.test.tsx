@@ -42,7 +42,16 @@ function sseBody(frames: string[]) {
 }
 
 const streams: string[][] = [];
-const fetchMock = vi.fn(async () => {
+const fetchMock = vi.fn(async (_url: RequestInfo | URL, init?: RequestInit) => {
+  // The mount-time session-resume probe (GET /api/tutor): nothing to resume in
+  // these suites — only POSTs consume the queued SSE streams.
+  if (!init || init.method !== 'POST') {
+    return {
+      ok: true,
+      status: 200,
+      json: async () => ({ sessionId: null, messages: [] }),
+    } as unknown as Response;
+  }
   const frames = streams.shift() ?? [];
   return { ok: true, status: 200, body: sseBody(frames) } as unknown as Response;
 });

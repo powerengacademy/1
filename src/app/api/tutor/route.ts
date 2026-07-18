@@ -1,8 +1,15 @@
 import { NextRequest } from 'next/server';
-import { TutorRequest, type TutorStreamEvent, TUTOR_FAIR_USE } from '@/contracts';
-import { streamTutorTurn } from '@/modules/tutor';
+import { TutorRequest, Uuid, type TutorStreamEvent, TUTOR_FAIR_USE } from '@/contracts';
+import { streamTutorTurn, streamTutorTurnWithPersistence, isLiveTutorAvailable } from '@/modules/tutor';
 import { enforceTutorDailyCap, type TutorTier } from '@/modules/tutor/cap';
 import type { TutorTurnContext } from '@/modules/tutor/service';
+import { TutorMissedQuestionContext } from '@/modules/tutor/context';
+import {
+  loadActiveSession,
+  persistTutorExchange,
+  resolveSessionForTurn,
+  type ResolvedTutorSession,
+} from '@/modules/tutor/session-store';
 import { loadObjectiveLesson } from '@/modules/learning/data';
 import {
   entitlementsUnavailableResponse,
@@ -14,6 +21,7 @@ import { getPublishedCourseByClass } from '@/modules/catalog';
 import { createClient, getCachedUser } from '@/lib/supabase/server';
 import { createAdminClient, isAdminConfigured } from '@/lib/supabase/admin';
 import { serverEnv } from '@/lib/env.server';
+import { isSupabaseConfigured } from '@/lib/env';
 import { reportServerError } from '@/lib/monitoring/report';
 import { enforceRateLimit, checkRateLimit, clientIp } from '@/lib/security/rate-limit';
 import { heldResponse } from '@/lib/security/account-integrity';
@@ -35,6 +43,16 @@ function sseFrame(event: TutorStreamEvent): string {
   return `data: ${JSON.stringify(event)}\n\n`;
 }
 
+/**
+ * The POST body: the shared TutorRequest contract + the OPTIONAL missed-question
+ * carry-in (item 3 of the session-memory build). The context is Zod-validated
+ * and size-capped here — client-supplied text never enters the system prompt
+ * unvalidated — and an absent/null context changes nothing.
+ */
+const TutorTurnBody = TutorRequest.extend({
+  context: TutorMissedQuestionContext.nullish(),
+});
+
 export async function POST(req: NextRequest): Promise<Response> {
   let body: unknown;
   try {
@@ -43,7 +61,7 @@ export async function POST(req: NextRequest): Promise<Response> {
     return Response.json({ error: 'Invalid JSON body.' }, { status: 400 });
   }
 
-  const parsed = TutorRequest.safeParse(body);
+  const parsed = TutorTurnBody.safeParse(body);
   if (!parsed.success) {
     return Response.json(
       { error: 'Invalid tutor request.', issues: parsed.error.flatten() },
@@ -277,6 +295,48 @@ export async function POST(req: NextRequest): Promise<Response> {
       reportServerError(e, { boundary: 'api/tutor', stage: 'weak-areas' });
     }
 
+    // SESSION MEMORY (the amnesia fix): resolve the persistent (user, topic)
+    // session this turn belongs to — the thread's own id when the client echoes
+    // one, else the newest session within the 7-day window, else a fresh row.
+    // Best-effort: a null resolution leaves the turn ephemeral (chat still
+    // works, it just isn't remembered). The client is created HERE, in request
+    // scope, and closed over by the stream's write-behind persist below
+    // (cookies() is not reliably readable once the response is streaming).
+    let session: ResolvedTutorSession | null = null;
+    let sessionClient: ReturnType<typeof createClient> | null = null;
+    if (isSupabaseConfigured) {
+      try {
+        sessionClient = createClient();
+        session = await resolveSessionForTurn(sessionClient, {
+          userId: burstUser.id,
+          topicId: parsed.data.topicId,
+          courseId: parsed.data.courseId,
+          clientSessionId: parsed.data.sessionId,
+          mode: isLiveTutorAvailable() ? 'live' : 'offline_coach',
+          title: context.lessonContext?.title ?? null,
+        });
+      } catch (e) {
+        reportServerError(e, { boundary: 'api/tutor', stage: 'session-resolve' });
+      }
+    }
+    if (session) {
+      context.sessionId = session.sessionId;
+      // Continuity recap ONLY when the session already holds prior exchanges —
+      // one deterministic line derived from persisted rows, never client text.
+      if (session.resumed) {
+        context.sessionRecap = {
+          topicTitle: context.lessonContext?.title ?? null,
+          missedCount: session.missedCount,
+        };
+      }
+    }
+
+    // Missed-question carry-in: already Zod-validated + size-capped by
+    // TutorTurnBody; the prompt renderer frames it as the turn's diagnostic.
+    if (parsed.data.context) {
+      context.missedQuestion = parsed.data.context;
+    }
+
     const encoder = new TextEncoder();
     const usedAfterThisTurn = messagesUsedToday + 1;
     const stream = new ReadableStream<Uint8Array>({
@@ -290,7 +350,30 @@ export async function POST(req: NextRequest): Promise<Response> {
           );
           let inTok = 0;
           let outTok = 0;
-          for await (const event of streamTutorTurn(parsed.data, context)) {
+          // WRITE-BEHIND PERSISTENCE: when a session resolved, wrap the stream
+          // so the completed exchange (server-observed user message + final
+          // assistant text) is appended to it AFTER the last frame. Errors are
+          // reported and swallowed — a failed persist never breaks the chat.
+          const resolvedSession = session;
+          const persistClient = sessionClient;
+          const turnStream =
+            resolvedSession && persistClient
+              ? streamTutorTurnWithPersistence(parsed.data, context, async (exchange) => {
+                  try {
+                    await persistTutorExchange(persistClient, {
+                      session: resolvedSession,
+                      userMessage: exchange.userMessage,
+                      assistantText: exchange.assistantText,
+                      assessment: exchange.assessment,
+                      tokensUsed: exchange.tokensUsed,
+                      mode: exchange.mode,
+                    });
+                  } catch (e) {
+                    reportServerError(e, { boundary: 'api/tutor', stage: 'session-persist' });
+                  }
+                })
+              : streamTutorTurn(parsed.data, context);
+          for await (const event of turnStream) {
             if (event.type === 'done') {
               inTok = event.inputTokens ?? 0;
               outTok = event.outputTokens ?? 0;
@@ -339,5 +422,46 @@ export async function POST(req: NextRequest): Promise<Response> {
     // error so the client never sees an unhandled 500 with no body.
     reportServerError(e, { boundary: 'api/tutor' });
     return Response.json({ error: 'The tutor encountered an unexpected error.' }, { status: 500 });
+  }
+}
+
+/**
+ * RESUME-ON-OPEN: `GET /api/tutor?topic=<objectiveId>` (no `topic` = the
+ * general room) returns the caller's active session for that topic —
+ * `{ sessionId, messages }` — or `{ sessionId: null, messages: [] }` when there
+ * is nothing to resume. The chat seeds its log (and its outgoing history) from
+ * this, so reopening the sheet picks the thread back up instead of greeting
+ * fresh.
+ *
+ * Owner-scoped read under the caller's own JWT (owner-only RLS); no paid-access
+ * gate — reading YOUR OWN past conversation costs nothing and leaks nothing.
+ * Every failure degrades to the empty shape: resume is best-effort by contract.
+ */
+export async function GET(req: NextRequest): Promise<Response> {
+  const empty = { sessionId: null, messages: [] as { role: string; content: string }[] };
+  const user = await getCachedUser();
+  if (!user) {
+    return Response.json({ error: 'Please sign in to use the tutor.' }, { status: 401 });
+  }
+
+  // Light burst limit — a cheap indexed read, but no endpoint goes unmetered.
+  const limited = await enforceRateLimit('tutor-resume', user.id, 30, 60);
+  if (limited) return limited;
+
+  if (!isSupabaseConfigured) {
+    return Response.json(empty, { headers: { 'Cache-Control': 'no-store' } });
+  }
+
+  // An invalid/non-uuid topic param resolves to the general room rather than 400:
+  // the worst case is a fresh (empty) resume, never a broken open.
+  const topicParam = req.nextUrl.searchParams.get('topic');
+  const topicId = topicParam && Uuid.safeParse(topicParam).success ? topicParam : null;
+
+  try {
+    const active = await loadActiveSession(createClient(), user.id, topicId);
+    return Response.json(active ?? empty, { headers: { 'Cache-Control': 'no-store' } });
+  } catch (e) {
+    reportServerError(e, { boundary: 'api/tutor', stage: 'resume-load' });
+    return Response.json(empty, { headers: { 'Cache-Control': 'no-store' } });
   }
 }

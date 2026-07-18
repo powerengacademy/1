@@ -54,20 +54,34 @@ function TutorSheetLoading() {
   );
 }
 
+import type { TutorMissedQuestionContext } from '../context';
+
+/** Re-exported so call sites (lesson-runner, practice feedback) can type the
+ *  carry-in without reaching into module internals. */
+export type { TutorMissedQuestionContext } from '../context';
+
 /**
  * TutorSheet — a right-side slide-over that hosts the Chief grounded in a given
  * objective, so a stuck learner gets help WITHOUT leaving their lesson (they keep
  * their place; the lesson stays mounted behind the panel). The trigger is supplied
  * by the caller via asChild, so any "stuck moment" — a confusing chunk, a missed
  * check — can open it with one tap.
+ *
+ * `context` (optional): the question the learner just missed. Forwarded through
+ * TutorSheetBody -> TutorChat -> POST /api/tutor, where it is Zod-validated and
+ * rendered into the first exchange's system prompt so the Chief opens on the
+ * miss instead of greeting cold. Shape: modules/tutor/context.ts.
  */
 export function TutorSheet({
   topicId,
   topicTitle,
+  context = null,
   children,
 }: {
   topicId: string;
   topicTitle?: string | null;
+  /** The question the learner just missed (see TutorMissedQuestionContext). */
+  context?: TutorMissedQuestionContext | null;
   children: React.ReactNode;
 }) {
   const [open, setOpen] = React.useState(false);
@@ -91,7 +105,7 @@ export function TutorSheet({
       >
         {children}
       </SheetTrigger>
-      {hasOpened && <TutorSheetBody topicId={topicId} topicTitle={topicTitle} />}
+      {hasOpened && <TutorSheetBody topicId={topicId} topicTitle={topicTitle} context={context} />}
     </Sheet>
   );
 }

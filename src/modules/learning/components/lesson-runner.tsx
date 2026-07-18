@@ -24,6 +24,7 @@ import {
 } from '@/components/ui';
 import { ReportProblem } from '@/components/feedback/report-problem';
 import { TechnicalBlock, TechnicalText } from '@/components/technical-text';
+import { TechnicalBlockReveal } from '@/components/technical-text-reveal';
 import { TutorSheet } from '@/modules/tutor/components/tutor-sheet';
 import { cn } from '@/lib/utils';
 import { rehypeTechnicalText } from '@/lib/technical-text';
@@ -143,13 +144,26 @@ const md = (text: string) => (
  * PanGlobal …") demoted to a smaller TRAILING footnote — the teaching leads,
  * the citation stays visible for trust (see splitLeadingCitation).
  */
-function ExplanationText({ explanation, className = 'text-body text-text-secondary' }: { explanation: string; className?: string }) {
+function ExplanationText({
+  explanation,
+  className = 'text-body text-text-secondary',
+  reveal = false,
+}: {
+  explanation: string;
+  className?: string;
+  /** Step-reveal the worked chain (WRONG-answer sites only): the setup line
+   *  shows, each further line waits behind "Next step →" — retrieval practice
+   *  at the moment of failure. Default keeps today's full display. */
+  reveal?: boolean;
+}) {
   const { body, citation } = splitLeadingCitation(explanation);
   return (
     <>
       {/* TechnicalBlock: worked chains (≥2 `=`) become aligned step blocks;
           prose and inline math get the typographic pass. Phrasing-safe. */}
-      <p className={className}><TechnicalBlock text={body} /></p>
+      <p className={className}>
+        {reveal ? <TechnicalBlockReveal text={body} /> : <TechnicalBlock text={body} />}
+      </p>
       {citation && <p className="text-label text-text-muted">{citation}</p>}
     </>
   );
@@ -267,9 +281,25 @@ function QuestionCard({
           <Callout tone={correct ? 'success' : 'amber'} role="status">
             {correct ? "Right." : "Not quite — here's the trap."}
           </Callout>
-          <ExplanationText explanation={question.explanation} />
+          {/* A miss earns the step-reveal chain (work it forward, not read it);
+              a correct answer keeps the full worked display. */}
+          <ExplanationText explanation={question.explanation} reveal={!correct} />
           {!correct && (
-            <TutorSheet topicId={objectiveId}>
+            <TutorSheet
+              topicId={objectiveId}
+              /* The Chief opens KNOWING the miss (session-memory work): the
+                 stem, what the learner picked, and the key — so the first
+                 reply addresses this exact misconception instead of greeting
+                 cold and re-asking. */
+              context={{
+                kind: 'missed-question',
+                stem: question.stem,
+                options: question.options,
+                selectedText: selected !== null ? (question.options[selected] ?? '') : '',
+                correctText: question.options[question.answerIndex] ?? '',
+                explanation: question.explanation,
+              }}
+            >
               <button
                 type="button"
                 className="inline-flex min-h-[44px] items-center self-start text-label text-accent underline-offset-2 hover:underline"
@@ -1464,7 +1494,9 @@ function CheckCard({
       ) : (
         <div className="flex flex-col gap-2">
           <Callout tone="amber" role="status">Not quite — here&apos;s the trap.</Callout>
-          <p className="text-body text-text-secondary"><TechnicalBlock text={explanationBody} /></p>
+          {/* The check-as-you-go miss: worked chains reveal one step at a time
+              (the correct branch above keeps the full block). */}
+          <p className="text-body text-text-secondary"><TechnicalBlockReveal text={explanationBody} /></p>
           {explanationCitation && <p className="text-label text-text-muted">{explanationCitation}</p>}
           <p className="text-label text-text-muted">
             Re-read &ldquo;{reteachHeading}&rdquo; above, or{' '}

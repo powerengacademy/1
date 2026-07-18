@@ -2,6 +2,7 @@
 
 import * as React from 'react';
 import { DialogDescription, DialogTitle, SheetContent } from '@/components/ui';
+import type { TutorMissedQuestionContext } from '../context';
 import { TutorChat } from './tutor-chat';
 
 /**
@@ -13,9 +14,12 @@ import { TutorChat } from './tutor-chat';
 export function TutorSheetBody({
   topicId,
   topicTitle,
+  context = null,
 }: {
   topicId: string;
   topicTitle?: string | null;
+  /** Missed-question carry-in, forwarded verbatim to TutorChat. */
+  context?: TutorMissedQuestionContext | null;
 }) {
   return (
     <SheetContent
@@ -32,7 +36,12 @@ export function TutorSheetBody({
         Objective-grounded coaching{topicTitle ? ` on ${topicTitle}` : ''} — without leaving your
         lesson.
       </DialogDescription>
-      <TutorChat initialTopicId={topicId} initialTopicTitle={topicTitle ?? null} embedded />
+      <TutorChat
+        initialTopicId={topicId}
+        initialTopicTitle={topicTitle ?? null}
+        context={context}
+        embedded
+      />
     </SheetContent>
   );
 }

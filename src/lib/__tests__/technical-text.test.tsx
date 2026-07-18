@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import * as React from 'react';
 import {
   canonicalizeTechnicalText,
@@ -12,6 +13,7 @@ import {
   type Segment,
 } from '@/lib/technical-text';
 import { TechnicalBlock, TechnicalText } from '@/components/technical-text';
+import { TechnicalBlockReveal } from '@/components/technical-text-reveal';
 
 const NNBSP = ' ';
 const MINUS = '−';
@@ -356,6 +358,92 @@ describe('<TechnicalBlock />', () => {
     const { container } = render(<p><TechnicalBlock text={SAMPLE_STRESS} /></p>);
     expect(container.querySelector('div')).toBeNull();
     expect(container.querySelectorAll('span.block').length).toBe(2);
+  });
+});
+
+describe('<TechnicalBlockReveal />', () => {
+  it('starts with only the setup line, then reveals ONE step per tap until the control disappears', async () => {
+    const user = userEvent.setup();
+    render(<div data-testid="r"><TechnicalBlockReveal text={SAMPLE_POLYTROPIC} /></div>);
+    const host = screen.getByTestId('r');
+
+    // Setup line (lead = step₁) visible; every later step hidden.
+    expect(host.textContent).toContain('= P');
+    expect(host.textContent).not.toContain('2.5/0.4');
+    expect(host.textContent).not.toContain('6.25');
+    expect(host.textContent).not.toContain('10.833');
+    expect(host.textContent).not.toContain('1191.3');
+    // Surrounding prose is fully visible from the start.
+    expect(host.textContent).toContain('Boyle');
+    // The one-time cue rides the first hidden step only.
+    expect(screen.getByText('Work it forward — what comes next?')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /next step/i }));
+    expect(host.textContent).toContain('2.5/0.4'); // step 2 revealed
+    expect(host.textContent).not.toContain('10.833'); // later steps still hidden
+    expect(screen.queryByText(/work it forward/i)).not.toBeInTheDocument(); // one-time
+
+    await user.click(screen.getByRole('button', { name: /next step/i })); // 110×6.25^1.3
+    await user.click(screen.getByRole('button', { name: /next step/i })); // 110×10.833
+    expect(host.textContent).toContain('10.833');
+    expect(host.textContent).not.toContain('1191.3');
+
+    await user.click(screen.getByRole('button', { name: /next step/i })); // final step
+    expect(host.textContent).toContain('1191.3');
+    // After the last line, both controls disappear.
+    expect(screen.queryByRole('button', { name: /next step/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /show all steps/i })).not.toBeInTheDocument();
+  });
+
+  it('"Show all steps" opens every remaining line across ALL chains at once', async () => {
+    const user = userEvent.setup();
+    render(<div data-testid="all"><TechnicalBlockReveal text={SAMPLE_NPSH} /></div>);
+    const host = screen.getByTestId('all');
+
+    // Two chains -> two independent Next-step controls; the prose between and
+    // after them is fully visible from the start.
+    expect(screen.getAllByRole('button', { name: /next step/i })).toHaveLength(2);
+    expect(host.textContent).toContain('convert with the actual density:');
+    expect(host.textContent).toContain('0.102');
+    expect(host.textContent).not.toContain('101.3'); // chain 1, step 2
+    expect(host.textContent).not.toContain('4.65'); // chain 2, step 2
+
+    await user.click(screen.getAllByRole('button', { name: /show all steps/i })[0]!);
+    expect(host.textContent).toContain('101.3');
+    expect(host.textContent).toContain('43.7');
+    expect(host.textContent).toContain('4.65');
+    expect(screen.queryByRole('button', { name: /next step/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /show all steps/i })).not.toBeInTheDocument();
+  });
+
+  it('is keyboard operable: a real button, tab reaches it, Enter reveals a step', async () => {
+    const user = userEvent.setup();
+    render(<div data-testid="k"><TechnicalBlockReveal text={SAMPLE_POLYTROPIC} /></div>);
+    const host = screen.getByTestId('k');
+    const next = screen.getByRole('button', { name: /next step/i });
+    expect(next).toHaveAttribute('type', 'button');
+    await user.tab();
+    expect(next).toHaveFocus();
+    await user.keyboard('{Enter}');
+    expect(host.textContent).toContain('2.5/0.4');
+  });
+
+  it('renders chain-free explanations byte-identically to <TechnicalBlock>', () => {
+    // Plain prose — the bare-string fast path.
+    const prose = render(<p><TechnicalBlockReveal text="Simple prose answer." /></p>);
+    expect(prose.container.querySelector('p')!.innerHTML).toBe('Simple prose answer.');
+    // Math with a single '=' — still no chain, still exactly today's output.
+    const text = 'Stress = 100 kN / 0.002 m^2 on the bar.';
+    const plain = render(<p><TechnicalBlock text={text} /></p>);
+    const reveal = render(<p><TechnicalBlockReveal text={text} /></p>);
+    expect(reveal.container.querySelector('p')!.innerHTML).toBe(
+      plain.container.querySelector('p')!.innerHTML,
+    );
+  });
+
+  it('emits only phrasing content (safe inside <p>/<span>)', () => {
+    const { container } = render(<p><TechnicalBlockReveal text={SAMPLE_POLYTROPIC} /></p>);
+    expect(container.querySelector('div')).toBeNull();
   });
 });
 

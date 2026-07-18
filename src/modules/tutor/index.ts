@@ -8,8 +8,28 @@
  *  - the assessment -> MasteryDelta pipeline,
  *  - a system prompt with hard safety guardrails.
  */
-export { streamTutorTurn, isLiveTutorAvailable, toAnthropicMessages } from './service';
-export type { TutorTurnContext } from './service';
+export {
+  streamTutorTurn,
+  streamTutorTurnWithPersistence,
+  isLiveTutorAvailable,
+  toAnthropicMessages,
+  MODEL_HISTORY_MESSAGE_LIMIT,
+} from './service';
+export type { TutorTurnContext, CompletedTutorExchange } from './service';
+export {
+  resolveSessionForTurn,
+  persistTutorExchange,
+  loadActiveSession,
+  SESSION_MESSAGE_CAP,
+  SESSION_REUSE_WINDOW_DAYS,
+  RESUME_MESSAGE_LIMIT,
+} from './session-store';
+export type {
+  ActiveTutorSession,
+  ResolvedTutorSession,
+  PersistedTutorMessage,
+} from './session-store';
+export { TutorMissedQuestionContext, MISSED_QUESTION_CAPS } from './context';
 export { parseAssessment, masteryDeltasFor, ASSESSMENT_DELTA } from './assessment';
 export {
   runOfflineCoach,

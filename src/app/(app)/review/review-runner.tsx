@@ -20,6 +20,7 @@ import {
 } from '@/components/ui';
 import { ReportProblem } from '@/components/feedback/report-problem';
 import { TechnicalBlock, TechnicalText } from '@/components/technical-text';
+import { TechnicalBlockReveal } from '@/components/technical-text-reveal';
 import { optionDisplayOrder } from '@/lib/option-order';
 import { SM2 } from '@/contracts';
 import type { Question, SrsGrade } from '@/contracts';
@@ -642,8 +643,15 @@ export function ReviewRunner({ sets, topicTitles, isSample, loadError, forecast 
                         <strong className="font-serif">
                           {isCorrect ? 'Correct. ' : 'Not quite. '}
                         </strong>
-                        {/* Worked chains become aligned step blocks (phrasing-safe). */}
-                        <TechnicalBlock text={q.explanation} />
+                        {/* Worked chains become aligned step blocks (phrasing-safe).
+                            A MISSED recall reveals the chain step-by-step
+                            (retrieval at the moment of failure); a correct
+                            recall keeps today's full display. */}
+                        {isCorrect ? (
+                          <TechnicalBlock text={q.explanation} />
+                        ) : (
+                          <TechnicalBlockReveal text={q.explanation} />
+                        )}
                       </span>
                     </span>
                   </Callout>

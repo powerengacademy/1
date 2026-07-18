@@ -5,6 +5,10 @@ import Link from 'next/link';
 import { AnimatePresence, motion } from 'framer-motion';
 import type { TutorChatMessage, TutorCitation, TutorMode, TutorStreamEvent } from '@/contracts';
 import { runOfflineCoach } from '@/modules/tutor/offline-coach';
+import {
+  clampMissedQuestionContext,
+  type TutorMissedQuestionContext,
+} from '@/modules/tutor/context';
 import type { TutorTopicOption } from '@/modules/tutor/topics';
 import { reportError } from '@/lib/monitoring/report';
 import { cn } from '@/lib/utils';
@@ -59,6 +63,14 @@ const FALLBACK_TOPIC_OPTIONS = [
 /** Stable select value for the no-objective default (targeting is optional). */
 const GENERAL_VALUE = '__general__';
 
+/**
+ * How many log messages ride along as history per send. Mirrors the service's
+ * MODEL_HISTORY_MESSAGE_LIMIT (24 = ~12 exchanges) and stays safely under the
+ * TutorRequest wire cap of 40 — without this slice, a resumed thread plus a
+ * long conversation would overflow the Zod cap and 400 the send.
+ */
+const MAX_SENT_HISTORY = 24;
+
 /** A topic the learner can target: a stable select value, a label, the real
  * grounding topicId (null for the fallback list), the offline sample-bank key
  * (null for real class topics — the offline coach then uses its generic drill),
@@ -107,6 +119,8 @@ export function TutorChat({
   roomLabel = null,
   initialQuota = null,
   weakAreas = [],
+  context = null,
+  resume = true,
 }: {
   initialTopicId?: string | null;
   initialTopicTitle?: string | null;
@@ -124,6 +138,13 @@ export function TutorChat({
   /** The learner's weakest objectives with real signal (server-derived from
    *  mastery — deterministic, no LLM turn spent). The Chief opens with them. */
   weakAreas?: { topicId: string; title: string; mastery: number; section: string | null }[];
+  /** Missed-question carry-in: rides along on the FIRST exchange of this mount
+   *  so the Chief opens on the question the learner just missed (route-validated
+   *  server-side; see modules/tutor/context.ts). */
+  context?: TutorMissedQuestionContext | null;
+  /** Resume the persisted (user, topic) session on mount. Default on; tests and
+   *  ephemeral embeds can opt out. */
+  resume?: boolean;
 } = {}) {
   const reduced = useReducedMotionSafe();
 
@@ -190,6 +211,54 @@ export function TutorChat({
   // "Start my own chat" — dismisses the Chief's weak-area briefing for the
   // standard quick starts (the briefing itself costs no tutor turn).
   const [ownChat, setOwnChat] = React.useState(false);
+  // SESSION RESUME: how many leading log messages came from the persisted
+  // session (they render under a quiet "picking up where you left off" divider).
+  const [resumedCount, setResumedCount] = React.useState(0);
+  // MISSED-QUESTION CARRY-IN: pending until an exchange completes — the first
+  // send of this mount forwards it so the Chief opens on the missed question.
+  // Clamped to the wire caps up front: an oversize question degrades to a
+  // truncated context instead of 400-ing the learner's first send.
+  const contextPendingRef = React.useRef<TutorMissedQuestionContext | null>(
+    context ? clampMissedQuestionContext(context) : null,
+  );
+
+  // Load the active (user, topic) session once per mount and seed the log with
+  // its recent messages — the Chief remembers. Best-effort: any failure (signed
+  // out, no session, network) just opens a fresh room. Topic is captured at
+  // mount: the resumable thread belongs to the objective this surface opened on.
+  const resumeTopicRef = React.useRef<string | null>(initialTopicId ?? null);
+  React.useEffect(() => {
+    if (!resume) return;
+    let cancelled = false;
+    void (async () => {
+      try {
+        const topic = resumeTopicRef.current;
+        const res = await fetch(`/api/tutor${topic ? `?topic=${encodeURIComponent(topic)}` : ''}`);
+        if (!res.ok) return;
+        const data = (await res.json()) as {
+          sessionId: string | null;
+          messages: { role: 'user' | 'assistant'; content: string }[];
+        };
+        if (cancelled || !data.sessionId) return;
+        if (!Array.isArray(data.messages) || data.messages.length === 0) return;
+        // Never clobber a conversation the learner already started while the
+        // resume read was in flight.
+        if (messagesRef.current.length > 0) return;
+        setSessionId(data.sessionId);
+        setResumedCount(data.messages.length);
+        setMessages(
+          data.messages
+            .filter((m) => m.role === 'user' || m.role === 'assistant')
+            .map((m) => ({ id: makeId(), role: m.role, content: String(m.content ?? '') })),
+        );
+      } catch {
+        // Resume is best-effort; a failed load is a fresh room, never an error.
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [resume]);
 
   const logRef = React.useRef<HTMLDivElement>(null);
   const inputRef = React.useRef<HTMLInputElement>(null);
@@ -220,6 +289,9 @@ export function TutorChat({
         });
         setMode('offline_coach');
         setSessionId(response.sessionId);
+        // The offline exchange landed — the carry-in has been superseded by the
+        // conversation itself (the deterministic coach can't use it anyway).
+        contextPendingRef.current = null;
         // The calm offline annunciator now communicates the degraded state, so
         // clear the transient fault alert to avoid stacking two banners.
         setErrorMsg(null);
@@ -243,10 +315,14 @@ export function TutorChat({
       setErrorMsg(null);
       setLastSubmitted(trimmed);
 
-      const history: TutorChatMessage[] = messagesRef.current.map((m) => ({
+      // Cap outgoing history (resumed threads would otherwise overflow the
+      // TutorRequest wire cap of 40 and fail validation server-side).
+      const history: TutorChatMessage[] = messagesRef.current.slice(-MAX_SENT_HISTORY).map((m) => ({
         role: m.role,
         content: m.content,
       }));
+      // Missed-question carry-in rides along until an exchange completes.
+      const carriedContext = contextPendingRef.current;
 
       const userMsg: UiMessage = { id: makeId(), role: 'user', content: trimmed };
       const assistantId = makeId();
@@ -318,6 +394,7 @@ export function TutorChat({
             topicId: activeTopicId,
             message: trimmed,
             history,
+            ...(carriedContext ? { context: carriedContext } : {}),
           }),
         });
 
@@ -410,6 +487,9 @@ export function TutorChat({
               break;
             case 'done':
               setSessionId(event.sessionId);
+              // The exchange landed: the missed-question context has been
+              // consumed (the conversation is now the fresher context).
+              contextPendingRef.current = null;
               // Terminal success — no fault may outlive a completed turn. The
               // server never emits 'done' after 'error' (both stream paths end
               // the turn at the error), so this cannot mask a real fault.
@@ -744,7 +824,25 @@ export function TutorChat({
             <>
           {/* THE STAFFED ROOM — a real greeting from the Chief, never a dead panel. */}
           <ChatBubble role="assistant" avatarLabel="CH">
-            {topicLabel ? (
+            {context ? (
+              // The learner arrived from a MISSED CHECK: the Chief already has
+              // the question (carried on the first exchange) — say so, so the
+              // room opens on the problem instead of a cold greeting.
+              <>
+                I saw the one you just missed
+                {topicLabel ? (
+                  <>
+                    {' '}
+                    on{' '}
+                    <span className="font-medium">
+                      &ldquo;{topicLabel}
+                      {topicLabelHasPeriod ? '' : '.'}&rdquo;
+                    </span>
+                  </>
+                ) : null}{' '}
+                — I&apos;ve got it on my desk. Want me to walk you through where it went sideways?
+              </>
+            ) : topicLabel ? (
               <>
                 You&apos;re on{' '}
                 <span className="font-medium">
@@ -766,7 +864,13 @@ export function TutorChat({
               Quick starts
             </p>
             <div className="mt-2 grid gap-2 sm:grid-cols-3">
-              {(topicLabel
+              {(context
+                ? [
+                    { kicker: 'Unstick', label: 'Walk me through the one I missed', message: 'Walk me through the question I just missed — show me where my thinking went wrong.' },
+                    { kicker: 'Teach', label: 'Reteach the idea behind it', message: 'Reteach the concept behind the question I just missed, one chunk at a time.' },
+                    { kicker: 'Drill', label: 'Quiz me on it after', message: 'Once we have covered the question I missed, quiz me with a similar one.' },
+                  ]
+                : topicLabel
                 ? [
                     { kicker: 'Drill', label: 'Quiz me', message: 'Quiz me — one question at a time.' },
                     { kicker: 'Teach', label: 'Teach me this from the top', message: 'Teach me this objective from the top, one chunk at a time.' },
@@ -804,16 +908,23 @@ export function TutorChat({
         // Memoized bubbles + stable ids: during a stream, only the ONE bubble
         // whose content grows re-renders — settled turns keep their KaTeX tree.
         <AnimatePresence initial={false}>
-          {messages.map((m) => (
-            <MessageBubble
-              key={m.id}
-              role={m.role}
-              content={m.content}
-              citations={m.citations}
-              pending={streaming && m.content === ''}
-              reduced={reduced}
-            />
-          ))}
+          {messages.flatMap((m, i) => {
+            const nodes: React.ReactNode[] = [
+              <MessageBubble
+                key={m.id}
+                role={m.role}
+                content={m.content}
+                citations={m.citations}
+                pending={streaming && m.content === ''}
+                reduced={reduced}
+              />,
+            ];
+            // Quiet seam between the resumed thread and today's continuation.
+            if (resumedCount > 0 && i === resumedCount - 1) {
+              nodes.push(<ResumeDivider key="resume-divider" />);
+            }
+            return nodes;
+          })}
         </AnimatePresence>
       )}
     </motion.div>
@@ -983,6 +1094,22 @@ export const MessageBubble = React.memo(function MessageBubble({
     </motion.div>
   );
 });
+
+/**
+ * The quiet seam under a resumed thread: everything above it was loaded from the
+ * persisted session (the Chief remembers); everything below is this sitting.
+ */
+function ResumeDivider() {
+  return (
+    <div role="separator" aria-label="Earlier conversation ends here" className="flex items-center gap-3 py-1">
+      <span aria-hidden="true" className="h-px flex-1 bg-border" />
+      <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-text-muted">
+        Earlier — picking up where you left off
+      </span>
+      <span aria-hidden="true" className="h-px flex-1 bg-border" />
+    </div>
+  );
+}
 
 /** Imperative surface the chat exposes to its parent: clear-on-send only. */
 interface ComposerHandle {

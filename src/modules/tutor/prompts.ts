@@ -1,5 +1,6 @@
 import type { TutorCitation } from '@/contracts';
 import { SITE } from '@/contracts';
+import type { TutorMissedQuestionContext } from './context';
 
 /**
  * The Chief Instructor persona + hard safety guardrails (CLAUDE.md §4.4, §13).
@@ -113,11 +114,59 @@ export function renderWeakAreas(weakAreas: TutorWeakArea[] | null | undefined): 
   return `LEARNER'S WEAK AREAS (from their real answer history across the platform — use for spaced re-surfacing per the protocol):\n${rows}`;
 }
 
+/**
+ * Render the question the learner JUST missed (carried in from the lesson's
+ * "Ask the Chief about this one"). Route-validated + size-capped upstream
+ * (context.ts) — this renderer only formats.
+ *
+ * Governor fit (TUTOR_PEDAGOGY rule 1): the carry-in is framed as a DIRECT
+ * REQUEST about this question with the miss as the completed diagnostic, so the
+ * protocol's "one probe maximum, then deliver" resolves to deliver-now — the
+ * block instructs a targeted opening, never a probe or a cold re-ask.
+ */
+export function renderMissedQuestion(
+  ctx: TutorMissedQuestionContext | null | undefined,
+): string | null {
+  if (!ctx) return null;
+  const letters = 'ABCDEFGH';
+  const options =
+    ctx.options.length > 0
+      ? `\nOptions:\n${ctx.options.map((o, i) => `${letters[i] ?? '?'}) ${o}`).join('\n')}`
+      : '';
+  const explanation = ctx.explanation ? `\nVerified explanation: ${ctx.explanation}` : '';
+  return [
+    'THE QUESTION THEY JUST MISSED (carried in from the lesson — the learner answered this wrong immediately before opening this chat):',
+    `Question: ${ctx.stem}${options}`,
+    `They chose: "${ctx.selectedText}". The correct answer is: "${ctx.correctText}".${explanation}`,
+    'Treat this as a direct request for help with THIS question — the miss itself is your diagnostic, so open your reply by addressing it head-on with zero probes: name what their chosen answer actually is or does, then teach into the exact gap between it and the correct one. Do not re-ask the same question cold. Close per the protocol with ONE retrieval check on the idea they missed.',
+  ].join('\n');
+}
+
+/** Continuity recap for a session resumed across opens (server-derived ONLY —
+ *  the counts come from persisted rows, never from anything the client sent). */
+export interface TutorSessionRecap {
+  topicTitle: string | null;
+  missedCount: number;
+}
+
+/** Render the resumed-session continuity line. Null when not resuming. */
+export function renderSessionRecap(recap: TutorSessionRecap | null | undefined): string | null {
+  if (!recap) return null;
+  const topic = recap.topicTitle ? ` on "${recap.topicTitle}"` : '';
+  const missed =
+    recap.missedCount > 0
+      ? ` Across this session's checks so far the learner has missed ${recap.missedCount} — factor that into your difficulty calibration.`
+      : '';
+  return `CONTINUITY — RESUMED SESSION: the conversation history above is real prior work with this same learner${topic}, possibly from an earlier sitting. Do not greet them as new and do not restart the topic — pick up exactly where the history leaves off, and honor any retrieval question you already posed there instead of contradicting it.${missed}`;
+}
+
 /** Assemble the full system prompt for a turn. Pure + deterministic. */
 export function buildSystemPrompt(
   citations: TutorCitation[],
   lessonContext?: TutorLessonContext | null,
   weakAreas?: TutorWeakArea[] | null,
+  missedQuestion?: TutorMissedQuestionContext | null,
+  sessionRecap?: TutorSessionRecap | null,
 ): string {
   return [
     TUTOR_PERSONA,
@@ -126,6 +175,8 @@ export function buildSystemPrompt(
     TUTOR_SAFETY_GUARDRAILS,
     renderLessonGrounding(lessonContext),
     renderWeakAreas(weakAreas),
+    renderMissedQuestion(missedQuestion),
+    renderSessionRecap(sessionRecap),
     renderGrounding(citations),
     TUTOR_ASSESSMENT_INSTRUCTION,
   ]

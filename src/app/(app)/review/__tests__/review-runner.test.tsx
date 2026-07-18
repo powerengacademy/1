@@ -194,6 +194,47 @@ describe('ReviewRunner due forecast', () => {
   });
 });
 
+describe('ReviewRunner step-reveal worked solutions', () => {
+  const CHAIN_EXPLANATION =
+    'P2 = P1×(V1/V2)^n = 110×(2.5/0.4)^1.3 = 110×6.25^1.3 = 110×10.833 = 1191.3 kPa.';
+  const chainCard: ReviewCard = {
+    cardId: 'card-chain',
+    question: { ...SAMPLE_QUESTIONS[0]!, explanation: CHAIN_EXPLANATION },
+    ease: 2.5,
+    intervalDays: 1,
+    reps: 1,
+    lapses: 0,
+  };
+
+  it('missed recall: the chain reveals step-by-step and never blocks rating', async () => {
+    const user = userEvent.setup();
+    render(<ReviewRunner sets={[[chainCard]]} topicTitles={SAMPLE_TOPIC_TITLES} isSample />);
+    await answer(user, chainCard, false);
+    expect(screen.getByText(/not quite\./i)).toBeInTheDocument();
+
+    // Setup line only; the derivation waits behind "Next step →".
+    expect(screen.queryByText(/10\.833/)).not.toBeInTheDocument();
+    expect(screen.getByText('Work it forward — what comes next?')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /next step/i }));
+    expect(screen.getByText(/2\.5\/0\.4/)).toBeInTheDocument();
+    expect(screen.queryByText(/1191\.3/)).not.toBeInTheDocument();
+
+    // The lapse-tier rating buttons stay available the whole time.
+    expect(screen.getByRole('button', { name: /^again$/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^hard$/i })).toBeInTheDocument();
+  });
+
+  it('correct recall keeps the full chain with no reveal control', async () => {
+    const user = userEvent.setup();
+    render(<ReviewRunner sets={[[chainCard]]} topicTitles={SAMPLE_TOPIC_TITLES} isSample />);
+    await answer(user, chainCard, true);
+    expect(screen.getByText(/^correct\.\s*$/i)).toBeInTheDocument();
+    expect(screen.getByText(/1191\.3/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /next step/i })).not.toBeInTheDocument();
+    expect(screen.queryByText(/work it forward/i)).not.toBeInTheDocument();
+  });
+});
+
 describe('ReviewRunner interval previews', () => {
   /** A card at a given SM-2 state (question fixed to the first sample). */
   const cardAt = (state: { ease: number; intervalDays: number; reps: number; lapses: number }) => ({

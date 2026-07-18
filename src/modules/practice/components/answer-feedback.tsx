@@ -4,6 +4,7 @@ import * as React from 'react';
 import { motion } from 'framer-motion';
 import { Callout, feedback, useReducedMotionSafe } from '@/components/ui';
 import { TechnicalBlock } from '@/components/technical-text';
+import { TechnicalBlockReveal } from '@/components/technical-text-reveal';
 import { TutorSheet } from '@/modules/tutor/components/tutor-sheet';
 import { AnswerCheckmark } from './answer-checkmark';
 
@@ -54,8 +55,14 @@ export function AnswerFeedback({
           {correct && <AnswerCheckmark className="mt-0.5" />}
           <span>
             <strong className="font-serif">{correct ? 'Correct. ' : 'Not quite. '}</strong>
-            {/* Worked chains render as aligned step blocks (phrasing-safe). */}
-            <TechnicalBlock text={explanation} />
+            {/* Worked chains render as aligned step blocks (phrasing-safe).
+                On a MISS the chain reveals step-by-step — retrieval practice
+                at the moment of failure; a correct answer keeps the full block. */}
+            {correct ? (
+              <TechnicalBlock text={explanation} />
+            ) : (
+              <TechnicalBlockReveal text={explanation} />
+            )}
           </span>
         </span>
       </Callout>

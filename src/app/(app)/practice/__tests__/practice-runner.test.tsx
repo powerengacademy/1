@@ -199,3 +199,62 @@ describe('PracticeRunner session container', () => {
     expect(screen.getByText(`1/${SAMPLE_QUESTIONS.length}`)).toBeInTheDocument();
   });
 });
+
+// ---------------------------------------------------------------------------
+// Step-reveal worked solutions (wrong-answer retrieval practice)
+// ---------------------------------------------------------------------------
+
+const CHAIN_EXPLANATION =
+  'P2 = P1×(V1/V2)^n = 110×(2.5/0.4)^1.3 = 110×6.25^1.3 = 110×10.833 = 1191.3 kPa.';
+
+describe('PracticeRunner step-reveal worked solutions', () => {
+  it('WRONG answer: the worked chain reveals one step per tap behind "Next step →"', async () => {
+    const user = userEvent.setup();
+    vi.mocked(checkPracticeAnswer).mockResolvedValueOnce({
+      ok: true,
+      correct: false,
+      answerIndex: 0,
+      explanation: CHAIN_EXPLANATION,
+      masteryScore: 20,
+    });
+    render(
+      <PracticeRunner questions={SAMPLE_QUESTIONS} topicTitles={SAMPLE_TOPIC_TITLES} isSample />,
+    );
+    await answerOne(user);
+    expect(screen.getByText(/not quite\./i)).toBeInTheDocument();
+
+    // Only the setup line is out; the rest waits behind the single control.
+    expect(screen.queryByText(/10\.833/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/1191\.3/)).not.toBeInTheDocument();
+    expect(screen.getByText('Work it forward — what comes next?')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /next step/i }));
+    expect(screen.getByText(/2\.5\/0\.4/)).toBeInTheDocument();
+    expect(screen.queryByText(/10\.833/)).not.toBeInTheDocument();
+
+    // The escape hatch opens the whole derivation and retires both controls.
+    await user.click(screen.getByRole('button', { name: /show all steps/i }));
+    expect(screen.getByText(/1191\.3/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /next step/i })).not.toBeInTheDocument();
+  });
+
+  it('CORRECT answer keeps the full worked chain (no reveal control)', async () => {
+    const user = userEvent.setup();
+    vi.mocked(checkPracticeAnswer).mockResolvedValueOnce({
+      ok: true,
+      correct: true,
+      answerIndex: 0,
+      explanation: CHAIN_EXPLANATION,
+      masteryScore: 40,
+    });
+    render(
+      <PracticeRunner questions={SAMPLE_QUESTIONS} topicTitles={SAMPLE_TOPIC_TITLES} isSample />,
+    );
+    await answerOne(user);
+    expect(screen.getByText(/^correct\.\s*$/i)).toBeInTheDocument();
+    expect(screen.getByText(/1191\.3/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /next step/i })).not.toBeInTheDocument();
+    expect(screen.queryByText(/work it forward/i)).not.toBeInTheDocument();
+  });
+
+});
