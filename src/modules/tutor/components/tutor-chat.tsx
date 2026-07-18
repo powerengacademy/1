@@ -761,15 +761,18 @@ export function TutorChat({
       variants={reduced ? reduce(listItem) : listItem}
       // Standalone page: min-h ~65-70dvh — the visible chat box is roughly
       // DOUBLE its old height (founder); long logs still scroll internally
-      // past the minimum. Embedded sheet: NO viewport-based minimum — the
-      // sheet is a fixed-height panel, so the log must stay `min-h-0 flex-1`
+      // past the minimum. Embedded overlay: NO viewport-based minimum — the
+      // pop-over is a fixed-height panel, so the log must stay `min-h-0 flex-1`
       // and scroll internally; a 65dvh floor pushed the docked composer below
-      // the sheet's viewport once the thread grew (audit #2 — a thumb user
+      // the panel's viewport once the thread grew (audit #2 — a thumb user
       // had to scroll to type). The composer row stays flex-none after the
-      // log, pinned to the sheet bottom above the iOS safe-area padding.
+      // log, pinned to the panel bottom above the iOS safe-area padding.
+      // `overscroll-contain`: the log's scroll never chains into the lesson
+      // behind the non-modal overlay (reaching the log's end must not start
+      // scrolling the page underneath).
       className={cn(
-        'flex flex-1 flex-col gap-4 overflow-y-auto rounded-2xl border border-border bg-surface-1 p-4 shadow-card sm:p-6',
-        embedded ? 'min-h-0' : 'min-h-[65dvh] lg:min-h-[70dvh]',
+        'flex flex-1 flex-col gap-4 overflow-y-auto overscroll-contain rounded-2xl border border-border bg-surface-1 p-4 shadow-card sm:p-6',
+        embedded ? 'min-h-0 rounded-xl p-3 shadow-none sm:p-4' : 'min-h-[65dvh] lg:min-h-[70dvh]',
       )}
     >
       {messages.length === 0 ? (
@@ -884,7 +887,9 @@ export function TutorChat({
             <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-text-muted">
               Quick starts
             </p>
-            <div className="mt-2 grid gap-2 sm:grid-cols-3">
+            {/* The floating overlay is ~26rem wide even on desktop — three
+                columns crush the chip labels there, so embedded stacks them. */}
+            <div className={cn('mt-2 grid gap-2', !embedded && 'sm:grid-cols-3')}>
               {(isMissed
                 ? [
                     { kicker: 'Unstick', label: 'Walk me through the one I missed', message: 'Walk me through the question I just missed — show me where my thinking went wrong.' },
@@ -985,14 +990,15 @@ export function TutorChat({
   );
 
   if (embedded) {
-    // TutorSheet variant: no band, no viewport-height calc — a compact persona
-    // strip carries the presence; the sheet header already names the objective.
-    // flex-1 (not h-full): size to the space REMAINING under the sheet header,
-    // so the docked composer lands exactly at the sheet's bottom edge instead
+    // ChiefOverlay variant (the floating pop-over): no band, no viewport-height
+    // calc — a slim status strip carries the working state (the overlay header
+    // already carries the CH plate + title, so no duplicate persona chrome).
+    // flex-1 (not h-full): size to the space REMAINING under the overlay header,
+    // so the docked composer lands exactly at the panel's bottom edge instead
     // of 100%-of-panel pushing it past the fold (audit #2).
     return (
       <motion.div
-        className="flex min-h-0 flex-1 flex-col gap-4"
+        className="flex min-h-0 flex-1 flex-col gap-3"
         variants={reduced ? reduce(listContainer) : listContainer}
         initial="initial"
         animate="enter"
@@ -1001,20 +1007,17 @@ export function TutorChat({
           className="flex flex-none items-center justify-between gap-3 rounded-lg bg-iron px-3 py-2 text-on-iron"
           variants={reduced ? reduce(listItem) : listItem}
         >
-          <p className="flex min-w-0 items-center gap-2 font-mono text-[10px] uppercase tracking-[0.16em] text-on-iron-muted">
-            <span
-              aria-hidden="true"
-              className="flex h-6 w-6 flex-none items-center justify-center rounded-sm border border-on-iron/20 bg-on-iron/10 font-serif text-[10px] font-bold text-on-iron"
-            >
-              CH
-            </span>
-            <span className="truncate">
-              The Chief · <span className="text-on-iron">{status.label}</span>
-            </span>
+          <p
+            role="status"
+            aria-live="polite"
+            className="flex min-w-0 items-center gap-2 font-mono text-[10px] uppercase tracking-[0.16em] text-on-iron-muted"
+          >
+            <span aria-hidden="true" className={cn('h-2 w-2 flex-none rounded-full', status.dot)} />
+            <span className="truncate text-on-iron">{status.label}</span>
           </p>
           {quota && (
             <p className="font-mono text-[10px] text-on-iron-muted">
-              {remaining}/{quota.cap}
+              Turns <span className="text-on-iron">{remaining}/{quota.cap}</span>
             </p>
           )}
         </motion.div>

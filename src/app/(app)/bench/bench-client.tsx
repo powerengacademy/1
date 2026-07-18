@@ -6,6 +6,14 @@ import { Search, Wrench, FlaskConical, ArrowRight } from 'lucide-react';
 import { Button, Card, Eyebrow } from '@/components/ui';
 import { EntryCard } from '@/modules/learning/components/code-lookup';
 import { CODE_LOOKUP_DATA, type CodeLookupEntry } from '@/data/code-lookup-data';
+import { SteamInterpolator } from './steam-interpolator';
+
+/** The real IAPWS-IF97 saturated-steam tables the interpolator operates over
+ *  (read-only from the shipped dataset — no property data is invented). */
+const STEAM_TABLES = CODE_LOOKUP_DATA.filter(
+  (e): e is Extract<CodeLookupEntry, { kind: 'table' }> =>
+    e.kind === 'table' && e.id.startsWith('steam-'),
+);
 
 /** Real per-kind entry counts for the band's engraved strip. */
 const KIND_COUNTS = {
@@ -40,9 +48,9 @@ const KIND_SUBS: Record<CodeLookupEntry['kind'], string> = {
     'Original navigational maps of the CSA/ASME landscape — which code, which section, and how to use it. We never reproduce the code text itself.',
 };
 
-/** The flagship calculators, staged as honest SOON slots (roadmap #11). */
+/** The flagship calculators still staged as honest SOON slots (roadmap #11).
+ *  The Steam-table interpolator has shipped — it renders live above these. */
 const CALCULATORS_SOON = [
-  { name: 'Steam-table interpolator', blurb: 'Between-row properties without hand arithmetic' },
   { name: 'Boiler efficiency', blurb: 'Output over input, with the show-the-work walkthrough' },
   { name: 'Combustion & excess air', blurb: 'Air-fuel ratios and stack-loss checks' },
   { name: 'PRV capacity', blurb: "Relief sizing against Napier's rule" },
@@ -159,20 +167,32 @@ export function BenchClient({ helpHref = '/help' }: { helpHref?: string } = {}) 
         ))
       )}
 
-      {/* Working calculators — real nav slots, honest SOON states (never dead links). */}
-      <section aria-label="Working calculators" className="flex flex-col gap-3">
+      {/* Working calculators — the first is LIVE; the rest are honest SOON slots
+          (never dead links). */}
+      <section aria-label="Working calculators" className="flex flex-col gap-4">
         <div className="flex items-center gap-2">
           <Wrench size={18} aria-hidden="true" className="text-accent" />
           <h2 className="font-serif text-h3 font-semibold text-text">Working calculators</h2>
+        </div>
+        <p className="max-w-prose text-body-sm text-text-secondary">
+          Each calculator shows its work step by step — the worked-example walkthrough, not just an
+          answer — and hands you straight into a drill on the same concept. The first is live now;
+          the rest are in the forge.
+        </p>
+
+        {/* LIVE — the Steam-table interpolator. */}
+        {STEAM_TABLES.length > 0 && <SteamInterpolator tables={STEAM_TABLES} />}
+
+        {/* SOON — the remaining flagship calculators, honest slots. */}
+        <div className="mt-1 flex items-center gap-2">
+          <h3 className="font-mono text-[11px] uppercase tracking-[0.18em] text-text-muted">
+            Next off the bench
+          </h3>
           <span className="inline-flex items-center gap-1.5 rounded-full border border-accent/40 bg-accent/10 px-2.5 py-0.5 font-mono text-micro uppercase tracking-label text-text">
             <span className="inline-block h-1.5 w-1.5 rounded-full bg-accent" aria-hidden="true" />
             In the forge — soon
           </span>
         </div>
-        <p className="max-w-prose text-body-sm text-text-secondary">
-          Each calculator will show its work step by step — the worked-example walkthrough, not just
-          an answer — and hand you straight into a drill on the same concept.
-        </p>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {CALCULATORS_SOON.map((c) => (
             <Card key={c.name} variant="dashed" padding="md" className="flex flex-col gap-1">

@@ -97,11 +97,12 @@ test('tutor slide-over: "Ask the Chief" opens in-context without leaving the les
   const lessonUrl = page.url();
   await page.getByRole('button', { name: /ask the chief/i }).first().click();
 
-  // A slide-over opens (NOT a navigation to /tutor): the embedded Chief chat is
-  // there, and the URL is unchanged — the lesson stays mounted behind it.
+  // A centered overlay pops over the lesson (NOT a navigation to /tutor): the
+  // embedded Chief chat is there, and the URL is unchanged — the lesson stays
+  // mounted behind it.
   const sheet = page.getByRole('dialog');
   await expect(sheet).toBeVisible();
-  await expect(sheet.getByPlaceholder(/ask the chief, or answer/i)).toBeVisible();
+  await expect(sheet.getByPlaceholder(/ask a question/i)).toBeVisible();
   expect(page.url()).toBe(lessonUrl);
 
   // Closes back to the lesson — the learner never lost their place.
