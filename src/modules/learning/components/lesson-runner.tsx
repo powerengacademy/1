@@ -23,8 +23,10 @@ import {
   useReducedMotionSafe,
 } from '@/components/ui';
 import { ReportProblem } from '@/components/feedback/report-problem';
+import { TechnicalBlock, TechnicalText } from '@/components/technical-text';
 import { TutorSheet } from '@/modules/tutor/components/tutor-sheet';
 import { cn } from '@/lib/utils';
+import { rehypeTechnicalText } from '@/lib/technical-text';
 import { optionDisplayOrder } from '@/lib/option-order';
 import type { Question } from '@/contracts';
 import { recordPracticeAnswer, recordMissedForReview, recordLessonMastered } from '@/modules/practice/persistence';
@@ -56,7 +58,11 @@ import { MotivatorCard } from '@/components/learning/MotivatorCard';
  * learner's next objective on the path (nextObjective).
  */
 
-const MASTERY_PASS = 0.7;
+// Founder spec (2026-07-17): a lesson passes at the SOPEEC bar — >= 65%, the
+// same line the exam grader draws (PASS_MARK). Readiness stays gated at 85
+// (readiness.ts MOCK_PASS_THRESHOLD): pass lessons at 65 to progress, prove 85
+// on timed mocks to be called ready.
+const MASTERY_PASS = 0.65;
 
 /** Max items in the end-of-practice "clean up your misses" round (most recent
  *  misses first) — a short relearning loop, never a second full lesson. */
@@ -102,7 +108,10 @@ const md = (text: string) => (
   <div className="flex flex-col gap-3 text-body-lg leading-relaxed text-text">
     <ReactMarkdown
       remarkPlugins={[remarkGfm, remarkMath]}
-      rehypePlugins={[rehypeKatex]}
+      // Typographic pass AFTER KaTeX: authored $…$ math renders exactly as
+      // before (its output is skipped); plain-text calc chains, carets and
+      // units in the prose get real sup/sub/× glyphs (lib/technical-text).
+      rehypePlugins={[rehypeKatex, rehypeTechnicalText]}
       components={{
         p: ({ children }) => <p>{children}</p>,
         strong: ({ children }) => <strong className="font-semibold text-text">{children}</strong>,
@@ -138,7 +147,9 @@ function ExplanationText({ explanation, className = 'text-body text-text-seconda
   const { body, citation } = splitLeadingCitation(explanation);
   return (
     <>
-      <p className={className}>{body}</p>
+      {/* TechnicalBlock: worked chains (≥2 `=`) become aligned step blocks;
+          prose and inline math get the typographic pass. Phrasing-safe. */}
+      <p className={className}><TechnicalBlock text={body} /></p>
       {citation && <p className="text-label text-text-muted">{citation}</p>}
     </>
   );
@@ -214,7 +225,7 @@ function QuestionCard({
 
   return (
     <div className="flex flex-col gap-3">
-      <p className="text-body font-semibold text-text">{question.stem}</p>
+      <p className="text-body font-semibold text-text"><TechnicalText text={question.stem} /></p>
       <OptionGroup label="Answer">
         {order.map((origIdx, pos) => (
           <OptionButton
@@ -225,7 +236,7 @@ function QuestionCard({
             disabled={revealed}
             onClick={() => setSelected(origIdx)}
           >
-            {question.options[origIdx]}
+            <TechnicalText text={question.options[origIdx] ?? ''} />
           </OptionButton>
         ))}
       </OptionGroup>
@@ -242,7 +253,7 @@ function QuestionCard({
           </button>
         </div>
       )}
-      {scaffold && hint && !revealed && hintText !== null && <Callout tone="neutral">{hintText}</Callout>}
+      {scaffold && hint && !revealed && hintText !== null && <Callout tone="neutral"><TechnicalText text={hintText} /></Callout>}
       {scaffold && solution && !revealed && (
         <Callout tone="neutral">
           <ExplanationText explanation={question.explanation} className="text-body" />
@@ -794,7 +805,7 @@ export function LessonRunner(props: LessonRunnerProps) {
     node = (
       <Card variant="feature" padding="lg" className="flex flex-col gap-4">
         <Badge tone={mastered ? 'success' : 'amber'}>
-          {mastered ? 'Objective mastered' : 'Objective complete'}
+          {mastered ? 'Objective mastered' : 'Check not passed yet'}
         </Badge>
         <h2 className={`font-serif text-h3 font-semibold ${mastered ? 'text-text' : 'text-warning'}`}>
           {mastered ? "That's mastered." : "Not yet — and that's fine."}
@@ -865,22 +876,30 @@ export function LessonRunner(props: LessonRunnerProps) {
         )}
         {flow.sourceNote && <p className="text-label text-text-muted">{flow.sourceNote}</p>}
         <div className="flex flex-wrap gap-3">
-          {/* Chain straight into the next objective at the peak-motivation
-              moment (a 227-objective grind lives on momentum) — the path link
-              demotes to a secondary ghost. At the end of the path (or off it)
-              there is no next, and "Back to your path" stays the one action. */}
+          {/* CTA priority follows the VERDICT (live report: a failed gate was
+              pushing "Next objective" as the primary — wrong for a mastery
+              product). Gate passed: chain straight into the next objective at
+              the peak-motivation moment, path link demoted to ghost. Gate NOT
+              passed (retry available): the retry is the primary and every
+              navigation demotes — the honest next step is this objective. */}
           {nextObjective ? (
-            <Button asChild className="max-w-full">
+            <Button
+              asChild
+              className="max-w-full"
+              variant={!mastered && masteryTotal >= 2 ? 'ghost' : undefined}
+            >
               <Link href={nextObjective.href} className="min-w-0 overflow-hidden">
                 <span className="truncate">Next: {nextObjective.title} →</span>
               </Link>
             </Button>
           ) : (
-            <Button asChild><Link href="/learn">Back to your path</Link></Button>
+            <Button asChild variant={!mastered && masteryTotal >= 2 ? 'ghost' : undefined}>
+              <Link href="/learn">Back to your path</Link>
+            </Button>
           )}
           {!mastered && masteryTotal >= 2 && (
             <Button
-              variant="ghost"
+              className="order-first"
               type="button"
               onClick={() => {
                 setMasteryFailCount((n) => {
@@ -1320,7 +1339,7 @@ function CheckCard({
 
   return (
     <div className="flex flex-col gap-3">
-      <p className="text-body font-semibold text-text">{question.stem}</p>
+      <p className="text-body font-semibold text-text"><TechnicalText text={question.stem} /></p>
       <OptionGroup label="Answer">
         {order.map((origIdx, pos) => (
           <OptionButton
@@ -1331,12 +1350,12 @@ function CheckCard({
             disabled={revealed}
             onClick={() => setSelected(origIdx)}
           >
-            {question.options[origIdx]}
+            <TechnicalText text={question.options[origIdx] ?? ''} />
           </OptionButton>
         ))}
       </OptionGroup>
       {!revealed && hint && hintText !== null && (
-        <Callout tone="neutral">{hintText}</Callout>
+        <Callout tone="neutral"><TechnicalText text={hintText} /></Callout>
       )}
       {!revealed ? (
         <div className="flex flex-wrap items-center gap-3">
@@ -1360,7 +1379,7 @@ function CheckCard({
         <div className="flex flex-col gap-2">
           <Callout tone="success" role="status">
             <span className="flex flex-col gap-1">
-              <span>Right. {explanationBody}</span>
+              <span>Right. <TechnicalBlock text={explanationBody} /></span>
               {explanationCitation && (
                 <span className="text-label text-text-muted">{explanationCitation}</span>
               )}
@@ -1371,7 +1390,7 @@ function CheckCard({
       ) : (
         <div className="flex flex-col gap-2">
           <Callout tone="amber" role="status">Not quite — here&apos;s the trap.</Callout>
-          <p className="text-body text-text-secondary">{explanationBody}</p>
+          <p className="text-body text-text-secondary"><TechnicalBlock text={explanationBody} /></p>
           {explanationCitation && <p className="text-label text-text-muted">{explanationCitation}</p>}
           <p className="text-label text-text-muted">
             Re-read &ldquo;{reteachHeading}&rdquo; above, or{' '}

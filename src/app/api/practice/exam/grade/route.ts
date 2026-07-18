@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { ExamConfig, ExamSubmission, PASS_MARK } from '@/contracts';
 import { gradeExam } from '@/modules/practice';
@@ -213,6 +214,16 @@ export async function POST(request: Request) {
       // The learner still gets their result (deliberate: grading never blocks on
       // persistence) — but a lost write/aborted fold is logged, never silent.
       reportServerError(e, { boundary: 'api/practice/exam/grade', stage: 'persist' });
+    }
+    // A graded sitting moves mastery, readiness, and the attempt ledger —
+    // invalidate the router-cached progress surfaces so the next navigation
+    // shows it (mutations without revalidation left the old map on screen).
+    try {
+      revalidatePath('/learn', 'layout');
+      revalidatePath('/dashboard');
+      revalidatePath('/exam');
+    } catch {
+      /* cache invalidation must never fail grading */
     }
   }
 

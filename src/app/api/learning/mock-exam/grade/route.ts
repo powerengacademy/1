@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { ExamSubmission } from '@/contracts';
 import { isSupabaseConfigured } from '@/lib/env';
@@ -144,6 +145,16 @@ export async function POST(request: Request) {
   } catch (e) {
     // Result still returns even if persistence hiccups — but log it, never silent.
     reportServerError(e, { boundary: 'api/learning/mock-exam/grade', stage: 'persist' });
+  }
+
+  // A graded mock moves mastery/readiness — invalidate the router-cached
+  // progress surfaces so the next navigation shows it.
+  try {
+    revalidatePath('/learn', 'layout');
+    revalidatePath('/dashboard');
+    revalidatePath('/exam');
+  } catch {
+    /* cache invalidation must never fail grading */
   }
 
   return NextResponse.json({ result, answerKey, explanations });

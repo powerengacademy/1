@@ -127,7 +127,7 @@ describe('LessonRunner — completion reflects ACTUAL performance', () => {
 
     expect(screen.getAllByText('0/2').length).toBeGreaterThanOrEqual(1); // answered + mastery
     expect(screen.queryByText(/objective mastered/i)).not.toBeInTheDocument();
-    expect(screen.getByText(/objective complete/i)).toBeInTheDocument();
+    expect(screen.getByText(/check not passed yet/i)).toBeInTheDocument();
   });
 
   it('mastery-only, one RIGHT one WRONG → 1 of 2, not mastered', async () => {
@@ -171,7 +171,7 @@ describe('LessonRunner — completion reflects ACTUAL performance', () => {
     expect(screen.getByText('1/1')).toBeInTheDocument(); // mastery check (lone question)
     expect(screen.getByText('1/2')).toBeInTheDocument(); // answered correctly overall
     expect(screen.queryByText(/objective mastered/i)).not.toBeInTheDocument();
-    expect(screen.getByText(/objective complete/i)).toBeInTheDocument();
+    expect(screen.getByText(/check not passed yet/i)).toBeInTheDocument();
   });
 });
 
@@ -326,7 +326,7 @@ describe('LessonRunner — mastery retry is a fresh test (regression: replayed t
     await user.click(screen.getByRole('button', { name: /let.*get into it/i }));
     await answerQuestion(user, q1, wrongIndex(q1), /check answer/i, /next/i);
     await answerQuestion(user, q2, wrongIndex(q2), /check answer/i, /see result/i);
-    expect(screen.getByText(/objective complete/i)).toBeInTheDocument();
+    expect(screen.getByText(/check not passed yet/i)).toBeInTheDocument();
     expect(recordLessonMastered).not.toHaveBeenCalled();
 
     await user.click(screen.getByRole('button', { name: /try the mastery check again/i }));

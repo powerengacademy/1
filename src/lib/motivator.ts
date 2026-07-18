@@ -52,10 +52,13 @@ const MOMENTS: Record<MotivatorMomentType, MotivatorMoment> = {
     headline: "That's the fix.",
     body: 'Misses are just information — you used it.',
   },
+  // Fires when the learner reaches the end WITHOUT passing the mastery check —
+  // honest, no celebration: the objective is NOT cleared and readiness did not
+  // move (live report: three contradicting verdicts on one done screen).
   lesson_complete: {
     type: 'lesson_complete',
-    headline: 'Lesson complete.',
-    body: 'One more objective cleared. Your readiness score just moved.',
+    headline: 'Lesson finished.',
+    body: "The mastery check isn't cleared yet — one more pass locks it in.",
   },
 };
 

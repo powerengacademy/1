@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { ExamSubmission, PASS_MARK } from '@/contracts';
 import { isSupabaseConfigured } from '@/lib/env';
@@ -166,6 +167,16 @@ export async function POST(request: Request) {
   } catch (e) {
     // Never deny the learner their result on a persistence hiccup — but log it.
     reportServerError(e, { boundary: 'api/learning/chapter-exam/grade', stage: 'persist' });
+  }
+
+  // A graded chapter exam moves mastery/readiness — invalidate the
+  // router-cached progress surfaces so the next navigation shows it.
+  try {
+    revalidatePath('/learn', 'layout');
+    revalidatePath('/dashboard');
+    revalidatePath('/exam');
+  } catch {
+    /* cache invalidation must never fail grading */
   }
 
   return NextResponse.json({

@@ -1,5 +1,6 @@
 'use server';
 
+import { revalidatePath } from 'next/cache';
 import { isSupabaseConfigured } from '@/lib/env';
 import { createClient, getCachedUser } from '@/lib/supabase/server';
 import { reportServerError } from '@/lib/monitoring/report';
@@ -31,6 +32,26 @@ import { resolveUserTimeZone, todayInTimeZone } from '@/lib/dates';
  *  back to UTC until the client has synced a timezone. */
 async function userToday(supabase: ReturnType<typeof createClient>, userId: string): Promise<string> {
   return todayInTimeZone(resolveUserTimeZone(await loadUserTimeZone(supabase, userId)));
+}
+
+/**
+ * Invalidate the progress-reading surfaces after a state-changing moment.
+ * Without this, Next's client router cache (including <Link> prefetches made
+ * BEFORE the mutation landed) serves a pre-mutation map — live report: "just
+ * finished an objective and it didn't turn green or change at all". Scoped to
+ * gate-pass / review / grade moments, not every answer (per-answer EMA drift
+ * is covered by the cache's own 30s staleness window; the acute bug is a
+ * milestone not showing). try/catch: cache invalidation must never fail a
+ * save (and next/cache throws outside a request context, e.g. under vitest).
+ */
+function bustProgressCaches(): void {
+  try {
+    revalidatePath('/learn', 'layout'); // the map AND lesson pages (resume/done state)
+    revalidatePath('/dashboard');
+    revalidatePath('/curriculum');
+  } catch {
+    // Outside a request scope (tests) — nothing to invalidate.
+  }
 }
 
 export async function recordPracticeAnswer(
@@ -141,6 +162,7 @@ export async function recordReview(
   try {
     const supabase = createClient();
     await persistReview(supabase, user.id, input, new Date().toISOString(), await userToday(supabase, user.id));
+    bustProgressCaches();
     return { ok: true };
   } catch (e) {
     reportServerError(e, { boundary: 'practice/recordReview' });
@@ -218,6 +240,8 @@ export async function recordLessonMastered(
       userId: user.id,
       props: { topicId: input.topicId },
     });
+    // The moment the map MUST reflect: the objective just turned green.
+    bustProgressCaches();
     return { ok: true };
   } catch (e) {
     reportServerError(e, { boundary: 'practice/recordLessonMastered' });
