@@ -10,7 +10,7 @@ import type { TutorTopicOption } from '@/modules/tutor/topics';
 import { reportError } from '@/lib/monitoring/report';
 import { cn } from '@/lib/utils';
 import { ReportProblem } from '@/components/feedback/report-problem';
-import { renderInlineMd } from './inline-md';
+import { renderInlineMd, TutorMarkdown } from './inline-md';
 import {
   Button,
   ChatBubble,
@@ -941,6 +941,12 @@ export function TutorChat({
         // whose content grows re-renders — settled turns keep their KaTeX tree.
         <AnimatePresence initial={false}>
           {messages.flatMap((m, i) => {
+            // The ONE actively-streaming bubble: the last message, assistant,
+            // while the stream is open. It renders through the lightweight,
+            // streaming-safe path (inline math only); every settled message
+            // renders through the full markdown pipeline (headers/lists/math).
+            const isStreamingBubble =
+              streaming && m.role === 'assistant' && i === messages.length - 1;
             const nodes: React.ReactNode[] = [
               <MessageBubble
                 key={m.id}
@@ -948,6 +954,7 @@ export function TutorChat({
                 content={m.content}
                 citations={m.citations}
                 pending={streaming && m.content === ''}
+                streaming={isStreamingBubble}
                 reduced={reduced}
               />,
             ];
@@ -1087,6 +1094,7 @@ export const MessageBubble = React.memo(function MessageBubble({
   content,
   citations,
   pending,
+  streaming = false,
   reduced,
 }: {
   role: 'user' | 'assistant';
@@ -1094,11 +1102,24 @@ export const MessageBubble = React.memo(function MessageBubble({
   citations?: TutorCitation[];
   /** True only while this turn's stream is open and no token has landed yet. */
   pending: boolean;
+  /**
+   * True only for the ONE bubble still receiving tokens. It picks the light,
+   * streaming-safe renderer (inline math, no O(n²) whole-doc markdown re-parse);
+   * every settled bubble gets the full react-markdown pipeline. In the memo key
+   * below so a bubble correctly re-renders — swapping renderers — the instant it
+   * settles.
+   */
+  streaming?: boolean;
   reduced: boolean;
 }) {
   const rendered = React.useMemo(
-    () => (role === 'assistant' && content ? renderInlineMd(content) : null),
-    [role, content],
+    () =>
+      role === 'assistant' && content
+        ? streaming
+          ? renderInlineMd(content)
+          : <TutorMarkdown text={content} />
+        : null,
+    [role, content, streaming],
   );
   return (
     <motion.div

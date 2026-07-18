@@ -17,10 +17,16 @@ vi.mock('@/components/feedback/report-problem', () => ({
   ReportProblem: () => <button type="button">Report a problem</button>,
 }));
 
-// Call-count spy on the expensive parse (markdown + KaTeX), real output kept.
+// Call-count spies on the two expensive parse paths (real output kept):
+//  - renderInlineMd: the light streaming-safe pass (the growing bubble),
+//  - TutorMarkdown: the full react-markdown pipeline (settled bubbles).
 vi.mock('../components/inline-md', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../components/inline-md')>();
-  return { ...actual, renderInlineMd: vi.fn(actual.renderInlineMd) };
+  return {
+    ...actual,
+    renderInlineMd: vi.fn(actual.renderInlineMd),
+    TutorMarkdown: vi.fn(actual.TutorMarkdown),
+  };
 });
 
 // Render spy on the bubble primitive: one call per (re-)rendered chat bubble.
@@ -30,7 +36,7 @@ vi.mock('@/components/ui', async (importOriginal) => {
 });
 
 import { ChatBubble } from '@/components/ui';
-import { renderInlineMd } from '../components/inline-md';
+import { renderInlineMd, TutorMarkdown } from '../components/inline-md';
 import { MessageBubble, TutorChat } from '../components/tutor-chat';
 
 const FINAL_1 = 'The **safety valve** lifts at $$P = 500$$ kPa.';
@@ -70,6 +76,8 @@ const fetchMock = vi.fn(async (_url: RequestInfo | URL, init?: RequestInit) => {
 
 const inlineCallsWith = (text: string): number =>
   vi.mocked(renderInlineMd).mock.calls.filter(([t]) => t === text).length;
+const markdownCallsWith = (text: string): number =>
+  vi.mocked(TutorMarkdown).mock.calls.filter(([p]) => p.text === text).length;
 const bubbleCallsWith = (children: string): number =>
   vi.mocked(ChatBubble).mock.calls.filter(([p]) => p.children === children).length;
 
@@ -81,6 +89,7 @@ beforeAll(() => {
 beforeEach(() => {
   streams.length = 0;
   vi.mocked(renderInlineMd).mockClear();
+  vi.mocked(TutorMarkdown).mockClear();
   vi.mocked(ChatBubble).mockClear();
   fetchMock.mockClear();
   vi.stubGlobal('fetch', fetchMock);
@@ -112,11 +121,13 @@ describe('TutorChat render isolation (performance contract)', () => {
     await screen.findByText('safety valve');
     await waitFor(() => expect(input).not.toBeDisabled());
 
-    // The full message was parsed exactly once — later parent re-renders
-    // (streaming flag flip, done/session state) hit the memo, not KaTeX.
-    expect(inlineCallsWith(FINAL_1)).toBe(1);
+    // Once SETTLED, the full message is parsed through the markdown pipeline
+    // exactly once — later parent re-renders (done/session state, a second
+    // stream) hit the memo, not a re-parse.
+    expect(markdownCallsWith(FINAL_1)).toBe(1);
 
     const inlineTotal = vi.mocked(renderInlineMd).mock.calls.length;
+    const markdownTotal = vi.mocked(TutorMarkdown).mock.calls.length;
     const bubbleTotal = vi.mocked(ChatBubble).mock.calls.length;
     const userBubbleRenders = bubbleCallsWith('What is a safety valve?');
     expect(userBubbleRenders).toBeGreaterThan(0);
@@ -126,6 +137,7 @@ describe('TutorChat render isolation (performance contract)', () => {
     await user.type(input, 'Tell me more');
     expect(vi.mocked(ChatBubble).mock.calls.length).toBe(bubbleTotal);
     expect(vi.mocked(renderInlineMd).mock.calls.length).toBe(inlineTotal);
+    expect(vi.mocked(TutorMarkdown).mock.calls.length).toBe(markdownTotal);
 
     // SECOND STREAM: only the new turn's bubbles render; the settled turn-1
     // bubbles are never re-rendered or re-parsed while chunks arrive.
@@ -133,26 +145,43 @@ describe('TutorChat render isolation (performance contract)', () => {
     await screen.findByText('Second answer.');
     await waitFor(() => expect(input).not.toBeDisabled());
 
-    expect(inlineCallsWith(FINAL_1)).toBe(1);
+    expect(markdownCallsWith(FINAL_1)).toBe(1);
     expect(bubbleCallsWith('What is a safety valve?')).toBe(userBubbleRenders);
   });
 
   it('MessageBubble bails out on identical props and never re-parses unchanged content', () => {
     const content = 'Head is $$h = P / (\\rho g)$$ metres.';
+    // pending=false with no streaming flag → the settled markdown path.
     const { rerender } = render(
       <MessageBubble role="assistant" content={content} pending={false} reduced={false} />,
     );
-    expect(inlineCallsWith(content)).toBe(1);
+    expect(markdownCallsWith(content)).toBe(1);
     const bubbleTotal = vi.mocked(ChatBubble).mock.calls.length;
 
     // Identical props: React.memo skips the render entirely.
     rerender(<MessageBubble role="assistant" content={content} pending={false} reduced={false} />);
     expect(vi.mocked(ChatBubble).mock.calls.length).toBe(bubbleTotal);
-    expect(inlineCallsWith(content)).toBe(1);
+    expect(markdownCallsWith(content)).toBe(1);
 
     // A prop change re-renders the bubble, but the parse stays keyed on content.
     rerender(<MessageBubble role="assistant" content={content} pending reduced={false} />);
     expect(vi.mocked(ChatBubble).mock.calls.length).toBe(bubbleTotal + 1);
+    expect(markdownCallsWith(content)).toBe(1);
+  });
+
+  it('the streaming bubble uses the light inline renderer, then the full markdown path once settled', () => {
+    const content = 'Boiling at $$T = 100$$ °C.';
+    // streaming=true → the light, streaming-safe pass.
+    const { rerender } = render(
+      <MessageBubble role="assistant" content={content} pending={false} streaming reduced={false} />,
+    );
     expect(inlineCallsWith(content)).toBe(1);
+    expect(markdownCallsWith(content)).toBe(0);
+
+    // Settling (streaming flips false) re-renders through the full markdown path.
+    rerender(
+      <MessageBubble role="assistant" content={content} pending={false} streaming={false} reduced={false} />,
+    );
+    expect(markdownCallsWith(content)).toBe(1);
   });
 });

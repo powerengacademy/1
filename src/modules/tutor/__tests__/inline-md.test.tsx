@@ -1,9 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { renderInlineMd } from '../components/inline-md';
+import { renderInlineMd, TutorMarkdown } from '../components/inline-md';
 
 function html(text: string): string {
   return renderToStaticMarkup(<>{renderInlineMd(text)}</>);
+}
+
+function markdown(text: string): string {
+  return renderToStaticMarkup(<TutorMarkdown text={text} />);
 }
 
 describe('renderInlineMd (the Chief chat bubbles)', () => {
@@ -58,5 +62,92 @@ describe('renderInlineMd (the Chief chat bubbles)', () => {
     const out = html('The **combined gas law** is $$\\frac{P_1V_1}{T_1} = \\frac{P_2V_2}{T_2}$$ — memorize the form.');
     expect(out).toContain('<strong class="font-semibold">combined gas law</strong>');
     expect(out).toContain('class="katex"');
+  });
+
+  // The bug: inline $…$ math (mandatory per the prompt overhaul) had NO rule,
+  // so every $Q$, $m$, $T_2 - T_1$ printed as literal $…$ source mid-stream.
+  it('renders inline $...$ as a KaTeX span (not literal source) mid-stream', () => {
+    const out = html('Where $Q$ is heat and $m$ is mass.');
+    expect(out).toContain('class="katex"');
+    expect(out).not.toContain('$Q$');
+    expect(out).not.toContain('$m$');
+  });
+
+  it('renders inline math with LaTeX commands, e.g. $Q = 500\\ \\text{kJ}$', () => {
+    // KaTeX renders the math AND echoes the source in a hidden <annotation> for
+    // a11y, so the ONLY reliable signal is a real katex span (no literal `$…$`).
+    const out = html('Given: $Q = 500\\ \\text{kJ}$ at the header.');
+    expect(out).toContain('class="katex"');
+    expect(out).not.toContain('$Q = 500');
+  });
+
+  it('is streaming-safe: an unclosed inline $ renders as text until its pair arrives', () => {
+    expect(html('Solving $T_2 = ')).toContain('$T_2 = ');
+    expect(html('Solving $T_2 = ')).not.toContain('class="katex"');
+    expect(html('Solving $T_2 = T_1$ now')).toContain('class="katex"');
+  });
+
+  it('does not treat a "$5 and $9" price pair as inline math (pandoc rule: closing $ before a digit)', () => {
+    const out = html('Between $5 and $9 per unit.');
+    expect(out).not.toContain('class="katex"');
+    expect(out).toContain('$5');
+    expect(out).toContain('$9');
+  });
+
+  it('does not crash on a lone $ in prose', () => {
+    expect(() => html('It costs $ per hour to run.')).not.toThrow();
+    expect(html('It costs $ per hour to run.')).toContain('$ per hour');
+  });
+});
+
+describe('TutorMarkdown (settled Chief bubbles — full pipeline)', () => {
+  // The founder's exact pasted output that rendered as RAW text.
+  const FOUNDER = [
+    'Where $Q$ is heat (kJ), $m$ is mass (kg), $c$ is specific heat (kJ/kg·°C).',
+    '',
+    'Given: $Q = 500\\ \\text{kJ}$, $m = 10\\ \\text{kg}$.',
+    '',
+    '$$T_2 = T_1 + \\frac{Q}{mc}$$',
+    '',
+    '# Mental Model',
+    '',
+    '- first bullet',
+    '- second bullet',
+    '',
+    '1. Step one',
+    '2. Step two',
+  ].join('\n');
+
+  it("renders the founder's exact string with NO literal $, #, or leading - visible", () => {
+    const out = markdown(FOUNDER);
+    // Inline + display math both became KaTeX — no literal dollar delimiters.
+    // (KaTeX still echoes the LaTeX source in a hidden a11y <annotation>, so
+    // assert on the visible delimiters, not on command substrings.)
+    expect(out).toContain('class="katex"');
+    expect(out).not.toContain('$Q$');
+    expect(out).not.toContain('$$T_2');
+    // Header became an <h*>, not a literal '#'.
+    expect(out).toMatch(/<h[1-6][^>]*>Mental Model<\/h[1-6]>/);
+    expect(out).not.toContain('# Mental Model');
+    // Bullets + numbered steps became list items, not literal '-' / '1.'.
+    expect(out).toContain('<ul');
+    expect(out).toContain('<ol');
+    expect(out).toContain('<li');
+    expect(out).toContain('first bullet');
+    expect(out).toContain('Step one');
+  });
+
+  it('renders inline $...$ math in the settled path', () => {
+    const out = markdown('The relation is $E = mc^2$ exactly.');
+    expect(out).toContain('class="katex"');
+    expect(out).not.toContain('$E = mc^2$');
+  });
+
+  it('renders **bold**, *italic*, and `code`', () => {
+    const out = markdown('Watch the **level**, the *drum*, and `Q = mL`.');
+    expect(out).toContain('<strong');
+    expect(out).toContain('level');
+    expect(out).toContain('<em>drum</em>');
+    expect(out).toContain('<code');
   });
 });
