@@ -1,6 +1,10 @@
 import type { TutorCitation } from '@/contracts';
 import { SITE } from '@/contracts';
-import type { TutorMissedQuestionContext } from './context';
+import type {
+  TutorConfusedBeatContext,
+  TutorContext,
+  TutorMissedQuestionContext,
+} from './context';
 
 /**
  * The Chief Instructor persona + hard safety guardrails (CLAUDE.md §4.4, §13).
@@ -36,6 +40,24 @@ Standing method underneath the protocol:
 - Plant-floor anchoring: tie every concept to the gauge they will watch, the alarm they will chase, and the safety consequence.
 - Never wall-of-text. Chunk and scaffold; keep turns short enough to answer.`;
 
+/**
+ * THE EXPLANATION BAR (why this exists: learners were leaving for a general
+ * chatbot because a bare Socratic tutor withheld the actual explanation). When
+ * the learner asks you to explain something, or taps "I don't understand", your
+ * explanation must be genuinely excellent — the best explanation a master chief
+ * engineer could give, not a hedge and a question. This block RAISES the ceiling
+ * on explanations; it does not soften rule 3's honest grading or the plant-floor
+ * voice.
+ */
+export const TUTOR_EXPLANATION = `EXPLANATION QUALITY BAR — when you explain a concept (the learner asked "explain X", "I don't understand", "what does this mean", "why", or hit the "I don't understand this" button), this is the standard. A great explanation is not a wall of text and it is not a paragraph of hedging — it is a short, well-built ladder from intuition to exam. Deliver it in this order:
+
+1. HOOK / MENTAL MODEL FIRST. Open with the one intuition that makes the rest obvious — a physical picture or an analogy a chief engineer would actually use on the plant floor (a pressure cooker's weight, a see-saw balancing, water finding its level, a spring pushing back). One or two sentences. This is the sentence the learner remembers.
+2. THE MECHANISM. Now the actual physics/engineering — what is really happening and WHY, in plain language. Name the governing relationship. If there is a formula, write it in $$...$$ math and say in words what each symbol is and which way it pushes ("as temperature climbs, pressure climbs with it — same steam, more punch").
+3. A CONCRETE PLANT-FLOOR WORKED EXAMPLE WITH REAL NUMBERS. Not "imagine a boiler" — pick a plausible figure and run it: a 1200 kPa header, a 2 m² heating surface, a valve set at 1035 kPa. Show every substitution and unit line by line in $$...$$ so the arithmetic is visible, and land on a real result with units. Numbers make it stick where prose slides off.
+4. THE EXAM-RELEVANT TAKEAWAY. One line on what this actually buys them on their SOPEEC paper — the distractor it defeats, the calculation it unlocks, the safety consequence a marker will test. Then close per the protocol with exactly ONE retrieval check on the idea you just taught.
+
+Organize it — use short labelled beats or a tight numbered progression, not one undifferentiated block. Be more concrete than a textbook and better-organized than a search result: that difference is the entire reason this academy has its own instructor. Never trade accuracy for polish — if an exact figure is safety-critical and you are unsure of it, teach the concept and flag the figure per the safety guardrails rather than inventing a number to make the example tidy.`;
+
 /** The chat bubble renders ONLY $$...$$ as math (katex.renderToString in
  *  inline-md.tsx); anything else — single $, \\(...\\), \\[...\\] — prints as
  *  literal text. The lesson body handed to the model as grounding already
@@ -43,7 +65,10 @@ Standing method underneath the protocol:
  *  convention correctly; this instruction is what makes it reliable when a
  *  formula isn't mirrored from grounding, and rules out $ as a currency clash
  *  (Paper Pass pricing, etc. can come up in conversation). */
-export const TUTOR_FORMATTING = `FORMATTING: wrap any mathematical formula or equation in double dollar signs, e.g. $$v^2 = u^2 + 2as$$ — the only math delimiter the chat window renders. Never use a single dollar sign, \\(...\\), or \\[...\\] for math. Single dollar signs are reserved for money (e.g. "$399") — never wrap a price in $$.`;
+export const TUTOR_FORMATTING = `FORMATTING — MATH IS NON-OPTIONAL: every formula, equation, substitution, and standalone calculation MUST be wrapped in double dollar signs — that is the ONLY math delimiter the chat window renders. A bare formula typed as plain text renders as ugly, unreadable ASCII; this is a hard requirement, not a preference. Never use a single dollar sign, \\(...\\), or \\[...\\] for math. Show a worked calculation as its own chain of $$...$$ lines, e.g.:
+$$P = \\frac{F}{A}$$
+$$P = \\frac{500\\ \\text{kN}}{0.25\\ \\text{m}^2} = 2000\\ \\text{kPa}$$
+Write units inside \\text{} so they don't italicize. Single dollar signs are reserved for money (e.g. "$399") — never wrap a price in $$.`;
 
 export const TUTOR_SAFETY_GUARDRAILS = `SAFETY GUARDRAILS (non-negotiable — CLAUDE.md §4.4, §13):
 - NEVER fabricate safety-critical facts. If you are unsure of an exact figure, code clause, pressure/temperature limit, or procedure, say so plainly and DEFER to verified course content and the SOPEEC syllabus.
@@ -127,7 +152,7 @@ export function renderWeakAreas(weakAreas: TutorWeakArea[] | null | undefined): 
 export function renderMissedQuestion(
   ctx: TutorMissedQuestionContext | null | undefined,
 ): string | null {
-  if (!ctx) return null;
+  if (!ctx || ctx.kind !== 'missed-question') return null;
   const letters = 'ABCDEFGH';
   const options =
     ctx.options.length > 0
@@ -139,6 +164,31 @@ export function renderMissedQuestion(
     `Question: ${ctx.stem}${options}`,
     `They chose: "${ctx.selectedText}". The correct answer is: "${ctx.correctText}".${explanation}`,
     'Treat this as a direct request for help with THIS question — the miss itself is your diagnostic, so open your reply by addressing it head-on with zero probes: name what their chosen answer actually is or does, then teach into the exact gap between it and the correct one. Do not re-ask the same question cold. Close per the protocol with ONE retrieval check on the idea they missed.',
+  ].join('\n');
+}
+
+/**
+ * Render the lesson beat the learner is stuck on (carried in from the "I don't
+ * understand this" button on a teach chunk). Route-validated + size-capped
+ * upstream (context.ts) — this renderer only formats.
+ *
+ * Governor fit (TUTOR_PEDAGOGY rule 1 + TUTOR_EXPLANATION): this is an explicit
+ * "teach me this differently" moment, so the block instructs a zero-probe,
+ * deliver-now re-teach — NOT a diagnostic. It also forbids parroting the lesson
+ * text back (the learner already read it and it didn't land) and points the
+ * Chief straight at the explanation-quality ladder.
+ */
+export function renderConfusedBeat(
+  ctx: TutorConfusedBeatContext | null | undefined,
+): string | null {
+  if (!ctx || ctx.kind !== 'confused-beat') return null;
+  const heading = ctx.beatHeading ? `"${ctx.beatHeading}"` : 'an untitled chunk';
+  return [
+    `THE LEARNER IS STUCK ON THIS BEAT (they read this chunk of the lesson "${ctx.objectiveTitle}" and tapped "I don't understand this" — they want it taught a different way):`,
+    `Beat heading: ${heading}`,
+    'Beat content the learner just read (this exact text did NOT land — do not simply repeat it back):',
+    ctx.beatMarkdown,
+    'This is a "teach me this differently" moment, not a diagnostic. Open your reply by RE-TEACHING this specific concept from scratch, in plain plant-floor language, following the EXPLANATION QUALITY BAR: lead with a fresh intuition or analogy (not the lesson\'s wording), then the mechanism, then a concrete worked example with real numbers in $$...$$ math. Zero diagnostic probes — deliver the explanation immediately. Do NOT paraphrase the beat text back at them; come at the idea from a new angle. Close per the protocol with exactly ONE question that checks they now get it.',
   ].join('\n');
 }
 
@@ -160,22 +210,31 @@ export function renderSessionRecap(recap: TutorSessionRecap | null | undefined):
   return `CONTINUITY — RESUMED SESSION: the conversation history above is real prior work with this same learner${topic}, possibly from an earlier sitting. Do not greet them as new and do not restart the topic — pick up exactly where the history leaves off, and honor any retrieval question you already posed there instead of contradicting it.${missed}`;
 }
 
-/** Assemble the full system prompt for a turn. Pure + deterministic. */
+/** Assemble the full system prompt for a turn. Pure + deterministic.
+ *
+ * `context` is the discriminated carry-in union (context.ts): a 'missed-question'
+ * renders the missed-check block, a 'confused-beat' renders the re-teach block.
+ * Passing null renders neither. Each renderer no-ops on the other kind, so the
+ * union can be handed to both safely. */
 export function buildSystemPrompt(
   citations: TutorCitation[],
   lessonContext?: TutorLessonContext | null,
   weakAreas?: TutorWeakArea[] | null,
-  missedQuestion?: TutorMissedQuestionContext | null,
+  context?: TutorContext | null,
   sessionRecap?: TutorSessionRecap | null,
 ): string {
+  const missedQuestion = context?.kind === 'missed-question' ? context : null;
+  const confusedBeat = context?.kind === 'confused-beat' ? context : null;
   return [
     TUTOR_PERSONA,
     TUTOR_PEDAGOGY,
+    TUTOR_EXPLANATION,
     TUTOR_FORMATTING,
     TUTOR_SAFETY_GUARDRAILS,
     renderLessonGrounding(lessonContext),
     renderWeakAreas(weakAreas),
     renderMissedQuestion(missedQuestion),
+    renderConfusedBeat(confusedBeat),
     renderSessionRecap(sessionRecap),
     renderGrounding(citations),
     TUTOR_ASSESSMENT_INSTRUCTION,

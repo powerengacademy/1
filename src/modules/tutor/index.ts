@@ -29,7 +29,16 @@ export type {
   ResolvedTutorSession,
   PersistedTutorMessage,
 } from './session-store';
-export { TutorMissedQuestionContext, MISSED_QUESTION_CAPS } from './context';
+export {
+  TutorMissedQuestionContext,
+  TutorConfusedBeatContext,
+  TutorContext,
+  MISSED_QUESTION_CAPS,
+  CONFUSED_BEAT_CAPS,
+  clampMissedQuestionContext,
+  clampConfusedBeatContext,
+  clampTutorContext,
+} from './context';
 export { parseAssessment, masteryDeltasFor, ASSESSMENT_DELTA } from './assessment';
 export {
   runOfflineCoach,

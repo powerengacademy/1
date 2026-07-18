@@ -3,7 +3,7 @@ import { TutorRequest, Uuid, type TutorStreamEvent, TUTOR_FAIR_USE } from '@/con
 import { streamTutorTurn, streamTutorTurnWithPersistence, isLiveTutorAvailable } from '@/modules/tutor';
 import { enforceTutorDailyCap, type TutorTier } from '@/modules/tutor/cap';
 import type { TutorTurnContext } from '@/modules/tutor/service';
-import { TutorMissedQuestionContext } from '@/modules/tutor/context';
+import { TutorContext } from '@/modules/tutor/context';
 import {
   loadActiveSession,
   persistTutorExchange,
@@ -44,13 +44,14 @@ function sseFrame(event: TutorStreamEvent): string {
 }
 
 /**
- * The POST body: the shared TutorRequest contract + the OPTIONAL missed-question
- * carry-in (item 3 of the session-memory build). The context is Zod-validated
- * and size-capped here — client-supplied text never enters the system prompt
- * unvalidated — and an absent/null context changes nothing.
+ * The POST body: the shared TutorRequest contract + the OPTIONAL lesson carry-in
+ * (a missed question OR a confused beat — the discriminated TutorContext union).
+ * The context is Zod-validated and size-capped here — client-supplied text never
+ * enters the system prompt unvalidated — and an absent/null context changes
+ * nothing.
  */
 const TutorTurnBody = TutorRequest.extend({
-  context: TutorMissedQuestionContext.nullish(),
+  context: TutorContext.nullish(),
 });
 
 export async function POST(req: NextRequest): Promise<Response> {
@@ -331,10 +332,10 @@ export async function POST(req: NextRequest): Promise<Response> {
       }
     }
 
-    // Missed-question carry-in: already Zod-validated + size-capped by
-    // TutorTurnBody; the prompt renderer frames it as the turn's diagnostic.
+    // Lesson carry-in (missed question or confused beat): already Zod-validated
+    // + size-capped by TutorTurnBody; the prompt renderer dispatches on `kind`.
     if (parsed.data.context) {
-      context.missedQuestion = parsed.data.context;
+      context.context = parsed.data.context;
     }
 
     const encoder = new TextEncoder();

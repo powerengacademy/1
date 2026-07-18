@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 import { DialogDescription, DialogTitle, SheetContent } from '@/components/ui';
-import type { TutorMissedQuestionContext } from '../context';
+import type { TutorContext } from '../context';
 import { TutorChat } from './tutor-chat';
 
 /**
@@ -18,8 +18,8 @@ export function TutorSheetBody({
 }: {
   topicId: string;
   topicTitle?: string | null;
-  /** Missed-question carry-in, forwarded verbatim to TutorChat. */
-  context?: TutorMissedQuestionContext | null;
+  /** Lesson carry-in (missed question or confused beat), forwarded to TutorChat. */
+  context?: TutorContext | null;
 }) {
   return (
     <SheetContent

@@ -17,7 +17,7 @@ vi.mock('@/components/feedback/report-problem', () => ({
 }));
 
 import { TutorChat } from '../components/tutor-chat';
-import type { TutorMissedQuestionContext } from '../context';
+import type { TutorConfusedBeatContext, TutorMissedQuestionContext } from '../context';
 
 const MISSED: TutorMissedQuestionContext = {
   kind: 'missed-question',
@@ -26,6 +26,13 @@ const MISSED: TutorMissedQuestionContext = {
   selectedText: 'Force x Distance',
   correctText: 'Force x Time',
   explanation: 'Impulse is force multiplied by the time it acts.',
+};
+
+const CONFUSED_BEAT: TutorConfusedBeatContext = {
+  kind: 'confused-beat',
+  objectiveTitle: 'Applied mechanics',
+  beatHeading: 'Impulse and momentum',
+  beatMarkdown: 'Impulse is the force applied over a span of time; it changes momentum.',
 };
 
 function frame(event: Record<string, unknown>): string {
@@ -137,6 +144,56 @@ describe('TutorChat missed-question carry-in', () => {
     ).toBeInTheDocument();
     // The plain lesson greeting is replaced, not duplicated.
     expect(screen.queryByText(/Ask me anything in it, or take the drill/)).not.toBeInTheDocument();
+  });
+
+  it('confused-beat: forwards the beat context on the FIRST exchange and greets on it', async () => {
+    streams.push([
+      frame({ type: 'mode', value: 'live' }),
+      frame({ type: 'token', value: 'Think of it like a hammer blow.' }),
+      frame({ type: 'done', sessionId: 'sess-1', tokensUsed: 7 }),
+    ]);
+
+    render(
+      <TutorChat
+        initialTopicId="topic-1"
+        initialTopicTitle="Applied mechanics"
+        context={CONFUSED_BEAT}
+      />,
+    );
+
+    // The greeting opens on the confused beat, not a cold greeting or the miss copy.
+    expect(screen.getByText(/come at it from a different angle/)).toBeInTheDocument();
+    expect(screen.queryByText(/I saw the one you just missed/)).not.toBeInTheDocument();
+
+    const user = userEvent.setup();
+    await user.type(screen.getByLabelText('Message the instructor'), "I don't get this part.");
+    await user.click(screen.getByRole('button', { name: 'Send' }));
+    await screen.findByText(/hammer blow/);
+
+    expect((postBodies[0] as { context: unknown }).context).toEqual(CONFUSED_BEAT);
+  });
+
+  it('confused-beat: the "explain this a different way" quick start carries the beat too', async () => {
+    streams.push([
+      frame({ type: 'token', value: 'Different angle coming up.' }),
+      frame({ type: 'done', sessionId: 'sess-1', tokensUsed: 4 }),
+    ]);
+
+    render(
+      <TutorChat
+        initialTopicId="topic-1"
+        initialTopicTitle="Applied mechanics"
+        context={CONFUSED_BEAT}
+      />,
+    );
+
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: /Explain this a different way/ }));
+    await screen.findByText('Different angle coming up.');
+
+    const body = postBodies[0] as { context: unknown; message: string };
+    expect(body.context).toEqual(CONFUSED_BEAT);
+    expect(body.message).toMatch(/didn't click/);
   });
 
   it('without the prop nothing changes: no context key on the wire, standard greeting', async () => {

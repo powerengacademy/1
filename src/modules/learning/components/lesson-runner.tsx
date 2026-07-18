@@ -7,7 +7,7 @@ import remarkGfm from 'remark-gfm';
 import remarkMath from 'remark-math';
 import rehypeKatex from 'rehype-katex';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ArrowLeft, BookOpen, Check } from 'lucide-react';
+import { ArrowLeft, BookOpen, Check, MessageCircleQuestion } from 'lucide-react';
 import {
   Badge,
   Button,
@@ -1177,9 +1177,25 @@ export function LessonRunner(props: LessonRunnerProps) {
                     ? 'Makes sense — continue →'
                     : 'Continue →'}
               </Button>
-              <TutorSheet topicId={objectiveId} topicTitle={objectiveTitle}>
-                <button type="button" className="text-label text-text-secondary underline-offset-2 hover:underline">
-                  Confused? Ask the Chief
+              {/* "I don't understand this" — on EVERY teach beat. Carries the
+                  exact chunk in so the Chief re-teaches THIS beat differently
+                  (context.ts: confused-beat) instead of greeting cold. */}
+              <TutorSheet
+                topicId={objectiveId}
+                topicTitle={objectiveTitle}
+                context={{
+                  kind: 'confused-beat',
+                  objectiveTitle,
+                  beatHeading: step.heading ?? '',
+                  beatMarkdown: step.markdown,
+                }}
+              >
+                <button
+                  type="button"
+                  className="inline-flex min-h-[44px] items-center gap-1.5 rounded-btn border border-border bg-surface-2 px-3 text-label font-medium text-text-secondary shadow-card transition-colors duration-fast hover:border-accent hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface-1"
+                >
+                  <MessageCircleQuestion size={16} aria-hidden="true" />
+                  I don&apos;t understand this
                 </button>
               </TutorSheet>
             </div>

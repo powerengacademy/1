@@ -54,11 +54,11 @@ function TutorSheetLoading() {
   );
 }
 
-import type { TutorMissedQuestionContext } from '../context';
+import type { TutorContext } from '../context';
 
 /** Re-exported so call sites (lesson-runner, practice feedback) can type the
  *  carry-in without reaching into module internals. */
-export type { TutorMissedQuestionContext } from '../context';
+export type { TutorContext, TutorMissedQuestionContext } from '../context';
 
 /**
  * TutorSheet — a right-side slide-over that hosts the Chief grounded in a given
@@ -67,10 +67,11 @@ export type { TutorMissedQuestionContext } from '../context';
  * by the caller via asChild, so any "stuck moment" — a confusing chunk, a missed
  * check — can open it with one tap.
  *
- * `context` (optional): the question the learner just missed. Forwarded through
- * TutorSheetBody -> TutorChat -> POST /api/tutor, where it is Zod-validated and
- * rendered into the first exchange's system prompt so the Chief opens on the
- * miss instead of greeting cold. Shape: modules/tutor/context.ts.
+ * `context` (optional): the lesson carry-in — a missed question OR a confused
+ * beat (the "I don't understand this" button). Forwarded through TutorSheetBody
+ * -> TutorChat -> POST /api/tutor, where it is Zod-validated and rendered into
+ * the first exchange's system prompt so the Chief opens on the miss / re-teaches
+ * the stuck beat instead of greeting cold. Shape: modules/tutor/context.ts.
  */
 export function TutorSheet({
   topicId,
@@ -80,8 +81,8 @@ export function TutorSheet({
 }: {
   topicId: string;
   topicTitle?: string | null;
-  /** The question the learner just missed (see TutorMissedQuestionContext). */
-  context?: TutorMissedQuestionContext | null;
+  /** The lesson carry-in (missed question or confused beat) — see TutorContext. */
+  context?: TutorContext | null;
   children: React.ReactNode;
 }) {
   const [open, setOpen] = React.useState(false);

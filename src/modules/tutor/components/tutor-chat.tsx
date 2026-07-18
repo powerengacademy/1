@@ -5,10 +5,7 @@ import Link from 'next/link';
 import { AnimatePresence, motion } from 'framer-motion';
 import type { TutorChatMessage, TutorCitation, TutorMode, TutorStreamEvent } from '@/contracts';
 import { runOfflineCoach } from '@/modules/tutor/offline-coach';
-import {
-  clampMissedQuestionContext,
-  type TutorMissedQuestionContext,
-} from '@/modules/tutor/context';
+import { clampTutorContext, type TutorContext } from '@/modules/tutor/context';
 import type { TutorTopicOption } from '@/modules/tutor/topics';
 import { reportError } from '@/lib/monitoring/report';
 import { cn } from '@/lib/utils';
@@ -138,10 +135,11 @@ export function TutorChat({
   /** The learner's weakest objectives with real signal (server-derived from
    *  mastery — deterministic, no LLM turn spent). The Chief opens with them. */
   weakAreas?: { topicId: string; title: string; mastery: number; section: string | null }[];
-  /** Missed-question carry-in: rides along on the FIRST exchange of this mount
-   *  so the Chief opens on the question the learner just missed (route-validated
+  /** Lesson carry-in (missed question or confused beat): rides along on the
+   *  FIRST exchange of this mount so the Chief opens on the question the learner
+   *  just missed, or re-teaches the beat they're stuck on (route-validated
    *  server-side; see modules/tutor/context.ts). */
-  context?: TutorMissedQuestionContext | null;
+  context?: TutorContext | null;
   /** Resume the persisted (user, topic) session on mount. Default on; tests and
    *  ephemeral embeds can opt out. */
   resume?: boolean;
@@ -218,8 +216,8 @@ export function TutorChat({
   // send of this mount forwards it so the Chief opens on the missed question.
   // Clamped to the wire caps up front: an oversize question degrades to a
   // truncated context instead of 400-ing the learner's first send.
-  const contextPendingRef = React.useRef<TutorMissedQuestionContext | null>(
-    context ? clampMissedQuestionContext(context) : null,
+  const contextPendingRef = React.useRef<TutorContext | null>(
+    context ? clampTutorContext(context) : null,
   );
 
   // Load the active (user, topic) session once per mount and seed the log with
@@ -582,6 +580,11 @@ export function TutorChat({
     if (lastSubmitted) void send(lastSubmitted);
   };
 
+  // The carry-in kind drives the greeting copy: a missed check opens on the
+  // problem; a confused beat opens on "let me re-teach this".
+  const isMissed = context?.kind === 'missed-question';
+  const isConfusedBeat = context?.kind === 'confused-beat';
+
   // No label when General coaching is active — the greeting then reads as the
   // open room instead of naming a pseudo-objective.
   const topicLabel =
@@ -824,7 +827,7 @@ export function TutorChat({
             <>
           {/* THE STAFFED ROOM — a real greeting from the Chief, never a dead panel. */}
           <ChatBubble role="assistant" avatarLabel="CH">
-            {context ? (
+            {isMissed ? (
               // The learner arrived from a MISSED CHECK: the Chief already has
               // the question (carried on the first exchange) — say so, so the
               // room opens on the problem instead of a cold greeting.
@@ -841,6 +844,24 @@ export function TutorChat({
                   </>
                 ) : null}{' '}
                 — I&apos;ve got it on my desk. Want me to walk you through where it went sideways?
+              </>
+            ) : isConfusedBeat ? (
+              // The learner tapped "I don't understand this" on a lesson beat:
+              // the Chief has the exact chunk carried in — open on re-teaching it
+              // a different way, not a cold greeting.
+              <>
+                No problem — that part
+                {topicLabel ? (
+                  <>
+                    {' '}
+                    of{' '}
+                    <span className="font-medium">
+                      &ldquo;{topicLabel}
+                      {topicLabelHasPeriod ? '' : '.'}&rdquo;
+                    </span>
+                  </>
+                ) : null}{' '}
+                trips a lot of people up. Let me come at it from a different angle. Ready?
               </>
             ) : topicLabel ? (
               <>
@@ -864,11 +885,17 @@ export function TutorChat({
               Quick starts
             </p>
             <div className="mt-2 grid gap-2 sm:grid-cols-3">
-              {(context
+              {(isMissed
                 ? [
                     { kicker: 'Unstick', label: 'Walk me through the one I missed', message: 'Walk me through the question I just missed — show me where my thinking went wrong.' },
                     { kicker: 'Teach', label: 'Reteach the idea behind it', message: 'Reteach the concept behind the question I just missed, one chunk at a time.' },
                     { kicker: 'Drill', label: 'Quiz me on it after', message: 'Once we have covered the question I missed, quiz me with a similar one.' },
+                  ]
+                : isConfusedBeat
+                ? [
+                    { kicker: 'Reteach', label: 'Explain this a different way', message: "I just read this part of the lesson and it didn't click. Re-teach it from scratch, a different way, with a plain-language analogy and a worked example." },
+                    { kicker: 'Example', label: 'Show me a worked example', message: 'Show me a concrete, worked example of the idea in the part I got stuck on — with real numbers, step by step.' },
+                    { kicker: 'Why', label: 'Why does this matter?', message: 'Why does the concept in this part actually matter on the plant floor and on the exam?' },
                   ]
                 : topicLabel
                 ? [

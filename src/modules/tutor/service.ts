@@ -17,7 +17,7 @@ import {
   type TutorSessionRecap,
   type TutorWeakArea,
 } from './prompts';
-import type { TutorMissedQuestionContext } from './context';
+import type { TutorContext } from './context';
 import { parseAssessment, masteryDeltasFor, stripAssessmentTag, ASSESS_PREFIX } from './assessment';
 import { runOfflineCoach } from './offline-coach';
 import { retrieveCitations } from './rag';
@@ -49,9 +49,9 @@ export interface TutorTurnContext {
    *  precedence over the client-echoed request.sessionId in `done` events, so
    *  the thread always converges on its DB-backed session. */
   sessionId?: string | null;
-  /** The question the learner just missed — ROUTE-VALIDATED (context.ts) before
-   *  it may enter the system prompt. */
-  missedQuestion?: TutorMissedQuestionContext | null;
+  /** The lesson carry-in — a missed question OR a confused beat (discriminated
+   *  union, context.ts). ROUTE-VALIDATED before it may enter the system prompt. */
+  context?: TutorContext | null;
   /** Continuity recap for a resumed session — server-derived only. */
   sessionRecap?: TutorSessionRecap | null;
 }
@@ -73,10 +73,19 @@ export function isLiveTutorAvailable(): boolean {
  * 1024, which hard-truncated the Chief mid-sentence on any real worked example
  * (audit: a reply ending "…Once we've"). TUTOR_MAX_TOKENS stays the knob for
  * RAISING the cap; this floor guarantees a turn always has room to finish a
- * step-by-step walk-through. Cost is bounded by the per-tier daily message cap
- * (turns, not tokens), so a larger per-turn ceiling does not open a cost hole.
+ * step-by-step walk-through.
+ *
+ * Raised 4096 -> 8192 for the Sonnet-5 move. Under adaptive thinking, thinking
+ * tokens share this max_tokens budget with the visible answer, so a floor tuned
+ * for a no-thinking model would now truncate a normal reply (the model would
+ * spend part of the budget reasoning, then run out mid-explanation and fire the
+ * truncation notice on an otherwise ordinary answer). 8192 leaves comfortable
+ * room for an adaptive-thinking pass PLUS a full four-part worked explanation.
+ * Cost is bounded by the per-tier daily message cap (turns, not tokens), so a
+ * larger per-turn ceiling does not open a cost hole. Streaming is already in use
+ * (required for large max_tokens to avoid SDK HTTP timeouts).
  */
-const TUTOR_MAX_TOKENS_FLOOR = 4096;
+const TUTOR_MAX_TOKENS_FLOOR = 8192;
 
 /**
  * Appended as a final token when the model stopped at max_tokens, so a chopped
@@ -157,7 +166,7 @@ export async function* streamTutorTurn(
     citations,
     context.lessonContext,
     context.weakAreas,
-    context.missedQuestion,
+    context.context,
     context.sessionRecap,
   );
   // Cap what the model sees: resumed threads can carry the full 40-message wire
@@ -176,12 +185,31 @@ export async function* streamTutorTurn(
     // Lazy client construction — only reached when a key exists.
     const client = new Anthropic({ apiKey: serverEnv.ANTHROPIC_API_KEY });
 
-    const stream = client.messages.stream({
+    // Sonnet-5 request shape (ANTHROPIC_MODEL, set by config — never hardcoded):
+    //  - NO temperature/top_p/top_k. Sonnet 5 (like the Opus 4.7/4.8 family)
+    //    400s on any sampling parameter, so none are set here.
+    //  - thinking: { type: 'adaptive' } — the only supported on-mode. Adaptive
+    //    thinking calibrates reasoning depth to the question; for a tutor whose
+    //    entire job is explanation quality, that reasoning is exactly what makes
+    //    a good explanation. Thinking blocks stream with empty text under the
+    //    default display ('omitted'), and the stream loop below only emits
+    //    text_delta, so no empty thinking block ever leaks into the chat.
+    //  - output_config.effort: 'high' — explanation quality is the whole product;
+    //    'high' is the right ceiling for a teaching turn (max would trade latency
+    //    for little gain on a single explanation). 'high' is also the default,
+    //    but it is set explicitly so the intent is legible.
+    // Both fields are natively typed by @anthropic-ai/sdk (thinking:
+    // ThinkingConfigParam, output_config: OutputConfig) — no cast is needed, so
+    // the compiler now verifies the request shape reaches the wire intact.
+    const streamParams: Anthropic.MessageStreamParams = {
       model: serverEnv.ANTHROPIC_MODEL,
       max_tokens: Math.max(serverEnv.TUTOR_MAX_TOKENS, TUTOR_MAX_TOKENS_FLOOR),
       system,
       messages,
-    });
+      thinking: { type: 'adaptive' },
+      output_config: { effort: 'high' },
+    };
+    const stream = client.messages.stream(streamParams);
 
     // Stream tokens but NEVER let the trailing [[ASSESS:...]] control tag reach the
     // UI: hold back any tail that could begin the marker, and cut at it once seen.

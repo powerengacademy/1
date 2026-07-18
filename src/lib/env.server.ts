@@ -14,7 +14,11 @@ const serverSchema = z.object({
   SUPABASE_DB_URL: z.string().optional(),
 
   ANTHROPIC_API_KEY: z.string().optional(),
-  ANTHROPIC_MODEL: z.string().default('claude-sonnet-4-6'),
+  // Founder call 2026-07-18 ("the AI needs to be MUCH better"): the Chief runs
+  // the current-generation Sonnet. claude-sonnet-5 = near-Opus quality at
+  // Sonnet cost; adaptive thinking on by default raises answer quality on
+  // exactly the worked-example explanations learners were leaving for.
+  ANTHROPIC_MODEL: z.string().default('claude-sonnet-5'),
   // 1024 hard-truncated the Chief mid-worked-example (live report); the tutor
   // service also floors this at 4096 so a stale env can't reintroduce the cut.
   TUTOR_MAX_TOKENS: z.coerce.number().int().positive().default(4096),

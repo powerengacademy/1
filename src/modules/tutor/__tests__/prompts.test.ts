@@ -70,8 +70,47 @@ describe('pedagogy governor', () => {
   it('instructs $$...$$ math markup in both the formatting rule and the worked-example protocol', () => {
     // TUTOR_FORMATTING: the renderer's only math delimiter.
     expect(sys).toContain('double dollar signs');
-    expect(sys).toContain('$$v^2 = u^2 + 2as$$');
     // TUTOR_PEDAGOGY: worked examples must actually use it.
     expect(sys).toContain('the governing formula wrapped in $$...$$ math');
+  });
+});
+
+/**
+ * Explanation-quality overhaul (why users were leaving for a general chatbot).
+ * These lock the structured-explanation ladder and the hard math-markup rule so
+ * a future edit can't quietly drop the Chief back to a bare-Socratic tutor.
+ */
+describe('explanation quality bar', () => {
+  const sys = buildSystemPrompt([]);
+
+  it('requires the intuition-first, four-part explanation ladder', () => {
+    expect(sys).toContain('EXPLANATION QUALITY BAR');
+    // Hook / mental model FIRST.
+    expect(sys).toContain('HOOK / MENTAL MODEL FIRST');
+    // Then the mechanism.
+    expect(sys).toContain('THE MECHANISM');
+    // Then a concrete plant-floor worked example with real numbers.
+    expect(sys).toContain('CONCRETE PLANT-FLOOR WORKED EXAMPLE WITH REAL NUMBERS');
+    // Then the exam takeaway + one retrieval check.
+    expect(sys).toContain('EXAM-RELEVANT TAKEAWAY');
+  });
+
+  it('fires on both "explain X" and the "I don\'t understand" button', () => {
+    expect(sys).toContain('"explain X"');
+    expect(sys).toContain('"I don\'t understand this" button');
+  });
+
+  it('makes math markup NON-optional, with a worked substitution example in the prompt', () => {
+    expect(sys).toContain('MATH IS NON-OPTIONAL');
+    // A concrete substitution the model can mirror — this is what fixed the
+    // "zero math markup" finding from the walk.
+    expect(sys).toContain('$$P = \\frac{F}{A}$$');
+    expect(sys).toContain('\\text{kPa}');
+  });
+
+  it('does NOT soften the honest-grading governor while raising the explanation ceiling', () => {
+    // Rule 3 is still intact alongside the new explanation bar.
+    expect(sys).toContain('numerically correct within rounding');
+    expect(sys).toContain('Never trade accuracy for polish');
   });
 });
