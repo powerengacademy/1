@@ -82,11 +82,15 @@ async function openTeach(markdown: string) {
 
 describe('calc-lesson structures survive the chunker AND render', () => {
   it('decision tree (nested list) stays in ONE beat and renders as a nested list', async () => {
-    // Chunker integrity: the whole tree lands in a single teach beat.
+    // Chunker integrity: the whole tree lands in a single teach beat. The bold
+    // lead-in becomes the beat HEADING and is stripped from the body (the one
+    // sanctioned verbatim exception — see lesson-flow module doc), so the
+    // learner never reads the title twice.
     const flow = buildLessonFlowFromMarkdown(`Intro hook sentence.\n\n${TREE}`, 'X', []);
     const teach = flow.steps.filter((s): s is TeachStep => s.type === 'teach');
-    const treeBeat = teach.find((s) => s.markdown.includes('Which family'));
+    const treeBeat = teach.find((s) => s.heading.includes('Which family'));
     expect(treeBeat).toBeTruthy();
+    expect(treeBeat!.markdown).not.toContain('Which family'); // title lives in the heading only
     // All four branches in the SAME beat (not fragmented across beats).
     expect(treeBeat!.markdown).toContain('PG-29.1');
     expect(treeBeat!.markdown).toContain('PG-27.2.1');
@@ -104,8 +108,9 @@ describe('calc-lesson structures survive the chunker AND render', () => {
 
   it('algorithm box (ordered list) stays in one beat and renders as an ordered list', async () => {
     const flow = buildLessonFlowFromMarkdown(`Intro hook sentence.\n\n${ALGO}`, 'X', []);
-    const beat = flow.steps.filter((s): s is TeachStep => s.type === 'teach').find((s) => s.markdown.includes('exact order'));
+    const beat = flow.steps.filter((s): s is TeachStep => s.type === 'teach').find((s) => s.heading.includes('exact order'));
     expect(beat).toBeTruthy();
+    expect(beat!.markdown).not.toContain('exact order'); // derived title stripped from the body
     expect(beat!.markdown).toContain('PG-29.2');
     expect(beat!.markdown).toContain('PG-29.6');
 
@@ -115,10 +120,15 @@ describe('calc-lesson structures survive the chunker AND render', () => {
   });
 
   it('cheat-sheet markdown table stays in one beat AND renders styled (GFM)', async () => {
-    // Chunker integrity: the lead-in + the whole table land in a single beat.
+    // Chunker integrity: the lead-in titles the beat, the whole table is its
+    // body. This is the audit's exact live shape ("Variable cheat-sheet — keep
+    // this open while you compute" rendered as the heading AND the restated
+    // bold first line): the derived title must appear ONCE — as the heading.
     const flow = buildLessonFlowFromMarkdown(`Intro hook sentence.\n\n${TABLE}`, 'X', []);
-    const beat = flow.steps.filter((s): s is TeachStep => s.type === 'teach').find((s) => s.markdown.includes('cheat-sheet'));
+    const beat = flow.steps.filter((s): s is TeachStep => s.type === 'teach').find((s) => s.heading.includes('cheat-sheet'));
     expect(beat).toBeTruthy();
+    expect(beat!.heading).toBe('Variable cheat-sheet — keep this open while you compute');
+    expect(beat!.markdown).not.toContain('cheat-sheet'); // no duplicated title in the body
     expect(beat!.markdown).toContain('| Symbol |');
     expect(beat!.markdown).toContain('Table PG-26'); // last row in the same beat
     // Render integrity + styling.

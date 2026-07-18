@@ -395,6 +395,12 @@ export function TutorChat({
               setMode(event.value);
               break;
             case 'token':
+              // A replying line is a working line: the first token of this
+              // exchange clears any fault banner left by an earlier failed
+              // turn, so ANN-04 can never sit above a working conversation
+              // (audit #1 — stale fault). An 'error' frame arriving AFTER
+              // tokens still sets the banner: that turn genuinely broke.
+              if (!received) setErrorMsg(null);
               received = true;
               pendingTokens += event.value;
               scheduleFlush();
@@ -404,6 +410,10 @@ export function TutorChat({
               break;
             case 'done':
               setSessionId(event.sessionId);
+              // Terminal success — no fault may outlive a completed turn. The
+              // server never emits 'done' after 'error' (both stream paths end
+              // the turn at the error), so this cannot mask a real fault.
+              setErrorMsg(null);
               break;
             case 'quota':
               setQuota({ used: event.used, cap: event.cap });
@@ -666,10 +676,18 @@ export function TutorChat({
       aria-busy={streaming || undefined}
       aria-label="Tutor conversation"
       variants={reduced ? reduce(listItem) : listItem}
-      // min-h ~65-70dvh: the visible chat box is roughly DOUBLE its old height
-      // (founder) — it was ~35-40% of the viewport after chrome; long logs
-      // still scroll internally past the minimum.
-      className="flex min-h-[65dvh] flex-1 flex-col gap-4 overflow-y-auto rounded-2xl border border-border bg-surface-1 p-4 shadow-card sm:p-6 lg:min-h-[70dvh]"
+      // Standalone page: min-h ~65-70dvh — the visible chat box is roughly
+      // DOUBLE its old height (founder); long logs still scroll internally
+      // past the minimum. Embedded sheet: NO viewport-based minimum — the
+      // sheet is a fixed-height panel, so the log must stay `min-h-0 flex-1`
+      // and scroll internally; a 65dvh floor pushed the docked composer below
+      // the sheet's viewport once the thread grew (audit #2 — a thumb user
+      // had to scroll to type). The composer row stays flex-none after the
+      // log, pinned to the sheet bottom above the iOS safe-area padding.
+      className={cn(
+        'flex flex-1 flex-col gap-4 overflow-y-auto rounded-2xl border border-border bg-surface-1 p-4 shadow-card sm:p-6',
+        embedded ? 'min-h-0' : 'min-h-[65dvh] lg:min-h-[70dvh]',
+      )}
     >
       {messages.length === 0 ? (
         // my-auto: the staffed greeting centers in the room instead of
@@ -831,9 +849,12 @@ export function TutorChat({
   if (embedded) {
     // TutorSheet variant: no band, no viewport-height calc — a compact persona
     // strip carries the presence; the sheet header already names the objective.
+    // flex-1 (not h-full): size to the space REMAINING under the sheet header,
+    // so the docked composer lands exactly at the sheet's bottom edge instead
+    // of 100%-of-panel pushing it past the fold (audit #2).
     return (
       <motion.div
-        className="flex h-full min-h-0 flex-col gap-4"
+        className="flex min-h-0 flex-1 flex-col gap-4"
         variants={reduced ? reduce(listContainer) : listContainer}
         initial="initial"
         animate="enter"

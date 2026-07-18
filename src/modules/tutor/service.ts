@@ -44,6 +44,24 @@ export function isLiveTutorAvailable(): boolean {
   return Boolean(serverEnv.ANTHROPIC_API_KEY && serverEnv.ANTHROPIC_API_KEY.length > 0);
 }
 
+/**
+ * Floor for the per-turn output cap. env.server.ts defaults TUTOR_MAX_TOKENS to
+ * 1024, which hard-truncated the Chief mid-sentence on any real worked example
+ * (audit: a reply ending "…Once we've"). TUTOR_MAX_TOKENS stays the knob for
+ * RAISING the cap; this floor guarantees a turn always has room to finish a
+ * step-by-step walk-through. Cost is bounded by the per-tier daily message cap
+ * (turns, not tokens), so a larger per-turn ceiling does not open a cost hole.
+ */
+const TUTOR_MAX_TOKENS_FLOOR = 4096;
+
+/**
+ * Appended as a final token when the model stopped at max_tokens, so a chopped
+ * answer is never presented as a finished one. Plain text through the normal
+ * token channel — no contract change; renders italic via the bubble's inline-md.
+ */
+export const TUTOR_TRUNCATION_NOTICE =
+  '\n\n*The Chief got cut off mid-answer — say "continue" and he\'ll pick up right where he stopped.*';
+
 /** Map our chat history (system/user/assistant) to Anthropic message params. */
 export function toAnthropicMessages(
   history: TutorChatMessage[],
@@ -123,7 +141,7 @@ export async function* streamTutorTurn(
 
     const stream = client.messages.stream({
       model: serverEnv.ANTHROPIC_MODEL,
-      max_tokens: serverEnv.TUTOR_MAX_TOKENS,
+      max_tokens: Math.max(serverEnv.TUTOR_MAX_TOKENS, TUTOR_MAX_TOKENS_FLOOR),
       system,
       messages,
     });
@@ -152,6 +170,13 @@ export async function* streamTutorTurn(
     inputTokens = finalMessage.usage.input_tokens;
     outputTokens = finalMessage.usage.output_tokens;
     tokensUsed = inputTokens + outputTokens;
+    // The model hit the output cap: the reply stopped mid-thought. Never
+    // present that as a finished answer — append an honest, visible hint the
+    // learner can act on ("continue" resumes from the conversation history).
+    // Emitted OUTSIDE `raw` so assessment parsing never sees it.
+    if (finalMessage.stop_reason === 'max_tokens') {
+      yield { type: 'token', value: TUTOR_TRUNCATION_NOTICE };
+    }
   } catch {
     // Live path failed mid-turn (network, rate limit, etc.). Tell the UI it can
     // retry; the client may then switch to the offline coach.

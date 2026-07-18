@@ -107,3 +107,29 @@ export function masteryMovement(
   }
   return Math.round(sum);
 }
+
+export interface MasteryDrop {
+  topicId: string;
+  /** Rounded per-topic movement — always negative here (e.g. -8). */
+  delta: number;
+}
+
+/**
+ * The topics whose mastery moved DOWN this session, WORST FIRST. Backs the
+ * completion card's re-teach reframe: a net negative movement is never served
+ * as a bare "-24" instrument stat — it becomes a plain-language line linking
+ * the worst-hit objective's lesson. Pure and non-mutating.
+ */
+export function masteryDrops(
+  startByTopic: Record<string, number>,
+  currentByTopic: Record<string, number>,
+): MasteryDrop[] {
+  const drops: MasteryDrop[] = [];
+  for (const [topicId, start] of Object.entries(startByTopic)) {
+    const current = currentByTopic[topicId];
+    if (typeof current !== 'number') continue;
+    const delta = Math.round(current - start);
+    if (delta < 0) drops.push({ topicId, delta });
+  }
+  return drops.sort((a, b) => a.delta - b.delta);
+}

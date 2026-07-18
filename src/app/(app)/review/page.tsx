@@ -1,5 +1,10 @@
 import type { Metadata } from 'next';
-import { chunkIntoSets, loadDueQueue, REVIEW_SET_SIZE } from '@/modules/practice/data/srs';
+import {
+  chunkIntoSets,
+  loadDueForecast,
+  loadDueQueue,
+  REVIEW_SET_SIZE,
+} from '@/modules/practice/data/srs';
 import { ReviewRunner } from './review-runner';
 import { loadAnyAccess } from '@/modules/payments/access';
 import { UpgradeWall } from '@/modules/payments/components/upgrade-wall';
@@ -28,7 +33,12 @@ export default async function ReviewPage() {
       />
     );
   }
-  const { cards, topicTitles, isSample, loadError } = await loadDueQueue();
+  // The forecast loads in parallel and is fail-soft (null on any hiccup) — the
+  // queue never waits on it beyond this Promise.all, and it never errors render.
+  const [{ cards, topicTitles, isSample, loadError }, forecast] = await Promise.all([
+    loadDueQueue(),
+    loadDueForecast(),
+  ]);
   // The queue arrives priority-ordered (weakest cards first); serve it in sets
   // with a checkpoint between them so a backlog never lands as one giant run.
   const sets = chunkIntoSets(cards, REVIEW_SET_SIZE);
@@ -42,6 +52,7 @@ export default async function ReviewPage() {
         topicTitles={topicTitles}
         isSample={isSample}
         loadError={loadError}
+        forecast={forecast}
       />
     </div>
   );

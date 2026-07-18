@@ -77,10 +77,12 @@ describe('ReviewRunner interaction', () => {
     // Honest intervals: both lapse grades come back tomorrow.
     expect(screen.getAllByText(/in 1 day/i).length).toBeGreaterThanOrEqual(2);
 
-    // Rating Again (grade 1) persists once and re-queues the card at the END
-    // of the set: the working queue grows from 2 to 3.
+    // Rating Again (grade 1) persists once and re-queues the card at the END of
+    // the set — but the SET COUNT stays stable at 2 (the re-serve tail announces
+    // itself as the retrieval pass later; the set never silently "grows" to 3).
     await user.click(screen.getByRole('button', { name: /^again$/i }));
-    expect(screen.getByText('2/3')).toBeInTheDocument();
+    expect(screen.getByText('2/2')).toBeInTheDocument();
+    expect(screen.queryByText('2/3')).not.toBeInTheDocument();
     expect(vi.mocked(recordReview)).toHaveBeenCalledTimes(1);
     expect(vi.mocked(recordReview).mock.calls[0]![0]).toMatchObject({ grade: 1 });
   });
@@ -99,7 +101,13 @@ describe('ReviewRunner interaction', () => {
     // The same card re-serves as pure retrieval practice: no rating buttons,
     // no second write — just Continue after the reveal. (findBy: AnimatePresence
     // mode="wait" mounts the re-serve only after the exit animation resolves.)
-    expect(await screen.findByText(/retrieval pass/i)).toBeInTheDocument();
+    await screen.findByRole('button', { name: /show answer/i });
+    // Both the card badge AND the header counter announce the retrieval pass
+    // (sr-only dt + dd + badge) — the counter never reads like the set grew
+    // ("1/1" must not become "2/2").
+    expect(screen.getAllByText(/retrieval pass/i).length).toBeGreaterThanOrEqual(3);
+    expect(screen.getByText('1 of 1')).toBeInTheDocument();
+    expect(screen.queryByText('2/2')).not.toBeInTheDocument();
     await answer(user, single[0]!, true);
     expect(screen.queryByRole('button', { name: /^again$/i })).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: /^continue$/i }));
@@ -140,5 +148,91 @@ describe('ReviewRunner interaction', () => {
 
     expect(screen.getByText(/review complete/i)).toBeInTheDocument();
     expect(screen.getByText(/1 QUEUED/i)).toBeInTheDocument();
+  });
+});
+
+describe('ReviewRunner due forecast', () => {
+  it('shows the quiet forecast line under the briefing headline', () => {
+    render(
+      <ReviewRunner
+        sets={[cards]}
+        topicTitles={SAMPLE_TOPIC_TITLES}
+        isSample
+        forecast={{ tomorrow: 3, laterThisWeek: 7 }}
+      />,
+    );
+    expect(screen.getByText(/3 due tomorrow · 7 later this week/i)).toBeInTheDocument();
+  });
+
+  it('shows the forecast on the all-clear panel (0 due today, real tomorrow)', () => {
+    render(
+      <ReviewRunner
+        sets={[]}
+        topicTitles={{}}
+        isSample={false}
+        forecast={{ tomorrow: 2, laterThisWeek: 5 }}
+      />,
+    );
+    expect(screen.getByText(/all caught up/i)).toBeInTheDocument();
+    expect(screen.getByText(/2 due tomorrow · 5 later this week/i)).toBeInTheDocument();
+  });
+
+  it('omits the line when the forecast is absent or all-zero (no wall of zeros)', () => {
+    const { rerender } = render(
+      <ReviewRunner sets={[cards]} topicTitles={SAMPLE_TOPIC_TITLES} isSample forecast={null} />,
+    );
+    expect(screen.queryByText(/due tomorrow/i)).not.toBeInTheDocument();
+    rerender(
+      <ReviewRunner
+        sets={[cards]}
+        topicTitles={SAMPLE_TOPIC_TITLES}
+        isSample
+        forecast={{ tomorrow: 0, laterThisWeek: 0 }}
+      />,
+    );
+    expect(screen.queryByText(/due tomorrow/i)).not.toBeInTheDocument();
+  });
+});
+
+describe('ReviewRunner interval previews', () => {
+  /** A card at a given SM-2 state (question fixed to the first sample). */
+  const cardAt = (state: { ease: number; intervalDays: number; reps: number; lapses: number }) => ({
+    cardId: 'card-preview',
+    question: SAMPLE_QUESTIONS[0]!,
+    ...state,
+  });
+
+  it('new card (reps 0): true converged 1-day previews, tagged + captioned as intended', async () => {
+    const user = userEvent.setup();
+    const fresh = cardAt({ ease: 2.5, intervalDays: 0, reps: 0, lapses: 0 });
+    render(<ReviewRunner sets={[[fresh]]} topicTitles={SAMPLE_TOPIC_TITLES} isSample />);
+
+    // Tagged before the reveal so the identical ladder reads as designed.
+    expect(screen.getByText(/new card/i)).toBeInTheDocument();
+
+    await answer(user, fresh, true);
+    // All four grades genuinely schedule ~1 day for a first pass (matches persistReview).
+    expect(screen.getAllByText('→ in 1 day').length).toBe(4);
+    // The convergence is explained, not left looking broken.
+    expect(
+      screen.getByText(/first pass — hard, good and easy all land in 1 day/i),
+    ).toBeInTheDocument();
+  });
+
+  it('mature card: previews diverge per grade from the card state (Hard 14d · Good 15d · Easy 16d)', async () => {
+    const user = userEvent.setup();
+    const mature = cardAt({ ease: 2.5, intervalDays: 6, reps: 2, lapses: 0 });
+    render(<ReviewRunner sets={[[mature]]} topicTitles={SAMPLE_TOPIC_TITLES} isSample />);
+
+    expect(screen.queryByText(/new card/i)).not.toBeInTheDocument();
+
+    await answer(user, mature, true);
+    // SM-2 from {ease 2.5, interval 6, reps 2}: Hard -> 14d, Good -> 15d, Easy -> 16d, Again -> 1d.
+    expect(screen.getByText(/in 14 days/i)).toBeInTheDocument();
+    expect(screen.getByText(/in 15 days/i)).toBeInTheDocument();
+    expect(screen.getByText(/in 16 days/i)).toBeInTheDocument();
+    expect(screen.getByText(/in 1 day$/i)).toBeInTheDocument();
+    // Divergent futures need no convergence caption.
+    expect(screen.queryByText(/the gaps open from the next review/i)).not.toBeInTheDocument();
   });
 });

@@ -15,7 +15,9 @@ const serverSchema = z.object({
 
   ANTHROPIC_API_KEY: z.string().optional(),
   ANTHROPIC_MODEL: z.string().default('claude-sonnet-4-6'),
-  TUTOR_MAX_TOKENS: z.coerce.number().int().positive().default(1024),
+  // 1024 hard-truncated the Chief mid-worked-example (live report); the tutor
+  // service also floors this at 4096 so a stale env can't reintroduce the cut.
+  TUTOR_MAX_TOKENS: z.coerce.number().int().positive().default(4096),
 
   EMBEDDING_PROVIDER: z.enum(['openai', 'voyage']).default('openai'),
   EMBEDDING_MODEL: z.string().default('text-embedding-3-small'),

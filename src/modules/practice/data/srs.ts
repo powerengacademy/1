@@ -7,6 +7,7 @@ import { loadUserTimeZone } from '@/modules/auth/timezone';
 import { SM2 } from '@/contracts';
 import type { Question } from '@/contracts';
 import type { Database } from '@/lib/supabase/database.types';
+import { readSrsSchedule } from '@/modules/learning/learner-reads';
 import { loadQuestions, loadQuestionsByIds, loadTopicTitlesByIds } from './questions';
 
 type SrsCardRow = Database['public']['Tables']['srs_cards']['Row'];
@@ -31,6 +32,14 @@ export interface DueCard {
   intervalDays: number;
   reps: number;
   lapses: number;
+}
+
+/** What's coming due after today — the quiet forecast line on /review. */
+export interface DueForecast {
+  /** Cards scheduled for tomorrow (the learner's calendar day). */
+  tomorrow: number;
+  /** Cards scheduled 2–7 days out ("later this week"). */
+  laterThisWeek: number;
 }
 
 export interface DueQueue {
@@ -102,6 +111,50 @@ export function chunkIntoSets<T>(items: readonly T[], size: number): T[][] {
   const sets: T[][] = [];
   for (let i = 0; i < items.length; i += size) sets.push(items.slice(i, i + size));
   return sets;
+}
+
+/**
+ * Bucket a schedule's future due dates into the forecast counts. Pure — rows
+ * due today or overdue belong to TODAY's queue (never forecast), and anything
+ * past the 7-day window is out of scope. Day arithmetic matches the queue's own
+ * "today" derivation (user-timezone YYYY-MM-DD strings via lib/dates).
+ */
+export function forecastDueCounts(
+  rows: readonly { due_date: string }[],
+  today: string,
+): DueForecast {
+  let tomorrow = 0;
+  let laterThisWeek = 0;
+  for (const r of rows) {
+    const daysOut = dayDiff(today, r.due_date);
+    if (daysOut === 1) tomorrow += 1;
+    else if (daysOut >= 2 && daysOut <= 7) laterThisWeek += 1;
+  }
+  return { tomorrow, laterThisWeek };
+}
+
+/**
+ * The /review-only due forecast ("{n} due tomorrow · {m} later this week").
+ * Kept SEPARATE from loadDueQueue on purpose: the app shell calls loadDueQueue
+ * on every page for the due-count badge, and the forecast's schedule read
+ * (readSrsSchedule — a per-request-cached two-column select shared with the
+ * dashboard loaders) should only run where the line actually renders.
+ * FAIL-SOFT by contract: never throws — any hiccup (signed out, unconfigured,
+ * read error) resolves to null and /review simply omits the line.
+ */
+export async function loadDueForecast(): Promise<DueForecast | null> {
+  if (!isSupabaseConfigured) return null;
+  try {
+    const user = await getCachedUser();
+    if (!user) return null;
+    // Same "today" derivation as the queue itself (learner-timezone day).
+    const today = todayInTimeZone(
+      resolveUserTimeZone(await loadUserTimeZone(createClient(), user.id)),
+    );
+    return forecastDueCounts(await readSrsSchedule(user.id), today);
+  } catch {
+    return null;
+  }
 }
 
 /** Build the due-today review queue for the current user. */

@@ -38,6 +38,12 @@ export interface ReviewCard {
   lapses: number;
 }
 
+/** Mirrors DueForecast from modules/practice/data/srs (that module is server-only). */
+export interface ReviewForecast {
+  tomorrow: number;
+  laterThisWeek: number;
+}
+
 interface ReviewRunnerProps {
   /**
    * The due queue, priority-ordered (weakest first) and pre-chunked into
@@ -49,6 +55,8 @@ interface ReviewRunnerProps {
   isSample: boolean;
   /** True when a signed-in learner's queue could not be read (see loadDueQueue). */
   loadError?: boolean;
+  /** Upcoming-due counts (null/absent = unavailable — the line is simply omitted). */
+  forecast?: ReviewForecast | null;
 }
 
 /**
@@ -124,6 +132,20 @@ function CorrectCheck({ reduced }: { reduced: boolean }) {
   );
 }
 
+/**
+ * The quiet due-forecast line under the entry headline — "{n} due tomorrow ·
+ * {m} later this week". Renders nothing when the forecast is unavailable or
+ * empty (never a wall of zeros, never a blocking dependency).
+ */
+function ForecastLine({ forecast }: { forecast?: ReviewForecast | null }) {
+  if (!forecast || (forecast.tomorrow === 0 && forecast.laterThisWeek === 0)) return null;
+  return (
+    <p className="mt-3 font-mono text-[11px] uppercase tracking-[0.14em] text-on-iron-muted">
+      {forecast.tomorrow} due tomorrow · {forecast.laterThisWeek} later this week
+    </p>
+  );
+}
+
 /** Engraved readout cell for the iron strips (ControlBand recipe, file-local). */
 function StripCell({ label, children }: { label: string; children: React.ReactNode }) {
   return (
@@ -176,7 +198,7 @@ function GhostDial() {
  * queued for tomorrow"). Lapsed cards re-enter the end of the current set
  * (display-only re-serves) so every set closes on successful retrievals.
  */
-export function ReviewRunner({ sets, topicTitles, isSample, loadError }: ReviewRunnerProps) {
+export function ReviewRunner({ sets, topicTitles, isSample, loadError, forecast }: ReviewRunnerProps) {
   const reduced = useReducedMotionSafe();
   const [setIdx, setSetIdx] = React.useState(0);
   /** The current set's live queue — grows at the end when a card lapses. */
@@ -232,6 +254,7 @@ export function ReviewRunner({ sets, topicTitles, isSample, loadError }: ReviewR
             >
               Nothing fading today.
             </h2>
+            <ForecastLine forecast={forecast} />
             <p className="mt-2 max-w-[52ch] text-[14px] leading-relaxed text-on-iron-muted max-md:mx-auto">
               All caught up — every card you&apos;ve learned is holding. The scheduler resurfaces
               each one at the exact moment it starts to slip, so an empty queue is the system
@@ -391,6 +414,22 @@ export function ReviewRunner({ sets, topicTitles, isSample, loadError }: ReviewR
   const restBehind = totalCards - setStart - currentSet.length;
   // Only the tier the server will honor (see CORRECT_RATINGS/WRONG_RATINGS).
   const ratings = isCorrect ? CORRECT_RATINGS : WRONG_RATINGS;
+  // Per-button preview from the card's CURRENT state (loadDueQueue threads the
+  // real ease/interval/reps/lapses) — each figure is exactly what persistReview
+  // will write for that grade, since the offered tiers mirror the server clamp.
+  const previews = ratings.map((r) => ({
+    ...r,
+    dueInDays: scheduleSrsReview({ ease, intervalDays, reps, lapses, grade: r.grade }).dueInDays,
+  }));
+  // SM-2's opening ladder genuinely CONVERGES: on a card's first pass every
+  // grade schedules the same next day (and the fixed second step is shared by
+  // all passing grades). Identical previews read as broken, not intended — so
+  // when Hard/Good/Easy land on one figure, caption it honestly.
+  const passPreviews = previews.filter((p) => p.grade >= SM2.PASS_GRADE);
+  const ladderConverged =
+    isCorrect &&
+    passPreviews.length > 1 &&
+    passPreviews.every((p) => p.dueInDays === passPreviews[0]!.dueInDays);
 
   function advance() {
     setSelected(null);
@@ -488,6 +527,7 @@ export function ReviewRunner({ sets, topicTitles, isSample, loadError }: ReviewR
                 </>
               )}
             </p>
+            <ForecastLine forecast={forecast} />
             <p className="mt-2 max-w-[52ch] text-[14px] leading-relaxed text-on-iron-muted">
               Recall each one, rate it honestly — the scheduler sets the next surfacing to the
               exact day it matters.
@@ -496,7 +536,16 @@ export function ReviewRunner({ sets, topicTitles, isSample, loadError }: ReviewR
             </p>
           </div>
           <dl className="grid grid-cols-2 border-t border-on-iron/15 bg-iron-800 lg:grid-cols-4">
-            <StripCell label="Card">{`${pos + 1}/${working.length}`}</StripCell>
+            {/* The set count stays STABLE when a lapsed card re-queues — the
+                re-serve tail announces itself as the retrieval pass instead of
+                silently growing the set ("1/1" must never become "2/2"). */}
+            {pos < currentSet.length ? (
+              <StripCell label="Card">{`${pos + 1}/${currentSet.length}`}</StripCell>
+            ) : (
+              <StripCell label="Retrieval pass">
+                {`${pos - currentSet.length + 1} of ${working.length - currentSet.length}`}
+              </StripCell>
+            )}
             <StripCell label="Reviewed">{completed}</StripCell>
             <StripCell label="Objectives">{objectiveCount}</StripCell>
             <StripCell label="Last interval">{nextDue !== null ? intervalLabel(nextDue) : '—'}</StripCell>
@@ -524,11 +573,17 @@ export function ReviewRunner({ sets, topicTitles, isSample, loadError }: ReviewR
               <div className="mb-4 flex items-center justify-between gap-2">
                 <div className="flex flex-wrap items-center gap-2.5">
                   <Badge tone="amber">{topicTitle}</Badge>
-                  {(card.reps > 0 || card.lapses > 0) && (
+                  {card.reps > 0 || card.lapses > 0 ? (
                     <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-text-muted">
                       {card.reps > 0 ? `Seen ${card.reps}×` : ''}
                       {card.reps > 0 && card.lapses > 0 ? ' · ' : ''}
                       {card.lapses > 0 ? `Lapsed ${card.lapses}×` : ''}
+                    </span>
+                  ) : (
+                    // First scheduled pass — tags the converged 1-day previews
+                    // below as intended, not broken.
+                    <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-text-muted">
+                      New card
                     </span>
                   )}
                   {serve > 0 && (
@@ -608,7 +663,7 @@ export function ReviewRunner({ sets, topicTitles, isSample, loadError }: ReviewR
                             : 'grid grid-cols-2 gap-2 sm:grid-cols-4'
                         }
                       >
-                        {ratings.map((r) => (
+                        {previews.map((r) => (
                           <div key={r.label} className="flex flex-col items-stretch gap-1">
                             <Button variant="ghost" fullWidth onClick={() => rate(r.grade)}>
                               {r.label}
@@ -617,15 +672,18 @@ export function ReviewRunner({ sets, topicTitles, isSample, loadError }: ReviewR
                               aria-hidden="true"
                               className="text-center font-mono text-[10px] tabular-nums text-text-muted"
                             >
-                              →{' '}
-                              {intervalLabel(
-                                scheduleSrsReview({ ease, intervalDays, reps, lapses, grade: r.grade })
-                                  .dueInDays,
-                              )}
+                              → {intervalLabel(r.dueInDays)}
                             </span>
                           </div>
                         ))}
                       </div>
+                      {ladderConverged && (
+                        <p className="mt-3 font-mono text-[10px] uppercase tracking-[0.14em] text-text-muted">
+                          {reps === 0 ? 'First pass' : 'Early ladder'} — Hard, Good and Easy all
+                          land {intervalLabel(passPreviews[0]!.dueInDays)}; the gaps open from the
+                          next review.
+                        </p>
+                      )}
                     </fieldset>
                   ) : (
                     // Re-serve of a lapsed card: pure retrieval practice — the

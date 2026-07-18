@@ -48,6 +48,11 @@ import {
 
 const OPTION_KEYS = ['A', 'B', 'C', 'D', 'E', 'F'];
 
+/** Pause before the ONE silent grade-retry — long enough for a transient
+ *  mobile-network blip to clear, short enough that the learner just sees the
+ *  grading spinner continue. */
+const GRADE_RETRY_DELAY_MS = 2000;
+
 interface ExamRunnerProps {
   /** Answer-stripped questions — the client NEVER sees answers until submit. */
   questions: PublicQuestion[];
@@ -64,6 +69,9 @@ interface ExamRunnerProps {
   /** Server-rendered "past sittings" list, shown on the pre-start briefing only
    *  (never during the live exam). */
   recentSittings?: React.ReactNode;
+  /** Delay (ms) before the single silent grade-retry. Test-injectable so the
+   *  suite doesn't sit through the real backoff; production uses the default. */
+  gradeRetryDelayMs?: number;
 }
 
 function formatClock(totalSeconds: number): string {
@@ -94,6 +102,7 @@ export function ExamRunner({
   paperCode = null,
   qualifyingBefore = null,
   recentSittings = null,
+  gradeRetryDelayMs = GRADE_RETRY_DELAY_MS,
 }: ExamRunnerProps) {
   const reduced = useReducedMotionSafe();
   // Effective question set + attempt id: the props are the freshly-sampled set
@@ -113,6 +122,9 @@ export function ExamRunner({
   const [answerKey, setAnswerKey] = React.useState<Record<string, number>>({});
   const [explanations, setExplanations] = React.useState<Record<string, string>>({});
   const [error, setError] = React.useState<string | null>(null);
+  /** Grade request failed even after the silent retry — show the BLOCKING
+   *  error dialog (audit: a lost grade response used to fail silently). */
+  const [submitFailed, setSubmitFailed] = React.useState(false);
   /** Whether the blank-warning dialog is open (spec 8.6). */
   const [blankConfirmOpen, setBlankConfirmOpen] = React.useState(false);
 
@@ -148,25 +160,50 @@ export function ExamRunner({
     if (submitted || grading) return;
     setGrading(true);
     setError(null);
-    try {
+    // ONE payload per submit call: any retry (silent or via the failure dialog)
+    // resubmits the SAME examAttemptId — the id is minted server-side once per
+    // sitting and NEVER re-minted on a retry. The grade route is idempotent on
+    // it, so if a request actually landed and only the response was lost in
+    // transit, resubmitting harmlessly returns the stored result.
+    const payload = JSON.stringify({
+      config,
+      submission: buildSubmission(),
+      isSample,
+    });
+    const requestGrade = async () => {
       const res = await fetch('/api/practice/exam/grade', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({
-          config,
-          submission: buildSubmission(),
-          isSample,
-        }),
+        body: payload,
       });
       if (!res.ok) throw new Error(`Grading failed (${res.status})`);
-      const data = (await res.json()) as {
+      return (await res.json()) as {
         result: ExamResult;
         answerKey: Record<string, number>;
         explanations: Record<string, string>;
       };
+    };
+    try {
+      let data: Awaited<ReturnType<typeof requestGrade>>;
+      try {
+        data = await requestGrade();
+      } catch (first) {
+        // SILENT AUTO-RETRY (audit: silent submit failure on flaky mobile
+        // networks): one transient blip must not alarm a 2.5-hour sitting.
+        // Hold the grading state ~2s and resend the identical payload once;
+        // only a second failure surfaces the blocking dialog below.
+        reportError(first, {
+          boundary: 'exam-runner/submit',
+          examAttemptId,
+          phase: 'silent-retry',
+        });
+        await new Promise((resolve) => setTimeout(resolve, gradeRetryDelayMs));
+        data = await requestGrade();
+      }
       setResult(data.result);
       setAnswerKey(data.answerKey);
       setExplanations(data.explanations ?? {});
+      setSubmitFailed(false);
       setSubmitted(true);
       // Make the URL this attempt's PERMALINK so a refresh reloads the graded
       // sitting from the server (/exam/attempts/[id]) instead of minting a new
@@ -183,15 +220,17 @@ export function ExamRunner({
         }
       }
     } catch (e) {
-      // Answers stay in state — the learner can retry without losing work.
+      // Answers stay in state AND the on-device resume snapshot is NOT cleared
+      // (it only clears once `submitted` flips true) — the learner retries
+      // without losing work. The failure is BLOCKING (dialog below), never a
+      // silent client_error the learner can't see.
       reportError(e, { boundary: 'exam-runner/submit', examAttemptId });
-      setError(
-        "We couldn't grade your exam just now — it's on our side. Your answers are safe; please submit again.",
-      );
+      setError("Couldn't reach the grader — your answers are safe on this device. Try again.");
+      setSubmitFailed(true);
     } finally {
       setGrading(false);
     }
-  }, [buildSubmission, config, examAttemptId, grading, isSample, submitted]);
+  }, [buildSubmission, config, examAttemptId, gradeRetryDelayMs, grading, isSample, submitted]);
 
   // Countdown timer — only runs once the learner clicks "Start the clock".
   // Derived from ABSOLUTE time every tick (never `r - 1`): browsers throttle
@@ -208,9 +247,18 @@ export function ExamRunner({
     return () => clearInterval(id);
   }, [started, submitted, config.durationSeconds]);
 
-  // Auto-submit the moment the absolute clock hits zero.
+  // Auto-submit the moment the absolute clock hits zero — ONCE. Without the
+  // one-shot guard, every post-failure render re-fired submit() (remaining
+  // stays ≤ 0 and `submit`'s identity changes as `grading` toggles), which
+  // with the visible-failure dialog would mean an endless resubmit loop
+  // underneath it. After a failed auto-submit, retrying is the learner's
+  // explicit action via the dialog / Submit button.
+  const autoSubmittedRef = React.useRef(false);
   React.useEffect(() => {
-    if (started && !submitted && remaining <= 0) void submit();
+    if (started && !submitted && remaining <= 0 && !autoSubmittedRef.current) {
+      autoSubmittedRef.current = true;
+      void submit();
+    }
   }, [started, submitted, remaining, submit]);
 
   // ---- In-progress persistence (spec 8): a refresh must not wipe the exam ----
@@ -685,6 +733,33 @@ export function ExamRunner({
               loading={grading}
             >
               Submit anyway
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* GRADE-FAILURE dialog (audit: silent submit failure) — a BLOCKING error
+          in the runner's dialog language, shown only after the silent retry also
+          failed. "Try again" resubmits the SAME examAttemptId (grade routes are
+          idempotent on it), so a response lost in transit can never double-grade.
+          The dialog stays open through a retry (spinner on the button) and closes
+          on success or explicit dismissal; the inline fault Callout above the
+          question persists as the on-page record after dismissal. */}
+      <Dialog open={submitFailed} onOpenChange={setSubmitFailed}>
+        <DialogContent side="center" hideClose className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Couldn&apos;t reach the grader</DialogTitle>
+            <DialogDescription>
+              Your answers are safe on this device — nothing was lost. Check your connection and
+              try again: it resubmits this same sitting, never a new one.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="mt-6 flex gap-3">
+            <Button variant="ghost" className="flex-1" onClick={() => setSubmitFailed(false)}>
+              Back to the paper
+            </Button>
+            <Button className="flex-1" onClick={() => void submit()} loading={grading}>
+              Try again
             </Button>
           </div>
         </DialogContent>

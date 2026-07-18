@@ -51,7 +51,9 @@ describe('applyExamMasteryFold', () => {
           ? { data: [{ topic_id: 't1', score: 50, attempts_count: 10 }], error: null }
           : { data: [], error: null },
     });
-    // t1: q1 correct, q2 wrong (chained EMA from the existing row); t2: q3 blank (a miss, seeded at 0).
+    // t1: q1 correct, q2 wrong (chained EMA from the existing row); t2: q3 BLANK —
+    // blanks are ZERO evidence and never fold (live incident: an abandoned 2/15
+    // sitting with 13 blanks demoted four objectives), so t2 must not be written.
     const questions = [Q('q1', 't1', 1, 3), Q('q2', 't1', 2, 3), Q('q3', 't2', 0, 4)];
     const answers = [
       { questionId: 'q1', selectedIndex: 1 },
@@ -68,41 +70,66 @@ describe('applyExamMasteryFold', () => {
       difficultyValue: 3,
       attemptsCount: t1a.attemptsCount,
     });
-    const t2 = updateMastery({ current: 0, correct: false, difficultyValue: 4, attemptsCount: 0 });
 
     const masteryCalls = calls.filter((c) => c.table === 'mastery' && c.op === 'upsert');
     expect(masteryCalls).toHaveLength(1); // ONE upsert for the whole exam
     const rows = upserts(calls, 'mastery');
-    expect(rows).toHaveLength(2);
+    expect(rows).toHaveLength(1); // t2 was all-blank: no row written, nothing touched
     expect(rows.find((r) => r.topic_id === 't1')).toMatchObject({
       user_id: 'u1',
       score: t1b.score,
       attempts_count: 12,
       last_practiced_at: NOW,
     });
-    expect(rows.find((r) => r.topic_id === 't2')).toMatchObject({
-      score: t2.score,
-      attempts_count: 1,
-    });
-    expect(scores).toEqual({ t1: t1b.score, t2: t2.score });
+    // The returned score map still reports t2's (unchanged, seeded) score for
+    // the chapter route's masteryByObjective display.
+    expect(scores).toEqual({ t1: t1b.score, t2: 0 });
   });
 
-  it('intakes ONLY the misses (wrong or blank) for review, due tomorrow, never resetting cards', async () => {
+  it('intakes ONLY the ANSWERED misses for review, due tomorrow — blanks never intake', async () => {
     const { client, calls } = makeFakeDb();
     const questions = [Q('q1', 't1', 1, 3), Q('q2', 't1', 2, 3), Q('q3', 't2', 0, 3)];
     const answers = [
       { questionId: 'q1', selectedIndex: 1 }, // correct
-      { questionId: 'q2', selectedIndex: 3 }, // wrong
-      { questionId: 'q3', selectedIndex: null }, // blank counts as a miss
+      { questionId: 'q2', selectedIndex: 3 }, // wrong -> intakes
+      { questionId: 'q3', selectedIndex: null }, // blank -> no evidence, no intake
     ];
     await applyExamMasteryFold(client, 'u1', questions, answers, NOW, TODAY);
 
     const cards = upserts(calls, 'srs_cards');
-    expect(cards.map((c) => c.question_id).sort()).toEqual(['q2', 'q3']);
+    expect(cards.map((c) => c.question_id)).toEqual(['q2']);
     for (const card of cards) expect(card.due_date).toBe(TOMORROW);
     for (const c of calls.filter((x) => x.table === 'srs_cards')) {
       expect(c.options).toMatchObject({ ignoreDuplicates: true }); // never reset a card with progress
     }
+  });
+
+  it('an abandoned sitting (mostly blanks) leaves untouched topics exactly as they were', async () => {
+    // The live incident shape: 15 questions across four topics, 2 answered, 13 blank.
+    const { client, calls } = makeFakeDb({
+      list: (table) =>
+        table === 'mastery'
+          ? { data: [{ topic_id: 't-floored', score: 80, attempts_count: 16 }], error: null }
+          : { data: [], error: null },
+    });
+    const questions = [
+      Q('a1', 't-floored', 0, 3),
+      Q('a2', 't-floored', 0, 3),
+      Q('b1', 't-other', 0, 3),
+    ];
+    const answers = [
+      { questionId: 'a1', selectedIndex: null },
+      { questionId: 'a2', selectedIndex: null },
+      { questionId: 'b1', selectedIndex: 0 }, // the only answered question (correct)
+    ];
+    const scores = await applyExamMasteryFold(client, 'u1', questions, answers, NOW, TODAY);
+
+    const rows = upserts(calls, 'mastery');
+    // Only the topic with an ANSWERED question writes; the floored topic keeps
+    // its 80 (and its last_practiced_at) untouched by the walk-away.
+    expect(rows.map((r) => r.topic_id)).toEqual(['t-other']);
+    expect(scores['t-floored']).toBe(80);
+    expect(upserts(calls, 'srs_cards')).toHaveLength(0); // the one answer was correct
   });
 
   it('folds a MISSING difficulty at mid-scale 3 — not the old `?? 0.5` drift', async () => {

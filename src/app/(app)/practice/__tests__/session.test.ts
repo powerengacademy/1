@@ -5,6 +5,7 @@ import {
   MIN_SET_SIZE,
   clampSetSize,
   effectiveSetSize,
+  masteryDrops,
   masteryMovement,
   resolveSessionConfig,
   setProgress,
@@ -112,5 +113,25 @@ describe('masteryMovement', () => {
 
   it('ignores topics whose current reading is missing', () => {
     expect(masteryMovement({ t1: 25, t2: 60 }, { t1: 30 })).toBe(5);
+  });
+});
+
+describe('masteryDrops (re-teach signal)', () => {
+  it('returns only the topics that moved DOWN, worst first', () => {
+    expect(
+      masteryDrops({ t1: 60, t2: 40, t3: 50 }, { t1: 36, t2: 45, t3: 42 }),
+    ).toEqual([
+      { topicId: 't1', delta: -24 },
+      { topicId: 't3', delta: -8 },
+    ]);
+  });
+
+  it('is empty when nothing dropped (positive sessions keep the stat treatment)', () => {
+    expect(masteryDrops({ t1: 25 }, { t1: 33 })).toEqual([]);
+    expect(masteryDrops({}, {})).toEqual([]);
+  });
+
+  it('ignores topics whose current reading is missing', () => {
+    expect(masteryDrops({ t1: 60, t2: 60 }, { t2: 50 })).toEqual([{ topicId: 't2', delta: -10 }]);
   });
 });

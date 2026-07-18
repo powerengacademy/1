@@ -31,6 +31,7 @@ import { checkPracticeAnswer } from '@/modules/practice/persistence';
 import {
   DEFAULT_SET_SIZE,
   effectiveSetSize,
+  masteryDrops,
   masteryMovement,
   setProgress,
   type PracticeSessionConfig,
@@ -249,6 +250,19 @@ export function PracticeRunner({
   const answeredInSet = stats.answered - setStart.answered;
   const correctInSet = stats.correct - setStart.correct;
   const movement = masteryMovement(masteryStartRef.current, masteryByTopic);
+  // NEGATIVE movement is reframed as a re-teach signal (plain language + a link
+  // to the worst-hit objective's lesson) — never a bare "-24" instrument stat.
+  // Single dropped topic: report ITS drop exactly; several: the net movement.
+  const drops = masteryDrops(masteryStartRef.current, masteryByTopic);
+  const worstDrop = movement !== null && movement < 0 ? drops[0] : undefined;
+  const reteach = worstDrop
+    ? {
+        amount: drops.length === 1 ? Math.abs(worstDrop.delta) : Math.abs(movement ?? 0),
+        topicCount: drops.length,
+        topicTitle: topicTitles[worstDrop.topicId] ?? 'this objective',
+        href: `/learn/${worstDrop.topicId}`,
+      }
+    : null;
 
   const topicTitle = topicTitles[current.topicId] ?? 'Practice';
   const container = reduced ? reduce(listContainer) : listContainer;
@@ -323,6 +337,7 @@ export function PracticeRunner({
             totalAnswered={stats.answered}
             totalCorrect={stats.correct}
             movement={movement}
+            reteach={reteach}
             setSize={setSize}
             onContinue={() => {
               if (checkpoint === 'complete') setContinuedPastPlan(true);
@@ -421,6 +436,14 @@ export function PracticeRunner({
  *  - 'pause': the lightweight standalone / continuation checkpoint — "Set
  *    complete — keep going?" with an honest way out.
  */
+/** The negative-movement reframe: which lesson to re-teach and how far it slid. */
+interface ReteachSignal {
+  amount: number;
+  topicCount: number;
+  topicTitle: string;
+  href: string;
+}
+
 function SetCheckpoint({
   variant,
   reduced,
@@ -429,6 +452,7 @@ function SetCheckpoint({
   totalAnswered,
   totalCorrect,
   movement,
+  reteach,
   setSize,
   onContinue,
 }: {
@@ -439,12 +463,15 @@ function SetCheckpoint({
   totalAnswered: number;
   totalCorrect: number;
   movement: number | null;
+  reteach: ReteachSignal | null;
   setSize: number;
   onContinue: () => void;
 }) {
   const complete = variant === 'complete';
+  // A NEGATIVE reading never headlines as a raw stat — the plain-language
+  // re-teach line below carries that story instead ('—' here, not "-24").
   const movementLabel =
-    movement === null ? '—' : movement > 0 ? `+${movement}` : `${movement}`;
+    movement === null || movement < 0 ? '—' : movement > 0 ? `+${movement}` : '0';
   return (
     <motion.div
       variants={reduced ? reduce(listItem) : listItem}
@@ -486,6 +513,33 @@ function SetCheckpoint({
                 : 'That drill is done — every answer updated your gauge, and your plan holds your place.'
               : `${correctInSet} of ${answeredInSet} right that set. Stop here and your gauge holds — or take another ${setSize} while you're warm.`}
           </p>
+          {reteach && (
+            <p className="mt-3 max-w-[52ch] text-[14px] leading-relaxed text-on-iron-muted">
+              {reteach.topicCount > 1 ? (
+                <>
+                  Mastery moved down {reteach.amount} across {reteach.topicCount} objectives —
+                  that usually means these need a re-teach, not more drilling.{' '}
+                  <Link
+                    href={reteach.href}
+                    className="font-medium text-on-iron underline underline-offset-4 hover:text-accent-bright"
+                  >
+                    Start with {reteach.topicTitle} →
+                  </Link>
+                </>
+              ) : (
+                <>
+                  Mastery moved down {reteach.amount} on {reteach.topicTitle} — that usually
+                  means it needs a re-teach, not more drilling.{' '}
+                  <Link
+                    href={reteach.href}
+                    className="font-medium text-on-iron underline underline-offset-4 hover:text-accent-bright"
+                  >
+                    Re-teach {reteach.topicTitle} →
+                  </Link>
+                </>
+              )}
+            </p>
+          )}
           <div className="mt-5 flex flex-wrap items-center gap-4">
             {complete ? (
               <>

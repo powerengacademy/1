@@ -366,6 +366,9 @@ const JUMP_TARGET_BASE: Omit<PersistedPhase, 'phase' | 'lessonId'> = {
  * flow shape since it was saved. `repairedFrom` is the pre-repair position,
  * non-null only when a repair actually happened, so the caller can fire the
  * one-time paper-trail report without redoing this resolution in an effect.
+ * `fromJump` is true when the returned position is the jumpToPhase SHORTCUT
+ * rather than a real saved position — a deliberate "Prove it" jump must never
+ * be greeted with a "resuming where you left off" cue.
  */
 function resolveSavedPosition(args: {
   storageKey: string;
@@ -373,7 +376,7 @@ function resolveSavedPosition(args: {
   serverPosition: PersistedPhase | null | undefined;
   jumpToPhase: 'practice' | undefined;
   flow: LessonFlow;
-}): { saved: PersistedPhase | null; repairedFrom: PersistedPhase | null } {
+}): { saved: PersistedPhase | null; repairedFrom: PersistedPhase | null; fromJump: boolean } {
   const local = forCurrentLesson(readLessonSnapshot(args.storageKey), args.lessonId);
   const server = forCurrentLesson(args.serverPosition ?? null, args.lessonId);
   let resumed = chooseResumePosition(local, server);
@@ -389,10 +392,32 @@ function resolveSavedPosition(args: {
       resumed = repairToCurrentFlow(resumed, shape);
     }
   }
-  if (!args.jumpToPhase) return { saved: resumed, repairedFrom };
+  if (!args.jumpToPhase) return { saved: resumed, repairedFrom, fromJump: false };
   const jumpTarget: PersistedPhase = { phase: args.jumpToPhase, ...JUMP_TARGET_BASE, lessonId: args.lessonId };
-  if (!resumed || isAhead(jumpTarget, resumed)) return { saved: jumpTarget, repairedFrom };
-  return { saved: resumed, repairedFrom };
+  if (!resumed || isAhead(jumpTarget, resumed)) return { saved: jumpTarget, repairedFrom, fromJump: true };
+  return { saved: resumed, repairedFrom, fromJump: false };
+}
+
+/**
+ * The line under "Resuming where you left off — …": the saved position's step
+ * heading / phase name. The runner mounts DIRECTLY at a saved position (initial
+ * phase = saved.phase — the orient card is skipped entirely on resume), so
+ * without this the learner was teleported into a mid-lesson check with zero
+ * acknowledgment (live audit 2026-07-17). Null = nothing worth cueing: a fresh
+ * start, or a save still at the very beginning (orient / first teach step).
+ */
+function resumeCueLabel(saved: PersistedPhase | null, flow: LessonFlow): string | null {
+  if (!saved) return null;
+  if (saved.phase === 'practice') return 'Guided practice';
+  if (saved.phase === 'mastery') return 'Mastery check';
+  if (saved.phase !== 'teach' || saved.stepIndex <= 0) return null;
+  const step = flow.steps[saved.stepIndex];
+  if (!step) return null;
+  if (step.type === 'check') return 'Quick check';
+  // Mirror the teach card's own titles (misconceptions beats render a fixed
+  // heading; untitled beats render the "Key idea" kicker).
+  if (step.misconceptions) return 'Where engineers lose this mark';
+  return step.heading || 'Key idea';
 }
 
 export function LessonRunner(props: LessonRunnerProps) {
@@ -415,7 +440,7 @@ export function LessonRunner(props: LessonRunnerProps) {
   // tag retarget moves a check to a different beat) is REPAIRED, never
   // discarded — a learner is never reset to the beginning by a content edit
   // (live incident, 2026-07-16). `repairedFrom` is reported below.
-  const { saved, repairedFrom } = React.useMemo(
+  const { saved, repairedFrom, fromJump } = React.useMemo(
     () => resolveSavedPosition({ storageKey, lessonId, serverPosition, jumpToPhase, flow }),
     [storageKey, serverPosition, jumpToPhase, lessonId, flow],
   );
@@ -438,6 +463,19 @@ export function LessonRunner(props: LessonRunnerProps) {
   const [practiceIndex, setPracticeIndex] = React.useState(saved?.practiceIndex ?? 0);
   const [masteryIndex, setMasteryIndex] = React.useState(saved?.masteryIndex ?? 0);
   const [masteryCorrect, setMasteryCorrect] = React.useState(saved?.masteryCorrect ?? 0);
+  // The resume-acknowledgment strip (live audit: resuming teleported the
+  // learner mid-lesson with zero cue). Computed once at mount from the SAME
+  // repaired position the phase state above seeds from; a deliberate
+  // jumpToPhase shortcut is not a resume and never shows it.
+  const [resumeCue, setResumeCue] = React.useState<string | null>(() =>
+    fromJump ? null : resumeCueLabel(saved, flow),
+  );
+  const resumeOriginRef = React.useRef({
+    phase: saved?.phase ?? 'orient',
+    stepIndex: saved?.stepIndex ?? 0,
+    practiceIndex: saved?.practiceIndex ?? 0,
+    masteryIndex: saved?.masteryIndex ?? 0,
+  });
   const [lastChunkHeading, setLastChunkHeading] = React.useState<string>('');
   // REAL performance across EVERY graded question in the lesson (checks + practice
   // + mastery) so the completion summary reflects what actually happened — not just
@@ -518,6 +556,21 @@ export function LessonRunner(props: LessonRunnerProps) {
   }, []);
 
   const dismissMoment = React.useCallback(() => setActiveMoment(null), []);
+
+  // The resume cue has one job — acknowledge the landing spot. The moment the
+  // learner moves anywhere (advance, back, jump, phase change) it is stale;
+  // clear it so it never mislabels a different step.
+  React.useEffect(() => {
+    const o = resumeOriginRef.current;
+    if (
+      phase !== o.phase ||
+      stepIndex !== o.stepIndex ||
+      practiceIndex !== o.practiceIndex ||
+      masteryIndex !== o.masteryIndex
+    ) {
+      setResumeCue(null);
+    }
+  }, [phase, stepIndex, practiceIndex, masteryIndex]);
 
   const positionSaveTimer = React.useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -1191,6 +1244,27 @@ export function LessonRunner(props: LessonRunnerProps) {
           phase keeps a visually-hidden h1 so the lesson never loses its h1. */}
       {phase !== 'orient' && <h1 className="sr-only">{objectiveTitle}</h1>}
       {sessionExpiredCallout}
+
+      {/* Resume acknowledgment (live audit: a saved position lands mid-lesson
+          with zero cue — the orient card is skipped entirely on resume, so the
+          honest fix is this quiet, dismissible strip on the resumed step). */}
+      {resumeCue !== null && (
+        <Callout tone="info" role="status">
+          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+            <span className="min-w-0 text-body text-text-secondary">
+              Resuming where you left off —{' '}
+              <span className="font-semibold text-text">{resumeCue}</span>
+            </span>
+            <button
+              type="button"
+              onClick={() => setResumeCue(null)}
+              className="inline-flex min-h-[44px] items-center text-label text-text-muted underline-offset-2 hover:text-accent hover:underline"
+            >
+              Dismiss
+            </button>
+          </div>
+        </Callout>
+      )}
 
       {/* Struggle-session intervention (spec 6.4). Shown when ≥3 consecutive misses
           or mastery check failed twice. The learner can dismiss to continue, escalate

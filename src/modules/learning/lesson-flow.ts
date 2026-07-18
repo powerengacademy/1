@@ -9,7 +9,14 @@
  * CHECK-AS-YOU-GO retrieval -> GUIDED PRACTICE (scaffolded) -> MASTERY CHECK.
  *
  * buildLessonFlowFromMarkdown() is deterministic + accuracy-safe (verbatim
- * source). Headed lessons chunk on their ## sections. Heading-less prose chunks
+ * source), with exactly ONE sanctioned exception: when a heading-less chunk's
+ * title was derived from its leading bold lead-in, that lead-in is stripped
+ * from the chunk body — ONLY when the bold text equals the derived heading
+ * verbatim (same normalization deriveHeading applies) — because the runner
+ * renders the heading AND the body, so the learner read every derived title
+ * twice (live audit 2026-07-17). Nothing is reworded and nothing is lost: the
+ * stripped text IS the rendered heading. ##-headed lessons keep their body
+ * verbatim. Headed lessons chunk on their ## sections. Heading-less prose chunks
  * on IDEA boundaries (bolded lead-ins -> titled chunks; long paragraphs split on
  * sentences; trivially short chunks merged). Checks target one per concept chunk,
  * EXCLUDING the misconceptions/summary block (consolidation, not new content),
@@ -224,6 +231,45 @@ function dropTrailingFragment(chunks: RawChunk[]): void {
   if (!endsClean && words(tail) < 25) chunks.pop();
 }
 
+/**
+ * The ONE sanctioned exception to verbatim source preservation (see the module
+ * doc): a heading-less chunk whose title was derived FROM its leading bold
+ * lead-in (deriveHeading) would otherwise render that sentence twice — once as
+ * the beat heading, again as the restated bold first line of the body (live
+ * audit 2026-07-17: "Variable cheat-sheet — keep this open while you compute"
+ * read as the heading AND the opening line, on every derived-title beat).
+ * Strip the leading `**…**` span, plus an immediately-following em/en-dash,
+ * colon, or period separator on the same line, and surrounding whitespace.
+ *
+ * Hard guards — all three must hold or the chunk is left untouched:
+ *  1. the chunk HAS a heading (the hook and word-budget continuations don't);
+ *  2. the bold text, normalized exactly as deriveHeading normalizes it, EQUALS
+ *     the heading — never a fuzzy deletion of content (this also skips a chunk
+ *     whose heading was hoisted in by balanceMerge over different body text);
+ *  3. the remainder is non-empty — a bold-only chunk keeps its body.
+ *
+ * Runs ONLY in the heading-less branch of splitChunks, AFTER all chunking
+ * decisions (word budgets, merges, trailing-fragment drops), so beat
+ * boundaries, headings, concept keys, and the flow SHAPE (lesson-resume) are
+ * byte-identical to the pre-strip build — only the duplicated span leaves the
+ * body. ##-headed lessons never enter this path: their body stays verbatim.
+ */
+function stripLeadInMatchingHeading(chunk: RawChunk): void {
+  if (!chunk.heading) return;
+  const lead = chunk.markdown.match(/^\s*\*\*([^*]{2,150}?)\*\*/);
+  if (!lead) return;
+  if (lead[1]!.trim().replace(/[:.]\s*$/, '') !== chunk.heading) return;
+  const rest = chunk.markdown
+    .slice(lead[0].length)
+    // Separator directly after the closing ** on the same line: em/en dash, or
+    // a colon/period only when whitespace (or end) follows — never ".5"-style
+    // digits. A newline first means no separator (list markers stay intact).
+    .replace(/^[ \t]*(?:—|–|:(?=\s|$)|\.(?=\s|$))/, '')
+    .trim();
+  if (!rest) return;
+  chunk.markdown = rest;
+}
+
 /** Merge a trivially short concept chunk into its previous neighbour (not the hook). */
 function balanceMerge(chunks: RawChunk[]): void {
   for (let i = chunks.length - 1; i >= 2; i--) {
@@ -283,6 +329,8 @@ function splitChunks(body: string): { chunks: RawChunk[]; sourceNote: string | n
       flush();
       balanceMerge(chunks);
       dropTrailingFragment(chunks);
+      // Last, so every chunking decision above ran on the untouched source.
+      for (const c of chunks) stripLeadInMatchingHeading(c);
     }
     return { chunks, sourceNote };
   }

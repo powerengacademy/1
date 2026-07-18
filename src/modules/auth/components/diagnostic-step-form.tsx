@@ -3,6 +3,7 @@
 import * as React from 'react';
 import { useFormState } from 'react-dom';
 import { Callout, OptionButton, OptionGroup, ProgressBar } from '@/components/ui';
+import { TechnicalText } from '@/components/technical-text';
 import { completeDiagnostic, type ActionState } from '../actions';
 import { DIAGNOSTIC_QUESTIONS, type DiagnosticAnswer } from '../diagnostic';
 import { SubmitButton } from './submit-button';
@@ -49,7 +50,7 @@ export function DiagnosticStepForm() {
         {DIAGNOSTIC_QUESTIONS.map((q, qi) => (
           <li key={q.id} className="flex flex-col gap-2">
             <p id={`diag-q-${q.id}`} className="text-body font-semibold text-text">
-              {qi + 1}. {q.stem}
+              {qi + 1}. <TechnicalText text={q.stem} />
             </p>
             <OptionGroup label={`Question ${qi + 1}`} aria-labelledby={`diag-q-${q.id}`}>
               {q.options.map((opt, oi) => (
@@ -59,7 +60,7 @@ export function DiagnosticStepForm() {
                   selected={answers[q.id] === oi}
                   onClick={() => setAnswers((prev) => ({ ...prev, [q.id]: oi }))}
                 >
-                  {opt}
+                  <TechnicalText text={opt} />
                 </OptionButton>
               ))}
             </OptionGroup>

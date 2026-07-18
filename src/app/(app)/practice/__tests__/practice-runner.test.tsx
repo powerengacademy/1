@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, it, expect, vi } from 'vitest';
 import { SAMPLE_QUESTIONS, SAMPLE_TOPIC_TITLES } from '@/modules/practice';
+import { checkPracticeAnswer } from '@/modules/practice/persistence';
 import { PracticeRunner } from '../practice-runner';
 
 // The runner persists via a 'use server' action that pulls in next/headers; mock
@@ -136,6 +137,53 @@ describe('PracticeRunner session container', () => {
     );
     // First question of a set of 4 (the visible session container).
     expect(screen.getByText('1/4')).toBeInTheDocument();
+  });
+
+  it('reframes a NEGATIVE mastery movement as a re-teach line, never a raw stat', async () => {
+    const user = userEvent.setup();
+    // One topic only, so the drop and its lesson link are deterministic.
+    const topicId = SAMPLE_QUESTIONS[0]!.topicId;
+    const pool = SAMPLE_QUESTIONS.filter((q) => q.topicId === topicId);
+    // Two graded answers land the topic at 36 from a starting gauge of 60 (-24).
+    vi.mocked(checkPracticeAnswer)
+      .mockResolvedValueOnce({
+        ok: true,
+        correct: false,
+        answerIndex: 0,
+        explanation: 'x',
+        masteryScore: 48,
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        correct: false,
+        answerIndex: 0,
+        explanation: 'x',
+        masteryScore: 36,
+      });
+    render(
+      <PracticeRunner
+        questions={pool}
+        topicTitles={SAMPLE_TOPIC_TITLES}
+        isSample
+        initialMasteryByTopic={{ [topicId]: 60 }}
+        session={{ mode: 'plan', setSize: 2 }}
+      />,
+    );
+
+    await answerOne(user);
+    await user.click(screen.getByRole('button', { name: /next question/i }));
+    await answerOne(user);
+    await user.click(screen.getByRole('button', { name: /finish set/i }));
+
+    // No bare negative headline stat anywhere on the completion card.
+    expect(screen.queryByText('-24')).not.toBeInTheDocument();
+    // The plain-language reframe carries the story, with a re-teach lesson link.
+    expect(screen.getByText(/mastery moved down 24 on thermodynamics/i)).toBeInTheDocument();
+    expect(screen.getByText(/needs a re-teach, not more drilling/i)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /re-teach thermodynamics/i })).toHaveAttribute(
+      'href',
+      `/learn/${topicId}`,
+    );
   });
 
   it('clamps an oversized set to the served pool (honest short set, no repeats)', () => {

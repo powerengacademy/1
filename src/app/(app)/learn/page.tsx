@@ -459,12 +459,20 @@ function EarlyPathCard({
         Your adaptive plan builds itself from what your lessons show — finish your first couple and
         it starts coaching to your actual gaps.
       </p>
-      {/* max-w-full + truncate: objective titles run long — the CTA must never
-          overflow the card at 375 (founder pixel report). */}
+      {/* Objective titles run long — the CTA must never overflow the card at
+          small widths (founder pixel report; audit 2026-07-17 "Continue:
+          Define speed, velo…"). The label is ONE truncating line: the title
+          ellipsizes via CSS inside a min-w-0 flex item (same pattern as the
+          lesson done-card's Next button — never a JS character slice), while
+          the arrow sits in its own shrink-0 item so truncation can never
+          swallow it. Full title stays in the accessible name + hover title. */}
       <Button asChild size="lg" className="w-full max-w-full sm:w-auto">
         <Link href={resumeHref ?? '#course-map'} className="min-w-0 overflow-hidden">
-          <span className="truncate">
-            {resumeTitle ? `Continue: ${resumeTitle} →` : 'Open your map →'}
+          <span className="min-w-0 truncate" title={resumeTitle ?? undefined}>
+            {resumeTitle ? `Continue: ${resumeTitle}` : 'Open your map'}
+          </span>
+          <span className="shrink-0" aria-hidden="true">
+            →
           </span>
         </Link>
       </Button>

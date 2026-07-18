@@ -179,6 +179,35 @@ function ClimbHeader({
 }
 
 // ---------------------------------------------------------------------------
+// Mastery percentage over every objective (founder spec 2026-07-17):
+// 65 or below red · above 65 to below 80 yellow · 80 to 100 green — the same
+// lines the engine draws (READINESS_TARGET hole line, SOLID_MASTERY advance
+// line). Untouched objectives show a muted dash instead of a red 0: no
+// evidence is not a failing grade, and a wall of red over unstarted content
+// reads as shame, not signal.
+// ---------------------------------------------------------------------------
+
+function MasteryPct({ o }: { o: ObjectiveNode }) {
+  if (!o.servable) return null;
+  const untouched = o.attempts <= 0 && o.mastery <= 0;
+  const tone = untouched
+    ? 'text-text-muted'
+    : o.mastery >= 80
+      ? 'text-success-text'
+      : o.mastery > 65
+        ? 'text-warning'
+        : 'text-danger';
+  return (
+    <span
+      aria-hidden="true"
+      className={cn('font-mono text-[11px] font-bold leading-none tabular-nums', tone)}
+    >
+      {untouched ? '—' : `${Math.round(o.mastery)}%`}
+    </span>
+  );
+}
+
+// ---------------------------------------------------------------------------
 // CLIMB — single objective node (circle on the spine)
 // ---------------------------------------------------------------------------
 
@@ -204,6 +233,7 @@ function ClimbNode({
 
   const inner = (
     <>
+      <MasteryPct o={o} />
       <span className={circleClasses} aria-hidden="true">
         <Icon
           size={o.isResume ? 22 : 18}
@@ -445,12 +475,15 @@ function MapTile({
   );
 
   const inner = (
-    <div className={tileClasses} aria-hidden="true">
-      <Icon size={20} strokeWidth={state === 'mastered' ? 2.5 : 2} />
-      {/* Due-review amber pip — also shown on a mastered (green) tile. */}
-      {o.servable && o.dueReviewCount > 0 && (
-        <span className="absolute -top-0.5 -right-0.5 h-2.5 w-2.5 rounded-full bg-warning ring-2 ring-bg" />
-      )}
+    <div className="flex flex-col items-center gap-1">
+      <MasteryPct o={o} />
+      <div className={tileClasses} aria-hidden="true">
+        <Icon size={20} strokeWidth={state === 'mastered' ? 2.5 : 2} />
+        {/* Due-review amber pip — also shown on a mastered (green) tile. */}
+        {o.servable && o.dueReviewCount > 0 && (
+          <span className="absolute -top-0.5 -right-0.5 h-2.5 w-2.5 rounded-full bg-warning ring-2 ring-bg" />
+        )}
+      </div>
     </div>
   );
 
@@ -503,6 +536,7 @@ function MapTile({
             )}
             aria-label={`${o.title} — ${NODE_STATE_LABEL[state]}, ${o.mastery}% mastery`}
           >
+            <MasteryPct o={o} />
             <motion.div
               className={tileClasses}
               whileHover={{ y: -2, boxShadow: 'var(--shadow-card)' }}

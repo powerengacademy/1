@@ -68,15 +68,22 @@ export async function applyExamMasteryFold(
     eq: { column: 'user_id', value: userId },
     in: { column: 'topic_id', values: [...new Set(examQuestions.map((q) => q.topicId))] },
   });
-  const working = new Map<string, { score: number; attempts: number }>();
+  const working = new Map<string, { score: number; attempts: number; touched: boolean }>();
   for (const q of examQuestions) {
     if (!working.has(q.topicId)) {
       const ex = masteryRows.find((r) => r.topic_id === q.topicId);
-      working.set(q.topicId, { score: ex?.score ?? 0, attempts: ex?.attempts_count ?? 0 });
+      working.set(q.topicId, { score: ex?.score ?? 0, attempts: ex?.attempts_count ?? 0, touched: false });
     }
     const cur = working.get(q.topicId)!;
     const selected = selectedByQuestion.get(q.id);
-    const correct = selected !== null && selected !== undefined && selected === q.answerIndex;
+    // BLANKS NEVER FOLD. An unanswered question counts against the EXAM SCORE
+    // (the briefing warns exactly that) but is zero evidence about knowledge —
+    // folding blanks as misses let one abandoned sitting shred every touched
+    // objective's mastery (live incident: a quit 2/15 chapter attempt with 13
+    // blanks demoted four objectives, wiping a lesson-pass floor of 80; the
+    // 87% retake could only EMA partway back). Skip mastery AND intake.
+    if (selected === null || selected === undefined) continue;
+    const correct = selected === q.answerIndex;
     const upd = updateMastery({
       current: cur.score,
       correct,
@@ -85,17 +92,22 @@ export async function applyExamMasteryFold(
     });
     cur.score = upd.score;
     cur.attempts = upd.attemptsCount;
+    cur.touched = true;
     // A miss enters the review queue due tomorrow (never resets an existing card).
     if (!correct) await intakeReviewCard(supabase, userId, q.id, today, nowIso);
   }
-  const upserts = [...working.entries()].map(([topicId, v]) => ({
-    user_id: userId,
-    topic_id: topicId,
-    score: v.score,
-    attempts_count: v.attempts,
-    last_practiced_at: nowIso,
-    updated_at: nowIso,
-  }));
+  // Only topics with at least one ANSWERED question write back — an all-blank
+  // topic keeps its row (and last_practiced_at) exactly as it was.
+  const upserts = [...working.entries()]
+    .filter(([, v]) => v.touched)
+    .map(([topicId, v]) => ({
+      user_id: userId,
+      topic_id: topicId,
+      score: v.score,
+      attempts_count: v.attempts,
+      last_practiced_at: nowIso,
+      updated_at: nowIso,
+    }));
   if (upserts.length > 0) {
     await upsertRows(supabase, 'mastery', upserts, { onConflict: 'user_id,topic_id' });
   }

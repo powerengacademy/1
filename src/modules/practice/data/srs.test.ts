@@ -11,8 +11,15 @@ vi.mock('./questions', () => ({
   loadQuestionsByIds: vi.fn(),
   loadTopicTitlesByIds: vi.fn(),
 }));
+vi.mock('@/modules/learning/learner-reads', () => ({ readSrsSchedule: vi.fn(async () => []) }));
 
-import { REVIEW_SET_SIZE, chunkIntoSets, daysOverdue, orderDueCards } from './srs';
+import {
+  REVIEW_SET_SIZE,
+  chunkIntoSets,
+  daysOverdue,
+  forecastDueCounts,
+  orderDueCards,
+} from './srs';
 
 const TODAY = '2026-07-17';
 
@@ -73,6 +80,33 @@ describe('orderDueCards — most-overdue + most-lapsed first', () => {
     const snapshot = ids(rows);
     orderDueCards(rows, TODAY);
     expect(ids(rows)).toEqual(snapshot);
+  });
+});
+
+describe('forecastDueCounts', () => {
+  const due = (due_date: string) => ({ due_date });
+
+  it('buckets tomorrow separately from the rest of the week', () => {
+    const rows = [
+      due('2026-07-18'), // tomorrow
+      due('2026-07-18'), // tomorrow
+      due('2026-07-19'), // +2 -> later this week
+      due('2026-07-24'), // +7 -> later this week (inclusive edge)
+    ];
+    expect(forecastDueCounts(rows, TODAY)).toEqual({ tomorrow: 2, laterThisWeek: 2 });
+  });
+
+  it('excludes today, overdue, and beyond-the-week cards (they are not forecast)', () => {
+    const rows = [
+      due(TODAY), // today's queue, not forecast
+      due('2026-07-10'), // overdue -> today's queue
+      due('2026-07-25'), // +8 -> beyond the window
+    ];
+    expect(forecastDueCounts(rows, TODAY)).toEqual({ tomorrow: 0, laterThisWeek: 0 });
+  });
+
+  it('is all-zero for an empty schedule', () => {
+    expect(forecastDueCounts([], TODAY)).toEqual({ tomorrow: 0, laterThisWeek: 0 });
   });
 });
 

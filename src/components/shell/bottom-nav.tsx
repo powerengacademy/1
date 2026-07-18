@@ -119,12 +119,18 @@ export function BottomNav({
   // vanished bar).
   if (immersive && !pulledUp) {
     return (
+      // SOLID chip, not a translucent smudge (exam audit): mid-scroll this
+      // grabber floats over the runner's option list, and with a see-through
+      // background it read as a stray "scroll down" chevron hovering between
+      // answer options. An opaque page-colored chip with its border + shadow
+      // reads as what it is — a docked pull-tab, visually separate from the
+      // content passing beneath it.
       <button
         type="button"
         onClick={() => setPulledUp(true)}
         aria-label="Show navigation"
         aria-expanded={false}
-        className="fixed bottom-0 left-1/2 z-40 -translate-x-1/2 transform-gpu rounded-t-lg border border-b-0 border-border bg-[rgba(244,242,238,0.92)] px-5 pb-[calc(2px+env(safe-area-inset-bottom))] pt-1 text-text-muted backdrop-blur-nav transition-colors hover:text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent md:hidden"
+        className="fixed bottom-0 left-1/2 z-40 -translate-x-1/2 transform-gpu rounded-t-lg border border-b-0 border-border bg-bg px-5 pb-[calc(2px+env(safe-area-inset-bottom))] pt-1 text-text-muted shadow-md transition-colors hover:text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent md:hidden"
       >
         <ChevronUp size={16} aria-hidden="true" />
       </button>
@@ -141,14 +147,17 @@ export function BottomNav({
       aria-label="Primary mobile"
       className="fixed inset-x-0 bottom-0 z-40 transform-gpu border-t border-border bg-[rgba(244,242,238,0.92)] pb-[env(safe-area-inset-bottom)] backdrop-blur-nav md:hidden"
     >
-      {/* On immersive routes the pulled-up bar carries its own collapse grabber. */}
+      {/* On immersive routes the pulled-up bar carries its own collapse grabber.
+          Same solid-chip treatment as the collapsed grabber above — this one
+          floats over content ABOVE the bar and had the same see-through
+          stray-chevron read. */}
       {immersive && (
         <button
           type="button"
           onClick={() => setPulledUp(false)}
           aria-label="Hide navigation"
           aria-expanded={true}
-          className="absolute -top-6 left-1/2 -translate-x-1/2 rounded-t-lg border border-b-0 border-border bg-[rgba(244,242,238,0.92)] px-5 pb-1 pt-1 text-text-muted backdrop-blur-nav transition-colors hover:text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+          className="absolute -top-6 left-1/2 -translate-x-1/2 rounded-t-lg border border-b-0 border-border bg-bg px-5 pb-1 pt-1 text-text-muted shadow-md transition-colors hover:text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
         >
           <ChevronDown size={16} aria-hidden="true" />
         </button>
