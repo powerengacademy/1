@@ -201,6 +201,67 @@ describe('PracticeRunner session container', () => {
 });
 
 // ---------------------------------------------------------------------------
+// Path-aware framing (set frame + cold-read labeling)
+// ---------------------------------------------------------------------------
+
+describe('PracticeRunner path-aware framing', () => {
+  const topicId = SAMPLE_QUESTIONS[0]!.topicId;
+  const singleTopicPool = SAMPLE_QUESTIONS.filter((q) => q.topicId === topicId);
+
+  it('frames the set composition in one quiet line', () => {
+    render(
+      <PracticeRunner
+        questions={singleTopicPool}
+        topicTitles={SAMPLE_TOPIC_TITLES}
+        isSample
+        initialMasteryByTopic={{ [topicId]: 80 }}
+      />,
+    );
+    expect(
+      screen.getByText(
+        `This set: ${SAMPLE_TOPIC_TITLES[topicId]} ×${singleTopicPool.length}`,
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it('tags a never-attempted objective as a COLD READ (deliberate probing)', () => {
+    render(
+      <PracticeRunner questions={singleTopicPool} topicTitles={SAMPLE_TOPIC_TITLES} isSample />,
+    );
+    expect(screen.getByText(/seeing where you stand/i)).toBeInTheDocument();
+  });
+
+  it('shows no cold-read tag once the objective has been attempted', () => {
+    render(
+      <PracticeRunner
+        questions={singleTopicPool}
+        topicTitles={SAMPLE_TOPIC_TITLES}
+        isSample
+        initialMasteryByTopic={{ [topicId]: 30 }}
+      />,
+    );
+    expect(screen.queryByText(/seeing where you stand/i)).not.toBeInTheDocument();
+  });
+
+  it('holds the tag through the reveal, then drops it once the topic is warm', async () => {
+    const user = userEvent.setup();
+    render(
+      <PracticeRunner questions={singleTopicPool} topicTitles={SAMPLE_TOPIC_TITLES} isSample />,
+    );
+    expect(screen.getByText(/seeing where you stand/i)).toBeInTheDocument();
+
+    // Grading returns a mastery reading (mock: 30) — the tag must NOT vanish
+    // off the very card being answered…
+    await answerOne(user);
+    expect(screen.getByText(/seeing where you stand/i)).toBeInTheDocument();
+
+    // …but the NEXT question on the now-warm topic is no longer a cold read.
+    await user.click(screen.getByRole('button', { name: /next question/i }));
+    expect(screen.queryByText(/seeing where you stand/i)).not.toBeInTheDocument();
+  });
+});
+
+// ---------------------------------------------------------------------------
 // Step-reveal worked solutions (wrong-answer retrieval practice)
 // ---------------------------------------------------------------------------
 

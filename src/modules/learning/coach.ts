@@ -232,6 +232,141 @@ export function planTodaySession(input: CoachInput, budgetMin: number = SESSION_
   return { items, estMinutes: spent, focusLabel, behind, reviewOverflow, note };
 }
 
+// ---- "I have 10 minutes" quick session (the shift-worker cut) ----------------
+// The full plan assumes an ideal evening (~40 min). The real beachhead user is
+// often studying at 11pm after a 12-hour shift — the quick composer cuts the
+// same priorities down to ten honest minutes and always ends on a win.
+
+/** The quick session's whole budget — ten minutes, honestly counted. */
+export const QUICK_SESSION_BUDGET_MIN = 10;
+/** Due cards taken into the ten minutes (~30s each; /review chunks the rest). */
+export const QUICK_REVIEW_CAP = 8;
+/** One warm drill set — /practice?session=6 serves a bounded 6-question set. */
+export const QUICK_DRILL_SIZE = 6;
+/** Reading one beat of the current path lesson — a real, finishable chunk. */
+const QUICK_BEAT_MINUTES = 3;
+
+const COUNT_WORDS = ['Zero', 'One', 'Two', 'Three', 'Four', 'Five', 'Six'] as const;
+
+export interface QuickSessionPlan {
+  /** 1-3 items, in serving order, totaling <= QUICK_SESSION_BUDGET_MIN. */
+  items: SessionItem[];
+  estMinutes: number;
+  focusLabel: string;
+  /** Completion framing — the plan always ends on a win, never a guilt trip. */
+  closer: string;
+}
+
+/** TOUCHED = the learner has really worked it (graded attempts on record) and
+ *  it still needs work. A ten-minute window is for WARM retrieval — never the
+ *  cold start of an untaught objective (that needs the full lesson loop). */
+function weakestTouched(objs: CoachObjective[]): CoachObjective | undefined {
+  return objs
+    .filter(
+      (o) =>
+        o.servable &&
+        o.questionCount > 0 &&
+        o.attempts > 0 &&
+        o.band !== 'untouched' &&
+        o.band !== 'solid',
+    )
+    .sort(
+      (a, b) =>
+        a.effectiveMastery - b.effectiveMastery ||
+        Math.max(0, b.weight) - Math.max(0, a.weight) ||
+        (a.objectiveId < b.objectiveId ? -1 : 1),
+    )[0];
+}
+
+/**
+ * Compose the ten-minute session from what the plan already knows:
+ *  (a) up to QUICK_REVIEW_CAP due reviews (~4 min — /review serves the queue in
+ *      sets on its own, so the plain link just works);
+ *  (b) one warm drill on the weakest TOUCHED objective (a bounded
+ *      ?session=6 set — never a cold/untaught objective in a 10-minute window);
+ *  (c) one beat of the current path lesson — the fallback when nothing is due
+ *      and nothing is touched, or the closer when the budget still has room.
+ * Empty items only when there is truly nothing to serve (no dues, nothing
+ * touched, no path resume) — the UI hides the control then.
+ */
+export function composeQuickSession(input: CoachInput): QuickSessionPlan {
+  const items: SessionItem[] = [];
+  let spent = 0;
+
+  // (a) Due reviews first — same priority order as the full plan, smaller bite.
+  if (input.srsDueTotal > 0) {
+    const count = Math.min(input.srsDueTotal, QUICK_REVIEW_CAP);
+    const mins = Math.max(2, Math.round(count * 0.5));
+    items.push({
+      type: 'review',
+      label: `Clear ${count} review${count === 1 ? '' : 's'}`,
+      href: '/review',
+      reason:
+        count < input.srsDueTotal
+          ? `The first ${count} of ${input.srsDueTotal} due — the rest hold for tomorrow.`
+          : 'Due cards first — warm memory is the fastest win you have.',
+      estMinutes: mins,
+    });
+    spent += mins;
+  }
+
+  // (b) One warm drill — weakest touched objective, bounded set.
+  const drill = weakestTouched(input.objectives);
+  if (drill) {
+    const qn = Math.min(QUICK_DRILL_SIZE, drill.questionCount);
+    const mins = Math.max(2, Math.round(qn * 0.7));
+    if (spent + mins <= QUICK_SESSION_BUDGET_MIN) {
+      items.push({
+        type: drill.band === 'confirm' ? 'confirm' : 'practice',
+        objectiveId: drill.objectiveId,
+        label: `${COUNT_WORDS[qn] ?? qn} on ${drill.title}`,
+        // ?session sizes the bounded set; practice clamps to the served pool.
+        href: `/practice?topic=${drill.objectiveId}&session=${QUICK_DRILL_SIZE}`,
+        reason:
+          drill.band === 'confirm'
+            ? 'Quick confirmation — the reading is strong, the sample is small.'
+            : `Warm retrieval on your weakest touched objective (${Math.round(drill.effectiveMastery)}%).`,
+        estMinutes: mins,
+      });
+      spent += mins;
+    }
+  }
+
+  // (c) One beat of new material — the fallback, or the closer when it fits.
+  if (input.resume && (items.length === 0 || spent + QUICK_BEAT_MINUTES <= QUICK_SESSION_BUDGET_MIN)) {
+    items.push({
+      type: 'lesson',
+      objectiveId: input.resume.objectiveId,
+      label: `Read one beat: ${input.resume.title}`,
+      href: `/learn/${input.resume.objectiveId}`,
+      reason: 'One chunk of new material — tomorrow opens already moving.',
+      estMinutes: QUICK_BEAT_MINUTES,
+    });
+    spent += QUICK_BEAT_MINUTES;
+  }
+
+  const hasReview = items.some((i) => i.type === 'review');
+  const hasDrill = items.some((i) => i.type === 'practice' || i.type === 'confirm');
+  const hasBeat = items.some((i) => i.type === 'lesson');
+  const focusLabel =
+    hasReview && hasDrill
+      ? 'Short shift: dues, then one warm drill'
+      : hasReview && hasBeat
+        ? 'Short shift: dues, then one new beat'
+        : hasReview
+          ? 'Short shift: clear the dues'
+          : hasDrill
+            ? 'Short shift: one warm drill'
+            : 'Short shift: one beat forward';
+
+  return {
+    items,
+    estMinutes: spent,
+    focusLabel,
+    closer: "Ten good minutes. The needle holds — tomorrow's already staged.",
+  };
+}
+
 export interface WeeklyPlan {
   focusObjectives: { objectiveId: string; title: string; sectionTitle: string; mastery: number }[];
   objectivesPerWeek: number | null;

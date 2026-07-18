@@ -34,7 +34,15 @@ import {
 } from './path';
 import { classifyObjective, effectiveMastery } from './bands';
 import { computeReadiness, type MockRecord, type Readiness, type ReadinessObjective } from './readiness';
-import { planTodaySession, planWeek, type CoachObjective, type SessionPlan, type WeeklyPlan } from './coach';
+import {
+  composeQuickSession,
+  planTodaySession,
+  planWeek,
+  type CoachObjective,
+  type QuickSessionPlan,
+  type SessionPlan,
+  type WeeklyPlan,
+} from './coach';
 import { resolveFocusedPaper } from './focus';
 import { loadCoveredPaperIds } from '@/modules/payments/access';
 
@@ -59,6 +67,8 @@ export interface LearningOverview {
   path: LearningPath;
   readiness: Readiness;
   today: SessionPlan;
+  /** The "I have 10 minutes" cut of today — same priorities, shift-worker sized. */
+  quick: QuickSessionPlan;
   week: WeeklyPlan;
 }
 
@@ -73,6 +83,16 @@ const EMPTY_PATH: LearningPath = {
 };
 
 function emptyOverview(): LearningOverview {
+  // No profile in the empty paths — UTC keeps the pre-timezone behavior.
+  const emptyInput = {
+    today: todayInTimeZone('UTC'),
+    examDate: null,
+    daysUntilExam: null,
+    objectives: [],
+    srsDueTotal: 0,
+    resume: null,
+    qualifyingMocks: 0,
+  };
   return {
     configured: isSupabaseConfigured,
     course: null,
@@ -80,25 +100,9 @@ function emptyOverview(): LearningOverview {
     gateIncludesDraft: resolveContentGate().includeDraft,
     path: EMPTY_PATH,
     readiness: computeReadiness({ objectives: [], mocks: [] }),
-    // No profile in the empty paths — UTC keeps the pre-timezone behavior.
-    today: planTodaySession({
-      today: todayInTimeZone('UTC'),
-      examDate: null,
-      daysUntilExam: null,
-      objectives: [],
-      srsDueTotal: 0,
-      resume: null,
-      qualifyingMocks: 0,
-    }),
-    week: planWeek({
-      today: todayInTimeZone('UTC'),
-      examDate: null,
-      daysUntilExam: null,
-      objectives: [],
-      srsDueTotal: 0,
-      resume: null,
-      qualifyingMocks: 0,
-    }),
+    today: planTodaySession(emptyInput),
+    quick: composeQuickSession(emptyInput),
+    week: planWeek(emptyInput),
   };
 }
 
@@ -381,6 +385,7 @@ export async function getLearningOverview(): Promise<LearningOverview> {
     path,
     readiness,
     today: planTodaySession(coachInput),
+    quick: composeQuickSession(coachInput),
     week: planWeek(coachInput),
   };
 }

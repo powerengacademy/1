@@ -38,7 +38,7 @@ export default async function LearnPage({
     getProfile(),
     getCurrentStreak(),
   ]);
-  const { path, readiness, today, week, course, gateIncludesDraft } = overview;
+  const { path, readiness, today, quick, week, course, gateIncludesDraft } = overview;
 
   // Stripe Checkout success returns HERE (the first-lesson moment), not to
   // account settings — a buyer's next screen must be the thing they bought.
@@ -303,7 +303,7 @@ export default async function LearnPage({
                 signal: until a couple of objectives carry real readings the
                 coach has nothing honest to build from (founder directive). */}
             {planReady ? (
-              <SessionPlanCard plan={today} weekMessage={week.message} />
+              <SessionPlanCard plan={today} quickPlan={quick} weekMessage={week.message} />
             ) : (
               <EarlyPathCard
                 resumeTitle={path.resume?.title ?? null}

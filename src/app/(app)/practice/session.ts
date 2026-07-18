@@ -133,3 +133,262 @@ export function masteryDrops(
   }
   return drops.sort((a, b) => a.delta - b.delta);
 }
+
+// ---------------------------------------------------------------------------
+// Exam → practice handoff ("Drill my weakest from this sitting")
+//
+// The exam verdict diagnoses per-objective and used to dead-end there. These
+// helpers turn a sitting's breakdown into a multi-topic drill entry:
+// the verdict picks the worst objectives (pickWorstObjectives), links to
+// /practice?topics=a,b,c (drillTopicsHref), and the practice page validates
+// that param server-side against its real servable objective ids
+// (parseTopicsParam) before scoping the pool.
+// ---------------------------------------------------------------------------
+
+/** Most objectives one drill set can honestly rotate across (also the ?topics= cap). */
+export const MAX_DRILL_TOPICS = 5;
+/** Fewest objectives the verdict CTA targets when the sitting offers that many. */
+export const MIN_DRILL_TOPICS = 3;
+/** An objective with fewer sitting questions than this is noise, not a diagnosis. */
+export const MIN_SITTING_QUESTIONS = 2;
+/**
+ * The mastery map's red band (≤65 = "needs work", mirroring the 65% SOPEEC pass
+ * mark). Below this an objective/score counts as WEAK everywhere in this module.
+ */
+export const WEAK_MASTERY_SCORE = 65;
+
+/** The slice of an exam's per-objective breakdown these helpers consume. */
+export interface SittingObjective {
+  topicId: string;
+  title: string;
+  /** Questions this objective had in the sitting. */
+  total: number;
+  correct: number;
+  /** 0..1 mark on this objective in the sitting. */
+  score: number;
+}
+
+/**
+ * Pick the sitting's worst objectives for the drill CTA. Rules (audit spec):
+ *  - objectives with fewer than MIN_SITTING_QUESTIONS questions are skipped
+ *    (a 0/1 objective is noise, not a diagnosis);
+ *  - below-65% objectives come first, worst mark leading;
+ *  - take every below-65 objective up to MAX_DRILL_TOPICS; when fewer than
+ *    MIN_DRILL_TOPICS sit below the line (or none do), top up with the lowest
+ *    remaining marks anyway — a 96% sitting still has a weakest edge worth
+ *    sharpening;
+ *  - ties break toward the larger sample (more evidence), then topicId
+ *    (deterministic).
+ * Returns [] when nothing is eligible (the CTA simply doesn't render).
+ */
+export function pickWorstObjectives<T extends SittingObjective>(breakdown: readonly T[]): T[] {
+  const eligible = breakdown
+    .filter((b) => b.total >= MIN_SITTING_QUESTIONS)
+    .slice()
+    .sort(
+      (a, b) =>
+        a.score - b.score || b.total - a.total || (a.topicId < b.topicId ? -1 : 1),
+    );
+  if (eligible.length === 0) return [];
+  const below = eligible.filter((b) => b.score < WEAK_MASTERY_SCORE / 100).length;
+  const take = Math.min(
+    eligible.length,
+    Math.max(MIN_DRILL_TOPICS, Math.min(MAX_DRILL_TOPICS, below)),
+  );
+  return eligible.slice(0, take);
+}
+
+/** The /practice deep link for a multi-objective drill (comma-separated ?topics=). */
+export function drillTopicsHref(topicIds: readonly string[]): string {
+  return `/practice?topics=${topicIds.map((id) => encodeURIComponent(id)).join(',')}`;
+}
+
+/**
+ * Server-side validation of a raw `?topics=` param: split on commas, keep only
+ * ids that exist in `validTopicIds` (the page's real servable objective ids),
+ * dedupe, cap at MAX_DRILL_TOPICS. Garbage in → [] out (the page treats an
+ * empty result as an unscoped visit with its honest fallback callout).
+ */
+export function parseTopicsParam(
+  raw: string | undefined,
+  validTopicIds: ReadonlySet<string>,
+): string[] {
+  if (typeof raw !== 'string' || raw.length === 0) return [];
+  const picked: string[] = [];
+  for (const piece of raw.split(',')) {
+    const id = piece.trim();
+    if (!id || !validTopicIds.has(id) || picked.includes(id)) continue;
+    picked.push(id);
+    if (picked.length >= MAX_DRILL_TOPICS) break;
+  }
+  return picked;
+}
+
+// ---------------------------------------------------------------------------
+// Path-aware composition (practice as a coach, not a database)
+//
+// "Touched" = the learner has a mastery row for the objective (a row is only
+// ever written by a graded attempt, so row-present ⇔ attempts > 0). Touched
+// splits into WEAK (score below the map's red band) and SOLID; an objective
+// with no row is a COLD READ — deliberate probing, not malfunction.
+// ---------------------------------------------------------------------------
+
+export type TopicStanding = 'weak' | 'solid' | 'cold';
+
+/** Where an objective stands for this learner (see banding note above). */
+export function topicStanding(
+  topicId: string,
+  masteryByTopic: Record<string, number>,
+): TopicStanding {
+  const score = masteryByTopic[topicId];
+  if (typeof score !== 'number') return 'cold';
+  return score < WEAK_MASTERY_SCORE ? 'weak' : 'solid';
+}
+
+/** True when the learner has never attempted this objective (no mastery row). */
+export function isColdRead(topicId: string, masteryByTopic: Record<string, number>): boolean {
+  return topicStanding(topicId, masteryByTopic) === 'cold';
+}
+
+/**
+ * The set-level frame: ONE honest mono line naming what the served questions
+ * are made of, e.g. "This set: Thermodynamics ×8 · your weak spots ×3 · 1 cold
+ * read". A bucket that is a single objective is named; a mixed bucket stays
+ * plain ("covered ground" / "your weak spots"). The adaptive runner draws its
+ * set FROM the served pool rather than pre-dealing it, so when the pool is
+ * larger than one set the line says "draws from" — never claiming exact counts
+ * it can't promise. Null for an empty pool.
+ */
+export function setFrameLine(
+  questions: readonly { topicId: string }[],
+  setSize: number,
+  masteryByTopic: Record<string, number>,
+  topicTitles: Record<string, string>,
+): string | null {
+  if (questions.length === 0) return null;
+  const tally: Record<TopicStanding, Map<string, number>> = {
+    weak: new Map(),
+    solid: new Map(),
+    cold: new Map(),
+  };
+  for (const q of questions) {
+    const bucket = tally[topicStanding(q.topicId, masteryByTopic)];
+    bucket.set(q.topicId, (bucket.get(q.topicId) ?? 0) + 1);
+  }
+  const countOf = (m: Map<string, number>) => [...m.values()].reduce((s, n) => s + n, 0);
+  const soleTitle = (m: Map<string, number>) =>
+    m.size === 1 ? topicTitles[[...m.keys()][0]!] : undefined;
+
+  const parts: string[] = [];
+  const solidN = countOf(tally.solid);
+  if (solidN > 0) parts.push(`${soleTitle(tally.solid) ?? 'covered ground'} ×${solidN}`);
+  const weakN = countOf(tally.weak);
+  if (weakN > 0) {
+    const title = soleTitle(tally.weak);
+    parts.push(title ? `your weak ${title} ×${weakN}` : `your weak spots ×${weakN}`);
+  }
+  const coldN = countOf(tally.cold);
+  if (coldN > 0) parts.push(coldN === 1 ? '1 cold read' : `${coldN} cold reads`);
+
+  const prefix =
+    questions.length <= Math.max(1, setSize) ? 'This set:' : 'This set draws from:';
+  return `${prefix} ${parts.join(' · ')}`;
+}
+
+// ---------------------------------------------------------------------------
+// Composition bias for UNSCOPED practice entries (~70% where the learner has
+// been, ~30% everything else)
+// ---------------------------------------------------------------------------
+
+/** Share of an unscoped pool drawn from objectives the learner has touched. */
+export const TOUCHED_POOL_SHARE = 0.7;
+/** Within the touched share, the portion weighted toward weak-band objectives. */
+export const WEAK_TOUCHED_SHARE = 2 / 3;
+
+export interface BiasAllocation {
+  weak: number;
+  solid: number;
+  cold: number;
+}
+
+/**
+ * How many questions each standing bucket contributes to a pool of `max` —
+ * PURE and fully deterministic given the available counts (the randomness of
+ * WHICH members fill each slot stays in the existing shuffle, exactly like
+ * boundedPracticePool). Targets TOUCHED_POOL_SHARE touched / the rest cold,
+ * with the touched share weighted WEAK_TOUCHED_SHARE toward weak bands; any
+ * bucket that can't fill its share spills the remainder to the others, so the
+ * result always sums to min(max, available).
+ */
+export function allocateBiasedCounts(
+  avail: { weak: number; solid: number; cold: number },
+  max: number,
+): BiasAllocation {
+  const weakAvail = Math.max(0, avail.weak);
+  const solidAvail = Math.max(0, avail.solid);
+  const coldAvail = Math.max(0, avail.cold);
+  const cap = Math.max(0, Math.trunc(max));
+  if (weakAvail + solidAvail + coldAvail <= cap) {
+    return { weak: weakAvail, solid: solidAvail, cold: coldAvail };
+  }
+  const touchedAvail = weakAvail + solidAvail;
+  let touched = Math.round(cap * TOUCHED_POOL_SHARE);
+  let cold = cap - touched;
+  // Spill shortfalls across the 70/30 line (total > cap guarantees the other
+  // side can absorb them, so the sum stays exactly cap).
+  if (touchedAvail < touched) {
+    cold += touched - touchedAvail;
+    touched = touchedAvail;
+  }
+  if (coldAvail < cold) {
+    touched += cold - coldAvail;
+    cold = coldAvail;
+  }
+  // Split the touched share weak-first, spilling to solid availability.
+  let weak = Math.min(weakAvail, Math.round(touched * WEAK_TOUCHED_SHARE));
+  let solid = touched - weak;
+  if (solidAvail < solid) {
+    weak += solid - solidAvail;
+    solid = solidAvail;
+  }
+  return { weak, solid, cold };
+}
+
+/** Fisher–Yates copy-shuffle (the same approach as modules/practice/sampling). */
+function shuffleCopy<T>(items: readonly T[]): T[] {
+  const a = items.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    const tmp = a[i]!;
+    a[i] = a[j]!;
+    a[j] = tmp;
+  }
+  return a;
+}
+
+/**
+ * The biased bounded pool for an UNSCOPED practice entry: partition the bank by
+ * the learner's standing per objective, take each bucket's deterministic
+ * allocation (allocateBiasedCounts), fill the slots with the existing shuffle.
+ * A learner with no mastery rows degrades to a plain bounded sample (everything
+ * is a cold read); a pool that already fits `max` is returned unchanged —
+ * mirroring boundedPracticePool exactly.
+ */
+export function composeBiasedPool<T extends { topicId: string }>(
+  questions: readonly T[],
+  masteryByTopic: Record<string, number>,
+  max: number,
+): T[] {
+  if (questions.length <= max) return [...questions];
+  const buckets: Record<TopicStanding, T[]> = { weak: [], solid: [], cold: [] };
+  for (const q of questions) buckets[topicStanding(q.topicId, masteryByTopic)].push(q);
+  const alloc = allocateBiasedCounts(
+    { weak: buckets.weak.length, solid: buckets.solid.length, cold: buckets.cold.length },
+    max,
+  );
+  return shuffleCopy([
+    ...shuffleCopy(buckets.weak).slice(0, alloc.weak),
+    ...shuffleCopy(buckets.solid).slice(0, alloc.solid),
+    ...shuffleCopy(buckets.cold).slice(0, alloc.cold),
+  ]);
+}

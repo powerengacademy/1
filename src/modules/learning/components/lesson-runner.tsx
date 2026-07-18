@@ -34,6 +34,7 @@ import { recordPracticeAnswer, recordMissedForReview, recordLessonMastered } fro
 import { remediationFor } from '@/modules/learning';
 import { drawMasteryRetrySet, type LessonFlow, type LessonStep, type NextObjectiveLink, type TeachStep } from '@/modules/learning/lesson-flow';
 import { safeHint, splitLeadingCitation } from '@/modules/learning/lesson-hints';
+import { isNumericQuestion, matchNumericAnswer } from '@/modules/learning/numeric-first';
 import { clearLessonPosition, reportLessonPositionRepair, saveLessonPosition } from '@/modules/learning/lesson-progress';
 import {
   chooseResumePosition,
@@ -175,6 +176,7 @@ function QuestionCard({
   objectiveId,
   isSample,
   scaffold,
+  numericFirst,
   attemptNonce = 0,
   confidence,
   onAnswered,
@@ -186,6 +188,13 @@ function QuestionCard({
   objectiveId: string;
   isSample: boolean;
   scaffold?: boolean;
+  /** Numeric-first mode (GUIDED PRACTICE only): on calculation questions —
+   *  detected by isNumericQuestion — ask the learner to PRODUCE the number
+   *  before the options render, because recognizing "9 810 J" and producing
+   *  9810 are different skills and the exam hall tests the second. Non-numeric
+   *  questions render byte-identical to today. The typed value is client-side
+   *  pedagogy only: grading stays selectedIndex-based (contract untouched). */
+  numericFirst?: boolean;
   /** Reshuffles the option display order per mastery ATTEMPT (the retry counter).
    *  0 — any first attempt — keeps the plain id-seeded order, so SSR/hydration
    *  stay byte-identical; each retry then breaks position memorization. */
@@ -203,6 +212,17 @@ function QuestionCard({
   const [revealed, setRevealed] = React.useState(false);
   const [hint, setHint] = React.useState(false);
   const [solution, setSolution] = React.useState(false);
+  // ---- Numeric-first stage (ephemeral, per-question) ---- The runner keys
+  // QuestionCard by question id, so navigating/resuming remounts the card and
+  // simply re-offers the stage fresh — the same per-question remount pattern
+  // that keeps hint state safe. Nothing here is persisted or sent anywhere.
+  const [numericStage, setNumericStage] = React.useState(
+    () => numericFirst === true && isNumericQuestion(question),
+  );
+  const [numericInput, setNumericInput] = React.useState('');
+  /** The locked-in value echoed above the options; null = escaped or
+   *  unparseable input — the options reveal with no line (no nagging). */
+  const [numericEcho, setNumericEcho] = React.useState<{ value: string; matched: boolean } | null>(null);
   const correct = selected !== null && selected === question.answerIndex;
   // Answer-safe hint: never a citation sentence, never a sentence that
   // substantially states the correct option; null hides the affordance entirely.
@@ -237,9 +257,86 @@ function QuestionCard({
     });
   }
 
+  /** Lock in the produced number: an UNAMBIGUOUS match pre-selects that option
+   *  (original-index space, exactly like a tap — the learner still presses
+   *  "Check answer", so the server contract is untouched); a parseable value
+   *  matching zero or 2+ options gets the quiet no-match line instead (never
+   *  guess between two close options); unparseable input just reveals the
+   *  options with no line. */
+  function lockInNumeric() {
+    const value = numericInput.trim();
+    if (value === '') return;
+    const { matchedIndex, parsed } = matchNumericAnswer(value, question.options);
+    if (matchedIndex !== null) {
+      setSelected(matchedIndex);
+      setNumericEcho({ value, matched: true });
+    } else if (parsed !== null) {
+      setNumericEcho({ value, matched: false });
+    }
+    setNumericStage(false);
+  }
+
+  // ---- The "attempt the number first" stage (numeric guided practice only):
+  // produce the answer before the options can anchor it. One input, Enter
+  // submits (the form's default button), and the ghost escape is a plain
+  // decline of the harder mode — it is NOT assisted (assisted stays what it
+  // means today: hint or worked solution seen before answering).
+  if (numericStage) {
+    return (
+      <form
+        className="flex flex-col gap-3"
+        onSubmit={(e) => {
+          e.preventDefault();
+          lockInNumeric();
+        }}
+      >
+        <p className="text-body font-semibold text-text"><TechnicalText text={question.stem} /></p>
+        <label className="flex flex-col gap-1.5">
+          <span className="text-body text-text-secondary">Work it out first — what do you get?</span>
+          <input
+            type="text"
+            inputMode="decimal"
+            autoComplete="off"
+            spellCheck={false}
+            value={numericInput}
+            onChange={(e) => setNumericInput(e.target.value)}
+            placeholder="Your answer"
+            className="min-h-[48px] w-full rounded-md border border-border bg-surface-1 px-4 py-3 font-mono text-base text-text placeholder:text-text-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-bg"
+          />
+        </label>
+        <div className="flex flex-wrap items-center gap-3">
+          <Button type="submit" disabled={numericInput.trim() === ''}>Lock it in</Button>
+          <Button type="button" variant="ghost" onClick={() => setNumericStage(false)}>
+            Just show me the options
+          </Button>
+        </div>
+      </form>
+    );
+  }
+
   return (
     <div className="flex flex-col gap-3">
       <p className="text-body font-semibold text-text"><TechnicalText text={question.stem} /></p>
+      {/* The carried-across value from the numeric-first stage: matched → the
+          option is pre-selected below; no match → a quiet rethink cue. Null
+          (escaped / unparseable / non-numeric question) renders nothing. */}
+      {numericEcho !== null && (
+        <p className="text-label text-text-secondary" role="status">
+          {numericEcho.matched ? (
+            <>
+              You worked out{' '}
+              <span className="font-mono font-semibold text-text">{numericEcho.value}</span>
+              {' '}— that option&apos;s selected below. Check it.
+            </>
+          ) : (
+            <>
+              None of the options match{' '}
+              <span className="font-mono font-semibold text-text">{numericEcho.value}</span>
+              {' '}— pick the closest or rethink.
+            </>
+          )}
+        </p>
+      )}
       <OptionGroup label="Answer">
         {order.map((origIdx, pos) => (
           <OptionButton
@@ -1175,6 +1272,11 @@ export function LessonRunner(props: LessonRunnerProps) {
             objectiveId={objectiveId}
             isSample={isSample}
             scaffold
+            // Numeric-first is GUIDED PRACTICE only — the scaffolded phase is
+            // the right place for production practice. Teach checks stay quick,
+            // the clean-up round stays a fast retrieval shot, and the mastery
+            // check stays exam-like MCQ.
+            numericFirst
             ctaLabel={practiceIndex + 1 < practiceQs.length ? 'Next' : 'To the mastery check'}
             onSessionExpired={onSessionExpired}
             onAnswered={(correct, assisted) => {

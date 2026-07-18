@@ -31,8 +31,10 @@ import { checkPracticeAnswer } from '@/modules/practice/persistence';
 import {
   DEFAULT_SET_SIZE,
   effectiveSetSize,
+  isColdRead,
   masteryDrops,
   masteryMovement,
+  setFrameLine,
   setProgress,
   type PracticeSessionConfig,
 } from './session';
@@ -147,6 +149,30 @@ export function PracticeRunner({
   const order = React.useMemo(
     () => (current ? optionDisplayOrder(current.id, current.options.length) : []),
     [current],
+  );
+
+  // SET FRAME (path-aware coaching): one honest mono line naming what this
+  // session's pool is made of — computed ONCE from the mastery the learner
+  // arrived with (a mid-session gauge move must not rewrite the frame).
+  const [frameLine] = React.useState<string | null>(() =>
+    setFrameLine(
+      questions,
+      effectiveSetSize(session.setSize, questions.length),
+      initialMasteryByTopic ?? {},
+      topicTitles,
+    ),
+  );
+
+  // COLD-READ standing is read at the moment a question is SERVED and held for
+  // its whole card life: grading it warms the topic (the server returns a
+  // mastery reading), which must re-label the NEXT question on that objective,
+  // never strip the tag off the card mid-answer. Hence keyed to the question id
+  // only — the closure reads that render's masteryByTopic exactly once.
+  const currentId = current?.id;
+  const currentIsColdRead = React.useMemo(
+    () => (current ? isColdRead(current.topicId, masteryByTopic) : false),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [currentId],
   );
 
   if (!current) {
@@ -328,6 +354,12 @@ export function PracticeRunner({
           DOM swap instant, so the new question's options are immediately live.
           At a set boundary the card yields to the set checkpoint / completion. */}
       <motion.div variants={item} className="lg:order-2">
+        {/* The set-level frame — the runner's instrument voice, one quiet line. */}
+        {frameLine && checkpoint === null && (
+          <p className="mb-2.5 font-mono text-[11px] leading-relaxed tracking-[0.04em] text-text-muted">
+            {frameLine}
+          </p>
+        )}
         {checkpoint !== null ? (
           <SetCheckpoint
             variant={checkpoint}
@@ -351,9 +383,19 @@ export function PracticeRunner({
               <Card as="section" aria-live="polite">
                 {/* The objective title already lives in the mastery readout above this
                     card — repeating it here as a truncated pill was redundant AND clipped
-                    mid-word. Keep just the difficulty tag on the question itself. */}
-                <div className="mb-4 flex flex-wrap items-center gap-2">
+                    mid-word. Keep just the difficulty tag on the question itself, plus
+                    the cold-read marker so a never-attempted objective reads as
+                    deliberate probing, not malfunction. */}
+                <div className="mb-4 flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
                   <Badge tone="neutral">{current.difficulty}</Badge>
+                  {currentIsColdRead && (
+                    <span className="font-mono text-[10px] tracking-[0.06em] text-text-muted">
+                      <span className="font-semibold uppercase tracking-[0.14em] text-text-secondary">
+                        Cold read
+                      </span>
+                      {' — seeing where you stand'}
+                    </span>
+                  )}
                 </div>
                 {/* The STEM is the chamber's dominant object — Archivo display
                     voice, same register as the hero and the Control Room. */}

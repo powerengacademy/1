@@ -1,9 +1,10 @@
+import type { ComponentProps } from 'react';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { SAMPLE_QUESTIONS, SAMPLE_TOPIC_TITLES, toPublicQuestions } from '@/modules/practice';
-import type { ExamConfig } from '@/contracts';
-import { ExamRunner } from '../exam-runner';
+import type { ExamConfig, ExamResult } from '@/contracts';
+import { ExamResults, ExamRunner } from '../exam-runner';
 
 // ReportProblem (rendered in the post-submit answer review) pulls in a 'use server'
 // feedback action via next/headers; stub it so the runner stays jsdom-renderable.
@@ -183,5 +184,128 @@ describe('ExamRunner grade failure (audit: silent submit failure)', () => {
     // Still on the live exam (question 1), selection preserved, inline record shown.
     expect(screen.getAllByRole('radio')[0]!).toHaveAttribute('aria-checked', 'true');
     expect(screen.getByRole('alert')).toHaveTextContent(/your answers are safe on this device/i);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// ExamResults: the exam → practice drill handoff + the honest SRS line
+// ---------------------------------------------------------------------------
+
+/** A graded-result fixture around a per-objective breakdown. */
+function resultWith(breakdown: ExamResult['breakdown']): ExamResult {
+  const total = breakdown.reduce((s, b) => s + b.total, 0);
+  const correct = breakdown.reduce((s, b) => s + b.correct, 0);
+  return {
+    examAttemptId: 'attempt-1',
+    total,
+    correct,
+    score: total > 0 ? correct / total : 0,
+    passMark: 0.65,
+    passed: total > 0 && correct / total >= 0.65,
+    durationSeconds: 1800,
+    breakdown,
+  };
+}
+
+function renderResults(props: Partial<ComponentProps<typeof ExamResults>> = {}) {
+  return render(
+    <ExamResults
+      result={resultWith([])}
+      questions={[]}
+      answers={{}}
+      answerKey={{}}
+      explanations={{}}
+      topicTitles={{}}
+      examAttemptId="attempt-1"
+      {...props}
+    />,
+  );
+}
+
+describe('ExamResults drill handoff (audit: diagnoses beautifully then dead-ends)', () => {
+  it('links the worst below-65 objectives as one multi-topic set, skipping 1-question noise', () => {
+    renderResults({
+      result: resultWith([
+        { topicId: 'tC', title: 'Draft', total: 2, correct: 1, score: 0.5 },
+        { topicId: 'tA', title: 'Boiler fittings', total: 4, correct: 1, score: 0.25 },
+        { topicId: 'tD', title: 'Noise', total: 1, correct: 0, score: 0 }, // 1 question — noise
+        { topicId: 'tB', title: 'Feedwater', total: 3, correct: 1, score: 1 / 3 },
+        { topicId: 'tE', title: 'Combustion', total: 5, correct: 5, score: 1 },
+      ]),
+    });
+
+    const drill = screen.getByRole('link', { name: /drill my weakest from this sitting/i });
+    expect(drill).toHaveAttribute('href', '/practice?topics=tA,tB,tC');
+    // The sub-line names the picked objectives and the set contract.
+    expect(screen.getByText('Boiler fittings · Feedwater · Draft — 12 questions')).toBeInTheDocument();
+    // The old single-topic CTA yields to the multi-topic set (one primary action).
+    expect(
+      screen.queryByRole('link', { name: /turn this into your next session/i }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('a clean pass still offers the lowest 3 objectives (sharpen the weakest edge)', () => {
+    renderResults({
+      result: resultWith([
+        { topicId: 'tI', title: 'Draft', total: 10, correct: 9, score: 0.9 },
+        { topicId: 'tG', title: 'Pumps', total: 10, correct: 7, score: 0.7 },
+        { topicId: 'tJ', title: 'Codes', total: 10, correct: 10, score: 1 },
+        { topicId: 'tH', title: 'Water treatment', total: 10, correct: 8, score: 0.8 },
+      ]),
+    });
+    expect(screen.getByRole('link', { name: /drill my weakest from this sitting/i })).toHaveAttribute(
+      'href',
+      '/practice?topics=tG,tH,tI',
+    );
+    expect(screen.getByText('Pumps · Water treatment · Draft — 12 questions')).toBeInTheDocument();
+  });
+
+  it('nothing diagnosable (<2 questions everywhere) → falls back to the single-topic CTA', () => {
+    renderResults({
+      result: resultWith([
+        { topicId: 'tA', title: 'Boiler fittings', total: 1, correct: 0, score: 0 },
+        { topicId: 'tB', title: 'Feedwater', total: 1, correct: 1, score: 1 },
+      ]),
+    });
+    expect(
+      screen.queryByRole('link', { name: /drill my weakest from this sitting/i }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByRole('link', { name: /turn this into your next session/i }),
+    ).toHaveAttribute('href', '/practice?topic=tA');
+  });
+});
+
+describe('ExamResults SRS truth line (exam-fold already queues answered misses)', () => {
+  // Three sample questions: q0 answered WRONG, q1 answered right, q2 left BLANK.
+  const qs = toPublicQuestions(SAMPLE_QUESTIONS.slice(0, 3));
+  const answerKey = Object.fromEntries(
+    SAMPLE_QUESTIONS.slice(0, 3).map((q) => [q.id, q.answerIndex]),
+  );
+  const answers = {
+    [qs[0]!.id]: (answerKey[qs[0]!.id]! + 1) % qs[0]!.options.length,
+    [qs[1]!.id]: answerKey[qs[1]!.id]!,
+  };
+  const props = { questions: qs, answers, answerKey, topicTitles: SAMPLE_TOPIC_TITLES };
+
+  it('live verdict: counts only ANSWERED misses (blanks are never queued)', () => {
+    renderResults(props);
+    // 2 wrong on the paper (1 answered miss + 1 blank) — but only the answered
+    // miss entered the review queue, and the line says exactly that.
+    expect(
+      screen.getByText("Your 1 miss is already queued for tomorrow's review."),
+    ).toBeInTheDocument();
+  });
+
+  it('replay (past sitting) speaks in the past tense', () => {
+    renderResults({ ...props, sittingLabel: 'Past sitting · Jul 12, 2026' });
+    expect(
+      screen.getByText('Your 1 miss was queued for spaced review after this sitting.'),
+    ).toBeInTheDocument();
+  });
+
+  it('sample sittings persist nothing — the line must not claim they queued', () => {
+    renderResults({ ...props, missesQueued: false });
+    expect(screen.queryByText(/queued for/i)).not.toBeInTheDocument();
   });
 });

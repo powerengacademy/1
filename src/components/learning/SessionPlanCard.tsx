@@ -5,10 +5,13 @@ import Link from 'next/link';
 import { CheckCircle2 } from 'lucide-react';
 import { Button, Card, Eyebrow } from '@/components/ui';
 import { cn } from '@/lib/utils';
-import type { SessionPlan, SessionItem } from '@/modules/learning';
+import { QUICK_SESSION_BUDGET_MIN } from '@/modules/learning';
+import type { SessionPlan, QuickSessionPlan, SessionItem } from '@/modules/learning';
 
 interface SessionPlanCardProps {
   plan: SessionPlan;
+  /** The "I have 10 minutes" cut of the same plan (composeQuickSession). */
+  quickPlan?: QuickSessionPlan | null;
   weekMessage?: string;
 }
 
@@ -33,8 +36,17 @@ const STEP_TYPE_LABEL: Record<SessionItem['type'], string> = {
  * sequence dramatically raises follow-through vs. a vague "study" intent;
  * decision-paralysis removal (Hick's Law); planning-fallacy correction.
  * (Spec Part 6.5)
+ *
+ * "Only have 10 minutes?" — a client-side disclosure (no navigation) that swaps
+ * the same card to the ten-minute cut for the 11pm shift worker. The full plan
+ * stays the default; the control only appears when the full plan actually asks
+ * for more than ten minutes and the quick composer produced something to serve.
  */
-export function SessionPlanCard({ plan, weekMessage }: SessionPlanCardProps) {
+export function SessionPlanCard({ plan, quickPlan, weekMessage }: SessionPlanCardProps) {
+  const [quickOpen, setQuickOpen] = React.useState(false);
+  const showQuickToggle =
+    Boolean(quickPlan && quickPlan.items.length > 0) && plan.estMinutes > QUICK_SESSION_BUDGET_MIN;
+  const quickActive = quickOpen && showQuickToggle;
   if (plan.items.length === 0) {
     // Designed zero-state — never a dead line; the map anchor lights the path.
     return (
@@ -53,7 +65,11 @@ export function SessionPlanCard({ plan, weekMessage }: SessionPlanCardProps) {
     );
   }
 
-  const firstItem = plan.items[0]!;
+  // The disclosure swaps WHICH plan the card serves — same chrome, same rows.
+  const items = quickActive && quickPlan ? quickPlan.items : plan.items;
+  const estMinutes = quickActive && quickPlan ? quickPlan.estMinutes : plan.estMinutes;
+  const focusLabel = quickActive && quickPlan ? quickPlan.focusLabel : plan.focusLabel;
+  const firstItem = items[0]!;
 
   // /learn's ONE glowing object — the Control Room action card grown into a
   // card: hot top edge, engraved header, serif focus headline, the contract
@@ -66,14 +82,28 @@ export function SessionPlanCard({ plan, weekMessage }: SessionPlanCardProps) {
           Today&apos;s session — next best action
         </p>
         <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-text-muted">
-          ~{plan.estMinutes} min · {plan.items.length} step{plan.items.length === 1 ? '' : 's'}
+          ~{estMinutes} min · {items.length} step{items.length === 1 ? '' : 's'}
         </span>
       </div>
-      <h2 className="font-serif text-h3 font-semibold tracking-tight text-text">{plan.focusLabel}</h2>
+      <h2 className="font-serif text-h3 font-semibold tracking-tight text-text">{focusLabel}</h2>
+
+      {/* The shift-worker escape hatch — quiet, mono, a button (not a link):
+          the swap happens in place, nothing navigates. */}
+      {showQuickToggle && (
+        <button
+          type="button"
+          onClick={() => setQuickOpen((v) => !v)}
+          aria-expanded={quickActive}
+          aria-controls="session-plan-steps"
+          className="-mt-1 min-h-[44px] w-fit rounded font-mono text-[11px] uppercase tracking-[0.14em] text-text-muted underline decoration-border underline-offset-4 transition-colors hover:text-text hover:decoration-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
+        >
+          {quickActive ? 'Back to the full session' : 'Only have 10 minutes?'}
+        </button>
+      )}
 
       {/* Step list */}
-      <ol className="flex flex-col gap-2">
-        {plan.items.map((item, i) => (
+      <ol id="session-plan-steps" className="flex flex-col gap-2">
+        {items.map((item, i) => (
           <li key={`${item.type}-${i}`}>
             <Link
               href={item.href}
@@ -116,20 +146,25 @@ export function SessionPlanCard({ plan, weekMessage }: SessionPlanCardProps) {
       {/* Primary CTA */}
       <Button asChild size="lg" className="w-full">
         <Link href={firstItem.href}>
-          {plan.items.length === 1
+          {items.length === 1
             ? "Start today's session →"
             : `Start — ${STEP_TYPE_LABEL[firstItem.type]} first →`}
         </Link>
       </Button>
 
-      {/* The contract, printed under the one action (honest note, spec 6.5). */}
-      <p className="font-mono text-xs leading-relaxed text-text-muted">
-        Built from what moves your readiness most.
-        {plan.note ? ` ${plan.note}` : ''}
-        {plan.reviewOverflow > 0 && ` +${plan.reviewOverflow} more reviews later.`}
-      </p>
+      {/* The contract, printed under the one action (honest note, spec 6.5).
+          In the ten-minute cut it becomes the closer — ends on a win. */}
+      {quickActive && quickPlan ? (
+        <p className="font-mono text-xs leading-relaxed text-text-muted">{quickPlan.closer}</p>
+      ) : (
+        <p className="font-mono text-xs leading-relaxed text-text-muted">
+          Built from what moves your readiness most.
+          {plan.note ? ` ${plan.note}` : ''}
+          {plan.reviewOverflow > 0 && ` +${plan.reviewOverflow} more reviews later.`}
+        </p>
+      )}
 
-      {weekMessage && (
+      {!quickActive && weekMessage && (
         <p className="border-t border-border/60 pt-2 font-mono text-label uppercase tracking-label text-text-muted">
           {weekMessage}
           {/* "Set an exam date" needs a control, not just a commandment (sweep

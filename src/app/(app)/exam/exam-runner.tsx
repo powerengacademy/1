@@ -37,6 +37,7 @@ import { PASS_MARK } from '@/contracts';
 import { MOCK_PASS_THRESHOLD, REQUIRED_MOCKS } from '@/modules/learning';
 import { buildExamVerdict, type SittingKind } from '@/modules/learning/exam-verdict';
 import { CodeLookup } from '@/modules/learning/components/code-lookup';
+import { DEFAULT_SET_SIZE, drillTopicsHref, pickWorstObjectives } from '../practice/session';
 import { trackEvent } from '@/lib/analytics/track-event';
 import {
   readExamSnapshot,
@@ -430,6 +431,9 @@ export function ExamRunner({
         examAttemptId={examAttemptId}
         sittingKind={config.paperId !== null ? 'paper' : 'class'}
         qualifyingBefore={qualifyingBefore}
+        // A sample sitting persists nothing — its misses never entered SRS, so
+        // the "already queued for review" line must not claim they did.
+        missesQueued={!isSample}
       />
     );
   }
@@ -784,6 +788,15 @@ interface ExamResultsProps {
   sittingLabel?: string | null;
   /** Stored answers whose question has since been retired (replay page only). */
   unresolvedCount?: number;
+  /**
+   * Whether this sitting's ANSWERED misses actually entered the spaced-review
+   * queue. TRUE for every persisted sitting: all three grade routes run the
+   * shared exam-fold (modules/practice/exam-fold.ts), which intakes each
+   * answered miss due tomorrow — blanks are zero evidence and are never queued.
+   * The live runner passes false for sample sittings (nothing persists); the
+   * replay page only serves persisted rows, so the default stands.
+   */
+  missesQueued?: boolean;
 }
 
 /**
@@ -803,6 +816,7 @@ export function ExamResults({
   qualifyingBefore = null,
   sittingLabel = null,
   unresolvedCount = 0,
+  missesQueued = true,
 }: ExamResultsProps) {
   const reduced = useReducedMotionSafe();
   const pct = Math.round(result.score * 100);
@@ -826,12 +840,23 @@ export function ExamResults({
     .filter((b) => b.score < PASS_MARK)
     .sort((a, b) => a.score - b.score); // weakest first
 
+  // THE DRILL HANDOFF (audit: the replay "diagnoses beautifully then dead-ends"):
+  // the sitting's worst diagnosable objectives (below-65 first, <2-question
+  // objectives skipped as noise, capped) become ONE multi-topic practice set.
+  const drillTargets = pickWorstObjectives(result.breakdown);
+
   // Review defaults to the misses (blanks included — they score wrong); the
   // original question numbers are preserved through the filter.
   const [showAllReview, setShowAllReview] = React.useState(false);
   const indexed = questions.map((q, i) => ({ q, i }));
   const wrongItems = indexed.filter(({ q }) => (q.id in answers ? answers[q.id] : null) !== answerKey[q.id]);
   const reviewItems = showAllReview ? indexed : wrongItems;
+  // ANSWERED misses only — exactly what the grade routes' exam-fold intook for
+  // spaced review (blanks count against the score but are never queued), so the
+  // quiet "already queued" line below can never over-claim.
+  const answeredMissCount = questions.filter(
+    (q) => q.id in answers && answers[q.id] !== answerKey[q.id],
+  ).length;
 
   return (
     <div className="flex flex-col gap-8">
@@ -1064,21 +1089,49 @@ export function ExamResults({
           </p>
         )}
 
-        <div className="flex flex-wrap gap-3 border-t border-border pt-4">
-          {weakBreakdown.length > 0 && (
-            <Link
-              href={`/practice?topic=${weakBreakdown[0]!.topicId}`}
-              className="inline-flex min-h-[48px] items-center gap-2 rounded-md bg-accent px-5 py-2.5 text-[15px] font-medium text-text-on-accent shadow-accent transition-colors hover:bg-accent-hover"
-            >
-              Turn this into your next session →
-            </Link>
+        <div className="flex flex-col gap-3 border-t border-border pt-4">
+          {/* ONE primary forward action: the sitting's worst objectives as a
+              single plan set (Hick's law — this replaces the old single-topic
+              "next session" link whenever a real multi-objective pick exists). */}
+          {drillTargets.length > 0 && (
+            <div className="flex flex-col gap-1.5">
+              <Link
+                href={drillTopicsHref(drillTargets.map((t) => t.topicId))}
+                className="inline-flex min-h-[48px] w-fit items-center gap-2 rounded-md bg-accent px-5 py-2.5 text-[15px] font-medium text-text-on-accent shadow-accent transition-colors hover:bg-accent-hover"
+              >
+                Drill my weakest from this sitting →
+              </Link>
+              <p className="font-mono text-[11px] leading-relaxed tracking-[0.04em] text-text-muted">
+                {drillTargets.map((t) => topicTitles[t.topicId] ?? t.title).join(' · ')} —{' '}
+                {DEFAULT_SET_SIZE} questions
+              </p>
+            </div>
           )}
-          <Link
-            href="/learn"
-            className="inline-flex min-h-[48px] items-center gap-2 rounded-md border border-border bg-surface-1 px-5 py-2.5 text-[15px] font-medium text-text shadow-card transition-colors hover:border-accent hover:text-accent"
-          >
-            Back to your map
-          </Link>
+          {/* NOT a button: exam-fold already queued every answered miss due
+              tomorrow — surface the truth quietly instead of faking an action. */}
+          {missesQueued && answeredMissCount > 0 && (
+            <p className="text-[13px] leading-relaxed text-text-muted">
+              {sittingLabel
+                ? `Your ${answeredMissCount} ${answeredMissCount === 1 ? 'miss was' : 'misses were'} queued for spaced review after this sitting.`
+                : `Your ${answeredMissCount} ${answeredMissCount === 1 ? 'miss is' : 'misses are'} already queued for tomorrow's review.`}
+            </p>
+          )}
+          <div className="flex flex-wrap gap-3">
+            {drillTargets.length === 0 && weakBreakdown.length > 0 && (
+              <Link
+                href={`/practice?topic=${weakBreakdown[0]!.topicId}`}
+                className="inline-flex min-h-[48px] items-center gap-2 rounded-md bg-accent px-5 py-2.5 text-[15px] font-medium text-text-on-accent shadow-accent transition-colors hover:bg-accent-hover"
+              >
+                Turn this into your next session →
+              </Link>
+            )}
+            <Link
+              href="/learn"
+              className="inline-flex min-h-[48px] items-center gap-2 rounded-md border border-border bg-surface-1 px-5 py-2.5 text-[15px] font-medium text-text shadow-card transition-colors hover:border-accent hover:text-accent"
+            >
+              Back to your map
+            </Link>
+          </div>
         </div>
       </section>
     </div>

@@ -11,7 +11,7 @@ import { toPublicQuestions } from '@/modules/practice';
 import { loadAverageMastery, loadMasteryByTopic } from '@/modules/practice/data/mastery';
 import { loadObjectiveOptions, loadUnitOptions } from '@/modules/catalog/objective-groups';
 import { PracticeRunner } from './practice-runner';
-import { resolveSessionConfig } from './session';
+import { composeBiasedPool, parseTopicsParam, resolveSessionConfig } from './session';
 import { TopicPicker, type TopicOption } from './topic-picker';
 import { loadAnyAccess, loadCoveredPaperIds, loadLessonAccess } from '@/modules/payments/access';
 import { listPapersForCourse } from '@/modules/catalog';
@@ -68,13 +68,22 @@ function ChamberNotice({
  * Adaptive practice (CLAUDE.md §5.4). Scoped to the learner's class, content-gated
  * (serves the real bank in founder-preview, verified-only in prod), and honors
  * ?topic=<objectiveId> so "drill this objective" links from the path/coach
- * actually target it. Falls back to the full pool when a topic has no servable
+ * actually target it — plus ?topics=<id,id,id> (validated, capped) so the exam
+ * verdict's "Drill my weakest from this sitting" can target several objectives
+ * as one plan set. Falls back to the full pool when a scope has no servable
  * questions yet, so it never dead-ends.
  */
 export default async function PracticePage({
   searchParams,
 }: {
-  searchParams?: { topic?: string; unit?: string; focus?: string; mode?: string; session?: string };
+  searchParams?: {
+    topic?: string;
+    topics?: string;
+    unit?: string;
+    focus?: string;
+    mode?: string;
+    session?: string;
+  };
 }) {
   // Paywall (free = first lesson only). Gate BEFORE any loaders so a free account
   // never runs the heavy bank query — minimal compute for non-paying users.
@@ -162,6 +171,7 @@ export default async function PracticePage({
   const unitOptions = allUnits.filter((u) => u.topicIds.some((id) => servable.has(id)));
 
   const topic = typeof searchParams?.topic === 'string' ? searchParams.topic : undefined;
+  const topicsParam = typeof searchParams?.topics === 'string' ? searchParams.topics : undefined;
   const unitParam = typeof searchParams?.unit === 'string' ? searchParams.unit : undefined;
   const focusWeak = searchParams?.focus === 'weak';
   const activeUnit = unitParam ? unitOptions.find((u) => u.id === unitParam) : undefined;
@@ -185,33 +195,62 @@ export default async function PracticePage({
   );
   const weakActive = focusWeak && weakTopicIds.size > 0;
 
+  // MULTI-TOPIC DRILL (?topics=a,b,c — the exam verdict's "Drill my weakest
+  // from this sitting"): validated server-side against the servable objective
+  // ids and capped at MAX_DRILL_TOPICS. The pool is the simple UNION of those
+  // objectives' questions (proportional draw — the adaptive selector already
+  // works the learner's level within it; weakest-first slot allocation over
+  // thin ~8-question objectives would just force repeats). ?focus=weak and a
+  // single ?topic outrank it.
+  const drillTopicIds = !weakActive && !topic ? parseTopicsParam(topicsParam, servable) : [];
+  const drillActive = drillTopicIds.length > 0;
+  const drillTopicSet = new Set(drillTopicIds);
+
   const scoped = weakActive
     ? questions.filter((q) => weakTopicIds.has(q.topicId))
     : topic
       ? questions.filter((q) => q.topicId === topic)
-      : unitTopicIds
-        ? questions.filter((q) => unitTopicIds.has(q.topicId))
-        : questions;
-  // Bound the pool the client receives so one page load can't dump the whole
-  // bank (anti-scraping). The adaptive runner still picks within this set; a
-  // reload re-samples for fresh questions.
-  const pool = boundedPracticePool(scoped.length > 0 ? scoped : questions, SERVE_LIMITS.PRACTICE_POOL);
+      : drillActive
+        ? questions.filter((q) => drillTopicSet.has(q.topicId))
+        : unitTopicIds
+          ? questions.filter((q) => unitTopicIds.has(q.topicId))
+          : questions;
   // A scope only "counts" when it actually narrowed the pool; an unknown
-  // ?topic/?unit silently falls back to the full pool, so don't claim it.
+  // ?topic/?topics/?unit silently falls back to the full pool, so don't claim it.
   const activeTopicId = !weakActive && topic && scoped.length > 0 ? topic : undefined;
   const activeUnitId =
-    !weakActive && !topic && activeUnit && scoped.length > 0 ? activeUnit.id : undefined;
+    !weakActive && !topic && !drillActive && activeUnit && scoped.length > 0
+      ? activeUnit.id
+      : undefined;
+  // COMPOSITION BIAS (path-aware coaching): an UNSCOPED visit serves ~70% from
+  // objectives the learner has touched (weighted toward weak bands) and ~30%
+  // everything else, so practice meets them where they've been instead of
+  // spraying the whole syllabus. Scoped entries keep their scope exactly.
+  // Either way the pool is bounded so one page load can't dump the whole bank
+  // (anti-scraping); the adaptive runner still picks within this set and a
+  // reload re-samples fresh questions.
+  const unscoped = !weakActive && !activeTopicId && !drillActive && !activeUnitId;
+  const basePool = scoped.length > 0 ? scoped : questions;
+  const pool = unscoped
+    ? composeBiasedPool(basePool, initialMasteryByTopic ?? {}, SERVE_LIMITS.PRACTICE_POOL)
+    : boundedPracticePool(basePool, SERVE_LIMITS.PRACTICE_POOL);
   const scopeName = weakActive
     ? 'your weak spots'
     : activeTopicId
       ? topicTitles[activeTopicId]
-      : activeUnitId
-        ? activeUnit?.title
-        : undefined;
+      : drillActive
+        ? drillTopicIds.length === 1
+          ? (topicTitles[drillTopicIds[0]!] ?? 'your weakest objective')
+          : `your weakest ${drillTopicIds.length} objectives`
+        : activeUnitId
+          ? activeUnit?.title
+          : undefined;
   // A requested scope with no servable questions silently falls back to everything;
   // explain it instead of confusing a learner who clicked "drill this".
   const requestedButEmpty =
-    (Boolean(topic || unitParam) && scoped.length === 0) || (focusWeak && !weakActive);
+    (Boolean(topic || unitParam) && scoped.length === 0) ||
+    (focusWeak && !weakActive) ||
+    (Boolean(topicsParam) && !weakActive && !topic && !drillActive && !activeUnitId);
 
   const groupById = new Map(objectiveGroups.map((o) => [o.id, o.group]));
   const unitPickerOptions: TopicOption[] = unitOptions.map((u) => ({
@@ -223,13 +262,14 @@ export default async function PracticePage({
   const initialMastery = avgMastery ?? undefined;
 
   // SESSION CONTAINER (loop-closure): a drill entry from the plan / coach /
-  // dashboard ("?topic=…" or "?focus=weak", when the scope actually applied)
-  // runs as a bounded set with a completion screen, so a plan "Drill" step can
-  // finish. "?session=N" sizes it explicitly; a standalone visit stays endless
-  // with a set checkpoint every DEFAULT_SET_SIZE questions.
+  // dashboard / exam verdict ("?topic=…", "?topics=…" or "?focus=weak", when
+  // the scope actually applied) runs as a bounded set with a completion screen,
+  // so a plan "Drill" step can finish. "?session=N" sizes it explicitly; a
+  // standalone visit stays endless with a set checkpoint every DEFAULT_SET_SIZE
+  // questions.
   const session = resolveSessionConfig({
     sessionParam: typeof searchParams?.session === 'string' ? searchParams.session : undefined,
-    scopedEntry: weakActive || Boolean(activeTopicId),
+    scopedEntry: weakActive || Boolean(activeTopicId) || drillActive,
   });
 
   return (
@@ -256,7 +296,14 @@ export default async function PracticePage({
         // Re-mount when the drill scope changes so the runner re-initializes its
         // question from the NEW scoped pool (its `current` is a useState initializer that
         // otherwise only runs on first mount — the cause of "the question never changes").
-        key={weakActive ? 'weak' : (activeTopicId ?? activeUnitId ?? 'all')}
+        key={
+          weakActive
+            ? 'weak'
+            : (activeTopicId ??
+              (drillActive ? `topics:${drillTopicIds.join('+')}` : undefined) ??
+              activeUnitId ??
+              'all')
+        }
         questions={toPublicQuestions(pool)}
         topicTitles={topicTitles}
         topicGroups={Object.fromEntries(groupById)}
