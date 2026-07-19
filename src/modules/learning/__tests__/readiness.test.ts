@@ -79,25 +79,50 @@ describe('computeReadiness', () => {
 });
 
 // ---------------------------------------------------------------------------
-// Coverage-aware pre-mock score (audit C1a). The number is a depth + breadth
-// blend: 100 * (0.6 * fractionAtOrAboveTarget + 0.4 * meanMasteryOfTouched).
-// Early effort must MOVE it; full mastery reaches ~100; the gate is untouched.
+// SOPEEC-weighted pre-mock score (founder spec, 2026-07-19). The number is the
+// exam-weighted mean of effective mastery — a predicted exam mark. Heavy
+// objectives move it more than light ones; it can't read "ready" without
+// covering the marks; full mastery reaches 100; the gate is untouched.
 // ---------------------------------------------------------------------------
-describe('computeReadiness — coverage-aware pre-mock score (C1a)', () => {
-  // 40-objective class: 3 mastered cold (100), 37 untouched (0, no attempts).
-  const worked = Array.from({ length: 40 }, (_, i) =>
-    ro(
-      i < 3
-        ? { objectiveId: `m${i}`, mastery: 100, attempts: 8 }
-        : { objectiveId: `u${i}`, mastery: 0, attempts: 0 },
-    ),
-  );
+describe('computeReadiness — SOPEEC-weighted pre-mock score', () => {
+  it('a mastered HEAVY objective dominates a mastered light one (weighting is live)', () => {
+    // Master the heavy (weight 10) objective, light (weight 1) untouched.
+    const heavyMastered = computeReadiness({
+      objectives: [
+        ro({ objectiveId: 'heavy', mastery: 100, weight: 10 }),
+        ro({ objectiveId: 'light', mastery: 0, weight: 1, attempts: 0 }),
+      ],
+      mocks: [],
+    });
+    // (10*100 + 1*0) / 11 = 90.9 -> 91: you secured the marks that matter.
+    expect(heavyMastered.score).toBe(91);
 
-  it('early depth on a few objectives registers immediately (not the old ~8)', () => {
+    // Same masteries, swapped: master only the light one -> readiness is small.
+    const lightMastered = computeReadiness({
+      objectives: [
+        ro({ objectiveId: 'heavy', mastery: 0, weight: 10, attempts: 0 }),
+        ro({ objectiveId: 'light', mastery: 100, weight: 1 }),
+      ],
+      mocks: [],
+    });
+    // (10*0 + 1*100) / 11 = 9.09 -> 9: a trivial objective barely moves it.
+    expect(lightMastered.score).toBe(9);
+    expect(heavyMastered.score).toBeGreaterThan(lightMastered.score);
+  });
+
+  it('equal-weight objectives reduce to the honest fraction of marks earned', () => {
+    // 40 equal-weight objectives, 3 mastered cold: you have ~3/40 of the marks.
+    const worked = Array.from({ length: 40 }, (_, i) =>
+      ro(
+        i < 3
+          ? { objectiveId: `m${i}`, mastery: 100, attempts: 8 }
+          : { objectiveId: `u${i}`, mastery: 0, attempts: 0 },
+      ),
+    );
     const r = computeReadiness({ objectives: worked, mocks: [] });
-    // fractionAtOrAbove = 3/40 = 0.075 ; meanTouched = 100
-    // 100 * (0.6*0.075 + 0.4*1.0) = 44.5 -> 45. The old raw weighted mean was 8.
-    expect(r.score).toBe(45);
+    // (3*100) / 40 = 7.5 -> 8. Honest: mastering the HEAVY ones (which the path
+    // steers to first) is what climbs it fast in the real, weighted syllabus.
+    expect(r.score).toBe(8);
     expect(r.basis).toBe('mastery_only');
   });
 
@@ -111,31 +136,41 @@ describe('computeReadiness — coverage-aware pre-mock score (C1a)', () => {
     expect(r.score).toBe(0);
   });
 
-  it('full mastery across every objective reaches 100 (breadth + depth both saturated)', () => {
+  it('full mastery across every objective reaches 100', () => {
     const r = computeReadiness({
       objectives: Array.from({ length: 12 }, (_, i) =>
-        ro({ objectiveId: `s${i}`, mastery: 100, attempts: 10 }),
+        ro({ objectiveId: `s${i}`, mastery: 100, attempts: 10, weight: (i % 4) + 1 }),
       ),
       mocks: [],
     });
     expect(r.score).toBe(100);
   });
 
-  it('cannot reach 100 on depth alone — breadth is still required (honesty preserved)', () => {
-    // Every objective touched but only a FEW above the 65 line: breadth term is
-    // small, so the score stays well below 100 even though touched depth is high.
+  it('cannot read ready without covering the marks — untouched weight holds it down', () => {
+    // Two objectives fully mastered, eighteen untouched, all equal weight.
     const objs = Array.from({ length: 20 }, (_, i) =>
       ro(
         i < 2
           ? { objectiveId: `hi${i}`, mastery: 100, attempts: 8 }
-          : { objectiveId: `lo${i}`, mastery: 40, attempts: 8 },
+          : { objectiveId: `lo${i}`, mastery: 0, attempts: 0 },
       ),
     );
     const r = computeReadiness({ objectives: objs, mocks: [] });
-    // fractionAtOrAbove = 2/20 = 0.1 ; meanTouched = (2*100 + 18*40)/20 = 46
-    // 100 * (0.6*0.1 + 0.4*0.46) = 6 + 18.4 = 24.4 -> 24
-    expect(r.score).toBe(24);
+    // (2*100) / 20 = 10. You've earned ~10% of the marks; the number says so.
+    expect(r.score).toBe(10);
     expect(r.score).toBeLessThan(100);
+  });
+
+  it('falls back to a plain mean when no weights were derived (degenerate guard)', () => {
+    const r = computeReadiness({
+      objectives: [
+        ro({ objectiveId: 'a', mastery: 80, weight: 0 }),
+        ro({ objectiveId: 'b', mastery: 40, weight: 0 }),
+      ],
+      mocks: [],
+    });
+    // Σweight = 0 -> plain mean (80 + 40) / 2 = 60, not a divide-by-zero.
+    expect(r.score).toBe(60);
   });
 
   it('keeps the 50/50 mock blend once a mock exists', () => {
