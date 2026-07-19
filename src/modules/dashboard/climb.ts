@@ -1,6 +1,4 @@
-﻿import { EXAM_READY_MASTERY } from '@/contracts';
-
-/**
+﻿/**
  * Climb-not-cliff framing for the progress view (cold-user audit P1).
  *
  * Turns raw mastery counts into a persona-tuned headline + message that leads with
@@ -74,8 +72,11 @@ export function climbFraming(s: ClimbState): ClimbFraming {
     nextMilestone: nextMilestone(mastered, total),
   };
 
-  // Summit: exam-ready overall, or every objective mastered.
-  if ((total > 0 && mastered === total) || s.averageMastery >= EXAM_READY_MASTERY) {
+  // Summit: every objective mastered. (Audit C3a: the old
+  // `averageMastery >= EXAM_READY_MASTERY` disjunct was a second, divergent
+  // readiness judgment — removed so this tone can't contradict the canonical
+  // computeReadiness. The green light is a gate, not an average.)
+  if (total > 0 && mastered === total) {
     return {
       ...base,
       tone: 'ready',

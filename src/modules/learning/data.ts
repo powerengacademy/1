@@ -34,6 +34,8 @@ import {
 } from './path';
 import { classifyObjective, effectiveMastery } from './bands';
 import { computeReadiness, type MockRecord, type Readiness, type ReadinessObjective } from './readiness';
+import { recordReadinessSnapshot } from './readiness-snapshot';
+import type { ReadinessSnapshot } from './components/readiness-trajectory';
 import {
   composeQuickSession,
   planTodaySession,
@@ -66,6 +68,12 @@ export interface LearningOverview {
   gateIncludesDraft: boolean;
   path: LearningPath;
   readiness: Readiness;
+  /** Readiness-over-time points for the trajectory chart (audit C2e). Ascending by day. */
+  readinessSnapshots: ReadinessSnapshot[];
+  /** The learner's own calendar day (YYYY-MM-DD) — the trajectory's "today" anchor. */
+  todayDate: string;
+  /** The learner's exam date (YYYY-MM-DD) if set — the trajectory's exam marker. */
+  examDate: string | null;
   today: SessionPlan;
   /** The "I have 10 minutes" cut of today — same priorities, shift-worker sized. */
   quick: QuickSessionPlan;
@@ -100,6 +108,9 @@ function emptyOverview(): LearningOverview {
     gateIncludesDraft: resolveContentGate().includeDraft,
     path: EMPTY_PATH,
     readiness: computeReadiness({ objectives: [], mocks: [] }),
+    readinessSnapshots: [],
+    todayDate: emptyInput.today,
+    examDate: null,
     today: planTodaySession(emptyInput),
     quick: composeQuickSession(emptyInput),
     week: planWeek(emptyInput),
@@ -224,15 +235,24 @@ export async function getLearningOverview(): Promise<LearningOverview> {
   // mastery / srs_cards / exam_attempts go through the request-memoized shared
   // readers (learner-reads) — the dashboard loader reads the same tables in the
   // same request, so both loaders now share one fetch per table.
-  const [{ data: lessonData }, qIndex, masteryData, srsData, examData] = await Promise.all([
-    objectiveIds.length
-      ? content.from('lessons').select('topic_id, status').in('topic_id', objectiveIds).in('status', lessonStatuses)
-      : Promise.resolve({ data: [] as { topic_id: string; status: string }[] }),
-    loadServableQuestionIndex(content, course.id),
-    readMastery(user.id),
-    readSrsSchedule(user.id),
-    readSubmittedExams(user.id),
-  ]);
+  const [{ data: lessonData }, qIndex, masteryData, srsData, examData, { data: snapshotData }] =
+    await Promise.all([
+      objectiveIds.length
+        ? content.from('lessons').select('topic_id, status').in('topic_id', objectiveIds).in('status', lessonStatuses)
+        : Promise.resolve({ data: [] as { topic_id: string; status: string }[] }),
+      loadServableQuestionIndex(content, course.id),
+      readMastery(user.id),
+      readSrsSchedule(user.id),
+      readSubmittedExams(user.id),
+      // Readiness-over-time for the trajectory chart (audit C2e). Last ~120 days
+      // ascending — best-effort; a failed read just yields an empty trajectory.
+      supabase
+        .from('readiness_snapshots')
+        .select('day, score')
+        .eq('user_id', user.id)
+        .order('day', { ascending: true })
+        .limit(120),
+    ]);
 
   const lessonObjectiveIds = new Set((lessonData ?? []).map((l) => (l as { topic_id: string }).topic_id));
   const masteryByObjective = new Map<string, { score: number; attempts: number }>();
@@ -363,6 +383,21 @@ export async function getLearningOverview(): Promise<LearningOverview> {
   const path = buildLearningPath({ sections: sectionInputs });
   const readiness = computeReadiness({ objectives: readinessObjectives, mocks });
 
+  // Fire-and-forget: stamp today's readiness so the trajectory charts the climb
+  // (audit C2e). Only when signed in (we are — user is non-null here), never
+  // awaited, never blocks or breaks the page. Skip when there is nothing to chart
+  // (no objectives) so we don't seed a flat line of zeros before any content.
+  if (readinessObjectives.length > 0) {
+    recordReadinessSnapshot(supabase, user.id, today, readiness.score);
+  }
+  // The just-computed reading is today's point even if the async write hasn't
+  // landed yet — merge it so the chart always includes the current score.
+  const readinessSnapshots = mergeTodaySnapshot(
+    (snapshotData ?? []) as { day: string; score: number }[],
+    today,
+    readiness.score,
+  );
+
   const daysUntilExam = profile?.examDate ? dayDiff(today, profile.examDate) : null;
   const srsDueTotal = [...dueByObjective.values()].reduce((s, n) => s + n, 0);
   const coachInput = {
@@ -384,10 +419,32 @@ export async function getLearningOverview(): Promise<LearningOverview> {
     gateIncludesDraft: gate.includeDraft,
     path,
     readiness,
+    readinessSnapshots,
+    todayDate: today,
+    examDate: profile?.examDate ?? null,
     today: planTodaySession(coachInput),
     quick: composeQuickSession(coachInput),
     week: planWeek(coachInput),
   };
+}
+
+/**
+ * Merge today's just-computed readiness point into the persisted snapshot rows
+ * (audit C2e): the fire-and-forget upsert may not have landed yet on THIS render,
+ * so the chart would otherwise miss the current day. Pure so it can be unit-tested
+ * alongside the upsert shape. Ascending by day; today's live score wins on a tie.
+ */
+function mergeTodaySnapshot(
+  rows: { day: string; score: number }[],
+  today: string,
+  todayScore: number,
+): ReadinessSnapshot[] {
+  const byDay = new Map<string, number>();
+  for (const r of rows) byDay.set(r.day, r.score);
+  byDay.set(today, Math.max(0, Math.min(100, Math.round(todayScore))));
+  return [...byDay.entries()]
+    .sort((a, b) => a[0].localeCompare(b[0]))
+    .map(([day, score]) => ({ date: day, score }));
 }
 
 // ---- Shared loaders for the exam routes (full trusted Questions) ----

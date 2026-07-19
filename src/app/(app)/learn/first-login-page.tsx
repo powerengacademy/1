@@ -23,6 +23,8 @@ interface FirstLoginPageProps {
   estMinutes: number;
   sections: LearningPath['sections'];
   solidCount: number;
+  /** Objectives at/above the 65 pass line (the ring's "holes closed" legend). */
+  aboveLineCount: number;
   gateIncludesDraft: boolean;
 }
 
@@ -55,6 +57,7 @@ export function FirstLoginPage({
   estMinutes,
   sections,
   solidCount,
+  aboveLineCount,
   gateIncludesDraft,
 }: FirstLoginPageProps) {
   const reduced = useReducedMotionSafe();
@@ -103,6 +106,8 @@ export function FirstLoginPage({
                   ready={readinessReady}
                   size={180}
                   showClimbLine
+                  aboveLine={aboveLineCount}
+                  totalObjectives={objectiveCount}
                 />
               </motion.div>
             </div>
@@ -198,6 +203,8 @@ export function FirstLoginPage({
                   ready={readinessReady}
                   size={220}
                   showClimbLine
+                  aboveLine={aboveLineCount}
+                  totalObjectives={objectiveCount}
                 />
               </div>
 

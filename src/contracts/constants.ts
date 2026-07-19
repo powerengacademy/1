@@ -89,16 +89,31 @@ export const PAPERS_BY_CLASS: Partial<Record<ClassLevel, readonly PaperCode[]>> 
   '3rd': ['3A1', '3A2', '3B1', '3B2'],
 };
 
-/** Mastery is a 0-100 score. Gauge zones mirror prototype gauge(): >=80 good, >=45 mid. */
+/**
+ * Mastery is a 0-100 score. ONE set of decision lines everywhere (audit C3c):
+ *   weak  < 65  (the SOPEEC PASS_MARK line — a readiness "hole")
+ *   solid >= 80 (advance / mastered)
+ * MID is the amber↔green gauge transition — it MUST be the same 65 line the
+ * bands (modules/learning/bands READINESS_TARGET) and the course-map %-colours
+ * (MasteryPct: <=65 red, 65-80 amber, >=80 green) draw, so a 55% topic reads
+ * amber on the mini-gauge AND red on the map is impossible. (Was 45 — that made
+ * a below-pass topic show a "mid/amber" tone the map painted red.)
+ */
 export const MASTERY_MIN = 0;
 export const MASTERY_MAX = 100;
-export const MASTERY_THRESHOLD = { GOOD: 80, MID: 45 } as const;
+export const MASTERY_THRESHOLD = { GOOD: 80, MID: 65 } as const;
 
 /** Average topic mastery at/above this means "exam ready" (§6 flow engine). */
 export const EXAM_READY_MASTERY = 80;
 
-/** A topic is "weak" below this — drilled first when an exam looms (§6). */
-export const WEAK_TOPIC_MASTERY = 50;
+/**
+ * The ONE "weak" line (audit C3c): a topic below this is a readiness "hole" and
+ * is drilled first when an exam looms (§6). Standardized on the SOPEEC pass mark
+ * (PASS_MARK * 100 = 65), so it agrees with the bands (READINESS_TARGET) and the
+ * course-map %-colours. This replaces the old WEAK_TOPIC_MASTERY=50, which called
+ * a 55% topic "not weak" while the map painted it red.
+ */
+export const WEAK_MASTERY = PASS_MARK * 100;
 
 /**
  * Embedding vector dimension for pgvector kb_chunks.embedding. MUST match the

@@ -89,15 +89,13 @@ describe('summarizeMastery', () => {
     );
     const s = summarizeMastery(joined);
     expect(s.masteredCount).toBe(2); // 85, 80
-    expect(s.weakCount).toBe(1); // 49 < 50
-    expect(s.examReady).toBe(false); // avg = 71.3
+    expect(s.weakCount).toBe(1); // 49 < 65 (the unified pass line)
   });
 
-  it('reports exam-ready when the all-topic average clears the bar', () => {
+  it('computes the all-topic average and clears next-unmastered when all are solid', () => {
     const joined = joinTopicMastery([topic(T1, 'A'), topic(T2, 'B')], [mastery(T1, 90), mastery(T2, 80)]);
     const s = summarizeMastery(joined);
     expect(s.averageMastery).toBe(85);
-    expect(s.examReady).toBe(true);
     expect(s.nextUnmasteredTopic).toBeNull(); // both mastered
   });
 
@@ -107,7 +105,6 @@ describe('summarizeMastery', () => {
     expect(s.practicedAverage).toBe(0);
     expect(s.weakestTopic).toBeNull();
     expect(s.nextUnmasteredTopic).toBeNull();
-    expect(s.examReady).toBe(false);
   });
 
   it('breaks weakest-topic ties deterministically by title', () => {

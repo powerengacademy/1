@@ -1,5 +1,5 @@
 import type { Mastery, Topic, TopicRef } from '@/contracts';
-import { clampMastery, masteryTone, EXAM_READY_MASTERY, WEAK_TOPIC_MASTERY } from '@/contracts';
+import { clampMastery, masteryTone, EXAM_READY_MASTERY, WEAK_MASTERY } from '@/contracts';
 
 /**
  * Mastery aggregation for the dashboard (CLAUDE.md §5.7, §6).
@@ -31,8 +31,7 @@ export interface MasterySummary {
   topicCount: number;
   practicedCount: number;
   masteredCount: number; // score >= EXAM_READY_MASTERY
-  weakCount: number; // score < WEAK_TOPIC_MASTERY
-  examReady: boolean; // averageMastery >= EXAM_READY_MASTERY
+  weakCount: number; // score < WEAK_MASTERY (the 65 pass line)
   topics: TopicMastery[];
   weakestTopic: TopicRef | null;
   nextUnmasteredTopic: TopicRef | null;
@@ -73,7 +72,7 @@ export function summarizeMastery(joined: TopicMastery[]): MasterySummary {
   const practicedAverage = practicedCount > 0 ? round(practicedScore / practicedCount) : 0;
 
   const masteredCount = joined.filter((t) => t.score >= EXAM_READY_MASTERY).length;
-  const weakCount = joined.filter((t) => t.score < WEAK_TOPIC_MASTERY).length;
+  const weakCount = joined.filter((t) => t.score < WEAK_MASTERY).length;
 
   // Weakest topic: lowest score; ties broken by title for determinism.
   let weakest: TopicMastery | null = null;
@@ -106,7 +105,6 @@ export function summarizeMastery(joined: TopicMastery[]): MasterySummary {
     practicedCount,
     masteredCount,
     weakCount,
-    examReady: averageMastery >= EXAM_READY_MASTERY,
     topics: joined,
     weakestTopic: toRef(weakest),
     nextUnmasteredTopic: toRef(nextUnmastered),

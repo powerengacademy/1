@@ -1,11 +1,15 @@
 /**
  * @module modules/dashboard (Agent E)
- * Mastery dashboard, learning analytics, streaks, study plan, and the flow engine
- * ("next best action", CLAUDE.md §6). Pure logic is unit-tested; the server data
- * boundary builds `LearnerState` from typed RLS queries. Imports shared shapes
- * from `@/contracts` and primitives from `@/components/ui` only.
+ * Mastery dashboard, learning analytics, streaks, and study-plan pacing. Pure
+ * logic is unit-tested; the server data boundary builds `LearnerState` from typed
+ * RLS queries. Imports shared shapes from `@/contracts` and primitives from
+ * `@/components/ui` only.
+ *
+ * The old dashboard "next best action" resolver (resolver.ts) was DELETED (audit
+ * C3b) — it was computed but never rendered, and its avg>=80 branch would have
+ * contradicted the canonical readiness. The LIVE flow lives in
+ * modules/learning/coach.ts (planTodaySession) + control-band.ts.
  */
-export { resolveNextAction, isExamSoon, EXAM_SOON_DAYS } from './resolver';
 export {
   joinTopicMastery,
   summarizeMastery,

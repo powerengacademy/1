@@ -23,32 +23,33 @@ export function targetDifficulty(masteryScore: number): number {
 export interface SelectQuestionInput {
   /** The candidate pool (already access-/topic-filtered by the caller). */
   questions: PublicQuestion[];
-  /** Current mastery for the active topic, 0-100. */
+  /** Current mastery for the active topic, 0-100 — the ZPD/fallback score. */
   masteryScore: number;
   /** Ids the learner has already seen this session (avoid immediate repeats). */
   seenIds?: ReadonlySet<string> | string[];
+  /**
+   * Per-topic mastery (topicId -> 0-100) for turn-to-turn WEAK-FIRST selection
+   * (audit C2a). When provided, the selector first steers to the weakest TOUCHED
+   * topic present in the candidate pool, THEN ZPD-matches difficulty within it —
+   * so a mixed-topic pool feels adaptive every turn, not just in aggregate.
+   * Omit for the old pure-ZPD behaviour (single-topic drills don't need it).
+   */
+  masteryByTopic?: Record<string, number>;
 }
 
-/**
- * Pick the next question whose difficulty best matches the learner's ZPD.
- * Prefers unseen questions; if all have been seen, falls back to the full pool
- * (endless practice never dead-ends). Returns null only for an empty pool.
- */
-export function selectNextQuestion({
-  questions,
-  masteryScore,
-  seenIds,
-}: SelectQuestionInput): PublicQuestion | null {
-  if (questions.length === 0) return null;
-
-  const seen =
-    seenIds instanceof Set ? seenIds : new Set<string>(seenIds ?? []);
+/** Pick the unseen-preferred candidate pool (endless practice never dead-ends). */
+function candidatePool(
+  questions: PublicQuestion[],
+  seenIds?: ReadonlySet<string> | string[],
+): PublicQuestion[] {
+  const seen = seenIds instanceof Set ? seenIds : new Set<string>(seenIds ?? []);
   const unseen = questions.filter((q) => !seen.has(q.id));
-  const pool = unseen.length > 0 ? unseen : questions;
+  return unseen.length > 0 ? unseen : questions;
+}
 
+/** The ZPD-closest question in a pool to `masteryScore`; id tie-break for determinism. */
+function closestToZpd(pool: PublicQuestion[], masteryScore: number): PublicQuestion {
   const target = targetDifficulty(masteryScore);
-
-  // Closest difficulty to target; deterministic tie-break by id for stability.
   return pool.reduce((best, candidate) => {
     const bestGap = Math.abs(best.difficultyValue - target);
     const candGap = Math.abs(candidate.difficultyValue - target);
@@ -56,6 +57,65 @@ export function selectNextQuestion({
     if (candGap === bestGap && candidate.id < best.id) return candidate;
     return best;
   });
+}
+
+/**
+ * The weakest TOUCHED topic represented in the pool (audit C2a): among topics the
+ * learner has a mastery reading for AND that have a candidate question here, the
+ * lowest score. Ties break by topicId for determinism. Returns null when no pooled
+ * topic has been touched (fall back to global ZPD then). "Touched" = present in
+ * the mastery map — an untouched topic has no reading to call weak.
+ */
+function weakestTouchedTopic(
+  pool: PublicQuestion[],
+  masteryByTopic: Record<string, number>,
+): string | null {
+  let weakestId: string | null = null;
+  let weakestScore = Infinity;
+  for (const q of pool) {
+    const score = masteryByTopic[q.topicId];
+    if (score === undefined) continue; // untouched — no reading to rank
+    if (
+      score < weakestScore ||
+      (score === weakestScore && (weakestId === null || q.topicId < weakestId))
+    ) {
+      weakestScore = score;
+      weakestId = q.topicId;
+    }
+  }
+  return weakestId;
+}
+
+/**
+ * Pick the next question. Two modes:
+ *  - WEAK-FIRST (masteryByTopic given): steer to the weakest touched topic in the
+ *    pool, then ZPD-match difficulty within that topic using ITS mastery (audit
+ *    C2a). Untouched-only / single-topic pools fall through to pure ZPD.
+ *  - PURE ZPD (no map): closest difficulty to the learner's ZPD across the pool.
+ * Prefers unseen questions; falls back to the full pool when all seen. Null only
+ * for an empty pool.
+ */
+export function selectNextQuestion({
+  questions,
+  masteryScore,
+  seenIds,
+  masteryByTopic,
+}: SelectQuestionInput): PublicQuestion | null {
+  if (questions.length === 0) return null;
+
+  const pool = candidatePool(questions, seenIds);
+
+  if (masteryByTopic) {
+    const weakId = weakestTouchedTopic(pool, masteryByTopic);
+    if (weakId !== null) {
+      const topicPool = pool.filter((q) => q.topicId === weakId);
+      // ZPD within the weakest topic, using that topic's own mastery reading.
+      return closestToZpd(topicPool, masteryByTopic[weakId] ?? masteryScore);
+    }
+    // No touched topic in the pool — pure ZPD on the whole pool.
+  }
+
+  return closestToZpd(pool, masteryScore);
 }
 
 /**

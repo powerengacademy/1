@@ -5,6 +5,7 @@ import { Badge, Button, Card, Eyebrow, ProgressBar, Stat } from '@/components/ui
 import { getLearningOverview } from '@/modules/learning/data';
 import { getProfile } from '@/modules/auth';
 import { ReadinessRing } from '@/components/learning/readiness-ring';
+import { ReadinessTrajectory } from '@/modules/learning/components/readiness-trajectory';
 import { CourseMap } from '@/modules/learning/components/course-map';
 import { SessionPlanCard } from '@/components/learning/SessionPlanCard';
 import { ReturnGreeting } from '@/components/dashboard/ReturnGreeting';
@@ -39,6 +40,7 @@ export default async function LearnPage({
     getCurrentStreak(),
   ]);
   const { path, readiness, today, quick, week, course, gateIncludesDraft } = overview;
+  const { readinessSnapshots, todayDate, examDate } = overview;
 
   // Stripe Checkout success returns HERE (the first-lesson moment), not to
   // account settings — a buyer's next screen must be the thing they bought.
@@ -132,6 +134,7 @@ export default async function LearnPage({
         estMinutes={today.estMinutes > 0 ? today.estMinutes : 8}
         sections={path.sections}
         solidCount={path.solidObjectives}
+        aboveLineCount={readiness.totalObjectives - readiness.whatsLeft.length}
         gateIncludesDraft={gateIncludesDraft}
       />
       </>
@@ -186,8 +189,28 @@ export default async function LearnPage({
             <div className="flex flex-col gap-4 rounded-2xl border border-border bg-surface-1 p-6 shadow-lg">
               <Eyebrow>Readiness</Eyebrow>
               <div className="flex justify-center">
-                <ReadinessRing score={readiness.score} ready={readiness.ready} size={200} />
+                <ReadinessRing
+                  score={readiness.score}
+                  ready={readiness.ready}
+                  size={200}
+                  // "Above the line" = objectives at/above the 65 pass line =
+                  // total minus the remaining holes (whatsLeft). This is the
+                  // honest goal-gradient count that moves every session.
+                  aboveLine={readiness.totalObjectives - readiness.whatsLeft.length}
+                  totalObjectives={readiness.totalObjectives}
+                />
               </div>
+
+              {/* Readiness trajectory — the climb over time (audit C2e). Draws
+                  once a couple of daily snapshots exist; shows its own quiet
+                  "charting after your first few sessions" line before that. */}
+              <ReadinessTrajectory
+                snapshots={readinessSnapshots}
+                currentScore={readiness.score}
+                examDate={examDate}
+                today={todayDate}
+              />
+
               <div className="flex flex-col gap-4 border-t border-border pt-4">
                 <div className="flex flex-col gap-3">
                   <div className="flex flex-wrap gap-4">

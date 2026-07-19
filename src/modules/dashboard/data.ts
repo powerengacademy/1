@@ -1,7 +1,7 @@
 import { createClient, getCachedUser } from '@/lib/supabase/server';
 import { isSupabaseConfigured } from '@/lib/env';
 import { dayDiff, resolveUserTimeZone, todayInTimeZone } from '@/lib/dates';
-import type { ClassLevel, LearnerState, NextAction, Profile, StudyDay } from '@/contracts';
+import type { ClassLevel, LearnerState, Profile, StudyDay } from '@/contracts';
 import { CLASS_LEVELS } from '@/contracts';
 import { reportServerError } from '@/lib/monitoring/report';
 import { getProfile } from '@/modules/auth';
@@ -17,7 +17,6 @@ import { mapMastery, mapStudyDay, mapTopic } from './mappers';
 import { joinTopicMastery, summarizeMastery, weakestFirst, type TopicMastery } from './mastery';
 import { computeStreak, type StreakInfo } from './streak';
 import { buildStudyPlan, type StudyPlan } from './study-plan';
-import { resolveNextAction } from './resolver';
 
 /**
  * Server data boundary for the dashboard. Reads the learner's typed rows under
@@ -34,7 +33,6 @@ export interface DashboardData {
   /** null when unauthenticated / Supabase unconfigured — page shows the new-user CTA. */
   profile: Profile | null;
   learnerState: LearnerState;
-  nextAction: NextAction;
   streak: StreakInfo;
   studyPlan: StudyPlan;
   /** Per-topic mastery for the gauge wall, in syllabus order. */
@@ -111,9 +109,8 @@ function emptyDashboard(
   return {
     profile,
     learnerState,
-    nextAction: resolveNextAction(learnerState),
     streak: { current: 0, longest: 0, studiedToday: false },
-    studyPlan: buildStudyPlan(0, 0, profile?.examDate ?? null, today),
+    studyPlan: buildStudyPlan(0, profile?.examDate ?? null, today),
     topics: [],
     weakAreas: [],
     masteredCount: 0,
@@ -264,7 +261,6 @@ async function loadLiveDashboard(userId: string): Promise<DashboardData> {
   };
 
   const studyPlan = buildStudyPlan(
-    summary.averageMastery,
     topics.length - summary.masteredCount,
     profile?.examDate ?? null,
     today,
@@ -273,7 +269,6 @@ async function loadLiveDashboard(userId: string): Promise<DashboardData> {
   return {
     profile,
     learnerState,
-    nextAction: resolveNextAction(learnerState),
     streak,
     studyPlan,
     topics: joined,

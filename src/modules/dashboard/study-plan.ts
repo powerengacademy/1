@@ -1,11 +1,16 @@
-import { EXAM_READY_MASTERY } from '@/contracts';
 import { dayDiff } from './streak';
 
 /**
  * Study plan + exam countdown (CLAUDE.md §5.2 "path to exam-ready", §6
- * goal-gradient). Pure functions: given the exam date, current mastery, and the
- * remaining work, produce the countdown and a realistic daily target so the
- * dashboard can show "X% to exam-ready" and "~N topics/day to stay on track".
+ * goal-gradient). Pure functions: given the exam date and the remaining work,
+ * produce the countdown and a realistic daily target ("~N topics/day to stay on
+ * track").
+ *
+ * READINESS IS NOT COMPUTED HERE (audit C3a). The old `readinessPercent` /
+ * `examReady` fields were a SECOND, divergent readiness engine (a flat
+ * averageMastery / EXAM_READY_MASTERY) that could contradict the canonical
+ * `computeReadiness` shown everywhere on screen. They are gone; every surface
+ * reads `overview.readiness`. This module now owns ONLY the countdown + pacing.
  */
 
 export interface ExamCountdown {
@@ -18,13 +23,10 @@ export interface ExamCountdown {
 }
 
 export interface StudyPlan {
-  /** 0-100 progress toward the exam-ready bar (averageMastery / EXAM_READY_MASTERY). */
-  readinessPercent: number;
-  examReady: boolean;
   /** Topics still below the exam-ready threshold. */
   topicsRemaining: number;
   countdown: ExamCountdown;
-  /** Suggested topics to bring to mastery per day to be ready in time (null if no exam / already ready). */
+  /** Suggested topics to bring to mastery per day to be ready in time (null if no exam / nothing left). */
   topicsPerDay: number | null;
   /** A short, encouraging plan line for the dashboard. */
   message: string;
@@ -49,8 +51,8 @@ export function computeCountdown(examDate: string | null, today: string): ExamCo
 /**
  * The encouraging plan line, derived from the (canonical) exam-ready state and
  * the pacing inputs. Exported so the StudyPlanCard can render a message that
- * matches the ONE readiness number shown across the app (computeReadiness),
- * rather than a second, divergent avg-mastery judgment.
+ * matches the ONE readiness number shown across the app (computeReadiness) — the
+ * caller passes the canonical `examReady`, never a second avg-mastery judgment.
  */
 export function studyPlanMessage(
   examReady: boolean,
@@ -80,37 +82,35 @@ export function studyPlanMessage(
 }
 
 /**
- * Build the study plan from aggregates.
- * @param averageMastery 0-100 across all topics
+ * Build the study plan from aggregates. Readiness/exam-ready is intentionally
+ * NOT decided here (audit C3a) — it lives in computeReadiness. This produces the
+ * countdown + daily pacing only; "nothing left to master" (topicsRemaining === 0)
+ * stands in for "no daily target needed".
  * @param topicsRemaining topics still below exam-ready
  * @param examDate YYYY-MM-DD or null
  * @param today YYYY-MM-DD
  */
 export function buildStudyPlan(
-  averageMastery: number,
   topicsRemaining: number,
   examDate: string | null,
   today: string,
 ): StudyPlan {
-  const readinessPercent = Math.max(
-    0,
-    Math.min(100, Math.round((averageMastery / EXAM_READY_MASTERY) * 100)),
-  );
-  const examReady = averageMastery >= EXAM_READY_MASTERY;
   const countdown = computeCountdown(examDate, today);
+  const nothingLeft = topicsRemaining <= 0;
 
   const topicsPerDay =
-    !examReady &&
+    !nothingLeft &&
     countdown.daysUntilExam !== null &&
-    countdown.daysUntilExam > 0 &&
-    topicsRemaining > 0
+    countdown.daysUntilExam > 0
       ? Math.ceil(topicsRemaining / countdown.daysUntilExam)
       : null;
-  const message = studyPlanMessage(examReady, countdown, topicsPerDay, topicsRemaining);
+  // The message's "exam-ready" framing is a pacing helper only; the canonical
+  // exam-ready state is supplied by the caller (computeReadiness) when a card
+  // renders. Here we pass `nothingLeft` as the pacing proxy so a fully-mastered
+  // path still reads encouragingly.
+  const message = studyPlanMessage(nothingLeft, countdown, topicsPerDay, topicsRemaining);
 
   return {
-    readinessPercent,
-    examReady,
     topicsRemaining,
     countdown,
     topicsPerDay,

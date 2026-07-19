@@ -96,10 +96,6 @@ export {
 export { SuggestionChip, ChipRow, type SuggestionChipProps } from './chip';
 export { Breadcrumb, type BreadcrumbProps, type BreadcrumbItem } from './breadcrumb';
 export { ChatBubble, TypingIndicator, type ChatBubbleProps } from './chat';
-export {
-  NextBestActionButton,
-  type NextBestActionButtonProps,
-} from './next-best-action-button';
 export { SectionHeading, type SectionHeadingProps } from './section-heading';
 export { Container, type ContainerProps } from './container';
 

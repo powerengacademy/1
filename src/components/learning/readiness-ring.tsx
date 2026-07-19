@@ -18,6 +18,14 @@ export interface ReadinessRingProps {
    * beneath the caption.
    */
   showClimbLine?: boolean;
+  /**
+   * The honest "holes closed" legend (audit C2c): objectives at/above the 65
+   * pass line, out of the total. This is THE count that moves every session —
+   * the concrete goal-gradient beside the ring's mood. Omit (both null/undefined)
+   * to hide the legend (e.g. when no objectives exist yet).
+   */
+  aboveLine?: number;
+  totalObjectives?: number;
 }
 
 function buildCaption(score: number, ready: boolean): string {
@@ -45,8 +53,15 @@ export function ReadinessRing({
   ready,
   size = 180,
   showClimbLine = false,
+  aboveLine,
+  totalObjectives,
 }: ReadinessRingProps) {
   const caption = buildCaption(score, ready);
+  // The legend only makes sense once there are objectives to count.
+  const showLegend =
+    typeof aboveLine === 'number' &&
+    typeof totalObjectives === 'number' &&
+    totalObjectives > 0;
 
   return (
     <div className="flex flex-col items-center gap-2">
@@ -56,6 +71,18 @@ export function ReadinessRing({
         size={size}
         label="Readiness"
       />
+
+      {/* Holes-closed legend — the concrete count that moves every session, kept
+          quiet in the design-system muted style. The ring is the mood; this is
+          the goal-gradient. */}
+      {showLegend && (
+        <p className="font-mono text-label uppercase tracking-label text-text-muted text-center">
+          <span className="tabular-nums font-semibold text-text-secondary">
+            {aboveLine} of {totalObjectives}
+          </span>{' '}
+          objectives above the line
+        </p>
+      )}
 
       <p
         className="text-body text-center text-text-secondary"

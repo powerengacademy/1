@@ -127,7 +127,14 @@ export function PracticeRunner({
     explanation: string | null;
   } | null>(null);
   const [current, setCurrent] = React.useState<PublicQuestion | null>(() =>
-    selectNextQuestion({ questions, masteryScore: startMastery, seenIds: [] }),
+    selectNextQuestion({
+      questions,
+      masteryScore: startMastery,
+      seenIds: [],
+      // Weak-first turn-to-turn steering (audit C2a): a mixed-topic pool serves
+      // the weakest touched objective first, then ZPD-matches within it.
+      masteryByTopic: initialMasteryByTopic,
+    }),
   );
   // SESSION CONTAINER (loop-closure): practice is no longer bottomless — every
   // `setSize` graded answers, the loop pauses. A plan-entered drill gets a full
@@ -245,7 +252,17 @@ export function PracticeRunner({
       nextSeen = [current.id];
     }
     setSeenIds(nextSeen);
-    setCurrent(selectNextQuestion({ questions, masteryScore: currentMastery, seenIds: nextSeen }));
+    setCurrent(
+      selectNextQuestion({
+        questions,
+        masteryScore: currentMastery,
+        seenIds: nextSeen,
+        // Live per-topic readings: after each graded answer the map is updated,
+        // so the next question steers to the (now possibly different) weakest
+        // touched objective in the pool before ZPD-matching within it (C2a).
+        masteryByTopic,
+      }),
+    );
     setSelected(null);
     setRevealed(false);
     setGraded(null);

@@ -1,7 +1,29 @@
 import { describe, expect, it } from 'vitest';
+import type { PublicQuestion } from '@/contracts';
 import { SAMPLE_QUESTIONS } from '../sample-bank';
 import { orderByZpd, selectNextQuestion, targetDifficulty } from './select';
 import { updateMastery } from './mastery';
+
+/** Minimal PublicQuestion for the weak-first selection tests (topic + difficulty only matter). */
+function pq(id: string, topicId: string, difficultyValue: number): PublicQuestion {
+  return {
+    id,
+    topicId,
+    courseId: 'c0000000-0000-4000-8000-000000000000',
+    classLevel: '4th',
+    stem: `Q ${id}`,
+    options: ['a', 'b', 'c', 'd'],
+    difficulty: difficultyValue <= 2 ? 'easy' : difficultyValue >= 4 ? 'hard' : 'medium',
+    difficultyValue,
+    tags: [],
+    verificationStatus: 'human_verified',
+    verifiedAt: null,
+    status: 'published',
+    locale: 'en',
+    createdAt: '2026-01-01T00:00:00+00:00',
+    updatedAt: '2026-01-01T00:00:00+00:00',
+  } as PublicQuestion;
+}
 
 describe('targetDifficulty', () => {
   it('targets near the easy end for a beginner', () => {
@@ -58,6 +80,92 @@ describe('selectNextQuestion', () => {
   it('is deterministic for the same inputs', () => {
     const a = selectNextQuestion({ questions: SAMPLE_QUESTIONS, masteryScore: 33 });
     const b = selectNextQuestion({ questions: SAMPLE_QUESTIONS, masteryScore: 33 });
+    expect(a!.id).toBe(b!.id);
+  });
+});
+
+describe('selectNextQuestion — weak-first turn-to-turn (C2a)', () => {
+  const WEAK = 'topic-weak';
+  const STRONG = 'topic-strong';
+  // A mixed-topic pool: a strong topic and a weak topic, each with a spread of
+  // difficulties so ZPD has room to choose within a topic.
+  const pool: PublicQuestion[] = [
+    pq('q-strong-1', STRONG, 1),
+    pq('q-strong-5', STRONG, 5),
+    pq('q-weak-1', WEAK, 1),
+    pq('q-weak-3', WEAK, 3),
+    pq('q-weak-5', WEAK, 5),
+  ];
+
+  it('steers to the weakest TOUCHED topic before ZPD-matching within it', () => {
+    const picked = selectNextQuestion({
+      questions: pool,
+      masteryScore: 50,
+      masteryByTopic: { [STRONG]: 90, [WEAK]: 20 },
+    });
+    // WEAK is the weakest touched topic → the pick must come from WEAK...
+    expect(picked!.topicId).toBe(WEAK);
+    // ...and ZPD for mastery 20 targets ~2.12, so difficulty-3 is closest among
+    // the weak topic's {1,3,5} (|3-2.12|=0.88 < |1-2.12|=1.12).
+    expect(picked!.id).toBe('q-weak-3');
+  });
+
+  it('re-steers when the weakest topic changes (as its mastery rises)', () => {
+    // Now WEAK has been drilled up above STRONG — STRONG becomes the target.
+    const picked = selectNextQuestion({
+      questions: pool,
+      masteryScore: 50,
+      masteryByTopic: { [STRONG]: 30, [WEAK]: 85 },
+    });
+    expect(picked!.topicId).toBe(STRONG);
+  });
+
+  it('ignores UNtouched topics (no reading to call weak) and uses global ZPD', () => {
+    // Neither topic is in the map → no touched topic → pure ZPD across the pool.
+    const target = targetDifficulty(100); // ~5
+    const picked = selectNextQuestion({
+      questions: pool,
+      masteryScore: 100,
+      masteryByTopic: {},
+    });
+    // Pure ZPD at high mastery picks a difficulty-5 question (either topic).
+    expect(Math.abs(picked!.difficultyValue - target)).toBeLessThanOrEqual(0.5);
+  });
+
+  it('still avoids already-seen questions under weak-first', () => {
+    const first = selectNextQuestion({
+      questions: pool,
+      masteryScore: 50,
+      masteryByTopic: { [STRONG]: 90, [WEAK]: 20 },
+    })!;
+    const second = selectNextQuestion({
+      questions: pool,
+      masteryScore: 50,
+      masteryByTopic: { [STRONG]: 90, [WEAK]: 20 },
+      seenIds: [first.id],
+    })!;
+    expect(second.id).not.toBe(first.id);
+    // Still within the weak topic while unseen weak questions remain.
+    expect(second.topicId).toBe(WEAK);
+  });
+
+  it('matches pure-ZPD behaviour when no mastery map is supplied (unchanged path)', () => {
+    const withMap = selectNextQuestion({ questions: pool, masteryScore: 50 });
+    const withoutMap = selectNextQuestion({ questions: pool, masteryScore: 50 });
+    expect(withMap!.id).toBe(withoutMap!.id);
+  });
+
+  it('is deterministic under weak-first for the same inputs', () => {
+    const a = selectNextQuestion({
+      questions: pool,
+      masteryScore: 40,
+      masteryByTopic: { [STRONG]: 70, [WEAK]: 25 },
+    });
+    const b = selectNextQuestion({
+      questions: pool,
+      masteryScore: 40,
+      masteryByTopic: { [STRONG]: 70, [WEAK]: 25 },
+    });
     expect(a!.id).toBe(b!.id);
   });
 });

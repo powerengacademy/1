@@ -4,9 +4,13 @@ import { DateOnly, Uuid } from './entities';
 
 /**
  * Flow engine contract (CLAUDE.md §6) — the core differentiator. Given a learner's
- * state, resolve the single "next best action" and where to route. The dashboard's
- * primary button is always the result. Implemented by module E; consumed by the
- * NextBestActionButton (module A) and the dashboard.
+ * state, resolve the single "next best action" and where to route.
+ *
+ * NOTE (audit C3b, 2026-07-18): the DASHBOARD resolver that consumed these
+ * (dashboard/resolver.ts + the NextBestActionButton shell) was deleted — it was
+ * computed but never rendered and could contradict the canonical readiness. These
+ * shapes remain as the stable contract; the LIVE next-action flow is
+ * modules/learning/coach.ts (planTodaySession) + control-band.ts.
  */
 
 /** A weak/next topic reference surfaced to the flow engine. */

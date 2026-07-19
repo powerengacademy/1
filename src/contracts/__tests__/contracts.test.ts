@@ -20,11 +20,14 @@ describe('domain constants', () => {
 });
 
 describe('masteryTone', () => {
-  it('maps scores to gauge zones (matches prototype thresholds)', () => {
+  it('maps scores to gauge zones (unified on the 65 pass line, audit C3c)', () => {
+    // GOOD >= 80 (solid), MID >= 65 (above the pass line, amber→green), <65 low.
     expect(masteryTone(85)).toBe('good');
     expect(masteryTone(80)).toBe('good');
-    expect(masteryTone(60)).toBe('mid');
-    expect(masteryTone(45)).toBe('mid');
+    expect(masteryTone(70)).toBe('mid'); // above the 65 line but not yet solid
+    expect(masteryTone(65)).toBe('mid'); // exactly on the pass line
+    expect(masteryTone(64)).toBe('low'); // below the pass line = a hole
+    expect(masteryTone(45)).toBe('low'); // was 'mid' under the old 45 line
     expect(masteryTone(20)).toBe('low');
     expect(masteryTone(0)).toBe('empty');
   });

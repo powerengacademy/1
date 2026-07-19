@@ -1,6 +1,5 @@
 import { describe, it, expect } from 'vitest';
 import { climbFraming } from '../climb';
-import { EXAM_READY_MASTERY } from '@/contracts';
 
 describe('climbFraming — climb-not-cliff progress framing', () => {
   it('a fresh learner (nothing practiced) is reassured, not crushed', () => {
@@ -27,16 +26,24 @@ describe('climbFraming — climb-not-cliff progress framing', () => {
     expect(f.headline).toMatch(/62% of the way/i);
   });
 
-  it('exam-ready average reaches the summit and has no further milestone', () => {
+  it('every objective mastered reaches the summit and has no further milestone', () => {
+    // Summit fires on FULL mastery only (audit C3a: no divergent avg>=80 branch).
     const f = climbFraming({
       total: 100,
       mastered: 100,
       practiced: 100,
-      averageMastery: EXAM_READY_MASTERY,
+      averageMastery: 100,
     });
     expect(f.tone).toBe('ready');
     expect(f.headline).toMatch(/summit/i);
     expect(f.nextMilestone).toBeNull();
+  });
+
+  it('a high average WITHOUT full mastery is NOT summit (no second readiness engine)', () => {
+    // 90/100 mastered, avg 85 — the old code called this "ready" via avg>=80.
+    // Now it is still "closing", because the summit is a gate, not an average.
+    const f = climbFraming({ total: 100, mastered: 90, practiced: 100, averageMastery: 85 });
+    expect(f.tone).not.toBe('ready');
   });
 
   it('the distribution always partitions the total', () => {

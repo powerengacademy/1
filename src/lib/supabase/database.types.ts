@@ -1278,6 +1278,41 @@ export type Database = {
           },
         ];
       };
+      readiness_snapshots: {
+        // Hand-added for migration 0040 (audit C2e). NOTE: this file has drifted
+        // from a clean `supabase gen types` run for a while; regenerate when the
+        // toolchain is wired. Until then this block mirrors the migration exactly.
+        Row: {
+          user_id: string;
+          day: string;
+          score: number;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          user_id: string;
+          day: string;
+          score: number;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          user_id?: string;
+          day?: string;
+          score?: number;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "readiness_snapshots_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       referrals: {
         Row: {
           id: string;
