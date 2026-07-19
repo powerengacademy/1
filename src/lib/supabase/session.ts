@@ -86,3 +86,37 @@ export function isExpired(session: DecodedSession, now: number, skewMs = 0): boo
   if (!session.expiresAt) return false;
   return session.expiresAt - skewMs <= now;
 }
+
+/** Document navigations refresh proactively when <60s of access-token life remains. */
+export const REFRESH_SKEW_MS = 60_000;
+/**
+ * Non-document requests (client-side <Link> RSC fetches, server actions) refresh
+ * only once the token is genuinely (near-)expired. A small skew ahead of expiry
+ * absorbs client/server clock drift so the rescue fires just before the DB would
+ * reject the JWT.
+ */
+export const RESCUE_SKEW_MS = 10_000;
+
+/**
+ * Whether middleware should attempt a token refresh on THIS request.
+ *
+ * The mid-session bug this decides: the access token expires ~hourly, and a data
+ * read/write under an EXPIRED JWT is rejected by RLS outright (it does NOT fall
+ * back to anon). If we only refreshed on full document loads, a long study session
+ * that navigates via <Link> (RSC fetches) and saves via server actions sailed past
+ * expiry — every read returned null ("choose your class") and every save was lost —
+ * until a hard reload. So:
+ *  - Document navigation: refresh proactively within REFRESH_SKEW (the cheap moment).
+ *  - Otherwise: refresh ONLY once actually (near-)expired, so the rescue window is
+ *    ~RESCUE_SKEW/hour instead of every request (avoids refresh-token churn).
+ * Comfortably-fresh tokens never refresh.
+ */
+export function shouldAttemptRefresh(
+  session: DecodedSession,
+  isDocument: boolean,
+  now: number,
+): boolean {
+  if (!isExpired(session, now, REFRESH_SKEW_MS)) return false;
+  if (isDocument) return true;
+  return isExpired(session, now, RESCUE_SKEW_MS);
+}

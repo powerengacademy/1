@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { createServerClient, type SetAllCookies } from '@supabase/ssr';
 import { env, isSupabaseConfigured } from '@/lib/env';
-import { decodeSupabaseSession, isExpired } from '@/lib/supabase/session';
+import { decodeSupabaseSession, shouldAttemptRefresh } from '@/lib/supabase/session';
 import {
   getSitePublicStatus,
   expectedUnlockToken,
@@ -35,7 +35,6 @@ function isLockExempt(pathname: string): boolean {
 // account), creating the account at the END (peak investment). Every real app
 // route stays protected; only the funnel is open to anonymous visitors.
 const PROTECTED_PREFIXES = ['/dashboard', '/account', '/tutor', '/practice', '/exam', '/review', '/learn', '/academy', '/curriculum', '/bench', '/plant-floor', '/admin'];
-const REFRESH_SKEW_MS = 60_000; // refresh when <60s of access-token life remains
 
 function isProtected(pathname: string): boolean {
   return PROTECTED_PREFIXES.some((p) => pathname === p || pathname.startsWith(`${p}/`));
@@ -110,15 +109,14 @@ export async function middleware(request: NextRequest): Promise<NextResponse> {
     return response;
   }
 
-  // Valid, unexpired token => do nothing (zero auth-server calls on the hot path).
-  if (!isExpired(decoded, Date.now(), REFRESH_SKEW_MS)) return response;
-
-  // Only refresh on a real top-level document navigation. Server actions and RSC
-  // fetches must not refresh — under any client/server clock skew that would churn
-  // and rotate the refresh token concurrently (refresh_token_already_used). The
-  // data client sends the cookie token as-is, which the server validates by ITS
-  // clock, so data ops stay authenticated regardless.
-  if (request.headers.get('sec-fetch-dest') !== 'document') return response;
+  // Whether a refresh is warranted on THIS request (pure decision, unit-tested in
+  // session.ts): a document navigation refreshes proactively within REFRESH_SKEW;
+  // a client-side <Link> RSC fetch or server action refreshes ONLY once the token
+  // is actually (near-)expired — the mid-session rescue that stops an expired JWT
+  // from silently reading NOTHING ("choose your class") and losing every save.
+  const now = Date.now();
+  const isDocument = request.headers.get('sec-fetch-dest') === 'document';
+  if (!shouldAttemptRefresh(decoded, isDocument, now)) return response;
 
   // Near/at expiry: attempt a refresh, BUFFERED — apply new cookies only if the
   // refresh actually succeeds, so a transient failure can never clear the session.
@@ -145,12 +143,13 @@ export async function middleware(request: NextRequest): Promise<NextResponse> {
     pending.forEach(({ name, value, options }) => response.cookies.set(name, value, options));
     return response;
   }
-  if (isPermanentAuthError(error)) {
-    // The refresh token is irrecoverable (already-used/rotated, revoked, etc.).
-    // End the "zombie" session — a cookie that decodes as logged-in but can never
-    // be refreshed — by clearing it, so the user re-authenticates instead of being
-    // stranded with a dead token where every write fails "JWT expired". Protected
-    // pages go to /login; public pages just render as anonymous.
+  if (isPermanentAuthError(error) && isDocument) {
+    // The refresh token is irrecoverable (already-used/rotated, revoked, etc.) AND
+    // this is a document navigation, where we can cleanly redirect. End the "zombie"
+    // session — a cookie that decodes as logged-in but can never be refreshed — by
+    // clearing it, so the user re-authenticates instead of being stranded with a
+    // dead token where every write fails "JWT expired". Protected pages go to
+    // /login; public pages just render as anonymous.
     let target: NextResponse;
     if (isProtected(pathname)) {
       const loginUrl = new URL('/login', request.url);
@@ -162,7 +161,11 @@ export async function middleware(request: NextRequest): Promise<NextResponse> {
     clearAuthCookies(request, target);
     return target;
   }
-  // Transient failure (network/429): leave the existing cookie intact (never clear).
+  // Otherwise leave the existing cookie intact — NEVER clear here. This covers a
+  // transient failure (network/429) AND a non-document request whose refresh lost
+  // a rotation race (refresh_token_already_used): a concurrent request may have
+  // just minted a fresh token, so clearing would log out a live session. A truly
+  // dead session is torn down on the next DOCUMENT navigation (above).
   return response;
 }
 
