@@ -9,9 +9,11 @@ import { useReducedMotionSafe } from '@/lib/motion/use-reduced-motion-safe';
 
 /**
  * Button — the single action primitive. Clean sans, sentence case, restrained.
- * `primary` is the one VIVID INDIGO action (use sparingly — one per screen): it
- * carries the signature indigo glow (shadow-accent) AT REST so it reads as "the
- * one action that matters" on touch too, and lifts on hover. `amber` is the
+ * `primary` is the one FORGE-orange action (use sparingly — one per screen): it
+ * carries the signature forge glow (shadow-accent) AT REST so it reads as "the
+ * one action that matters" on touch too, and lifts on hover. This rest glow is the
+ * ISOLATION mechanism — the CTA wins by contrast + being the only glowing element,
+ * so keep decorative forge OFF the chrome around a primary. `amber` is the
  * amber-fill marketing decision CTA. `ghost` is the quiet hairline secondary.
  * `danger`/`destructive` are the red action. Every size meets the 44px minimum
  * hit target (Fitts's Law). Explicit focus-visible ring (WCAG AA). `asChild`

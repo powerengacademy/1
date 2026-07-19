@@ -118,9 +118,13 @@ export default function HomePage() {
           aria-hidden="true"
           className="absolute inset-0 bg-gradient-to-t from-[rgba(26,22,17,0.82)] via-transparent to-[rgba(26,22,17,0.15)]"
         />
+        {/* Atmospheric forge bloom — pulled back (0.16 -> 0.10) and kept far
+            top-RIGHT (behind the gauge), so it never competes with the primary
+            CTA's forge rest-glow bottom-LEFT. The CTA must win the fold by being
+            the single dominant forge light source (Von Restorff isolation). */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -right-40 -top-24 h-[55vh] w-[55vh] rounded-full bg-[rgba(194,65,12,0.16)] blur-[140px]"
+          className="pointer-events-none absolute -right-40 -top-24 h-[55vh] w-[55vh] rounded-full bg-[rgba(194,65,12,0.10)] blur-[140px]"
         />
         {/* Mobile texture: the fold rebuild dropped the video below sm (contrast),
             but flat iron read "weaker punch" to the judges — the static poster at
@@ -471,9 +475,11 @@ export default function HomePage() {
                 {
                   // No format prop: functions can't cross the server→client boundary;
                   // CounterRoll's default IS formatCount (en-CA separators).
+                  // Trust teal (not plain ink): these audited COUNTS are the
+                  // credibility proof, so they carry the competence cue.
                   value: <CounterRoll value={CONTENT_FACTS.questionCount} />,
                   label: 'Original questions, every answer key audited',
-                  valueClass: 'text-text',
+                  valueClass: 'text-trust-text',
                 },
                 {
                   value: 'Audited',
@@ -483,7 +489,7 @@ export default function HomePage() {
                 {
                   value: <CounterRoll value={CONTENT_FACTS.lessonCount} />,
                   label: 'Guided lessons',
-                  valueClass: 'text-text',
+                  valueClass: 'text-trust-text',
                 },
               ].map((s) => (
                 <div key={s.label} className="px-4 py-4 text-center">

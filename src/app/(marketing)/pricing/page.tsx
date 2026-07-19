@@ -157,21 +157,25 @@ export default function PricingPage() {
             of different widths plus a stray styled-differently CAD line read as
             misaligned. CAD joins the list as a fourth item with a matching icon;
             desktop keeps the single wrapping centered row. */}
+        {/* Trust badges — the icons carry the competence cue in trust teal (a
+            calm credibility signal, distinct from the forge accent and from any
+            status colour); the labels stay muted so this reads as reassurance,
+            not a repaint. */}
         <div className="mx-auto mt-10 flex w-fit flex-col items-start gap-y-2.5 text-label text-text-muted sm:w-auto sm:flex-row sm:flex-wrap sm:items-center sm:justify-center sm:gap-x-6 sm:gap-y-2">
           <span className="flex items-center gap-1.5">
-            <Lock aria-hidden className="size-4 shrink-0" /> Secure checkout via Stripe
+            <Lock aria-hidden className="size-4 shrink-0 text-trust" /> Secure checkout via Stripe
           </span>
           <span className="flex items-center gap-1.5">
-            <Check aria-hidden className="size-4 shrink-0" /> Transparent total — no hidden fees
+            <Check aria-hidden className="size-4 shrink-0 text-trust" /> Transparent total — no hidden fees
           </span>
           <span className="flex items-center gap-1.5">
-            <ShieldCheck aria-hidden className="size-4 shrink-0" /> Access until you pass — no
+            <ShieldCheck aria-hidden className="size-4 shrink-0 text-trust" /> Access until you pass — no
             monthly clock
           </span>
           {/* Stated once, globally — every price on this page is CAD, so no
               individual price needs its own currency tag. */}
           <span className="flex items-center gap-1.5">
-            <Banknote aria-hidden className="size-4 shrink-0" /> All prices in CAD
+            <Banknote aria-hidden className="size-4 shrink-0 text-trust" /> All prices in CAD
           </span>
         </div>
         {/* Audit provenance one click from the ladder — the buyer deciding on

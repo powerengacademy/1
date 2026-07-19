@@ -161,19 +161,22 @@ export default function SciencePage() {
           sub="Wrong answers in this trade have consequences, so the bank is built like plant equipment: specified, inspected, and signed off."
           className="mx-auto"
         />
-        {/* The process rail — three stations on one line (decorative). */}
+        {/* The process rail — three stations on one line (decorative). Trust teal:
+            this is the CREDIBILITY chain of custody, not a call to action, so the
+            competence cue carries it instead of the forge accent (which restraint
+            also keeps forge off a non-CTA surface). */}
         <div aria-hidden="true" className="relative mx-auto mt-10 hidden h-[3px] max-w-3xl bg-iron-700 sm:block">
-          <span className="absolute -top-[4px] left-[16.7%] h-2.5 w-2.5 -translate-x-1/2 rounded-full bg-accent" />
-          <span className="absolute -top-[4px] left-1/2 h-2.5 w-2.5 -translate-x-1/2 rounded-full bg-accent" />
-          <span className="absolute -top-[4px] left-[83.3%] h-2.5 w-2.5 -translate-x-1/2 rounded-full bg-accent" />
+          <span className="absolute -top-[4px] left-[16.7%] h-2.5 w-2.5 -translate-x-1/2 rounded-full bg-trust" />
+          <span className="absolute -top-[4px] left-1/2 h-2.5 w-2.5 -translate-x-1/2 rounded-full bg-trust" />
+          <span className="absolute -top-[4px] left-[83.3%] h-2.5 w-2.5 -translate-x-1/2 rounded-full bg-trust" />
         </div>
         {/* A chain of custody reads as a ledger — the gates rule in, in order;
-            each carries its stamp bezel. */}
+            each carries its stamp bezel (trust-teal edge = the credibility cue). */}
         <RevealGroup variant="ledger" className="mt-5 grid gap-5 sm:grid-cols-3">
           {VERIFICATION_GATES.map((gate, i) => (
             <Reveal key={gate.title} variant="ledger" className="h-full">
-              <Card padding="lg" className="flex h-full flex-col gap-3 border-t-4 border-t-accent">
-                <span className="font-mono text-label uppercase tracking-label text-accent">
+              <Card padding="lg" className="flex h-full flex-col gap-3 border-t-4 border-t-trust">
+                <span className="font-mono text-label uppercase tracking-label text-trust-text">
                   Gate 0{i + 1}
                 </span>
                 <h3 className="font-serif text-card-h3 font-semibold text-text">{gate.title}</h3>
@@ -313,7 +316,9 @@ function RigourStripCell({ label, children }: { label: string; children: React.R
       <dt className="sr-only">{label}</dt>
       <dd className="font-mono text-[11px] uppercase tracking-[0.14em] text-on-iron-muted">
         {label}{' '}
-        <span className="font-semibold normal-case tracking-normal text-on-iron">{children}</span>
+        {/* The audited COUNT carries the competence cue in trust teal (AA 6.95:1
+            on iron-800) — the credibility proof, distinct from the forge accent. */}
+        <span className="font-semibold normal-case tracking-normal text-trust-on-iron">{children}</span>
       </dd>
     </div>
   );

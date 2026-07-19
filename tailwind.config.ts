@@ -61,6 +61,17 @@ const config: Config = {
           border: 'var(--color-danger-border)',
           text: 'var(--color-danger-text)',
         },
+        // Trust (deep teal) — the competence/credibility cue for credential surfaces
+        // ONLY (pass-rate + audit counts, the guarantee, "not affiliated" transparency,
+        // verification framing). A trust accent, NOT a second brand accent or a state:
+        // `-text` for light/paper, `-on-iron` for the dark chrome ground. Both AA-verified.
+        trust: {
+          DEFAULT: 'rgb(var(--color-trust-rgb) / <alpha-value>)',
+          soft: 'var(--color-trust-soft)',
+          border: 'var(--color-trust-border)',
+          text: 'var(--color-trust-text)',
+          'on-iron': 'rgb(var(--color-trust-on-iron-rgb) / <alpha-value>)',
+        },
         // Cast-iron chrome — the "instrument housing" (Control Rail, hero bands, /exam).
         iron: {
           DEFAULT: 'rgb(var(--color-iron-rgb) / <alpha-value>)',

@@ -51,6 +51,24 @@
   --red-soft: rgba(198, 52, 42, 0.08);
   --red-line: rgba(198, 52, 42, 0.25);
 
+  /* trust — the COMPETENCE/CREDIBILITY cue (deep teal, H~183°). Blue-family colours
+     signal competence + trust (Labrecque & Milne 2012); teal is chosen over navy
+     because it stays clearly COOL/competent while harmonising with the warm forge
+     palette instead of fighting the cast-iron ink. Reserved for credential /
+     credibility surfaces (pass-rate + audit counts, the guarantee, the
+     "not affiliated" transparency line, verification framing) — a trust ACCENT,
+     never a second brand accent or a state. Deliberately far in hue from
+     success-emerald (H~152°), warning-amber (H~39°), danger-red (H~4°), and the
+     forge accent (H~17°) so it never reads as a status. Two text shades mirror the
+     rest of the system: a dark shade for LIGHT/paper grounds and a bright shade for
+     the DARK iron ground (where most trust surfaces actually live). */
+  --teal: #0d6a6e; /* base — fills / borders / UI marks. AA on light: 6.20:1 FACE,
+     5.68 desk, 5.24 WELL; white-on-teal 6.36:1 (badge fills). */
+  --teal-text: #0b5c62; /* small TEXT on light/paper — 7.53:1 FACE, 6.90 desk, 6.36 WELL. */
+  --teal-on-iron: #3fb9c2; /* text / marks on DARK iron — 7.65:1 iron, 6.95 iron-800. */
+  --teal-soft: rgba(13, 106, 110, 0.09); /* selected bg / calm fill */
+  --teal-line: rgba(13, 106, 110, 0.3); /* emphasized edge */
+
   /* legacy indigo alias names → forge (kept so any stray var(--indigo*) still resolves) */
   --indigo: var(--forge);
   --indigo-hover: var(--forge-hot);
@@ -83,6 +101,12 @@
   --color-danger: var(--red);
   --color-danger-soft: var(--red-soft);
   --color-danger-border: var(--red-line);
+  /* trust (deep teal) — competence/credibility cue for credential surfaces only. */
+  --color-trust: var(--teal);
+  --color-trust-soft: var(--teal-soft);
+  --color-trust-border: var(--teal-line);
+  --color-trust-text: var(--teal-text); /* AA small text on light/paper */
+  --color-trust-on-iron: var(--teal-on-iron); /* AA text/marks on dark iron */
   /* AA-safe TEXT on paper / on the soft fills (the zone fills are for borders + fills;
      small text needs these darker shades to clear WCAG AA 4.5:1). */
   --color-success-text: #0e6b41;
@@ -109,6 +133,8 @@
   --color-success-rgb: 21 127 78;
   --color-warning-rgb: 148 97 0;
   --color-danger-rgb: 198 52 42;
+  --color-trust-rgb: 13 106 110;
+  --color-trust-on-iron-rgb: 63 185 194;
   --color-iron-rgb: 26 22 17;
   --color-iron-800-rgb: 36 31 25;
   --color-iron-700-rgb: 51 43 34;

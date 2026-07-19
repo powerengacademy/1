@@ -92,7 +92,13 @@ export function Footer() {
           <p className="font-mono text-[12px] uppercase tracking-label text-on-iron/80">
             For SOPEEC-standardized sittings — ABSA · TSSA · Technical Safety BC · TSASK &amp; more
           </p>
-          <p className="text-[13px] text-on-iron-muted">{SITE.notAffiliatedDisclaimer}</p>
+          {/* Independence/transparency line — the trust-teal tick marks it as a
+              credibility cue (competence colour on the dark ground, AA 7.65:1),
+              never a warning. */}
+          <p className="flex items-start gap-2 text-[13px] text-on-iron-muted">
+            <span aria-hidden="true" className="mt-1.5 inline-block h-[3px] w-3.5 shrink-0 bg-trust-on-iron" />
+            {SITE.notAffiliatedDisclaimer}
+          </p>
           <p className="text-[13px] text-on-iron-muted">
             © {SITE.name} · {SITE.domain}
           </p>
