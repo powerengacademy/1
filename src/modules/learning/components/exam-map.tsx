@@ -61,7 +61,7 @@ export interface ExamMapProps {
  *  keeps them all — use inline style or the explicit classes below. */
 const BAND_COLOR: Record<ExamMapObjective['band'] | 'unassigned', string> = {
   solid: '#157f4e', // green / bg-success — above the line
-  shaky: '#b26a00', // amber — climbing
+  shaky: '#946100', // amber-gold — climbing
   weak: '#c6342a', // danger red / bg-danger — needs work
   untouched: '#e2ded5', // warm grey / bg-surface-3
   confirm: '#e2ded5', // treated as untouched visually

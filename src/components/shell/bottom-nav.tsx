@@ -275,7 +275,7 @@ function MoreSheetLink({ item, active }: { item: NavItem; active: boolean }) {
           'flex min-h-[52px] items-center gap-3 rounded-md px-3 py-3 text-body transition-colors duration-fast',
           'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-bg',
           active
-            ? 'bg-accent-soft text-accent'
+            ? 'bg-accent-soft text-accent-hover'
             : item.access === 'locked'
               ? 'text-text-muted hover:bg-surface-1'
               : 'text-text hover:bg-surface-1',

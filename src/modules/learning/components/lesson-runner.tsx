@@ -117,7 +117,7 @@ const md = (text: string) => (
       components={{
         p: ({ children }) => <p>{children}</p>,
         strong: ({ children }) => <strong className="font-semibold text-text">{children}</strong>,
-        code: ({ children }) => <code className="rounded bg-surface-2 px-1.5 py-0.5 font-mono text-[0.9em] text-accent">{children}</code>,
+        code: ({ children }) => <code className="rounded bg-surface-2 px-1.5 py-0.5 font-mono text-[0.9em] text-accent-hover">{children}</code>,
         ul: ({ children }) => <ul className="flex flex-col gap-1.5 pl-5 [&>li]:list-disc">{children}</ul>,
         ol: ({ children }) => <ol className="flex flex-col gap-1.5 pl-5 [&>li]:list-decimal">{children}</ol>,
         li: ({ children }) => <li className="marker:text-text-muted">{children}</li>,
@@ -1334,7 +1334,7 @@ export function LessonRunner(props: LessonRunnerProps) {
                 className={cn(
                   'flex min-h-[44px] flex-1 items-center justify-center rounded-md border px-3 py-2 font-mono text-label transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent',
                   confidenceLevel === level
-                    ? 'border-accent bg-accent-soft text-accent'
+                    ? 'border-accent bg-accent-soft text-accent-hover'
                     : 'border-border text-text-muted hover:border-accent',
                 )}
               >

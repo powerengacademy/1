@@ -69,7 +69,7 @@ export function ChiefOverlayContent({
         <header className="flex flex-none items-center gap-2.5 border-b border-border bg-surface-2 py-1.5 pl-3.5 pr-1.5">
           <span
             aria-hidden="true"
-            className="flex h-8 w-8 flex-none items-center justify-center rounded-md border border-accent-line bg-accent-soft font-serif text-[11px] font-bold text-accent"
+            className="flex h-8 w-8 flex-none items-center justify-center rounded-md border border-accent-line bg-accent-soft font-serif text-[11px] font-bold text-accent-hover"
           >
             CH
           </span>

@@ -147,7 +147,7 @@ export function CommandPalette({
                     onClick={() => choose(e)}
                     className={cn(
                       'flex w-full items-center gap-3 rounded-md px-3 py-2.5 text-left text-body transition-colors duration-fast',
-                      selected ? 'bg-accent-soft text-accent' : 'text-text-secondary hover:bg-surface-2',
+                      selected ? 'bg-accent-soft text-accent-hover' : 'text-text-secondary hover:bg-surface-2',
                     )}
                   >
                     <Icon size={18} aria-hidden="true" className="shrink-0" />

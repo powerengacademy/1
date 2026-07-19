@@ -1305,7 +1305,7 @@ function ChiefBand({
           <div className="hidden w-fit items-center gap-3 rounded-xl bg-surface-1 px-3.5 py-2.5 text-text shadow-lg sm:flex">
             <div
               aria-hidden="true"
-              className="flex h-9 w-9 flex-none items-center justify-center rounded-md border border-accent-line bg-accent-soft font-serif text-sm font-bold text-accent"
+              className="flex h-9 w-9 flex-none items-center justify-center rounded-md border border-accent-line bg-accent-soft font-serif text-sm font-bold text-accent-hover"
             >
               CH
             </div>

@@ -13,7 +13,10 @@ export const badgeVariants = cva(
     variants: {
       tone: {
         // One color = one meaning (DECISIONS LEDGER).
-        live: 'border-accent-line bg-accent-soft text-accent', // indigo — live/now/next
+        // forge — live/now/next. The label uses the deeper forge-HOT shade (not the
+        // base accent) so the 11px text clears WCAG AA on the forge-soft fill:
+        // base #c2410c on the fill was 4.44:1 (fail); forge-hot #9a3412 is 6.0:1 (pass).
+        live: 'border-accent-line bg-accent-soft text-accent-hover',
         // Darker emerald/amber TEXT so the 11px label clears WCAG AA (4.5:1) on the
         // soft fills — the bright tokens are kept for borders/fills, not small text.
         success: 'border-success-border bg-success-soft text-success-text', // emerald — earned/correct

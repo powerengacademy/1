@@ -26,10 +26,10 @@ export interface MasteryGridProps {
 const BAND_COLOR: Record<ObjectiveNode['band'] | 'in_progress' | 'available' | 'in_preparation' | 'locked', string> = {
   solid: '#157f4e',   // green — mastered / above the line
   confirm: '#157f4e', // treat as solid visually
-  shaky: '#b26a00',  // amber — above pass line, climbing, not yet solid
+  shaky: '#946100',  // amber-gold — above pass line, climbing, not yet solid
   weak: '#c6342a',   // danger red — needs work
   untouched: '#e2ded5', // warm grey — not started
-  in_progress: '#b26a00',
+  in_progress: '#946100',
   available: '#e2ded5',
   in_preparation: '#d8d2c6',
   locked: '#d8d2c6',
@@ -163,7 +163,7 @@ export function MasteryGrid({ sections, onDrill }: MasteryGridProps) {
         <div className="flex flex-wrap gap-3">
           {([
             ['#157f4e', 'Solid ✓'],
-            ['#b26a00', 'Shaky'],
+            ['#946100', 'Shaky'],
             ['#c6342a', 'Needs work'],
             ['#e2ded5', 'Not started'],
           ] as const).map(([color, label]) => (

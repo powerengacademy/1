@@ -143,7 +143,7 @@ export function HeroGauge() {
                 animate={{ opacity: 1, scale: 1 }}
                 exit={{ opacity: 0 }}
                 transition={{ duration: 0.25 }}
-                className="rounded-pill bg-accent-soft px-3 py-1 font-mono text-micro font-semibold uppercase tracking-wide text-accent"
+                className="rounded-pill bg-accent-soft px-3 py-1 font-mono text-micro font-semibold uppercase tracking-wide text-accent-hover"
               >
                 Readiness line cleared
               </motion.span>

@@ -28,7 +28,7 @@ export function ChatBubble({ role, avatarLabel, className, children, ...props }:
           'mt-0.5 flex h-[30px] w-[30px] flex-none items-center justify-center rounded-sm border font-saira text-xs font-bold',
           isUser
             ? 'border-border bg-surface-2 text-text-secondary'
-            : 'border-accent-line bg-accent-soft text-accent',
+            : 'border-accent-line bg-accent-soft text-accent-hover',
         )}
       >
         {avatarLabel ?? fallbackLabel}

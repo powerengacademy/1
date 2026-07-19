@@ -577,7 +577,7 @@ function ChapterExamRung({ section }: { section: SectionNode }) {
         'flex items-center justify-between gap-2 rounded-lg border px-4 py-2.5 text-label font-semibold transition-colors duration-fast',
         'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-bg',
         section.chapterComplete
-          ? 'border-accent-line bg-accent-soft text-accent hover:bg-accent/15'
+          ? 'border-accent-line bg-accent-soft text-accent-hover hover:bg-accent/15'
           : 'border-border bg-surface-1 text-text-secondary hover:border-border-strong hover:text-text',
       )}
       aria-label={`Chapter exam for ${section.title}${

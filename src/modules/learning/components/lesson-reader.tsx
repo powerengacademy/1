@@ -119,7 +119,7 @@ function MarkdownBody({ text }: { text: string }) {
             <strong className="font-semibold text-text">{children}</strong>
           ),
           code: ({ children }) => (
-            <code className="rounded bg-surface-2 px-1.5 py-0.5 font-mono text-[0.9em] text-accent">
+            <code className="rounded bg-surface-2 px-1.5 py-0.5 font-mono text-[0.9em] text-accent-hover">
               {children}
             </code>
           ),

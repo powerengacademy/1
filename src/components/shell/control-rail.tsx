@@ -58,7 +58,7 @@ function RailLink({ item, expanded }: { item: NavItem; expanded: boolean }) {
         'relative flex min-h-[44px] items-center rounded-lg text-sm transition-colors duration-fast ease-standard',
         expanded ? 'gap-3 px-3' : 'justify-center px-0',
         active
-          ? 'bg-accent-soft font-medium text-accent'
+          ? 'bg-accent-soft font-medium text-accent-hover'
           : item.access === 'locked'
             ? 'text-text-muted hover:bg-surface-2 hover:text-text-secondary'
             : 'text-text-secondary hover:bg-surface-2 hover:text-text',

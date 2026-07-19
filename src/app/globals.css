@@ -41,9 +41,12 @@
   --emerald: #157f4e; /* success */
   --emerald-soft: rgba(21, 127, 78, 0.1);
   --emerald-line: rgba(21, 127, 78, 0.28);
-  --amber: #b26a00; /* functional caution ONLY (never chrome/decoration) */
-  --amber-soft: rgba(178, 106, 0, 0.1);
-  --amber-line: rgba(178, 106, 0, 0.28);
+  --amber: #946100; /* caution / review-due — a YELLOWER gold (H~39°) that reads as a
+     distinct warn state, not a dim forge-orange (H~17°). Deepened so it also clears
+     AA 4.5:1 as text on the FACE (5.16:1; the old #b26a00 only hit 4.13 and failed).
+     Functional caution ONLY (never chrome/decoration). */
+  --amber-soft: rgba(148, 97, 0, 0.1);
+  --amber-line: rgba(148, 97, 0, 0.28);
   --red: #c6342a; /* danger / wrong / failed / redline (white text 5.35:1) */
   --red-soft: rgba(198, 52, 42, 0.08);
   --red-line: rgba(198, 52, 42, 0.25);
@@ -83,7 +86,7 @@
   /* AA-safe TEXT on paper / on the soft fills (the zone fills are for borders + fills;
      small text needs these darker shades to clear WCAG AA 4.5:1). */
   --color-success-text: #0e6b41;
-  --color-warning-text: #8a5206;
+  --color-warning-text: #835106;
   --color-danger-text: #b41e1e;
 
   /* cast-iron chrome + forge-bright + bezel — new FORGE tokens (Tailwind utilities) */
@@ -104,7 +107,7 @@
   --color-accent-hover-rgb: 154 52 18;
   --color-accent-bright-rgb: 249 115 22;
   --color-success-rgb: 21 127 78;
-  --color-warning-rgb: 178 106 0;
+  --color-warning-rgb: 148 97 0;
   --color-danger-rgb: 198 52 42;
   --color-iron-rgb: 26 22 17;
   --color-iron-800-rgb: 36 31 25;
@@ -114,7 +117,7 @@
 
   /* ---- gauge zones (consumed by GaugeDial SVG + mirrored in mastery.ts) ---- */
   --gauge-good: #157f4e; /* green — solid / above the line */
-  --gauge-mid: #b26a00; /* amber — climbing */
+  --gauge-mid: #946100; /* amber-gold — climbing (separated from forge-orange) */
   --gauge-low: #c6342a; /* danger red — well below the line */
   --gauge-empty: #e2ded5;
   --gauge-track: #ece9e2;

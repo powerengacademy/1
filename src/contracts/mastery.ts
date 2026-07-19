@@ -2,8 +2,8 @@ import { MASTERY_MAX, MASTERY_MIN, MASTERY_THRESHOLD } from './constants';
 
 /**
  * Mastery presentation contract. The single source of truth for turning a 0-100
- * mastery score into a status "tone" — mirrors the prototype gauge() thresholds
- * (>=80 good, >=45 mid, >0 low, 0 empty). Used by the GaugeDial, ProgressRing,
+ * mastery score into a status "tone" — one set of decision lines (audit C3c):
+ * (>=80 good, >=65 mid, >0 low, 0 empty). Used by the GaugeDial, ProgressRing,
  * weak-area bars, and quiz verdicts so the threshold semantics are consistent.
  */
 
@@ -27,7 +27,7 @@ export function masteryTone(score: number): MasteryTone {
  *  globals.css — FORGE instrument zones: green solid / amber climbing / red below). */
 export const MASTERY_TONE_COLOR: Record<MasteryTone, string> = {
   good: '#157f4e', // green — solid / above the line
-  mid: '#b26a00', // amber — climbing
+  mid: '#946100', // amber-gold — climbing (separated in hue from forge-orange)
   low: '#c6342a', // danger red — well below the line
   empty: '#e2ded5',
 };
