@@ -29,23 +29,42 @@ export default async function DashboardPage() {
   const isFreshLearner =
     !data.learnerState.hasCompletedDiagnostic && data.topics.every((t) => !t.practiced);
 
-  // Build ExamMap data from learning overview (per-objective band + section weights).
-  const examObjectives: import('@/modules/learning/components/exam-map').ExamMapObjective[] =
-    overview.path.sections.flatMap((section) => {
-      const key = sectionKeyFromTitle(section.title) ?? section.title;
-      return section.objectives.map((obj) => ({
+  // Build the ExamMap data PER PAPER: each SOPEEC paper is its own 100-mark grid
+  // with its own weight table and its own readiness. A multi-paper class must
+  // never score one paper's objectives against another paper's weights (a whole-
+  // class 4A+4B grid used to weight every objective by 4A's table, zeroing 4B).
+  type ExamMapObjective = import('@/modules/learning/components/exam-map').ExamMapObjective;
+  const paperGroups = new Map<string, { paperCode: string | null; objectives: ExamMapObjective[] }>();
+  for (const section of overview.path.sections) {
+    const key = section.paperCode ?? '__class__';
+    const sectionKey = sectionKeyFromTitle(section.title) ?? section.title;
+    const group = paperGroups.get(key) ?? { paperCode: section.paperCode, objectives: [] };
+    for (const obj of section.objectives) {
+      group.objectives.push({
         objectiveId: obj.objectiveId,
         title: obj.title,
         band: obj.band as 'solid' | 'shaky' | 'weak' | 'untouched' | 'confirm',
         mastery: obj.mastery,
-        sectionKey: key,
+        sectionKey,
         sectionTitle: section.title,
-      }));
-    });
-  const paperCode = overview.path.sections.find((s) => s.paperCode)?.paperCode ?? null;
-  const paperWeighting = paperCode ? EXAM_WEIGHTINGS[paperCode] : null;
-  const sectionWeights: Record<string, number> = paperWeighting?.sections ?? {};
-  const showExamMap = examObjectives.length > 0;
+      });
+    }
+    paperGroups.set(key, group);
+  }
+  const examMaps = [...paperGroups.values()]
+    .filter((g) => g.objectives.length > 0)
+    .map((g) => ({
+      paperCode: g.paperCode,
+      objectives: g.objectives,
+      sectionWeights: (g.paperCode ? EXAM_WEIGHTINGS[g.paperCode]?.sections : undefined) ?? {},
+      // Each paper's OWN readiness (perPaper), so the "% ready" beside its grid is
+      // that paper's prediction — not the whole-class number.
+      readinessPct:
+        (g.paperCode
+          ? overview.readiness.perPaper.find((p) => p.paperCode === g.paperCode)?.score
+          : undefined) ?? overview.readiness.score,
+    }));
+  const showExamMap = examMaps.length > 0;
 
   // The hero counts read from the SAME scoped population as the readiness needle
   // (the entitled/focused path), never the whole-class dashboard loader — else a
@@ -97,7 +116,7 @@ export default async function DashboardPage() {
           daysUntilExam,
           weakCount: data.weakAreas.length,
         }}
-        paperLabel={paperCode ? `Paper ${paperCode}` : null}
+        paperLabel={overview.focusedPaperCode ? `Paper ${overview.focusedPaperCode}` : null}
         counts={{
           mastery: averageMastery,
           mastered: overview.path.solidObjectives,
@@ -117,18 +136,22 @@ export default async function DashboardPage() {
           and the band's placement CTA is the only correct first move. */}
       {!isFreshLearner && <AlarmTiles topics={data.weakAreas} />}
 
-      {/* Exam map — the 100-mark grid (Part 5.1). Only shown once there is content. */}
+      {/* Exam map — one 100-mark grid PER PAPER (Part 5.1). Only shown once there
+          is content. A multi-paper class renders each paper's own weighted grid. */}
       {showExamMap && (
-        <section>
-          <h2 className="mb-4 font-serif text-display-2 font-semibold text-text">
+        <section className="flex flex-col gap-8">
+          <h2 className="font-serif text-display-2 font-semibold text-text">
             Your exam, mark by mark
           </h2>
-          <ExamMapDrillable
-            objectives={examObjectives}
-            readinessPct={overview.readiness.score}
-            sectionWeights={sectionWeights}
-            paperLabel={paperCode ? `Paper ${paperCode}` : undefined}
-          />
+          {examMaps.map((m) => (
+            <ExamMapDrillable
+              key={m.paperCode ?? 'class'}
+              objectives={m.objectives}
+              readinessPct={m.readinessPct}
+              sectionWeights={m.sectionWeights}
+              paperLabel={m.paperCode ? `Paper ${m.paperCode}` : undefined}
+            />
+          ))}
         </section>
       )}
 
