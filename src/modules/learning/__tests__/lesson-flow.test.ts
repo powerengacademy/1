@@ -33,10 +33,16 @@ describe('buildLessonFlowFromMarkdown', () => {
 
   it('interleaves checks after concept chunks and partitions practice/mastery', () => {
     const flow = buildLessonFlowFromMarkdown(BODY, 'X', ['q1', 'q2', 'q3', 'q4', 'q5']);
-    expect(flow.masteryQuestionIds.length).toBeGreaterThanOrEqual(1);
-    expect(flow.practiceQuestionIds.length).toBeGreaterThanOrEqual(1);
+    // Mastery is reserved FIRST as the certification gate (~30% of the bank,
+    // floored at MASTERY_MIN=3): a 5-question bank now certifies on 3, not on
+    // the old floor(total/8)=0->1. The 2 remaining go to checks (need=2 concept
+    // beats here); practice gets whatever is left after mastery + checks — 0 on
+    // a bank this small, which is the correct trade (a real gate beats one
+    // practice rep). A bigger bank restores practice (see the prose n=8 test).
+    expect(flow.masteryQuestionIds.length).toBe(3);
+    expect(flow.practiceQuestionIds.length).toBe(0);
     const checks = flow.steps.filter((s) => s.type === 'check');
-    expect(checks.length).toBeGreaterThanOrEqual(1);
+    expect(checks.length).toBe(2);
     // no check immediately after the intro (first step is the intro teach chunk)
     expect(flow.steps[0]!.type).toBe('teach');
     expect(flow.steps[1]!.type).toBe('teach'); // intro has no check right after
@@ -195,6 +201,22 @@ Source: X.`;
       workedExample: true,
     });
   });
+
+  it('mastery-gate SIZE regression (founder: "why is mastery only 2 questions?") — the real 3A1 elementary-algebra lesson (18-question bank, many beats) certifies on a substantial gate, not 2', () => {
+    // Same live 3A1 body as the placement test above, with the ACTUAL served
+    // bank size (18 questions). The OLD split routed this down the "thin" branch
+    // (18 <= need+2) and floored mastery at floor(18/8) = 2 — a 2-question gate
+    // that can't meaningfully certify mastery (the reported bug). Reserving the
+    // mastery gate FIRST (~30% of the bank) yields round(18*0.3) = 5.
+    const body =
+      "Every formula you touch as a power engineer — heat balances, pump head, steam tables, code wall-thickness — is an equation with one unknown you must isolate and solve. Get the algebra wrong and the boiler relief setting, the makeup-water rate, or the safe shell thickness comes out wrong. The chief's rule: rearrange the formula *before* you plug in numbers. It makes errors easier to catch and keeps your units honest.\n\n**What an equation is.** An equation is a statement of equality: a quantity (or group of quantities) on the left equals a quantity on the right, joined by `=`. A **simple equation** has only one unknown. The cardinal rule is this: whatever arithmetic operation you perform on one side, you must perform identically on the other side, or the two sides are no longer equal. Add 2 to the left, add 2 to the right.\n\n**Transposing terms (addition and subtraction).** **Terms** are quantities separated by `+` or `-` signs. To move a term to the other side of the equation, transfer it and change its sign: `+` becomes `-`, and `-` becomes `+`.\n\n**Worked example — transposing a term.** Solve $0.004 + D = 0.0042$. Transpose the $0.004$ (it becomes $-0.004$): $D = 0.0042 - 0.004 = 0.0002$.\n\n**Transposing factors (multiplication and division).** When the unknown is tied up in multiplication or division, move the factor across the division line.\n\n**Worked example — cross-multiply (combined-gas form).** Given $\\frac{P_1 V_1}{T_1} = \\frac{P_2 V_2}{T_2}$, find $T_2$.\n\n**When a term contains the unknown as a factor.** If the unknown is a *factor within a term*, isolate that whole term first, then isolate the factor.\n\n**Worked example — term with a factor.** Solve $7.5 = 36 - 4.5p$. Transpose $36$ first, then divide.\n\n**Equations with roots and powers.** To undo a square root, square both sides; to undo a square, take the square root of both sides.\n\n**Worked example — roots and powers.** Solve $A^2 = 121$. Take the root of both sides: $A = 11$.\n\n**Fractional equations.** Bring every fraction to the least common denominator, then drop the common denominator.\n\n**Common misconceptions and exam traps.** (1) Forgetting to change the sign when transposing a term. (2) Half-transposing a term. (3) Doing the operation on only one side.\n\nSource: PanGlobal Third Class, Part A1; SOPEEC 3rd Class Paper 3A1.";
+    const bank18 = Array.from({ length: 18 }, (_, i) => `q${i}`);
+    const flow = buildLessonFlowFromMarkdown(body, 'Elementary algebra — simple equations', bank18);
+    // The founder-reported defect: a 2-question gate. It must now be substantial.
+    expect(flow.masteryQuestionIds.length).toBeGreaterThanOrEqual(4);
+    // A well-stocked 18-question bank is NOT a thin-bank content signal.
+    expect(flow.underQuestioned).toBe(false);
+  });
 });
 
 describe('pedagogy engine fixes (audit-driven)', () => {
@@ -212,11 +234,20 @@ The seal-in contact holds the rung closed after release.
 A permissive blocks a start until conditions are met.
 
 Source: X.`;
+    // Lead with fillers so the mastery gate (reserved FIRST, sliced from the
+    // FRONT) consumes THEM, leaving the tagged q1 in the check pool — otherwise a
+    // lone tagged question is siphoned into mastery before check placement runs, a
+    // partition artifact unrelated to the check-splicing this test exercises. The
+    // fillers are tagged to the LAST beat ("Permissives") so they resolve there
+    // and never camp positionally on the seal-in beat q1 must advance onto.
     const flow = buildLessonFlowFromMarkdown(body, 'Control logic', [
+      { id: 'f1', conceptTag: 'permissives' },
+      { id: 'f2', conceptTag: 'permissives' },
+      { id: 'f3', conceptTag: 'permissives' },
       { id: 'q1', conceptTag: 'ladder-logic-rules' },
     ]);
     const steps = flow.steps;
-    const check = steps.find((s) => s.type === 'check') as any;
+    const check = steps.find((s) => s.type === 'check' && (s as any).questionId === 'q1') as any;
     expect(check).toBeTruthy();
     const ci = steps.findIndex((s) => s === check);
     // Must land AFTER "The motor seal-in example" (the continuation), not
@@ -238,14 +269,22 @@ Source: X.`;
     }
   });
 
-  it('P1 #9 — the mastery gate is not floored at 1 question for a large, many-beat objective', () => {
+  it('P1 #9 — the mastery gate is a substantial certification gate on a large, many-beat objective (not starved by per-beat checks)', () => {
     const headings = Array.from({ length: 12 }, (_, i) => `## Concept ${i + 1}\nSome real content about concept ${i + 1} that is long enough to stand as its own beat.`);
     const body = `## Overview\nWhy this matters on the plant floor.\n\n${headings.join('\n\n')}\n\nSource: X.`;
-    const questions = Array.from({ length: 30 }, (_, i) => `q${i}`);
-    const flow = buildLessonFlowFromMarkdown(body, 'Big objective', questions);
-    // 30 questions, many beats (thin branch) — old behavior floored mastery at
-    // exactly 1 regardless of bank size; the fix scales with total.
-    expect(flow.masteryQuestionIds.length).toBeGreaterThan(1);
+    // 30 questions, 12 concept beats: the OLD two-branch split gave checks
+    // priority and left mastery = floor(30/8) = 3. Reserving mastery first now
+    // yields a full MASTERY_TARGET gate of 6 while every beat still gets a check.
+    const big = buildLessonFlowFromMarkdown(body, 'Big objective', Array.from({ length: 30 }, (_, i) => `q${i}`));
+    expect(big.masteryQuestionIds.length).toBe(6);
+
+    // The reported bug shape: an 18-question, many-beat bank. The old "thin"
+    // branch (18 <= need+2) floored mastery at floor(18/8) = 2 — a 2-question
+    // gate that can't certify. Reserving mastery first gives a 5-question gate
+    // (round(18*0.3)=5) while checks still cover the beats.
+    const eighteen = buildLessonFlowFromMarkdown(body, 'Big objective', Array.from({ length: 18 }, (_, i) => `q${i}`));
+    expect(eighteen.masteryQuestionIds.length).toBeGreaterThanOrEqual(4);
+    expect(eighteen.masteryQuestionIds.length).toBe(5);
   });
 
   it('P1 #9 — a genuinely tiny bank is unaffected (still floors at 1, never over-claims mastery slots it does not have)', () => {
@@ -331,10 +370,15 @@ This is core teaching content. Getting this distinction wrong is a classic exam 
 More real teaching content that follows.
 
 Source: X.`;
+    // Lead with untagged fillers so the front-sliced mastery gate consumes them,
+    // leaving the tagged q1 in the check pool (see the P1 #6 note above).
     const flow = buildLessonFlowFromMarkdown(body, 'X', [
+      { id: 'f1', conceptTag: null },
+      { id: 'f2', conceptTag: null },
+      { id: 'f3', conceptTag: null },
       { id: 'q1', conceptTag: 'repair-versus-alteration' },
     ]);
-    const check = flow.steps.find((s) => s.type === 'check') as any;
+    const check = flow.steps.find((s) => s.type === 'check' && (s as any).questionId === 'q1') as any;
     expect(check).toBeTruthy();
     // The concept-tagged check must land right after "Repair versus alteration"
     // — if that beat were wrongly excluded as a misconceptions block (because
@@ -486,8 +530,15 @@ More real teaching content that follows.
 The real trailing summary block goes here.
 
 Source: X.`;
-    const flow = buildLessonFlowFromMarkdown(body, 'X', [{ id: 'q1', conceptTag: 'exam-trap' }]);
-    const check = flow.steps.find((s) => s.type === 'check') as any;
+    // Lead with untagged fillers so the front-sliced mastery gate consumes them,
+    // leaving the tagged q1 in the check pool (see the P1 #6 note above).
+    const flow = buildLessonFlowFromMarkdown(body, 'X', [
+      { id: 'f1', conceptTag: null },
+      { id: 'f2', conceptTag: null },
+      { id: 'f3', conceptTag: null },
+      { id: 'q1', conceptTag: 'exam-trap' },
+    ]);
+    const check = flow.steps.find((s) => s.type === 'check' && (s as any).questionId === 'q1') as any;
     expect(check).toBeTruthy();
     expect(check.reteachHeading).toBe('Exam trap');
     // The real trailing summary block is still correctly excluded.

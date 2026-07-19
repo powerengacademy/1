@@ -54,7 +54,20 @@ export function updateMastery({
       : 1;
 
   const alpha = Math.min(0.6, BASE_ALPHA * directionalWeight * earlyFactor);
-  const next = cur + (target - cur) * alpha;
+  let next = cur + (target - cur) * alpha;
+
+  // A pure EMA toward 100 asymptotes: the gap shrinks multiplicatively, so a
+  // learner who answers correctly forever plateaus around 94 and can NEVER
+  // read 100 — which correctly feels broken to someone who got everything
+  // right (live report: 53/53 correct, still 94%). Once a topic is already in
+  // the mastered band (>=80), a correct answer closes the last stretch by at
+  // least MASTERED_CLOSE_STEP so continued perfect play reaches 100 within a
+  // few answers. A miss still costs the full EMA amount (target 0, no floor),
+  // so mastery stays a live, decaying signal — this only affects the very top.
+  const MASTERED_CLOSE_STEP = 2;
+  if (correct && cur >= 80 && next < 100) {
+    next = Math.min(100, Math.max(next, cur + MASTERED_CLOSE_STEP));
+  }
 
   return {
     score: Math.round(clampMastery(next)),

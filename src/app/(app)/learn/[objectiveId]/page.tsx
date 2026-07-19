@@ -17,9 +17,50 @@ import { loadLessonPosition } from '@/modules/learning/lesson-progress-db';
 import type { PersistedPhase } from '@/modules/learning/lesson-resume';
 import { createClient, getCachedUser } from '@/lib/supabase/server';
 import { isSupabaseConfigured } from '@/lib/env';
+import { READINESS_TARGET } from '@/modules/learning/bands';
+import { cn } from '@/lib/utils';
 
 export const metadata: Metadata = { title: 'Lesson' };
 export const dynamic = 'force-dynamic';
+
+/**
+ * The objective's REAL, durable progress — the persistent mastery % — shown at
+ * the top of the lesson, distinct from the in-lesson Learn/Practice/Prove-it
+ * phase wayfinder. Reaching the "Prove it" phase is not mastery; THIS number
+ * (built from performance over time, decaying with neglected review) is. Bands
+ * match the course map: <=65 red (a hole), 65-80 amber (building), >=80 green
+ * (mastered); an untouched objective shows a neutral "Not started", never a
+ * shaming red 0.
+ */
+function ObjectiveMasteryReadout({ mastery }: { mastery: number }) {
+  const m = Math.round(mastery);
+  const untouched = m <= 0;
+  const tone = untouched
+    ? 'text-text-muted'
+    : m >= SOLID_MASTERY
+      ? 'text-success-text'
+      : m > READINESS_TARGET
+        ? 'text-warning'
+        : 'text-danger';
+  const band = untouched
+    ? 'Not started'
+    : m >= SOLID_MASTERY
+      ? 'Mastered'
+      : m > READINESS_TARGET
+        ? 'Almost there'
+        : 'Building';
+  return (
+    <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+      <span className="font-mono text-micro uppercase tracking-widest text-text-muted">
+        Objective mastery
+      </span>
+      <span className={cn('font-mono text-sub font-bold tabular-nums', tone)}>
+        {untouched ? '—' : `${m}%`}
+      </span>
+      <span className="text-label text-text-secondary">· {band}</span>
+    </div>
+  );
+}
 
 /**
  * The objective lesson page — supports three modes (Part 7.0):
@@ -110,6 +151,11 @@ export default async function ObjectiveLessonPage({
           paperCode: view.objective.paperCode,
         })}
       />
+
+      {/* True objective progress, above the mode switcher — the durable mastery
+          number, so the learner sees where they REALLY stand on this objective,
+          not just which lesson phase they're in. */}
+      <ObjectiveMasteryReadout mastery={objectiveMastery} />
 
       {/* Mode switcher (Part 7.0) */}
       <ModeSwitcher

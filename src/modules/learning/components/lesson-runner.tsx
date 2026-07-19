@@ -413,11 +413,17 @@ function QuestionCard({
 }
 
 /**
- * The study-loop spine — Learn → Practice → Mastery — with the current step lit.
+ * The study-loop spine — Learn → Practice → Prove it — with the current step lit.
  * COMPLETED steps are clickable (jump back to revisit); current/upcoming are inert.
+ *
+ * NOTE: these are within-lesson WAYFINDING phases, not a claim of objective
+ * mastery. The old step-3 label "Mastery" over-promised — reaching the end
+ * check is not the same as having mastered the objective (that is the durable
+ * mastery %, shown in the header + on the map). "Prove it" names the gate
+ * honestly (matches the "I'm ready to prove it →" CTA).
  */
 function LessonStepRail({ active, onJump }: { active: 0 | 1 | 2; onJump?: (step: 0 | 1 | 2) => void }) {
-  const steps = ['Learn', 'Practice', 'Mastery'] as const;
+  const steps = ['Learn', 'Practice', 'Prove it'] as const;
   return (
     <ol className="flex items-center gap-1.5" aria-label="Lesson progress">
       {steps.map((label, i) => {
@@ -444,6 +450,11 @@ function LessonStepRail({ active, onJump }: { active: 0 | 1 | 2; onJump?: (step:
             className={cn(
               'font-mono text-micro uppercase tracking-wide transition-colors duration-fast ease-standard',
               current ? 'text-text' : clickable ? 'text-text-secondary' : 'text-text-muted',
+              // All three labels + markers + separators overran a phone width and
+              // clipped "Mastery" (live report). Below sm, only the CURRENT step
+              // keeps its label; the others collapse to their numbered dot, so the
+              // rail always fits and the learner still sees where they are.
+              !current && 'hidden sm:inline',
             )}
           >
             {label}

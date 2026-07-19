@@ -18,13 +18,16 @@
  * stripped text IS the rendered heading. ##-headed lessons keep their body
  * verbatim. Headed lessons chunk on their ## sections. Heading-less prose chunks
  * on IDEA boundaries (bolded lead-ins -> titled chunks; long paragraphs split on
- * sentences; trivially short chunks merged). Checks target one per concept chunk,
- * EXCLUDING the misconceptions/summary block (consolidation, not new content),
- * and degrade gracefully on thin banks (checks are core retrieval, cut last).
- * `underQuestioned` flags objectives whose bank fell short of the design target
- * of checks (~75% of concept beats) — a content-pipeline signal (the real fix is
- * more authored questions, which is human-owned). Tuned across three adversarial
- * review rounds.
+ * sentences; trivially short chunks merged). The question bank is split MASTERY
+ * FIRST — the certification gate is reserved (~30% of the bank, bounded 3..6)
+ * before anything else, so a beat-heavy lesson can't starve it down to two items
+ * (live report: 3A1 elementary algebra, an 18-question bank certifying on 2).
+ * Checks come next (one per concept chunk, EXCLUDING the misconceptions/summary
+ * block — consolidation, not new content), then practice gets the remainder.
+ * `underQuestioned` flags objectives whose TOTAL bank is too small to fund both
+ * the design check target (~75% of concept beats) and a minimum mastery gate — a
+ * content-pipeline signal (the real fix is more authored questions, which is
+ * human-owned). Tuned across several adversarial review rounds.
  */
 
 export interface LessonOrient {
@@ -527,31 +530,36 @@ export function buildLessonFlowFromMarkdown(
   // skew a question to the very front or back of the progression below.
   const difficultyOf = new Map(qs.map((q) => [q.id, q.difficultyValue ?? 3]));
 
-  // Chunk-aware question split. Checks are the core retrieval and are cut LAST;
-  // on a thin bank the mastery floor drops to 1 so an extra item becomes a check.
+  // Chunk-aware question split. MASTERY is the CERTIFICATION gate — reserve it
+  // FIRST (one allocation, no thin/rich branch), so a beat-heavy lesson can no
+  // longer let per-beat checks starve the gate down to 2 questions (live report:
+  // 3A1 "Elementary algebra", 18-question bank -> a 2-question mastery gate that
+  // can't meaningfully certify). The old two-branch split gave checks priority
+  // and left mastery = floor(total/8) on the "thin" branch (18 -> 2). Now:
+  //   1. mastery = ~30% of the bank, bounded [MASTERY_MIN, MASTERY_TARGET], but
+  //      never more than total-2 so a tiny bank still leaves >=2 for checks/practice;
+  //   2. checks (core retrieval) take the next priority — one per concept beat,
+  //      capped at what remains (on a beat-heavy lesson nChecks can now be < need
+  //      BY DESIGN, because mastery was reserved first — that is not "under-questioned",
+  //      see the underQuestioned flag below, which keys off the TOTAL bank);
+  //   3. practice gets whatever is left.
+  // Outcomes: total=18,need=16 -> 5/13/0; total=10,need=6 -> 3/6/1;
+  //           total=6,need=4 -> 3/3/0; total=4 -> 2 mastery; total=3 -> 1 mastery.
+  const MASTERY_MIN = 3; // never certify on fewer than 3 where the bank allows
+  const MASTERY_TARGET = 6; // a full gate on a well-stocked objective
   const ids = qs.map((q) => q.id);
   const total = ids.length;
   let nChecks = 0;
   let nMastery = 0;
   let nPractice = 0;
   if (total > 0) {
-    if (total <= need + 2) {
-      nChecks = Math.min(need, Math.max(1, total - 2));
-      const remaining = total - nChecks;
-      // A hard floor of 1 (audit P1 #9) under-certifies a large/broad objective —
-      // this "thin" branch fires whenever total<=need+2, which still includes
-      // 25+-question banks when the lesson has many beats. Scale mildly with the
-      // absolute bank size instead; genuinely tiny banks (total<8) are unaffected
-      // since floor(total/8) is 0 there and max(1,0) reduces to the old behavior.
-      nMastery = Math.min(remaining, Math.max(1, Math.floor(total / 8)));
-      nPractice = remaining - nMastery;
-    } else {
-      const target = Math.max(1, Math.ceil(need * 0.75));
-      nChecks = Math.min(target, Math.max(1, total - 3));
-      const remaining = total - nChecks;
-      nMastery = Math.min(remaining, Math.max(2, Math.round(remaining * 0.5)));
-      nPractice = remaining - nMastery;
-    }
+    nMastery = Math.min(
+      Math.max(1, total - 2),
+      Math.max(MASTERY_MIN, Math.min(MASTERY_TARGET, Math.round(total * 0.3))),
+    );
+    const remaining = total - nMastery;
+    nChecks = Math.min(need, remaining);
+    nPractice = remaining - nChecks;
   }
   const masteryQuestionIds = ids.slice(0, nMastery);
   const practiceQuestionIds = ids.slice(nMastery, nMastery + nPractice);
@@ -666,12 +674,18 @@ export function buildLessonFlowFromMarkdown(
     practiceQuestionIds,
     masteryQuestionIds,
     sourceNote,
-    // Fires when the BANK couldn't supply the design target of checks (~75% of
-    // concept beats — the same target the rich-bank split aims for above). The
-    // old `checkAt.size < need` compared against 100% of beats, which the split
-    // never targets, so the flag was true for every lesson with 4+ beats and
-    // useless as a content-triage signal.
-    underQuestioned: need > 0 && nChecks < Math.max(1, Math.ceil(need * 0.75)),
+    // A THIN-BANK content signal, keyed off the TOTAL bank — NOT off nChecks.
+    // Since mastery is now reserved first, nChecks can legitimately fall below
+    // `need` on a beat-heavy lesson purely because we CHOSE to certify properly;
+    // flagging on `nChecks < need` would mark every well-fed beat-heavy objective
+    // as under-questioned. Instead flag only when the bank is genuinely too small
+    // to supply BOTH the design check target (~75% of concept beats) AND a
+    // minimum mastery gate — i.e. `total < ceil(need*0.75) + MASTERY_MIN`. This
+    // stays true to the flag's purpose (a content-pipeline "author more questions"
+    // signal) while a large bank whose checks were trimmed to fund mastery — like
+    // the 18-question elementary-algebra lesson (13 checks, a 5-question gate) —
+    // is correctly NOT flagged.
+    underQuestioned: need > 0 && total < Math.ceil(need * 0.75) + MASTERY_MIN,
   };
 }
 
