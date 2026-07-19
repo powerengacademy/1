@@ -757,6 +757,10 @@ export function LessonRunner(props: LessonRunnerProps) {
         void recordLessonMastered({
           topicId: objectiveId,
           correctQuestionIds: [...unassistedCorrectIdsRef.current].slice(0, 50),
+          // The gate score: a perfect pass floors the persisted mastery to 100
+          // so acing the check isn't held below 100 by early-learning misses.
+          masteryCorrect,
+          masteryTotal: masteryQs.length,
           isSample,
         });
       }
@@ -797,7 +801,7 @@ export function LessonRunner(props: LessonRunnerProps) {
       document.removeEventListener('visibilitychange', onVisibilityChange);
       window.removeEventListener('pagehide', flushNow);
     };
-  }, [storageKey, objectiveId, isSample, phase, stepIndex, practiceIndex, masteryIndex, masteryCorrect, lessonCorrect, lessonAnswered, lessonId, mastered]);
+  }, [storageKey, objectiveId, isSample, phase, stepIndex, practiceIndex, masteryIndex, masteryCorrect, masteryQs.length, lessonCorrect, lessonAnswered, lessonId, mastered]);
 
   // Fire a motivator card on key phase transitions.
   React.useEffect(() => {

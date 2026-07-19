@@ -206,7 +206,17 @@ export async function recordFlashcardRating(
  * "locked in your review queue" too (see intakeLessonPassReviewCards).
  */
 export async function recordLessonMastered(
-  input: { topicId: string; correctQuestionIds?: string[]; isSample: boolean },
+  input: {
+    topicId: string;
+    correctQuestionIds?: string[];
+    /** The mastery-gate score this pass (masteryCorrect of masteryTotal). When
+     *  given, the persisted mastery floors to a level reflecting it — a PERFECT
+     *  gate demonstrates mastery and floors to 100; a minimum pass floors to 80;
+     *  graded between. Omitted → the plain 80 "solid" floor. */
+    masteryCorrect?: number;
+    masteryTotal?: number;
+    isSample: boolean;
+  },
 ): Promise<{ ok: boolean }> {
   if (input.isSample || !isSupabaseConfigured) return { ok: true };
   const user = await getCachedUser();
@@ -214,7 +224,20 @@ export async function recordLessonMastered(
   try {
     const supabase = createClient();
     const nowIso = new Date().toISOString();
-    await floorMasteryOnLessonPass(supabase, user.id, input.topicId, nowIso);
+    // Floor the persistent mastery scalar to the GATE SCORE, not just "solid":
+    // the lifetime EMA lags a proven-mastered objective (early misses hold it
+    // down), so a learner who aces the certification should see mastery reflect
+    // that. Perfect gate -> 100; minimum pass (MASTERY_PASS 0.65) -> 80; linear
+    // between. The scalar still decays with neglected reviews / future misses.
+    const MASTERY_PASS = 0.65;
+    const ratio =
+      input.masteryTotal && input.masteryTotal > 0
+        ? Math.min(1, Math.max(0, input.masteryCorrect ?? 0) / input.masteryTotal)
+        : MASTERY_PASS;
+    const floorScore = Math.round(
+      80 + Math.min(1, Math.max(0, (ratio - MASTERY_PASS) / (1 - MASTERY_PASS))) * 20,
+    );
+    await floorMasteryOnLessonPass(supabase, user.id, input.topicId, nowIso, floorScore);
     if (input.correctQuestionIds?.length) {
       await intakeLessonPassReviewCards(
         supabase,

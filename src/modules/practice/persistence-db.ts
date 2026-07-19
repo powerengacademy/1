@@ -258,14 +258,19 @@ export async function floorMasteryOnLessonPass(
   userId: string,
   topicId: string,
   nowIso: string,
+  // The floor to raise mastery to on a gate pass. Defaults to 80 ("solid"); the
+  // caller passes a HIGHER floor for a stronger gate score (100 for a perfect
+  // gate) so acing the certification isn't capped by early-learning misses in
+  // the lifetime EMA (live report: aced 5/5, path still showed 88).
+  floorScore = 80,
 ): Promise<void> {
-  // STRICT read: a failed read seeding `existing = null` would upsert 80 OVER a
-  // higher real score — violating "never lowers anything".
+  // STRICT read: a failed read seeding `existing = null` would upsert the floor
+  // OVER a higher real score — violating "never lowers anything".
   const existing = await selectSingleRowStrict(supabase, 'mastery', [
     { column: 'user_id', value: userId },
     { column: 'topic_id', value: topicId },
   ]);
-  const score = Math.max(existing?.score ?? 0, 80);
+  const score = Math.max(existing?.score ?? 0, floorScore);
   const attempts = Math.max(existing?.attempts_count ?? 0, 5);
   if (existing && existing.score >= score && existing.attempts_count >= attempts) return;
   await upsertRows(

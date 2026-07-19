@@ -129,6 +129,26 @@ describe('wire contracts consumed by the runners', () => {
     expect(intake!.options).toMatchObject({ ignoreDuplicates: true });
   });
 
+  it('floors mastery to 100 on a PERFECT gate (aced check no longer capped by early misses)', async () => {
+    const { client, calls } = makeFakeDb();
+    h.client = client;
+    await recordLessonMastered({ topicId: 't1', masteryCorrect: 5, masteryTotal: 5, isSample: false });
+    const up = calls.find((c) => c.table === 'mastery' && c.op === 'upsert');
+    expect((up!.rows as Record<string, unknown>[])[0]!.score).toBe(100);
+  });
+
+  it('floors mastery graded between 80 and 100 on a partial pass (minimum pass ≈ 80)', async () => {
+    const { client, calls } = makeFakeDb();
+    h.client = client;
+    await recordLessonMastered({ topicId: 't1', masteryCorrect: 2, masteryTotal: 3, isSample: false });
+    const score = (calls.find((c) => c.table === 'mastery' && c.op === 'upsert')!.rows as Record<
+      string,
+      unknown
+    >[])[0]!.score as number;
+    expect(score).toBeGreaterThanOrEqual(80);
+    expect(score).toBeLessThan(90);
+  });
+
   it('recordReview sends only { questionId, grade, selectedIndex } and persists server-side', async () => {
     const { client, calls } = makeFakeDb({
       single: (table) =>
