@@ -58,7 +58,11 @@ export const scheduleSrsReview: SrsScheduler = (input: SrsReviewInput): SrsRevie
     updatedInterval = SM2.SECOND_INTERVAL_DAYS;
   } else {
     // From the third successful rep on, scale the previous interval by the ease.
-    updatedInterval = Math.round(intervalDays * updatedEase);
+    // Floor at previous+1 so a pass ALWAYS lengthens the interval, per canonical
+    // SM-2 (I(n) = max(I(n-1)+1, round(I(n-1)*EF))). Defensive: the reachable
+    // path already grows (I(n-1)>=6, EF>=1.3 -> round(>=7.8)), but this guards
+    // any small-interval state from freezing a card at a fixed cadence forever.
+    updatedInterval = Math.max(intervalDays + 1, Math.round(intervalDays * updatedEase));
   }
 
   return {
