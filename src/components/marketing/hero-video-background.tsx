@@ -33,10 +33,11 @@ const IDLE_FALLBACK_MS = 1500;
  *    the critical path are long settled before the first video byte moves.
  *  - a visible Pause/Play control (WCAG 2.2.2 Pause, Stop, Hide for >5s motion).
  *
- * FOUNDER TASK (backlog): re-encode /PEP.Mainpage.BGVideo.mp4 to a <=1 MB
- * webm/AV1 (or H.265) 720p short loop — gating helps, but the asset is the fix.
+ * Assets are compressed 24fps loops with audio stripped: webm (VP9) preferred,
+ * mp4 (H.264) fallback. The caller passes the variant sized for its breakpoint
+ * (720p web ~0.85 MB webm / ~1 MB mp4; 360p mobile ~0.38 MB webm / ~0.44 MB mp4).
  */
-export function HeroVideoBackground({ src }: { src: string }) {
+export function HeroVideoBackground({ webm, mp4 }: { webm?: string; mp4: string }) {
   const reduced = useReducedMotionSafe();
   const [show, setShow] = React.useState(false);
   const [paused, setPaused] = React.useState(false);
@@ -147,7 +148,9 @@ export function HeroVideoBackground({ src }: { src: string }) {
             aria-hidden="true"
             tabIndex={-1}
           >
-            <source src={src} type="video/mp4" />
+            {/* webm first (smaller); mp4 is the Safari/older fallback. */}
+            {webm && <source src={webm} type="video/webm" />}
+            <source src={mp4} type="video/mp4" />
           </video>
           {/* Bottom-right + quieter: top-right collided visually with the hero panel
               and read as an unexplained floating control in the first fold (blind-

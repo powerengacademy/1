@@ -99,12 +99,17 @@ export default function HomePage() {
           clear-right); a bottom vignette anchors the lower copy + buttons; and the copy
           carries a soft text-shadow (in HeroEntrance) so nothing washes out on bright frames. */}
       <section className="relative min-h-[86vh] overflow-hidden bg-iron">
-        {/* Video = desktop texture only. On mobile it sat 90% hidden behind the
-            old hero card and only cost contrast — the fold rebuild puts copy
-            directly on solid cast-iron there (maximum figure-ground, faster LCP);
-            the founder's plant footage keeps its full presence on desktop. */}
+        {/* The founder's plant footage plays on BOTH breakpoints now, each with a
+            compressed variant sized for it (720p on web, 360p on mobile — both
+            well under 1 MB, audio stripped). The dark gradients below keep the
+            copy legible over either. Each wrapper's display gate means only the
+            visible variant's IntersectionObserver ever fires, so a phone never
+            downloads the desktop clip and vice versa. */}
         <div aria-hidden="true" className="absolute inset-0 hidden sm:block">
-          <HeroVideoBackground src="/PEP.Mainpage.BGVideo.mp4" />
+          <HeroVideoBackground webm="/hero-bg.webm" mp4="/hero-bg.mp4" />
+        </div>
+        <div aria-hidden="true" className="absolute inset-0 sm:hidden">
+          <HeroVideoBackground webm="/hero-bg-mobile.webm" mp4="/hero-bg-mobile.mp4" />
         </div>
         <div
           aria-hidden="true"
