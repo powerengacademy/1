@@ -99,17 +99,16 @@ export default function HomePage() {
           clear-right); a bottom vignette anchors the lower copy + buttons; and the copy
           carries a soft text-shadow (in HeroEntrance) so nothing washes out on bright frames. */}
       <section className="relative min-h-[86vh] overflow-hidden bg-iron">
-        {/* The founder's plant footage plays on BOTH breakpoints now, each with a
-            compressed variant sized for it (720p on web, 360p on mobile — both
-            well under 1 MB, audio stripped). The dark gradients below keep the
-            copy legible over either. Each wrapper's display gate means only the
-            visible variant's IntersectionObserver ever fires, so a phone never
-            downloads the desktop clip and vice versa. */}
+        {/* The founder's plant footage (original full-quality asset) plays on
+            BOTH breakpoints. The dark gradients below keep the copy legible.
+            Each wrapper's display gate means only the visible instance's
+            IntersectionObserver fires, and the idle-load + connection guards in
+            the component keep it off the critical path on slow links. */}
         <div aria-hidden="true" className="absolute inset-0 hidden sm:block">
-          <HeroVideoBackground webm="/hero-bg.webm" mp4="/hero-bg.mp4" />
+          <HeroVideoBackground mp4="/PEP.Mainpage.BGVideo.mp4" />
         </div>
         <div aria-hidden="true" className="absolute inset-0 sm:hidden">
-          <HeroVideoBackground webm="/hero-bg-mobile.webm" mp4="/hero-bg-mobile.mp4" />
+          <HeroVideoBackground mp4="/PEP.Mainpage.BGVideo.mp4" />
         </div>
         <div
           aria-hidden="true"

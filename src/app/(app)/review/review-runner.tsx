@@ -572,8 +572,14 @@ export function ReviewRunner({ sets, topicTitles, isSample, loadError, forecast 
           >
             <Card as="section" padding="lg">
               <div className="mb-4 flex items-center justify-between gap-2">
-                <div className="flex flex-wrap items-center gap-2.5">
-                  <Badge tone="amber">{topicTitle}</Badge>
+                <div className="flex min-w-0 flex-wrap items-center gap-2.5">
+                  {/* A long objective name ("Areas and Volumes of Plane and
+                      Solid Figures") overflowed the compact pill into a cramped
+                      4-line lozenge on mobile — truncate to one tidy line, full
+                      title on hover/long-press. */}
+                  <Badge tone="amber" className="min-w-0 max-w-[68vw] sm:max-w-md" title={topicTitle}>
+                    <span className="min-w-0 truncate">{topicTitle}</span>
+                  </Badge>
                   {card.reps > 0 || card.lapses > 0 ? (
                     <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-text-muted">
                       {card.reps > 0 ? `Seen ${card.reps}×` : ''}
@@ -639,7 +645,9 @@ export function ReviewRunner({ sets, topicTitles, isSample, loadError, forecast 
                   <Callout tone={isCorrect ? 'success' : 'amber'} aria-live="polite">
                     <span className="flex items-start gap-2">
                       {isCorrect && <CorrectCheck reduced={reduced} />}
-                      <span>
+                      {/* min-w-0: let the text column shrink so a wide worked
+                          chain scrolls inside its block, not off the screen. */}
+                      <span className="min-w-0">
                         <strong className="font-serif">
                           {isCorrect ? 'Correct. ' : 'Not quite. '}
                         </strong>

@@ -62,8 +62,12 @@ export function TechnicalText({ text, math = false }: { text: string; math?: boo
 
 /** The chain panel's quiet bordered look — shared with the reveal variant,
  *  which nests its own scroll wrapper so its controls never scroll sideways. */
+// max-w-full caps the panel at its container's width so a long, whitespace-nowrap
+// equation line scrolls INSIDE the block (with overflow-x-auto) instead of forcing
+// the whole callout wider than a phone screen (live report: the worked chain ran
+// off the right edge). Flex ancestors that hold this block must also carry min-w-0.
 export const TT_CHAIN_PANEL_CLASS =
-  'my-2 block rounded-md border border-border/70 bg-surface-1 px-3.5 py-2.5';
+  'my-2 block max-w-full min-w-0 rounded-md border border-border/70 bg-surface-1 px-3.5 py-2.5';
 
 /**
  * The aligned worked-step ROWS: first line `lead = step₁`, every following

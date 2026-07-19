@@ -84,8 +84,8 @@ function RevealBody({ text }: { text: string }) {
         return (
           <span key={i} className={TT_CHAIN_PANEL_CLASS}>
             {/* Scroll INSIDE this wrapper so the controls below never scroll
-                sideways with a wide chain. */}
-            <span className="block overflow-x-auto">
+                sideways with a wide chain. max-w-full keeps it within the panel. */}
+            <span className="block max-w-full overflow-x-auto">
               <EquationChainRows lead={part.lead} steps={part.steps.slice(0, visible)} />
             </span>
             {!done && (

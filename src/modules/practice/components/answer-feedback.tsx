@@ -53,7 +53,9 @@ export function AnswerFeedback({
       <Callout tone={correct ? 'success' : 'amber'} role="status">
         <span className="flex items-start gap-2.5">
           {correct && <AnswerCheckmark className="mt-0.5" />}
-          <span>
+          {/* min-w-0: shrinkable text column so a wide worked chain scrolls
+              inside its block rather than overflowing the callout. */}
+          <span className="min-w-0">
             <strong className="font-serif">{correct ? 'Correct. ' : 'Not quite. '}</strong>
             {/* Worked chains render as aligned step blocks (phrasing-safe).
                 On a MISS the chain reveals step-by-step — retrieval practice
