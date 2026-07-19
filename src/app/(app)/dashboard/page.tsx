@@ -1,7 +1,6 @@
 import type { Metadata } from 'next';
 import { Callout } from '@/components/ui';
 import { getDashboardData } from '@/modules/dashboard';
-import { overallMastery } from '@/modules/dashboard/mastery';
 import { computeStreak } from '@/modules/dashboard/streak';
 import { resolveUserTimeZone, todayInTimeZone } from '@/lib/dates';
 import { getLearningOverview } from '@/modules/learning/data';
@@ -46,21 +45,19 @@ export default async function DashboardPage() {
   const paperCode = overview.path.sections.find((s) => s.paperCode)?.paperCode ?? null;
   const paperWeighting = paperCode ? EXAM_WEIGHTINGS[paperCode] : null;
   const sectionWeights: Record<string, number> = paperWeighting?.sections ?? {};
-  // Approximate greenMarks: solid objective share of section weight.
-  const greenMarks = Math.round(
-    examObjectives
-      .filter((o) => o.band === 'solid')
-      .reduce((sum, o) => {
-        const sectionMark = sectionWeights[o.sectionKey] ?? 0;
-        const inSection = examObjectives.filter((x) => x.sectionKey === o.sectionKey).length;
-        return sum + (inSection > 0 ? sectionMark / inSection : 0);
-      }, 0),
-  );
   const showExamMap = examObjectives.length > 0;
 
-  // ONE canonical overall-mastery integer (single rounding) shared by the band's
-  // counts and everything below so readouts never disagree.
-  const averageMastery = overallMastery(data.topics);
+  // The hero counts read from the SAME scoped population as the readiness needle
+  // (the entitled/focused path), never the whole-class dashboard loader — else a
+  // learner focused on one paper sees a scoped needle (say 100) beside whole-class
+  // counts ("40 of 85, 47%"), a self-contradiction on the master instrument. Raw
+  // mastery, to agree with the map's green checks and the MasteryGrid below.
+  const scopedObjectives = overview.path.sections.flatMap((s) => s.objectives);
+  const scopedTotal = overview.path.totalObjectives;
+  const averageMastery =
+    scopedTotal > 0
+      ? Math.round(scopedObjectives.reduce((sum, o) => sum + o.mastery, 0) / scopedTotal)
+      : 0;
 
   // Countdown: a past exam date reads as unset for the band's narrative (never
   // "-12 days out") — the pass-report capture below is the surface for the past.
@@ -103,8 +100,8 @@ export default async function DashboardPage() {
         paperLabel={paperCode ? `Paper ${paperCode}` : null}
         counts={{
           mastery: averageMastery,
-          mastered: data.masteredCount,
-          total: data.topics.length,
+          mastered: overview.path.solidObjectives,
+          total: scopedTotal,
         }}
         strip={{
           streak: streak.current,
@@ -128,7 +125,6 @@ export default async function DashboardPage() {
           </h2>
           <ExamMapDrillable
             objectives={examObjectives}
-            greenMarks={greenMarks}
             readinessPct={overview.readiness.score}
             sectionWeights={sectionWeights}
             paperLabel={paperCode ? `Paper ${paperCode}` : undefined}

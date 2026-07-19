@@ -194,7 +194,7 @@ function MasteryPct({ o }: { o: ObjectiveNode }) {
     ? 'text-text-muted'
     : o.mastery >= 80
       ? 'text-success-text'
-      : o.mastery > 65
+      : o.mastery >= 65
         ? 'text-warning'
         : 'text-danger';
   return (

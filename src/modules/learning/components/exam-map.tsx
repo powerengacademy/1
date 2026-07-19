@@ -41,8 +41,6 @@ export interface ExamMapObjective {
 
 export interface ExamMapProps {
   objectives: ExamMapObjective[];
-  /** Sum of marks from solid objectives. */
-  greenMarks: number;
   /** 0–100 overall readiness prediction. */
   readinessPct: number;
   /** Section marks from EXAM_WEIGHTINGS for the learner's paper (sectionKey → mark count). */
@@ -496,7 +494,6 @@ function Legend() {
  */
 export function ExamMap({
   objectives,
-  greenMarks,
   readinessPct,
   sectionWeights,
   onDrill,
@@ -508,6 +505,18 @@ export function ExamMap({
   const allocated = React.useMemo(
     () => allocateCells(objectives, sectionWeights),
     [objectives, sectionWeights],
+  );
+
+  // "X of 100 marks" is derived from the SAME allocation the grid paints, so the
+  // header number always equals the green cells the learner can literally count
+  // (prior bug: a separate fractional sum rounded once could read 58 while 61
+  // cells were green). One source of truth = no contradiction on this surface.
+  const greenMarks = React.useMemo(
+    () =>
+      allocated
+        .filter((a) => a.objective.band === 'solid')
+        .reduce((sum, a) => sum + a.marks, 0),
+    [allocated],
   );
 
   const cells = React.useMemo(() => buildCells(allocated), [allocated]);
