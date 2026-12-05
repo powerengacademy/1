@@ -39,8 +39,9 @@ export function BankLedger({ stats }: { stats: BankStats | null }) {
             )}
           </h2>
           <p className="mt-6 max-w-[58ch] text-[18px] leading-relaxed text-ls-graphite">
-            Exam-style questions for every 4th and 3rd Class paper, mapped to the SOPEEC syllabus.
-            Each one tells you why the right answer is right and why the one you picked isn&apos;t.
+            Across all six 4th and 3rd Class papers, mapped to the SOPEEC syllabus. Each one tells you
+            why the right answer is right and why the one you picked isn&apos;t. Your subscription
+            opens the paper you&apos;re writing: every question below for that paper.
           </p>
 
           <div className="mt-12 border-t-2 border-ls-ink">
@@ -64,7 +65,7 @@ export function BankLedger({ stats }: { stats: BankStats | null }) {
             {stats && (
               <div className="grid grid-cols-[64px_1fr_auto] items-baseline gap-4 border-b-2 border-ls-ink py-4 sm:grid-cols-[88px_1fr_120px_140px]">
                 <span className="plate">Total</span>
-                <span className="text-[15px] text-ls-graphite">Your subscription covers the paper you&apos;re writing. Switch papers any time, free.</span>
+                <span className="text-[15px] text-ls-graphite">All six papers. One subscription opens one paper; switch any time, free.</span>
                 <span className="hidden sm:block" />
                 <span className="readout text-right text-[22px] font-bold">{n(stats.total)}</span>
               </div>
@@ -80,14 +81,24 @@ export function BankLedger({ stats }: { stats: BankStats | null }) {
 // 02 INSIDE — the real console, rendered (not a screenshot)
 // ---------------------------------------------------------------------------
 const DEMO_WEEK = [47, 51, 50, 55, 58, 57, 61];
-const DEMO_SECTIONS = [
-  { name: 'Boiler design and calculations', seen: 212, total: 640, mastery: 52 },
-  { name: 'Prime movers and engines', seen: 301, total: 470, mastery: 68 },
-  { name: 'Electrical theory', seen: 140, total: 410, mastery: 59 },
-  { name: 'Safety and legislation', seen: 188, total: 260, mastery: 74 },
+/** Example learner: share of each section seen, and mastery. Only the progress is invented. */
+const DEMO_PROGRESS = [
+  { seen: 0.46, mastery: 71 },
+  { seen: 0.33, mastery: 52 },
+  { seen: 0.28, mastery: 59 },
+  { seen: 0.51, mastery: 74 },
 ];
+const DEMO_SEEN_SHARE = 0.36;
 
-export function InsidePreview() {
+export function InsidePreview({ stats }: { stats: BankStats | null }) {
+  const sample = stats?.sample ?? null;
+  if (!sample) return null;
+  const sections = sample.sections.slice(0, 4).map((sec, i) => {
+    const p = DEMO_PROGRESS[i % DEMO_PROGRESS.length]!;
+    return { name: sec.title, total: sec.questions, seen: Math.round(sec.questions * p.seen), mastery: p.mastery };
+  });
+  const weakest = [...sections].sort((x, y) => x.mastery - y.mastery)[0]!;
+  const reserve = Math.round(sample.total * EXPOSURE_RULES.RESERVE_FRACTION);
   return (
     <section id="inside" aria-labelledby="inside-h" className="on-night scroll-mt-16 bg-ls-night text-ls-paper">
       <div className={`${WRAP} grid gap-10 py-20 lg:grid-cols-[180px_1fr] lg:py-28`}>
@@ -99,17 +110,17 @@ export function InsidePreview() {
             Open it and it already knows <span className="text-ls-mark">what&apos;s next.</span>
           </h2>
           <p className="mt-6 max-w-[58ch] text-[18px] leading-relaxed text-ls-dim">
-            One reading, one next set, one mock. No menus to wander. This is the real screen, with an
-            example learner&apos;s numbers.
+            One reading, one next set, one mock. No menus to wander. The real layout and Paper{' '}
+            {sample.code}&apos;s real sections and question counts; the progress is an example learner&apos;s.
           </p>
 
           {/* The console */}
-          <div className="mt-12 border border-ls-night-rule bg-ls-night-2" role="img" aria-label="Example of the question bank home screen: readiness 61 against a pass mark of 65, a next set of 20 questions, four sections with progress, and a mock exam.">
+          <div className="mt-12 border border-ls-night-rule bg-ls-night-2" role="img" aria-label={`Example of the question bank home screen for Paper ${sample.code}: readiness 61 against a pass mark of 65, a next set of 20 questions, four sections with progress, and a mock exam.`}>
             <div aria-hidden="true">
               <div className="flex flex-wrap items-center gap-x-6 gap-y-2 border-b border-ls-night-rule px-5 py-3">
-                <span className="plate bg-ls-mark px-2 py-1.5 text-ls-ink">3A2</span>
-                <span className="text-[14px] text-ls-dim">Plant services and boiler design</span>
-                <span className="readout ml-auto text-[12px] text-ls-dim">EXAM 14 MAR · 98 DAYS</span>
+                <span className="plate bg-ls-mark px-2 py-1.5 text-ls-ink">{sample.code}</span>
+                <span className="text-[14px] text-ls-dim">{sample.subject}</span>
+                <span className="readout ml-auto text-[12px] text-ls-dim">EXAM IN 98 DAYS</span>
               </div>
               <div className="grid lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
                 <div className="flex flex-col items-center gap-3 border-b border-ls-night-rule p-6 lg:border-b-0 lg:border-r">
@@ -134,7 +145,7 @@ export function InsidePreview() {
                   <div className="border-b border-ls-night-rule p-6">
                     <p className="plate text-ls-dim">Next set</p>
                     <p className="w-semi mt-3 text-[26px] font-bold leading-tight">
-                      20 questions on boiler calculations
+                      20 questions on {weakest.name.replace(/^[A-Z0-9]+\.\s*/, '')}
                     </p>
                     <p className="readout mt-2 text-[13px] text-ls-dim">14 never seen · 6 due for review</p>
                     <span className="mt-5 inline-flex h-12 items-center gap-3 bg-ls-mark px-5 text-[15px] font-semibold text-ls-ink">
@@ -144,9 +155,12 @@ export function InsidePreview() {
                   <div className="flex-1 p-6">
                     <p className="plate text-ls-dim">Sections</p>
                     <ul className="mt-3">
-                      {DEMO_SECTIONS.map((s) => (
+                      {sections.map((s) => (
                         <li key={s.name} className="grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-2 border-b border-ls-night-rule py-3 last:border-b-0">
-                          <span className="text-[15px]">{s.name}</span>
+                          <span className="min-w-0 text-[15px]">
+                            {s.name}
+                            <span className="readout ml-2 text-[12px] text-ls-dim">{n(s.seen)}/{n(s.total)}</span>
+                          </span>
                           <span className={`readout text-[14px] font-semibold ${s.mastery < 65 ? 'text-[rgb(255_120_110)]' : 'text-ls-paper'}`}>{s.mastery}%</span>
                           <span className="col-span-2 flex h-1.5 bg-ls-night-rule">
                             <span className="bg-ls-dim" style={{ width: `${(s.seen / s.total) * 100}%` }} />
@@ -159,7 +173,7 @@ export function InsidePreview() {
               </div>
               <div className="flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-ls-night-rule px-5 py-4 text-[14px]">
                 <span className="plate text-ls-dim">Mock</span>
-                <span className="text-ls-paper">100 questions, weighted like the real paper. 312 held back that you&apos;ve never seen.</span>
+                <span className="text-ls-paper">100 questions, weighted like the real paper. {n(reserve)} of {n(sample.total)} held back that practice never shows you.</span>
               </div>
             </div>
           </div>
@@ -172,17 +186,21 @@ export function InsidePreview() {
 // ---------------------------------------------------------------------------
 // 03 HONEST — why the reading can't be gamed
 // ---------------------------------------------------------------------------
-export function HonestReading() {
+export function HonestReading({ stats }: { stats: BankStats | null }) {
+  const paperTotal = stats?.sample?.total ?? null;
+  const seenEx = paperTotal ? Math.round(paperTotal * DEMO_SEEN_SHARE) : null;
   const items = [
     {
       k: 'No repeats',
       h: "You won't see a question twice until you've seen the rest.",
       p: 'The bank remembers every question you have answered, on every device, across every session.',
-      demo: (
-        <span className="readout text-[13px] text-ls-graphite">
-          seen <span className="text-ls-ink">1,204</span> · fresh <span className="mark text-ls-ink">2,193</span>
-        </span>
-      ),
+      demo:
+        paperTotal && seenEx ? (
+          <span className="readout text-[13px] text-ls-graphite">
+            seen <span className="text-ls-ink">{n(seenEx)}</span> · fresh{' '}
+            <span className="mark text-ls-ink">{n(paperTotal - seenEx)}</span>
+          </span>
+        ) : null,
     },
     {
       k: 'The options move',
@@ -224,8 +242,8 @@ export function HonestReading() {
             Built so you <span className="mark">can&apos;t fool yourself.</span>
           </h2>
           <p className="mt-6 max-w-[58ch] text-[18px] leading-relaxed text-ls-graphite">
-            Most question banks let you drill the same few hundred until the score looks good. Then
-            the exam asks it differently.
+            Drill the same questions enough and any score looks good. Then the exam asks it
+            differently. The bank is built to stop that.
           </p>
           <ol className="mt-12 grid border-t-2 border-ls-ink sm:grid-cols-2">
             {items.map((it, i) => (
@@ -275,7 +293,7 @@ export function PriceTicket() {
                 <li>Every question for the paper you&apos;re writing</li>
                 <li>Unlimited practice, weighted mocks, spaced review</li>
                 <li>Switch papers any time, free</li>
-                <li>Cancel from your account in two clicks</li>
+                <li>Cancel any time from your account</li>
               </ul>
               <div className="mt-9">
                 <LsLink href="/subscribe?plan=monthly" size="xl" arrow>
@@ -370,11 +388,11 @@ export const FAQ = [
   },
   {
     q: 'Which papers are covered?',
-    a: 'Every 4th Class and 3rd Class paper: 4A, 4B, 3A1, 3A2, 3B1 and 3B2. Your subscription covers the paper you are writing, and you can switch to another paper any time for free.',
+    a: 'All six 4th and 3rd Class papers: 4A, 4B, 3A1, 3A2, 3B1 and 3B2. One subscription opens the paper you are writing, with every question we have for it, and you can switch to another paper any time for free. The question count for each paper is listed above.',
   },
   {
     q: 'How do I cancel?',
-    a: 'From your account, in two clicks. You keep access until the end of the period you paid for.',
+    a: 'Any time, from your account page. You keep access until the end of the period you paid for.',
   },
   {
     q: 'What does the readiness reading mean?',

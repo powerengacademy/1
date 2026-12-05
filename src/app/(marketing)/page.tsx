@@ -47,8 +47,7 @@ export const metadata: Metadata = {
 
 export default async function HomePage() {
   const stats = await getBankStats();
-  const total = stats?.total ?? null;
-
+  
   return (
     <div className="contents">
       <JsonLd
@@ -72,8 +71,11 @@ export default async function HomePage() {
             </h1>
             <div className="flex flex-col gap-4 lg:max-w-[330px] lg:pb-1">
               <p className="text-[17px] leading-relaxed text-ls-graphite">
-                {total ? `${total.toLocaleString('en-CA')} exam-style questions` : 'Exam-style questions'} for
-                every 4th and 3rd Class paper. Don&apos;t take our word for it. Answer one.
+                All six 4th and 3rd Class papers.{' '}
+                {stats
+                  ? `${stats.perPaper.min.toLocaleString('en-CA')} to ${stats.perPaper.max.toLocaleString('en-CA')} exam-style questions per paper`
+                  : 'Exam-style questions for each paper'}
+                , every answer explained. Try one below, no sign-up.
               </p>
               <LsLink
                 href="/subscribe?plan=monthly"
@@ -85,13 +87,13 @@ export default async function HomePage() {
               </LsLink>
             </div>
           </div>
-          <HeroQuiz totalQuestions={total} />
+          <HeroQuiz />
         </div>
       </section>
 
       <BankLedger stats={stats} />
-      <InsidePreview />
-      <HonestReading />
+      <InsidePreview stats={stats} />
+      <HonestReading stats={stats} />
       <PriceTicket />
       <AcademyBand />
       <Faq />

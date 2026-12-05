@@ -21,7 +21,7 @@ export function UpgradeWall({
         <h1 className="font-serif text-display-2 font-semibold text-text">{feature}</h1>
         <p className="text-body text-text-secondary">
           {reason ??
-            'This is part of the Question Bank: every verified question for your paper, timed mocks, and a readiness number that only counts first-time answers.'}
+            'This is part of the Question Bank: every verified question for your paper, timed mocks, and a readiness number that trusts first-time answers over repeats.'}
         </p>
         <p className="font-mono text-[13px] tabular-nums text-text-muted">
           ${PRICES_CAD.PRACTICE_MONTHLY}/month · switch papers free · cancel from your account

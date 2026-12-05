@@ -91,7 +91,7 @@ export function PriceStep({ targetClass, paperCode, targetDate, today, onSelectP
             {[
               `Every verified ${paperLabel} question, each one explained`,
               `${CONTENT_FACTS.examSimQuestions}-question timed mocks, weighted like the real paper`,
-              'A readiness number that only counts first-time answers',
+              'A readiness number that trusts first-time answers over repeats',
               'Switch to your next paper free. Cancel from your account.',
             ].map((f) => (
               <li key={f} className="flex items-start gap-2">

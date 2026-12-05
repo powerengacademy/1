@@ -104,7 +104,7 @@ export default async function UpgradePage({
         </h1>
         <p className="max-w-[62ch] text-[16px] leading-relaxed text-text-secondary">
           The Question Bank is every verified question for one paper, timed mocks, and a readiness
-          number that only counts first-time answers. If questions alone aren&apos;t closing the gap,
+          number that trusts first-time answers over repeats. If questions alone aren&apos;t closing the gap,
           the Academy adds guided lessons and a tutor.
         </p>
       </div>

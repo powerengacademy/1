@@ -24,7 +24,7 @@ const OFFER_AFTER = 3;
 const letter = (i: number) => String.fromCharCode(65 + i);
 const EASE = [0.6, 0, 0.2, 1] as const;
 
-export function HeroQuiz({ totalQuestions }: { totalQuestions: number | null }) {
+export function HeroQuiz() {
   const reduced = useReducedMotionSafe();
   const [idx, setIdx] = React.useState(0);
   const [picked, setPicked] = React.useState<number | null>(null);
@@ -84,7 +84,7 @@ export function HeroQuiz({ totalQuestions }: { totalQuestions: number | null }) 
                 {pct !== null && pct >= 65 ? (
                   <>
                     You&apos;re above the line on three.{' '}
-                    <span className="mark">Prove it on {totalQuestions ? totalQuestions.toLocaleString('en-CA') : 'thousands'}.</span>
+                    <span className="mark">Now prove it on a full paper.</span>
                   </>
                 ) : (
                   <>

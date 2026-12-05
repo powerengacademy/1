@@ -64,7 +64,7 @@ export default async function PricingPage() {
   const season = Math.round(seasonMonthlyEquivalent());
 
   const ourQuestions = stats
-    ? `${formatCount(stats.byClass['4th'] ?? 0)} for 4th class, ${formatCount(stats.byClass['3rd'] ?? 0)} for 3rd`
+    ? `${formatCount(stats.perPaper.min)} to ${formatCount(stats.perPaper.max)} per paper, depending on the paper`
     : 'Every 4th and 3rd class paper';
 
   const rows: { label: string; ours: string; pe101: string; free: string }[] = [

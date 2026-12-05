@@ -144,7 +144,7 @@ export function questionBankJsonLd(): Record<string, unknown> {
     '@type': 'Product',
     '@id': `${siteUrl()}/#question-bank`,
     name: `${SITE.name} Question Bank`,
-    description: `Verified SOPEEC-style practice questions for one paper at a time (${PAPER_CODES.join(', ')}), every answer explained, ${CONTENT_FACTS.examSimQuestions}-question timed mocks weighted by section, and a readiness score that counts only first-time answers.`,
+    description: `Verified SOPEEC-style practice questions for one paper at a time (${PAPER_CODES.join(', ')}), every answer explained, ${CONTENT_FACTS.examSimQuestions}-question timed mocks weighted by section, and a readiness score that trusts first-time answers over repeats.`,
     brand: { '@id': `${siteUrl()}/#organization` },
     category: 'Exam preparation',
     offers: [
@@ -192,7 +192,7 @@ const FAQ_SWITCH: FaqEntry = {
 const FAQ_COLD_READ: FaqEntry = {
   question: 'What is Cold Read?',
   answer:
-    "It's how we count your readiness number. A question only counts the first time you see it, or once enough time has passed that you've forgotten it. Mocks come from questions held back from your practice. Memorizing our bank can't push the number up, so when it says you're ready, it means it.",
+    "It's how we count your readiness number. An answer counts in full the first time you see a question, or once enough time has passed that you've likely forgotten it. A right answer on a question you saw recently counts for a quarter; a wrong one always counts in full. Mocks come from questions held back from your practice. Memorizing the bank barely moves the number, so when it says you're ready, it means it.",
 };
 
 const FAQ_FAIL: FaqEntry = {
@@ -202,7 +202,7 @@ const FAQ_FAIL: FaqEntry = {
 
 const FAQ_FREE_BANKS: FaqEntry = {
   question: 'There are free question banks. Why pay?',
-  answer: `Use them. ${freeBank.name}, for one, has about ${freeBank.questionsPerClassApprox} free questions per class (${CHECKED_SUFFIX}). Ours runs to thousands per class, every answer has a worked explanation, the mocks are full length and timed, and the readiness number only counts questions you're seeing fresh. Take the free check and judge it yourself.`,
+  answer: `Use them. ${freeBank.name}, for one, has about ${freeBank.questionsPerClassApprox} free questions per class (${CHECKED_SUFFIX}). Ours has hundreds to over a thousand per paper, every answer has a worked explanation, the mocks are full length and timed, and the readiness number trusts fresh answers over repeats. Take the free check and judge it yourself.`,
 };
 
 const FAQ_PAPERS: FaqEntry = {
