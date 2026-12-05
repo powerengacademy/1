@@ -55,7 +55,7 @@ export async function setFocusedPaper(paperId: string | null): Promise<SetFocusR
     if (boundPaper && boundPaper !== paperId) {
       return {
         ok: false,
-        error: `Your Practice subscription covers one paper. Switch papers ($${PRICES_CAD.PRACTICE_PAPER_SWITCH}) from your account to change it.`,
+        error: `Your Practice subscription covers one paper. Switch papers (free) from your account to change it.`,
       };
     }
   }

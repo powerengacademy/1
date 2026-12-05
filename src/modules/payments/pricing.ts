@@ -14,7 +14,13 @@
  * what WE charge. We never label any figure a government "exam paper fee" — these
  * are competitors' course/material prices, not the regulator's exam fee.
  */
-import { PRICES_CAD, PRICE_KEYS, type ClassLevel, type SubscriptionTier } from '@/contracts';
+import {
+  BANK_UPGRADE_CREDIT,
+  PRICES_CAD,
+  PRICE_KEYS,
+  type ClassLevel,
+  type SubscriptionTier,
+} from '@/contracts';
 
 /**
  * Competing institutions' per-paper PREP/MATERIAL price we anchor against — a
@@ -123,29 +129,27 @@ export function classPassSavingsVsIncumbent(
 export type PriceKey = (typeof PRICE_KEYS)[keyof typeof PRICE_KEYS];
 
 /** Billing cadence for a purchasable plan. */
-export type BillingInterval = 'one_time' | 'month' | 'year';
+export type BillingInterval = 'one_time' | 'month' | 'quarter' | 'year';
 
 /**
  * Maps a Stripe price-lookup key to the tier it grants on successful payment.
  * The webhook uses this to set subscriptions.tier; the resolver reads that tier.
  */
 export const PRICE_KEY_TO_TIER: Record<PriceKey, SubscriptionTier> = {
-  // Paper Pass + Class Pass are one-time grants → 'level_pass' tier (an
-  // enrollment, not a subscription). The paper-vs-whole-class distinction is
-  // carried in checkout metadata, not the tier.
+  // Question Bank (monthly or Exam Season) → the 'practice' tier: bank + practice +
+  // mocks + readiness, per paper. No guided lessons, no tutor.
+  [PRICE_KEYS.PRACTICE_MONTHLY]: 'practice',
+  [PRICE_KEYS.PRACTICE_QUARTERLY]: 'practice',
+  // Academy Paper Pass + Class Pass are one-time grants → 'level_pass' tier (an
+  // enrollment, not a subscription). Paper-vs-class rides in checkout metadata.
   [PRICE_KEYS.PAPER_PASS_4TH]: 'level_pass',
   [PRICE_KEYS.PAPER_PASS_3RD]: 'level_pass',
-  // Practice Exam Subscription → the limited 'practice' tier (bank + exams only).
-  [PRICE_KEYS.PRACTICE_MONTHLY]: 'practice',
-  // All-Access subscription → everything, every class, while it runs.
-  [PRICE_KEYS.ALL_ACCESS_MONTHLY]: 'all_access',
-  // Class Pass (whole class) → 'level_pass' tier, granted per class.
   [PRICE_KEYS.CLASS_PASS_4TH]: 'level_pass',
   [PRICE_KEYS.CLASS_PASS_3RD]: 'level_pass',
   [PRICE_KEYS.CORPORATE_SEAT]: 'corporate',
-  // The paper-switch is a one-time modification of an existing Practice sub — it never
-  // grants a tier (the webhook just re-points the subscription's paper). Map to 'free' so
-  // a stray event can never elevate access.
+  // Grandfathered All-Access subscribers keep their tier on renewal events.
+  [PRICE_KEYS.ALL_ACCESS_MONTHLY]: 'all_access',
+  // Retired $49 switch — never grants a tier, so a stray event can't elevate access.
   [PRICE_KEYS.PRACTICE_PAPER_SWITCH]: 'free',
 };
 
@@ -162,6 +166,7 @@ export function tierForPriceKey(priceKey: string | null | undefined): Subscripti
 export function isRecurringPriceKey(priceKey: string): boolean {
   return (
     priceKey === PRICE_KEYS.PRACTICE_MONTHLY ||
+    priceKey === PRICE_KEYS.PRACTICE_QUARTERLY ||
     priceKey === PRICE_KEYS.ALL_ACCESS_MONTHLY ||
     priceKey === PRICE_KEYS.CORPORATE_SEAT
   );
@@ -172,26 +177,105 @@ export function checkoutModeForPriceKey(priceKey: string): 'payment' | 'subscrip
   return isRecurringPriceKey(priceKey) ? 'subscription' : 'payment';
 }
 
+/** Whether a price key buys the Question Bank (either billing cadence). */
+export function isBankPriceKey(priceKey: string | null | undefined): boolean {
+  return priceKey === PRICE_KEYS.PRACTICE_MONTHLY || priceKey === PRICE_KEYS.PRACTICE_QUARTERLY;
+}
+
+/** Whether a price key buys the Academy (a one-time Paper or Class Pass). */
+export function isAcademyPriceKey(priceKey: string | null | undefined): boolean {
+  return (
+    priceKey === PRICE_KEYS.PAPER_PASS_4TH ||
+    priceKey === PRICE_KEYS.PAPER_PASS_3RD ||
+    priceKey === PRICE_KEYS.CLASS_PASS_4TH ||
+    priceKey === PRICE_KEYS.CLASS_PASS_3RD
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Exam-date-aware bank recommendation (honest, personalized price framing)
+// ---------------------------------------------------------------------------
+
+/** Average days per month, for turning an exam date into billed months. */
+const DAYS_PER_MONTH = 30.44;
+
+export interface BankPlanQuote {
+  /** Months of study until the exam (≥ 1). */
+  months: number;
+  /** Total cost if paid monthly over that span. */
+  monthlyTotalCad: number;
+  /** Total cost if paid by 3-month Exam Season over that span. */
+  seasonTotalCad: number;
+  /** The cheaper cadence for this learner (monthly wins ties: less commitment). */
+  recommended: 'monthly' | 'season';
+  /** How much the recommended cadence saves vs the other (≥ 0). */
+  savingsCad: number;
+}
+
+/**
+ * Given days until the learner's exam, what each bank cadence would actually cost
+ * them through exam day, and which is cheaper. Pure. We recommend the CHEAPER one,
+ * even when that is the lower-revenue monthly plan: the trust is worth more than $18.
+ * Unknown / past dates assume a typical 3-month prep.
+ */
+export function quoteBankPlans(daysToExam: number | null | undefined): BankPlanQuote {
+  const days =
+    typeof daysToExam === 'number' && Number.isFinite(daysToExam) && daysToExam > 0
+      ? daysToExam
+      : 3 * DAYS_PER_MONTH;
+  const months = Math.max(1, Math.ceil(days / DAYS_PER_MONTH));
+  const monthlyTotalCad = months * PRICES_CAD.PRACTICE_MONTHLY;
+  const seasonTotalCad =
+    Math.ceil(months / PRICES_CAD.PRACTICE_QUARTERLY_MONTHS) * PRICES_CAD.PRACTICE_QUARTERLY;
+  const recommended = seasonTotalCad < monthlyTotalCad ? 'season' : 'monthly';
+  return {
+    months,
+    monthlyTotalCad,
+    seasonTotalCad,
+    recommended,
+    savingsCad: Math.abs(monthlyTotalCad - seasonTotalCad),
+  };
+}
+
+/** Effective monthly cost of the Exam Season, for "≈ $33/mo" framing. */
+export function seasonMonthlyEquivalent(): number {
+  return Math.round((PRICES_CAD.PRACTICE_QUARTERLY / PRICES_CAD.PRACTICE_QUARTERLY_MONTHS) * 100) / 100;
+}
+
+/**
+ * The Question Bank → Academy upgrade credit, in CAD, from the learner's bank
+ * payments (amounts in CAD, paid within the credit window). Pure; capped.
+ */
+export function bankUpgradeCreditCad(paymentsCad: readonly number[]): number {
+  const total = paymentsCad.reduce((sum, n) => sum + (Number.isFinite(n) && n > 0 ? n : 0), 0);
+  return Math.min(BANK_UPGRADE_CREDIT.CAP_CAD, Math.round(total * 100) / 100);
+}
+
 export interface PlanFeature {
   text: string;
   /** false = explicitly NOT included (rendered muted/struck on the card). */
   included: boolean;
 }
 
+/** Where a plan sits in the ladder: the bank is the front door, the Academy the upsell. */
+export type PlanGroup = 'free' | 'bank' | 'academy' | 'teams';
+
 export interface PricingPlan {
   /** Stable id used as a React key + analytics label. */
   id: string;
+  /** Ladder position: the pricing page leads with 'bank', presents 'academy' as the upgrade. */
+  group: PlanGroup;
   name: string;
   /** The tier this plan corresponds to (free has no purchase). */
   tier: SubscriptionTier;
-  /** Stripe price key, or null for the Free plan. */
+  /** Stripe price key, or null for the Free plan / per-paper Academy cards. */
   priceKey: PriceKey | null;
   /** Display price in CAD, or null for "contact us". */
   priceCad: number | null;
   /** True when priceCad is a "from" starting price (varies by class). */
   priceFrom: boolean;
   interval: BillingInterval | null;
-  /** Short price caption, e.g. "per class, one-time". */
+  /** Short price caption, e.g. "per month, cancel anytime". */
   priceCaption: string;
   tagline: string;
   features: PlanFeature[];
@@ -204,42 +288,87 @@ export interface PricingPlan {
 }
 
 /**
- * The published plan ladder (2026 Paper Pass model). One identity per tier
- * (Hick's Law): Free = "see the standard"; Paper Pass = "the paper I'm writing"
- * (the highlighted hero); Class Pass = "own the whole class". The $69/mo
- * Practice and $109/mo All-Access monthlies are separate subscription products,
- * not primary cards here. Per-paper /
- * per-class prices vary, so those hero cards show a "from" price and route into
- * the funnel to pick the specific paper/class (where the exact price + Stripe
- * key are resolved). We state real, audited counts on the cards; never a pass
- * rate we have not earned.
+ * The published plan ladder (2026-12, docs/BUSINESS_PLAN.md). The Question Bank is
+ * the front door (monthly is the hero: lowest commitment, answers the $75/mo
+ * incumbent directly; Exam Season is the commitment option for a known exam date).
+ * The Academy is the upgrade for the few who need teaching, priced per paper/class
+ * and credited with recent bank payments. Copy states real capabilities only; never
+ * a pass rate we have not earned.
  */
 export const PRICING_PLANS: readonly PricingPlan[] = [
   {
     id: 'free',
-    name: 'Free — The First Shift',
+    group: 'free',
+    name: 'Free',
     tier: 'free',
     priceKey: null,
     priceCad: 0,
     priceFrom: false,
     interval: null,
-    priceCaption: 'no card required',
-    tagline: 'See the standard for yourself, and watch your readiness number appear.',
-    cta: 'Start free',
+    priceCaption: 'no card',
+    tagline: 'Take the placement check and get your readiness number.',
+    cta: 'Start the free check',
     highlighted: false,
     contactSales: false,
     features: [
-      { text: 'Your first full guided lesson, start to mastery check', included: true },
-      { text: 'The placement diagnostic — SOPEEC-style questions on your paper', included: true },
-      { text: 'Your real readiness number on the gauge, before you pay a cent', included: true },
-      { text: 'The Instrument Bench — steam tables & formulas, no account needed', included: true },
-      { text: 'The full question bank & exam simulator', included: false },
-      { text: 'Your instructor (Paper or Class Pass)', included: false },
+      { text: 'Placement check on the paper you are writing', included: true },
+      { text: 'Your readiness number, by SOPEEC section', included: true },
+      { text: 'The first guided lesson of your paper', included: true },
+      { text: 'Steam tables and formula tools', included: true },
+      { text: 'The full question bank and timed mocks', included: false },
+    ],
+  },
+  {
+    id: 'bank_monthly',
+    group: 'bank',
+    name: 'Question Bank',
+    tier: 'practice',
+    priceKey: PRICE_KEYS.PRACTICE_MONTHLY,
+    priceCad: PRICES_CAD.PRACTICE_MONTHLY,
+    priceFrom: false,
+    interval: 'month',
+    priceCaption: 'per month, cancel anytime',
+    tagline: 'Every question for the paper you are writing. Switch papers free.',
+    cta: 'Get the bank',
+    highlighted: true,
+    contactSales: false,
+    features: [
+      { text: 'The full verified bank for your paper, every question explained', included: true },
+      { text: 'Adaptive practice that goes after your weak objectives', included: true },
+      { text: '100-question timed mocks, weighted like the real paper', included: true },
+      { text: 'Fresh-question memory: no repeats until you have seen the rest', included: true },
+      { text: 'Honest readiness: answers you might remember count for less', included: true },
+      { text: 'Spaced review of everything you miss', included: true },
+      { text: 'Switch to another paper any time, free', included: true },
+    ],
+  },
+  {
+    id: 'bank_season',
+    group: 'bank',
+    name: 'Exam Season',
+    tier: 'practice',
+    priceKey: PRICE_KEYS.PRACTICE_QUARTERLY,
+    priceCad: PRICES_CAD.PRACTICE_QUARTERLY,
+    priceFrom: false,
+    interval: 'quarter',
+    priceCaption: 'every 3 months, cancel anytime',
+    tagline: `The same bank for a 3-month run at your exam. Works out to $${seasonMonthlyEquivalent()} a month.`,
+    cta: 'Get Exam Season',
+    highlighted: false,
+    contactSales: false,
+    features: [
+      { text: 'Everything in the Question Bank', included: true },
+      {
+        text: `Save $${PRICES_CAD.PRACTICE_MONTHLY * PRICES_CAD.PRACTICE_QUARTERLY_MONTHS - PRICES_CAD.PRACTICE_QUARTERLY} on 3 months`,
+        included: true,
+      },
+      { text: 'Best when your exam is 2 to 3 months out', included: true },
     ],
   },
   {
     id: 'paper_pass',
-    name: 'Paper Pass',
+    group: 'academy',
+    name: 'Academy: one paper',
     tier: 'level_pass',
     // Price + Stripe key vary by paper (4th $399 / 3rd $449); the funnel resolves
     // the exact paper, so the card itself binds no single key.
@@ -247,106 +376,61 @@ export const PRICING_PLANS: readonly PricingPlan[] = [
     priceCad: PRICES_CAD.PAPER_PASS['4th'],
     priceFrom: true,
     interval: 'one_time',
-    priceCaption: 'per paper, one-time',
-    tagline: "The paper you're writing — yours until you pass.",
-    cta: 'Choose your paper',
-    highlighted: true,
+    priceCaption: 'per paper, one payment',
+    tagline: 'Guided lessons and a tutor for the paper that questions alone have not cracked.',
+    cta: 'See the Academy',
+    highlighted: false,
     contactSales: false,
     features: [
-      { text: 'Every guided lesson for your paper', included: true },
-      { text: 'The full audited question bank', included: true },
-      { text: 'The 100-question, 3-hour exam simulator (open-book)', included: true },
-      { text: 'Spaced-repetition review + your real readiness score', included: true },
-      { text: 'Your instructor, 60 messages / day', included: true },
-      { text: 'Access until you pass — one payment, no monthly clock', included: true },
-      { text: 'Fail the exam? Show us the result and your access reopens free', included: true },
+      { text: 'Everything in the Question Bank', included: true },
+      { text: 'Every guided lesson for your paper, built from first principles', included: true },
+      { text: 'The tutor, 60 messages a day, on your weak spots', included: true },
+      { text: 'Access until you pass. Fail and show us the result: access reopens free', included: true },
+      {
+        text: `Your last ${BANK_UPGRADE_CREDIT.WINDOW_DAYS} days of bank payments come off the price (up to $${BANK_UPGRADE_CREDIT.CAP_CAD})`,
+        included: true,
+      },
     ],
   },
   {
     id: 'class_pass',
-    name: 'Class Pass',
+    group: 'academy',
+    name: 'Academy: whole class',
     tier: 'level_pass',
-    // Price varies by class ($699 4th / $1,499 3rd) and the class is chosen in
-    // the funnel (which sends courseId to checkout), so the card binds no key.
+    // Price varies by class ($699 4th / $1,499 3rd); the class is chosen in the funnel.
     priceKey: null,
     priceCad: PRICES_CAD.LEVEL_PASS['4th'],
     priceFrom: true,
     interval: 'one_time',
-    priceCaption: 'per class, one-time',
-    tagline: 'The whole class, start to ticket — for less than buying each paper.',
-    cta: 'Get a Class Pass',
+    priceCaption: 'per class, one payment',
+    tagline: 'Every paper in your class, taught start to finish, for less than buying them one by one.',
+    cta: 'See the Academy',
     highlighted: false,
     contactSales: false,
     features: [
-      { text: 'Every paper in the class, end to end', included: true },
-      { text: 'Everything in the Paper Pass, for all papers', included: true },
-      { text: 'Access until you pass — no recurring bill, no paying twice', included: true },
-      { text: 'Your instructor, 60 messages / day', included: true },
-    ],
-  },
-  {
-    id: 'practice_sub',
-    name: 'Practice Subscription',
-    tier: 'practice',
-    priceKey: PRICE_KEYS.PRACTICE_MONTHLY,
-    priceCad: PRICES_CAD.PRACTICE_MONTHLY,
-    priceFrom: false,
-    interval: 'month',
-    priceCaption: '/ month',
-    tagline: 'Just want practice? The full question bank + exam simulator for the paper you are writing, monthly.',
-    cta: 'Start practising',
-    highlighted: false,
-    contactSales: false,
-    features: [
-      { text: 'The full audited bank for your chosen paper', included: true },
-      { text: 'Unlimited practice exams + the 100-question simulator', included: true },
-      { text: 'Your first lesson free + readiness tracking', included: true },
-      { text: `$${PRICES_CAD.PRACTICE_PAPER_SWITCH} to switch to a different paper`, included: true },
-      { text: 'Guided lessons', included: false },
-      { text: 'The tutor', included: false },
-    ],
-  },
-  {
-    id: 'all_access',
-    name: 'All-Access',
-    tier: 'all_access',
-    priceKey: PRICE_KEYS.ALL_ACCESS_MONTHLY,
-    priceCad: PRICES_CAD.ALL_ACCESS_MONTHLY,
-    priceFrom: false,
-    interval: 'month',
-    priceCaption: '/ month · cancel anytime',
-    tagline: 'Everything, every class — rent the whole academy monthly while you need it.',
-    cta: 'Go All-Access',
-    highlighted: false,
-    contactSales: false,
-    features: [
-      { text: 'Every guided lesson, every class — 5th toward 1st as published', included: true },
-      { text: 'The full audited bank + the 100-question simulator', included: true },
-      { text: 'Your instructor, the Chief — 400 messages / day', included: true },
-      { text: 'Spaced-repetition review + your real readiness score', included: true },
-      { text: 'Cancel anytime — access ends with the billing period', included: true },
-      { text: 'Access-until-you-pass guarantee (Paper & Class Pass only)', included: false },
+      { text: 'Everything in Academy: one paper, for every paper in the class', included: true },
+      { text: 'Access until you pass, no recurring bill', included: true },
+      { text: 'Bank payments credited the same way', included: true },
     ],
   },
   {
     id: 'corporate',
+    group: 'teams',
     name: 'Teams',
     tier: 'corporate',
     priceKey: PRICE_KEYS.CORPORATE_SEAT,
     priceCad: null,
     priceFrom: false,
     interval: 'year',
-    priceCaption: 'per seat — volume pricing',
-    tagline: 'Train your plant team, ticket by ticket.',
+    priceCaption: 'per seat, volume pricing',
+    tagline: 'Get your plant crew ticketed.',
     cta: 'Talk to us',
     highlighted: false,
     contactSales: true,
     features: [
       { text: 'Every paper of every class, per seat', included: true },
       { text: 'Team progress reporting', included: true },
-      { text: 'Centralized billing & seat management', included: true },
-      { text: 'Your instructor, 600 messages / day / seat', included: true },
-      { text: 'Priority onboarding & support', included: true },
+      { text: 'Central billing and seat management', included: true },
     ],
   },
 ] as const;

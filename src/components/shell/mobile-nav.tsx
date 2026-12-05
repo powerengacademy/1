@@ -7,7 +7,7 @@ import { Button } from '@/components/ui';
 import { MARKETING_NAV } from './nav-config';
 
 /**
- * Mobile marketing menu — a clean disclosure panel under the header (no
+ * Mobile marketing menu: a clean disclosure panel under the header (no
  * dependency on a modal library). Accessible: a labelled toggle with
  * aria-expanded/aria-controls, Escape to close, and links that close on select.
  */
@@ -39,7 +39,7 @@ export function MobileNav() {
       {open && (
         <div
           id="mobile-menu"
-          className="absolute inset-x-0 top-16 border-b border-border bg-bg shadow-panel"
+          className="absolute inset-x-0 top-[66px] border-b-2 border-text bg-surface-1"
         >
           <nav
             aria-label="Primary"
@@ -50,13 +50,13 @@ export function MobileNav() {
                 key={it.href}
                 href={it.href}
                 onClick={() => setOpen(false)}
-                className="rounded-md px-2 py-3 text-body text-text-secondary transition-colors hover:text-text"
+                className="rounded-sm border-b border-border px-2 py-3 text-body font-medium text-text transition-colors hover:text-accent"
               >
                 {it.label}
               </Link>
             ))}
-            {/* Only "Log in" here — the header keeps a visible "Start free" CTA while
-                the menu is open, so a second in-panel CTA would be a duplicate (audit). */}
+            {/* Only "Log in" here: the header keeps its visible free-check CTA while
+                the menu is open, so a second in-panel CTA would be a duplicate. */}
             <div className="mt-2 flex flex-col gap-2">
               <Button asChild variant="ghost" fullWidth>
                 <Link href="/login" onClick={() => setOpen(false)}>

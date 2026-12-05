@@ -28,7 +28,7 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(function Inp
       {label && (
         <label
           htmlFor={inputId}
-          className="font-sans text-[12px] font-semibold uppercase tracking-wide text-text-secondary"
+          className="font-sans text-[14px] font-semibold text-text"
         >
           {label}
         </label>
@@ -46,7 +46,7 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(function Inp
           'transition-colors duration-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-bg',
           // border-strong (not the plain hairline): a plain 1px hairline against the
           // near-white FACE fill read as barely-there, easy to miss as a fillable field.
-          error ? 'border-danger' : 'border-border-strong focus:border-accent',
+          error ? 'border-danger' : 'border-border-input focus:border-accent',
           className,
         )}
         {...props}

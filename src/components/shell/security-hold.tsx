@@ -17,12 +17,12 @@ export function SecurityHold() {
         <h1 className="font-serif text-h3 font-semibold text-text">Your access is paused</h1>
         <p className="text-body text-text-secondary">
           We noticed your account was signed in from an unusual number of devices or locations. To
-          protect it — and keep things fair for everyone who pays — we&apos;ve paused access until
-          you confirm it&apos;s you.
+          protect it, we&apos;ve paused access until you confirm it&apos;s you. It also keeps
+          things fair for everyone who pays.
         </p>
         <form action={clearOwnHold}>
           <Button type="submit" fullWidth>
-            This was me — restore access
+            This was me. Restore access
           </Button>
         </form>
         <p className="text-label text-text-muted">

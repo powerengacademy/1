@@ -11,8 +11,8 @@ import type { NavItem } from './nav-config';
 
 /** Accessible name suffix for a plan-aware nav item (locked / capped). */
 function accessLabel(it: NavItem): string | undefined {
-  if (it.access === 'locked') return `${it.label} — upgrade to unlock`;
-  if (it.access === 'upgrade') return `${it.label} — limited on your plan`;
+  if (it.access === 'locked') return `${it.label}, upgrade to unlock`;
+  if (it.access === 'upgrade') return `${it.label}, limited on your plan`;
   return undefined;
 }
 
@@ -36,16 +36,16 @@ export function NavBar({ items, right }: { items: NavItem[]; right?: React.React
   const pathname = usePathname();
   const reduced = useReducedMotionSafe();
   return (
-    <header className="sticky top-0 z-40 border-b border-border bg-[rgba(247,248,251,0.8)] backdrop-blur-nav">
+    <header className="sticky top-0 z-40 border-b border-border bg-surface-1">
       <div className="mx-auto grid h-14 max-w-content grid-cols-[1fr_auto_1fr] items-center gap-4 px-5">
         {/* Zone 1 — logo (left). Tighter/quieter than the marketing wordmark.
             Inside the app the wordmark goes to the learning-space home (/learn),
             NOT the marketing site — only Logout returns to marketing. */}
         <Link
           href="/learn"
-          className="flex items-center gap-2 justify-self-start font-saira text-lg font-semibold tracking-logo text-text transition-opacity duration-fast hover:opacity-80"
+          className="flex items-center gap-2 justify-self-start font-saira text-lg font-bold tracking-logo text-text transition-opacity duration-fast hover:opacity-80"
         >
-          <span className="inline-block h-2 w-2 rounded-full bg-accent" aria-hidden="true" />
+          <span className="inline-block h-3 w-3 shrink-0 rounded-[2px] border-[1.5px] border-text bg-hivis" aria-hidden="true" />
           Power Eng Academy
         </Link>
 

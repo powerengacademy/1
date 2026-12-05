@@ -77,10 +77,46 @@ describe('selectNextQuestion', () => {
     expect(picked).not.toBeNull();
   });
 
-  it('is deterministic for the same inputs', () => {
-    const a = selectNextQuestion({ questions: SAMPLE_QUESTIONS, masteryScore: 33 });
-    const b = selectNextQuestion({ questions: SAMPLE_QUESTIONS, masteryScore: 33 });
+  it('is reproducible for the same rng, but varies across sessions among equal-ZPD ties', () => {
+    const fixed = () => 0.42;
+    const a = selectNextQuestion({ questions: SAMPLE_QUESTIONS, masteryScore: 33, rng: fixed });
+    const b = selectNextQuestion({ questions: SAMPLE_QUESTIONS, masteryScore: 33, rng: fixed });
     expect(a!.id).toBe(b!.id);
+
+    // Many questions at one difficulty: different sessions must not all get the same one.
+    const ties: PublicQuestion[] = Array.from({ length: 10 }, (_, i) => ({
+      ...SAMPLE_QUESTIONS[0]!,
+      id: `tie-${i}`,
+      difficultyValue: 2,
+    }));
+    const picks = new Set(
+      [0.01, 0.15, 0.35, 0.55, 0.75, 0.95].map(
+        (r) => selectNextQuestion({ questions: ties, masteryScore: 25, rng: () => r })!.id,
+      ),
+    );
+    expect(picks.size).toBeGreaterThan(3);
+  });
+
+  it('serves the freshest tier first (Cold Read memory across sessions)', () => {
+    const pool: PublicQuestion[] = Array.from({ length: 6 }, (_, i) => ({
+      ...SAMPLE_QUESTIONS[0]!,
+      id: `f-${i}`,
+      difficultyValue: 3,
+    }));
+    const freshnessById = { 'f-0': 3, 'f-1': 3, 'f-2': 2, 'f-3': 0, 'f-4': 3, 'f-5': 1 };
+    for (const r of [0.1, 0.5, 0.9]) {
+      const q = selectNextQuestion({ questions: pool, masteryScore: 50, freshnessById, rng: () => r });
+      expect(q!.id).toBe('f-3');
+    }
+    // Once the never-seen one is used this session, the faded one is next.
+    const next = selectNextQuestion({
+      questions: pool,
+      masteryScore: 50,
+      freshnessById,
+      seenIds: ['f-3'],
+      rng: () => 0.5,
+    });
+    expect(next!.id).toBe('f-5');
   });
 });
 

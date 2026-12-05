@@ -7,8 +7,8 @@ import { cn } from '@/lib/utils';
 /**
  * Tabs — switch between peer views within a surface. Thin Radix Tabs wrapper;
  * Radix gives roving tabindex, role=tablist/tab/tabpanel, arrow-key nav and
- * aria-selected. The active treatment is the prototype's amber underline + warm
- * text (the nav `.on` look).
+ * aria-selected. The active tab is ink text on a 2px ink underline (quiet,
+ * ISA-101: colour is reserved for meaning).
  */
 export const Tabs = TabsPrimitive.Root;
 
@@ -33,9 +33,9 @@ export const TabsTrigger = React.forwardRef<
     <TabsPrimitive.Trigger
       ref={ref}
       className={cn(
-        'relative -mb-px inline-flex h-11 items-center whitespace-nowrap border-b-2 border-transparent px-3 font-sans text-[13px] font-semibold uppercase tracking-btn text-text-secondary transition-colors duration-fast',
+        'relative -mb-px inline-flex h-11 items-center whitespace-nowrap border-b-2 border-transparent px-3 font-sans text-[14px] font-semibold text-text-secondary transition-colors duration-fast',
         'hover:text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-bg',
-        'data-[state=active]:border-accent data-[state=active]:text-accent',
+        'data-[state=active]:border-text data-[state=active]:text-text',
         className,
       )}
       {...props}

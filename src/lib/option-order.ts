@@ -22,6 +22,18 @@
  * byte-identical to the plain id-seeded order, so SSR/hydration stay stable.
  */
 
+/**
+ * Options that refer to other options or to their own position ("All of the above",
+ * "Both a and b", "None of these") break if shuffled, so questions containing one keep
+ * their authored order.
+ */
+const POSITION_DEPENDENT =
+  /\b(all|none|both|neither|either)\s+(of\s+)?(the\s+)?(above|below|these|those|preceding|following)\b|\b(both|neither|either|only)\s+\(?[a-f]\)?\s*(and|or|&|nor)\s*\(?[a-f]\)?(?![a-z])|^\s*\(?[a-f]\)?\s*(and|&|or|,)\s*\(?[a-f]\)?\s*(,|and|only|$)/i;
+
+export function hasPositionDependentOptions(options: readonly string[]): boolean {
+  return options.some((o) => POSITION_DEPENDENT.test(o));
+}
+
 /** xfnv1a string hash → 32-bit seed. */
 function hashSeed(seed: string): number {
   let h = 0x811c9dc5;
@@ -51,9 +63,16 @@ function mulberry32(a: number): () => number {
  * and server/client renders agree byte-for-byte — and each nonzero nonce derives
  * a distinct but stable order for that (seed, nonce) pair.
  */
-export function optionDisplayOrder(seed: string, n: number, attemptNonce = 0): number[] {
+export function optionDisplayOrder(
+  seed: string,
+  n: number,
+  attemptNonce = 0,
+  options?: readonly string[],
+): number[] {
   const order = Array.from({ length: Math.max(0, n) }, (_, i) => i);
   if (n <= 1) return order;
+  // "All of the above" / "Both a and b" only make sense in authored order.
+  if (options && hasPositionDependentOptions(options)) return order;
   const rand = mulberry32(hashSeed(attemptNonce === 0 ? seed : `${seed}::attempt-${attemptNonce}`));
   // Fisher–Yates.
   for (let i = n - 1; i > 0; i--) {
@@ -63,6 +82,25 @@ export function optionDisplayOrder(seed: string, n: number, attemptNonce = 0): n
     order[j] = tmp;
   }
   return order;
+}
+
+/**
+ * Display order for one SERVING of a question. `serveKey` changes per page load /
+ * attempt (minted server-side and passed down as a prop, so SSR and hydration agree),
+ * which means the same question shows its options in a different order every time it
+ * comes back. Position-dependent questions keep their authored order.
+ */
+export function servingOptionOrder(
+  question: { id: string; options: readonly string[] },
+  serveKey: string,
+  attemptNonce = 0,
+): number[] {
+  return optionDisplayOrder(
+    `${question.id}:${serveKey}`,
+    question.options.length,
+    attemptNonce,
+    question.options,
+  );
 }
 
 /** The display position (0-based) at which a given original index appears. */

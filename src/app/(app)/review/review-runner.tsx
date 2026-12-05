@@ -2,6 +2,7 @@
 
 import * as React from 'react';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   Badge,
@@ -21,7 +22,7 @@ import {
 import { ReportProblem } from '@/components/feedback/report-problem';
 import { TechnicalBlock, TechnicalText } from '@/components/technical-text';
 import { TechnicalBlockReveal } from '@/components/technical-text-reveal';
-import { optionDisplayOrder } from '@/lib/option-order';
+import { servingOptionOrder } from '@/lib/option-order';
 import { SM2 } from '@/contracts';
 import type { Question, SrsGrade } from '@/contracts';
 import { scheduleSrsReview } from '@/modules/practice';
@@ -58,6 +59,9 @@ interface ReviewRunnerProps {
   loadError?: boolean;
   /** Upcoming-due counts (null/absent = unavailable — the line is simply omitted). */
   forecast?: ReviewForecast | null;
+  /** Per-visit key minted on the server: a card's options appear in a new order on
+   *  every visit (and on each same-session re-serve), so position can't be memorized. */
+  serveKey?: string;
 }
 
 /**
@@ -199,7 +203,16 @@ function GhostDial() {
  * queued for tomorrow"). Lapsed cards re-enter the end of the current set
  * (display-only re-serves) so every set closes on successful retrievals.
  */
-export function ReviewRunner({ sets, topicTitles, isSample, loadError, forecast }: ReviewRunnerProps) {
+export function ReviewRunner({
+  sets,
+  topicTitles,
+  isSample,
+  loadError,
+  forecast,
+  serveKey = 'static',
+}: ReviewRunnerProps) {
+  // Bank console vs paper platform: keep the learner in the building they came from.
+  const practiceHref = (usePathname() ?? '').startsWith('/bank') ? '/bank/practice' : '/practice';
   const reduced = useReducedMotionSafe();
   const [setIdx, setSetIdx] = React.useState(0);
   /** The current set's live queue — grows at the end when a card lapses. */
@@ -270,7 +283,7 @@ export function ReviewRunner({ sets, topicTitles, isSample, loadError, forecast 
               </p>
             </div>
             <Link
-              href="/practice"
+              href={practiceHref}
               className="mt-3 inline-flex min-h-11 items-center font-medium text-on-iron/85 underline underline-offset-4 hover:text-on-iron"
             >
               Drill ahead instead →
@@ -319,7 +332,7 @@ export function ReviewRunner({ sets, topicTitles, isSample, loadError, forecast 
                 <Link href="/learn">Back to today&apos;s plan</Link>
               </Button>
               <Link
-                href="/practice"
+                href={practiceHref}
                 className="inline-flex min-h-11 items-center font-medium text-on-iron/85 underline underline-offset-4 hover:text-on-iron"
               >
                 Keep practising →
@@ -407,8 +420,10 @@ export function ReviewRunner({ sets, topicTitles, isSample, loadError, forecast 
   const { question: q, ease, intervalDays, reps, lapses } = card;
   const isCorrect = selected !== null && selected === q.answerIndex;
   const topicTitle = topicTitles[q.topicId] ?? 'Review';
-  // Presentational option shuffle (Stage-1 #3): deterministic by question id.
-  const order = optionDisplayOrder(q.id, q.options.length);
+  // Presentational option shuffle per SERVING: question id + per-visit key + re-serve
+  // count. A review card is a repeat by design, so its options must not sit where the
+  // learner last saw them; "all of the above"-style options stay pinned.
+  const order = servingOptionOrder(q, serveKey, serve);
   const objectiveCount = new Set(sets.flat().map((c) => c.question.topicId)).size;
   const currentSet = sets[setIdx] ?? [];
   const setStart = sets.slice(0, setIdx).reduce((n, s) => n + s.length, 0);

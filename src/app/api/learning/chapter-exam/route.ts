@@ -7,6 +7,8 @@ import { heldResponse } from '@/lib/security/account-integrity';
 import { reportServerError } from '@/lib/monitoring/report';
 import { toPublicQuestions } from '@/modules/practice';
 import { assembleChapterExam } from '@/modules/learning';
+import { loadLearnerExposure } from '@/modules/practice/data/exposure';
+import { mockPriority } from '@/modules/practice/exposure';
 import { loadSectionExamPool } from '@/modules/learning/data';
 import { entitlementsUnavailableResponse, loadAnyAccessGate } from '@/modules/payments/access';
 
@@ -57,7 +59,12 @@ export async function POST(request: Request) {
     }
 
     const count = Math.min(parsed.data.count ?? 15, pool.questions.length);
-    const selected = assembleChapterExam(pool.questions, count);
+    // Cold Read: never-seen questions first, so a re-taken chapter exam isn't a memory test.
+    const exposure = await loadLearnerExposure();
+    const nowMs = Date.now();
+    const selected = assembleChapterExam(pool.questions, count, Math.random, (q) =>
+      mockPriority(user.id, q.id, exposure.map, nowMs),
+    );
     const examAttemptId = globalThis.crypto.randomUUID();
 
     return NextResponse.json({

@@ -8,14 +8,12 @@ import { cn } from '@/lib/utils';
  * alone (WCAG); any glyph the caller passes is decorative.
  */
 export const badgeVariants = cva(
-  'inline-flex items-center gap-1 rounded-pill border px-2.5 py-0.5 text-label font-medium leading-none',
+  'inline-flex items-center gap-1 rounded-sm border px-2 py-1 text-label font-medium leading-none',
   {
     variants: {
       tone: {
         // One color = one meaning (DECISIONS LEDGER).
-        // forge — live/now/next. The label uses the deeper forge-HOT shade (not the
-        // base accent) so the 11px text clears WCAG AA on the forge-soft fill:
-        // base #c2410c on the fill was 4.44:1 (fail); forge-hot #9a3412 is 6.0:1 (pass).
+        // live/now/next: blueprint-hover text on the blueprint-soft fill (~10:1).
         live: 'border-accent-line bg-accent-soft text-accent-hover',
         // Darker emerald/amber TEXT so the 11px label clears WCAG AA (4.5:1) on the
         // soft fills — the bright tokens are kept for borders/fills, not small text.
@@ -23,9 +21,9 @@ export const badgeVariants = cva(
         amber: 'border-warning-border bg-warning-soft text-warning-text', // amber — needs-work
         partial: 'border-warning-border bg-warning-soft text-warning-text',
         neutral: 'border-border bg-surface-2 text-text-secondary',
-        fault: 'border-danger-border bg-danger-soft text-danger',
+        fault: 'border-danger-border bg-danger-soft text-danger-text',
       },
-      mono: { true: 'font-mono', false: 'font-sans font-medium uppercase tracking-label' },
+      mono: { true: 'font-mono', false: 'font-sans font-semibold uppercase tracking-[0.06em]' },
     },
     defaultVariants: { tone: 'neutral', mono: false },
   },

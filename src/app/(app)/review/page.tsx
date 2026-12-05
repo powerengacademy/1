@@ -53,6 +53,7 @@ export default async function ReviewPage() {
         isSample={isSample}
         loadError={loadError}
         forecast={forecast}
+        serveKey={globalThis.crypto.randomUUID()}
       />
     </div>
   );

@@ -8,3 +8,5 @@ package-lock.json
 reference/prototype.html
 supabase/.temp
 *.tsbuildinfo
+workbench
+course-content

@@ -7,10 +7,9 @@ import type { ClassLevel, PaperCode } from '@/contracts';
 import { PRICE_KEYS, TERMS_VERSION } from '@/contracts';
 import { toast } from '@/components/ui';
 import { trackEvent } from '@/lib/analytics/track-event';
-import { paperPassPriceKey, type PricingPlan } from '@/modules/payments/pricing';
+import type { PricingPlan } from '@/modules/payments/pricing';
 import type { DiagnosticAnswer } from '@/modules/auth/diagnostic';
-import { GRIND_FLOOR_WEEKS, type Pace } from '../pacing';
-import { getClassCurriculum } from '@/data/curriculum';
+import type { Pace } from '../pacing';
 import type { Persona } from '../personas';
 import type { RevealData } from '../reveal-data';
 import { buildRevealFromAnswers } from '../reveal-client';
@@ -20,7 +19,7 @@ import { HookQuestionStep } from './steps/hook-question-step';
 import { CalibrateStep } from './steps/calibrate-step';
 import { AnalyzingStep } from './steps/analyzing-step';
 import { RevealStep } from './steps/reveal-step';
-import { PriceStep } from './steps/price-step';
+import { PriceStep, type FunnelPlan } from './steps/price-step';
 import { EmailStep } from './steps/email-step';
 
 /**
@@ -31,7 +30,7 @@ import { EmailStep } from './steps/email-step';
  *   2. CalibrateStep    — full diagnostic with progress bar
  *   3. AnalyzingStep    — wave animation → "Diagnostic complete." → CTA
  *   4. RevealStep       — horizontal route + pace slider (Fix 2/3/6)
- *   5. PriceStep        — two-card plan selection (Fix 4)
+ *   5. PriceStep        — the Question Bank for their paper, quoted to their exam date
  *   6. EmailStep        — account creation (Fix 5)
  *
  * Diagnostic scores DO NOT affect the path (Fix 6). Everyone gets the same
@@ -112,7 +111,7 @@ interface SavedFunnel {
   paperCode: PaperCodeOrNull;
   targetDate: string;
   hoursPerWeek: number;
-  selectedPlan: 'free' | 'paid' | 'all_access';
+  selectedPlan: FunnelPlan;
   diagnosticRaw: string;
   ts: number;
 }
@@ -127,17 +126,9 @@ export function OnboardingFlow({ initial, today, plans: _plans }: OnboardingFlow
   const [paperCode, setPaperCode] = React.useState<PaperCodeOrNull>(null);
   const [targetDate, setTargetDate] = React.useState<string>(initial.targetDate);
   const [hoursPerWeek, setHoursPerWeek] = React.useState<number>(7);
-  const [selectedPlan, setSelectedPlan] = React.useState<'free' | 'paid' | 'all_access'>('free');
+  const [selectedPlan, setSelectedPlan] = React.useState<FunnelPlan>('free');
   const [diagnosticRaw, setDiagnosticRaw] = React.useState<string>('[]');
   const [reveal, setReveal] = React.useState<RevealData | null>(null);
-
-  // Fix 3 + Fix 6: weeks derived from static curriculum hours (not diagnostic score)
-  const weeksToReady = React.useMemo(() => {
-    const tc = targetClass ?? '4th';
-    const curriculum = getClassCurriculum(tc);
-    const floor = GRIND_FLOOR_WEEKS[tc] ?? 8;
-    return Math.max(floor, Math.ceil(curriculum.studyHours / hoursPerWeek));
-  }, [targetClass, hoursPerWeek]);
 
   const targetClassName = targetClass ? (CLASS_LABEL[targetClass] ?? 'your ticket') : 'your ticket';
 
@@ -173,7 +164,8 @@ export function OnboardingFlow({ initial, today, plans: _plans }: OnboardingFlow
       if (typeof s.paperCode === 'string') setPaperCode(s.paperCode as PaperCode);
       if (typeof s.targetDate === 'string') setTargetDate(s.targetDate);
       if (typeof s.hoursPerWeek === 'number') setHoursPerWeek(s.hoursPerWeek);
-      if (s.selectedPlan === 'free' || s.selectedPlan === 'paid' || s.selectedPlan === 'all_access')
+      // Pre-pivot snapshots ('paid' / 'all_access') fall back to free; they re-choose on the offer.
+      if (s.selectedPlan === 'free' || s.selectedPlan === 'bank_monthly' || s.selectedPlan === 'bank_season')
         setSelectedPlan(s.selectedPlan);
       const diag = typeof s.diagnosticRaw === 'string' ? s.diagnosticRaw : '[]';
       setDiagnosticRaw(diag);
@@ -273,7 +265,7 @@ export function OnboardingFlow({ initial, today, plans: _plans }: OnboardingFlow
     setPhase('price');
   };
 
-  const handleSelectPlan = (plan: 'free' | 'paid' | 'all_access'): void => {
+  const handleSelectPlan = (plan: FunnelPlan): void => {
     setSelectedPlan(plan);
     // The intent signal the funnel was blind to: free-vs-paid was invisible
     // between funnel_price_viewed and funnel_account_created.
@@ -334,65 +326,34 @@ export function OnboardingFlow({ initial, today, plans: _plans }: OnboardingFlow
       } catch {
         /* ignore */
       }
-      // Fix 6 (defense-in-depth): a paid selection MUST carry a paperCode for
-      // checkout. The funnel always captures it in exam-select, so this is
-      // unreachable — but if it ever isn't, never silently drop a Paper-Pass buyer
-      // into a free account. Surface it; the account exists and they can upgrade.
-      if (selectedPlan === 'paid' && targetClass && !paperCode) {
-        toast.error(
-          "We couldn't match your paper for checkout — start your Paper Pass anytime from your account.",
-        );
+      // Paid path: the account now exists (and the learner is signed in), so start
+      // Stripe checkout for the Question Bank on THEIR paper. The bank is per paper,
+      // so a missing paperCode can't be sold (the route fails closed); the funnel
+      // always captures it in exam-select, but never silently drop a buyer: say so.
+      // If payments aren't configured or checkout fails, they keep their free
+      // account and land in the app (no dead end, no lost work).
+      const isBank = selectedPlan === 'bank_monthly' || selectedPlan === 'bank_season';
+      if (isBank && !paperCode) {
+        toast.error("We couldn't match your paper for checkout. You can get the bank anytime from your account.");
       }
-      // Paid path: the account now exists (and the learner is signed in), so kick
-      // off Stripe checkout for their chosen Paper Pass and hand off to Stripe. If
-      // payments aren't configured or checkout fails, they keep their free account
-      // and land in the app — they can upgrade later (no dead end, no lost work).
-      if (selectedPlan === 'paid' && targetClass && paperCode) {
-        const priceKey = paperPassPriceKey(targetClass);
-        if (priceKey) {
-          try {
-            const checkout = await fetch('/api/stripe/checkout', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              // The learner agreed to the Terms at the account step (EmailStep gates on it).
-              body: JSON.stringify({ priceKey, paperCode, agreedToTerms: true, termsVersion: TERMS_VERSION }),
-            });
-            const data = (await checkout.json()) as { url?: string; error?: string };
-            if (checkout.ok && data.url) {
-              window.location.assign(data.url);
-              return true;
-            }
-            toast.error(
-              data.error ?? 'Could not start checkout — you can upgrade anytime from your account.',
-            );
-          } catch {
-            toast.error('Could not start checkout — you can upgrade anytime from your account.');
-          }
-        }
-      }
-      // All-Access path: a subscription needs no paper scope — same hand-off and
-      // same graceful fallback (free account + upgrade later) as the Paper Pass.
-      if (selectedPlan === 'all_access') {
+      if (isBank && paperCode) {
+        const priceKey =
+          selectedPlan === 'bank_season' ? PRICE_KEYS.PRACTICE_QUARTERLY : PRICE_KEYS.PRACTICE_MONTHLY;
         try {
           const checkout = await fetch('/api/stripe/checkout', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              priceKey: PRICE_KEYS.ALL_ACCESS_MONTHLY,
-              agreedToTerms: true,
-              termsVersion: TERMS_VERSION,
-            }),
+            // The learner agreed to the Terms at the account step (EmailStep gates on it).
+            body: JSON.stringify({ priceKey, paperCode, agreedToTerms: true, termsVersion: TERMS_VERSION }),
           });
           const data = (await checkout.json()) as { url?: string; error?: string };
           if (checkout.ok && data.url) {
             window.location.assign(data.url);
             return true;
           }
-          toast.error(
-            data.error ?? 'Could not start checkout — you can upgrade anytime from your account.',
-          );
+          toast.error(data.error ?? 'Could not start checkout. You can get the bank anytime from your account.');
         } catch {
-          toast.error('Could not start checkout — you can upgrade anytime from your account.');
+          toast.error('Could not start checkout. You can get the bank anytime from your account.');
         }
       }
       // Free path (or a paid checkout fell back): straight into the app, no verification wall.
@@ -458,10 +419,10 @@ export function OnboardingFlow({ initial, today, plans: _plans }: OnboardingFlow
         {phase === 'price' && (
           <PriceStep
             key="price"
-            weeksToReady={weeksToReady}
-            targetClassName={targetClassName}
             targetClass={targetClass}
             paperCode={paperCode}
+            targetDate={targetDate}
+            today={today}
             onSelectPlan={handleSelectPlan}
           />
         )}

@@ -59,8 +59,8 @@ export function CheckoutWithPromo({
         // passes/switches have no monthly cadence, so use neutral wording.
         message:
           priceKey !== null && isRecurringPriceKey(priceKey)
-            ? `✓ ${promo.code} applied — your first month: $${discounted}`
-            : `✓ ${promo.code} applied — your price: $${discounted}`,
+            ? `${promo.code} applied. Your first payment: $${discounted}`
+            : `${promo.code} applied. Your price: $${discounted}`,
       });
     } else if (val.trim().length >= 4) {
       setPromoState({ status: 'invalid' });
@@ -99,7 +99,7 @@ export function CheckoutWithPromo({
       }
       window.location.href = data.url;
     } catch {
-      toast.error('Network error — please try again.');
+      toast.error('Network error. Please try again.');
     } finally {
       setLoading(false);
     }

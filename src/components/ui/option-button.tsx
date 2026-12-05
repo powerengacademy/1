@@ -14,7 +14,7 @@ import { useReducedMotionSafe } from '@/lib/motion/use-reduced-motion-safe';
  * aria-checked) so a group reads as a radiogroup to assistive tech.
  *
  * Visual state precedence: an explicit reveal state (`correct`/`wrong`) always
- * wins; otherwise a `selected` choice gets the amber "chosen" treatment so a
+ * wins; otherwise a `selected` choice gets the blueprint "chosen" treatment so a
  * click gives immediate feedback (previously `selected` only set aria-checked,
  * which made clicks look like they did nothing). `data-state` mirrors the
  * resolved visual for styling hooks and tests.
@@ -25,7 +25,7 @@ export const optionButtonVariants = cva(
     variants: {
       state: {
         idle: 'border-border bg-surface-1 hover:enabled:border-accent hover:enabled:bg-accent-soft/40',
-        selected: 'border-accent bg-accent-soft shadow-accent',
+        selected: 'border-accent bg-accent-soft ring-1 ring-inset ring-accent',
         correct: 'border-success bg-success-soft',
         wrong: 'border-danger bg-danger-soft',
       },

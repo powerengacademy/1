@@ -24,7 +24,7 @@ export const DropdownMenuContent = React.forwardRef<
         ref={ref}
         sideOffset={sideOffset}
         className={cn(
-          'z-50 min-w-[12rem] overflow-hidden rounded-md border border-border bg-surface-2 p-1 shadow-panel',
+          'z-50 min-w-[12rem] overflow-hidden rounded-md border border-border-strong bg-surface-1 p-1 shadow-raised',
           'data-[state=open]:animate-fade',
           className,
         )}
@@ -85,7 +85,7 @@ export const DropdownMenuLabel = React.forwardRef<
     <DropdownMenuPrimitive.Label
       ref={ref}
       className={cn(
-        'px-3 py-1.5 font-saira text-label uppercase tracking-wide text-text-muted',
+        'px-3 py-1.5 font-sans text-[12px] font-semibold text-text-muted',
         inset && 'pl-8',
         className,
       )}

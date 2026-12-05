@@ -18,6 +18,13 @@
 
 ## 1. Vision & positioning
 
+> **Strategic update 2026-12-05 (founder decision): question bank first, course as the upsell.**
+> The front-door product is now the **Question Bank** (verified bank + adaptive practice + SOPEEC-weighted
+> mocks + an honest, memorization-proof "Cold Read" readiness score). The guided course + AI instructor
+> (the Academy) is the high-ticket upsell for the few who need it. Where this brief says otherwise
+> (pricing, funnel, flow engine, "crown jewel" priority), **`docs/BUSINESS_PLAN.md` and
+> `docs/ANTI_GAMING_DIRECTION.md` win.** The pedagogy, safety, and quality rules below are unchanged.
+
 **Power Eng Academy is the definitive place Canadians learn power engineering — from a first 5th-class ticket to chief engineer — taught by an AI instructor designed to be the best teacher in the world, inside an experience engineered with Apple-grade interface psychology.**
 
 This is **not** "another quiz site." It is positioned as an **academic pioneer**: Canada's first AI-native power-engineering academy. The incumbent, powerengineering101.com, owns SEO and accreditation but ships a 2016-era WordPress course with quizzes that *email* a score on a 6-month meter. We win by being a genuinely superior *learning institution* and *brand*, not by cloning their accredited-course business. Beachhead: the modern, self-directed, mobile-first candidate and the 3rd→1st class climbers (where accreditation matters least and their content is thinnest). Then expand toward accreditation.
@@ -235,3 +242,11 @@ Type-safe end to end · WCAG 2.1 AA · Core Web Vitals green · the AI instructo
 - **Honesty in marketing** — no inflated claims; publish real pass rates once you have them; stay clearly independent of provincial authorities.
 
 *This brief pairs with the separate `STEAM-business-and-marketing-plan.md` (market analysis, pricing economics, go-to-market, legal, and the founder action checklist). Build the product from this; run the business from that.*
+
+---
+
+## 14. Repo hygiene (where files go)
+
+- **Never write scratch files to the repo root.** One-off scripts, DB dumps, screenshots, audit output and logs go in `workbench/scratch/` (gitignored). See `workbench/README.md`.
+- Docs go in `docs/` (indexed in `docs/README.md`). Reusable scripts go in `scripts/`; local QA harnesses go in `scripts/qa/`.
+- Copyrighted source material stays in `course-content/` or `workbench/`, both gitignored.

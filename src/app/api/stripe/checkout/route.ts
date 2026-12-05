@@ -9,7 +9,8 @@ import { captureServerEvent } from '@/lib/analytics/capture';
 import { enforceRateLimit } from '@/lib/security/rate-limit';
 import { validatePromoCode } from '@/lib/promotions';
 import { isStripeConfigured } from '@/modules/payments/stripe';
-import type { PriceKey } from '@/modules/payments/pricing';
+import { isAcademyPriceKey, isBankPriceKey, type PriceKey } from '@/modules/payments/pricing';
+import { computeBankUpgradeCredit } from '@/modules/payments/bank-credit';
 
 /**
  * POST /api/stripe/checkout — create a Stripe Checkout Session for the signed-in
@@ -20,15 +21,16 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 const bodySchema = z.object({
+  // Only what is SOLD today. All-Access is grandfathered (renewals only) and the paper
+  // switch is free (switchPracticePaper), so neither can start a new checkout.
   priceKey: z.enum([
+    PRICE_KEYS.PRACTICE_MONTHLY,
+    PRICE_KEYS.PRACTICE_QUARTERLY,
     PRICE_KEYS.PAPER_PASS_4TH,
     PRICE_KEYS.PAPER_PASS_3RD,
-    PRICE_KEYS.PRACTICE_MONTHLY,
-    PRICE_KEYS.ALL_ACCESS_MONTHLY,
     PRICE_KEYS.CLASS_PASS_4TH,
     PRICE_KEYS.CLASS_PASS_3RD,
     PRICE_KEYS.CORPORATE_SEAT,
-    PRICE_KEYS.PRACTICE_PAPER_SWITCH,
   ]),
   /** For a Paper Pass: which paper (resolved to papers.id server-side). */
   paperCode: z.enum(PAPER_CODES).optional(),
@@ -142,34 +144,15 @@ export async function POST(req: NextRequest) {
     }
   }
 
-  // The Practice subscription is PER-PAPER: the price key doesn't encode a class, so derive
-  // it from the chosen paper, resolve the course + paper, and FAIL CLOSED if none was
-  // chosen. The webhook reads paperId from metadata to scope the subscriber's focus.
-  if (
-    priceKey === PRICE_KEYS.PRACTICE_MONTHLY ||
-    priceKey === PRICE_KEYS.PRACTICE_PAPER_SWITCH
-  ) {
+  // The Question Bank (monthly or Exam Season) is PER-PAPER: the price key doesn't encode a
+  // class, so derive it from the chosen paper, resolve the course + paper, and FAIL CLOSED
+  // if none was chosen. The webhook reads paperId from metadata to scope access + focus.
+  if (isBankPriceKey(priceKey)) {
     if (!parsed.paperCode) {
       return NextResponse.json(
         { error: 'Please choose the paper you want to practice.' },
         { status: 400 },
       );
-    }
-    // The $49 switch only applies to someone who already holds a Practice subscription.
-    if (priceKey === PRICE_KEYS.PRACTICE_PAPER_SWITCH) {
-      const { data: existing } = await supabase
-        .from('subscriptions')
-        .select('id')
-        .eq('user_id', user.id)
-        .eq('tier', 'practice')
-        .in('status', ['active', 'trialing', 'past_due'])
-        .maybeSingle();
-      if (!existing) {
-        return NextResponse.json(
-          { error: 'You need an active Practice subscription to switch papers.' },
-          { status: 400 },
-        );
-      }
     }
     const cls = PAPER_META[parsed.paperCode]?.classLevel;
     const course = cls ? await getPublishedCourseByClass(cls) : null;
@@ -195,6 +178,11 @@ export async function POST(req: NextRequest) {
     }
   }
 
+  // Question Bank → Academy credit, computed from Stripe's own paid invoices.
+  const bankCreditCad = isAcademyPriceKey(priceKey)
+    ? await computeBankUpgradeCredit(sub?.stripe_customer_id ?? null)
+    : 0;
+
   try {
     const { url } = await createCheckoutSession({
       userId: user.id,
@@ -206,15 +194,19 @@ export async function POST(req: NextRequest) {
       // Land the buyer in the CLASSROOM they just bought (the first-lesson
       // moment), never on account settings — /learn acknowledges the payment
       // via ?checkout=success and serves the next best action immediately.
-      successUrl: `${origin}/learn?checkout=success`,
+      // Bank buyers land in the bank console; Academy buyers in the classroom.
+      successUrl: isBankPriceKey(priceKey)
+        ? `${origin}/bank?checkout=success`
+        : `${origin}/learn?checkout=success`,
       cancelUrl: `${origin}/pricing?checkout=cancelled`,
       promoCode: validatedPromo?.code ?? null,
       acceptedTermsVersion: parsed.termsVersion ?? TERMS_VERSION,
+      bankCreditCad,
     });
     await captureServerEvent({
       event: 'checkout_started',
       userId: user.id,
-      props: { priceKey: parsed.priceKey, paperCode: parsed.paperCode ?? null },
+      props: { priceKey: parsed.priceKey, paperCode: parsed.paperCode ?? null, bankCreditCad },
     });
     return NextResponse.json({ url });
   } catch (err) {

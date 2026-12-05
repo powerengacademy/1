@@ -1,6 +1,7 @@
 import 'server-only';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { computeAccessExpiry } from './access-lifecycle';
+import { getStripe } from './stripe';
 import type { EnrollmentGrant, SubscriptionUpsert } from './webhook-logic';
 import type { ClassLevel } from '@/contracts';
 
@@ -148,6 +149,53 @@ export async function applyPracticePaperSwitch(input: {
     .in('status', ['active', 'trialing', 'past_due']);
   must(error, 'practice paper-switch update');
   await applyPracticeFocus(input);
+}
+
+/**
+ * When someone buys the Academy, stop billing them for the Question Bank it now
+ * includes: every live bank subscription the purchase COVERS (same course, and the
+ * same paper unless it's a whole-class pass) is set to cancel at period end. They
+ * keep the bank until the end of what they already paid for. Idempotent; a Stripe
+ * failure throws so the webhook retries (the grant before it is idempotent too).
+ */
+export async function cancelCoveredBankSubscriptions(input: {
+  userId: string;
+  courseId: string;
+  paperId: string | null;
+}): Promise<number> {
+  const admin = createAdminClient();
+  const { data, error } = await admin
+    .from('subscriptions')
+    .select('id, stripe_subscription_id, course_id, paper_id, cancel_at_period_end')
+    .eq('user_id', input.userId)
+    .eq('tier', 'practice')
+    .in('status', ['active', 'trialing', 'past_due']);
+  must(error, 'bank subscriptions lookup');
+  const rows = (data ?? []) as {
+    id: string;
+    stripe_subscription_id: string | null;
+    course_id: string | null;
+    paper_id: string | null;
+    cancel_at_period_end: boolean | null;
+  }[];
+  const covered = rows.filter(
+    (r) =>
+      r.stripe_subscription_id &&
+      !r.cancel_at_period_end &&
+      r.course_id === input.courseId &&
+      (input.paperId === null || r.paper_id === input.paperId),
+  );
+  if (covered.length === 0) return 0;
+  const stripe = getStripe();
+  for (const r of covered) {
+    await stripe.subscriptions.update(r.stripe_subscription_id!, { cancel_at_period_end: true });
+    const { error: upErr } = await admin
+      .from('subscriptions')
+      .update({ cancel_at_period_end: true, updated_at: new Date().toISOString() })
+      .eq('id', r.id);
+    must(upErr, 'bank subscription cancel flag');
+  }
+  return covered.length;
 }
 
 /**

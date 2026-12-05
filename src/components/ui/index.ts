@@ -99,6 +99,11 @@ export { ChatBubble, TypingIndicator, type ChatBubbleProps } from './chat';
 export { SectionHeading, type SectionHeadingProps } from './section-heading';
 export { Container, type ContainerProps } from './container';
 
+/* ---- Brand V3 "Hi-Vis" signature primitives ---- */
+export { Nameplate, type NameplateProps } from './nameplate';
+export { PipeBand, type PipeBandProps } from './pipe-band';
+export { HazardStripe, type HazardStripeProps } from './hazard-stripe';
+
 /* ---- V2 shared motion language (the "animated" layer) ---- */
 export {
   useReducedMotionSafe,

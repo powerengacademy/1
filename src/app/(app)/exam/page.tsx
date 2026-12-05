@@ -7,6 +7,8 @@ import type { ExamConfig } from '@/contracts';
 import { PASS_MARK, SERVE_LIMITS } from '@/contracts';
 import { toPublicQuestions } from '@/modules/practice';
 import { assembleBoundedExam } from '@/modules/practice/sampling';
+import { loadLearnerExposure } from '@/modules/practice/data/exposure';
+import { mockPriority } from '@/modules/practice/exposure';
 import { loadQuestions } from '@/modules/practice/data/questions';
 import { getProfile } from '@/modules/auth';
 import { getPublishedCourseByClass, listPapersForCourse, listTopicsForCourse } from '@/modules/catalog';
@@ -348,7 +350,15 @@ export default async function ExamPage({
   // Assemble a bounded, topic-balanced exam (SOPEEC ~100) instead of shipping the
   // whole bank to the client — keeps the simulator realistic AND non-scrapable.
   const examCount = Math.min(questions.length, SERVE_LIMITS.EXAM_DEFAULT);
-  const examQuestions = assembleBoundedExam(questions, examCount);
+  // Cold Read: the learner's private mock reserve and never-seen questions first, then
+  // ones never used in an earlier exam, so a retake is a new paper, not a memory test.
+  const exposure = isSample ? null : await loadLearnerExposure();
+  const nowMs = Date.now();
+  const examQuestions = assembleBoundedExam(
+    questions,
+    examCount,
+    exposure ? (q) => mockPriority(exposure.userId, q.id, exposure.map, nowMs) : undefined,
+  );
   const publicQuestions = toPublicQuestions(examQuestions);
 
   const config: ExamConfig = {

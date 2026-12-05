@@ -24,10 +24,10 @@ export function Toaster(props: ToasterProps) {
       toastOptions={{
         classNames: {
           toast:
-            'group rounded-md border border-border bg-surface-2 text-text shadow-panel font-sans',
+            'group rounded-md border border-border-strong bg-surface-1 text-text shadow-raised font-sans',
           title: 'font-sans font-semibold text-text',
           description: 'text-text-secondary',
-          actionButton: 'bg-accent text-text-on-accent font-sans uppercase tracking-btn',
+          actionButton: 'bg-accent text-text-on-accent font-sans font-semibold',
           cancelButton: 'bg-surface-3 text-text-secondary',
           error: 'border-danger-border',
           success: 'border-success-border',

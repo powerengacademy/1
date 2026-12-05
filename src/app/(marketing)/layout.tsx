@@ -1,20 +1,23 @@
-import { Footer, MarketingHeader, SkipLink } from '@/components/shell';
-import { SiteSplash } from '@/components/marketing/site-splash';
+import '@/styles/logsheet.css';
+import { SkipLink } from '@/components/shell';
+import { SiteHeader } from '@/components/logsheet/site-header';
+import { SiteFooter } from '@/components/logsheet/site-footer';
+import { LS_ROOT } from '@/lib/fonts/logsheet';
 
+/**
+ * Public site — LOGSHEET design language (docs/DESIGN_LOGSHEET.md). The `.ls` root
+ * scopes its tokens and type so the signed-in paper app keeps its own look.
+ */
 export default function MarketingLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex min-h-dvh flex-col">
-      {/* Branded front-door splash — once per session, dismissible, hard-capped (#27). */}
-      <SiteSplash />
+    <div className={`${LS_ROOT} flex min-h-dvh flex-col`}>
       {/* WCAG 2.4.1 — the FIRST focusable element: skip straight to <main>. */}
       <SkipLink />
-      <MarketingHeader />
-      {/* The layout owns the single <main> landmark so the skip link always has a
-          stable target; pages render their content (no nested <main>). */}
+      <SiteHeader />
       <main id="main" tabIndex={-1} className="flex-1 outline-none">
         {children}
       </main>
-      <Footer />
+      <SiteFooter />
     </div>
   );
 }

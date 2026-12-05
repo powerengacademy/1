@@ -3,33 +3,51 @@ import animate from 'tailwindcss-animate';
 import typography from '@tailwindcss/typography';
 
 /**
- * Power Eng Academy design tokens — FORGE "Instrument Bench" system. Semantic
- * colors resolve to CSS variables in src/app/globals.css (single source of
- * truth). Display type is a nameplate grotesque (Archivo) for HEADLINES; UI + body
- * reading is sans (Inter); data/readouts are mono (IBM Plex Mono) tabular figures.
- * See docs/ARCHITECTURE.md, "Design system".
+ * Power Eng Academy design tokens: BRAND V3 "Hi-Vis" (docs/BRAND_V3.md).
+ * Semantic colours resolve to CSS variables in src/app/globals.css (single source
+ * of truth). Display type is Barlow Semi Condensed (on the --font-serif var);
+ * UI + body is IBM Plex Sans (on the --font-inter var); readouts are IBM Plex Mono.
+ * Geometry is square-ish: 4-6px controls, 8px max cards, 1px edges, no blur.
  */
 const config: Config = {
   content: ['./src/**/*.{ts,tsx,mdx}'],
   theme: {
     extend: {
       colors: {
-        bg: 'var(--color-bg)',
+        // LOGSHEET (docs/DESIGN_LOGSHEET.md): the bank-first marketing site and the
+        // bank-subscriber app. Scoped vars live in src/styles/logsheet.css (.ls root).
+        ls: {
+          paper: 'rgb(var(--ls-paper) / <alpha-value>)',
+          sheet: 'rgb(var(--ls-sheet) / <alpha-value>)',
+          ink: 'rgb(var(--ls-ink) / <alpha-value>)',
+          graphite: 'rgb(var(--ls-graphite) / <alpha-value>)',
+          rule: 'rgb(var(--ls-rule) / <alpha-value>)',
+          mark: 'rgb(var(--ls-mark) / <alpha-value>)',
+          pen: 'rgb(var(--ls-pen) / <alpha-value>)',
+          blue: 'rgb(var(--ls-blue) / <alpha-value>)',
+          go: 'rgb(var(--ls-go) / <alpha-value>)',
+          night: 'rgb(var(--ls-night) / <alpha-value>)',
+          'night-2': 'rgb(var(--ls-night-2) / <alpha-value>)',
+          'night-rule': 'rgb(var(--ls-night-rule) / <alpha-value>)',
+          dim: 'rgb(var(--ls-dim) / <alpha-value>)',
+        },
+        bg: 'rgb(var(--color-bg-rgb) / <alpha-value>)',
         surface: {
-          1: 'var(--color-surface-1)',
-          2: 'var(--color-surface-2)',
-          3: 'var(--color-surface-3)',
+          1: 'rgb(var(--color-surface-1-rgb) / <alpha-value>)',
+          2: 'rgb(var(--color-surface-2-rgb) / <alpha-value>)',
+          3: 'rgb(var(--color-surface-3-rgb) / <alpha-value>)',
           bezel: 'var(--color-surface-bezel)',
         },
         border: {
-          DEFAULT: 'var(--color-border)',
-          strong: 'var(--color-border-strong)',
+          DEFAULT: 'rgb(var(--color-border-rgb) / <alpha-value>)',
+          strong: 'rgb(var(--color-border-strong-rgb) / <alpha-value>)',
           accent: 'var(--color-border-accent)',
+          input: 'var(--color-border-input)',
         },
         text: {
-          DEFAULT: 'var(--color-text)',
-          secondary: 'var(--color-text-secondary)',
-          muted: 'var(--color-text-muted)',
+          DEFAULT: 'rgb(var(--color-text-rgb) / <alpha-value>)',
+          secondary: 'rgb(var(--color-text-secondary-rgb) / <alpha-value>)',
+          muted: 'rgb(var(--color-text-muted-rgb) / <alpha-value>)',
           'on-accent': 'var(--color-text-on-accent)',
         },
         // NOTE: colours used with a Tailwind /opacity modifier are declared with the
@@ -42,6 +60,11 @@ const config: Config = {
           bright: 'rgb(var(--color-accent-bright-rgb) / <alpha-value>)',
           soft: 'var(--color-accent-soft)',
           line: 'var(--color-border-accent)',
+        },
+        // Hi-vis safety yellow: the single "press this" FILL. Text on it is always ink.
+        hivis: {
+          DEFAULT: 'rgb(var(--color-hivis-rgb) / <alpha-value>)',
+          hover: 'rgb(var(--color-hivis-hover-rgb) / <alpha-value>)',
         },
         success: {
           DEFAULT: 'rgb(var(--color-success-rgb) / <alpha-value>)',
@@ -61,10 +84,8 @@ const config: Config = {
           border: 'var(--color-danger-border)',
           text: 'var(--color-danger-text)',
         },
-        // Trust (deep teal) — the competence/credibility cue for credential surfaces
-        // ONLY (pass-rate + audit counts, the guarantee, "not affiliated" transparency,
-        // verification framing). A trust accent, NOT a second brand accent or a state:
-        // `-text` for light/paper, `-on-iron` for the dark chrome ground. Both AA-verified.
+        // Trust: credential surfaces only. Mapped onto blueprint shades in V3.
+        // `-text` for light grounds, `-on-iron` for the dark chrome. Both AA-verified.
         trust: {
           DEFAULT: 'rgb(var(--color-trust-rgb) / <alpha-value>)',
           soft: 'var(--color-trust-soft)',
@@ -72,7 +93,7 @@ const config: Config = {
           text: 'var(--color-trust-text)',
           'on-iron': 'rgb(var(--color-trust-on-iron-rgb) / <alpha-value>)',
         },
-        // Cast-iron chrome — the "instrument housing" (Control Rail, hero bands, /exam).
+        // Iron: control-room chrome (dark bands, exam header, gauge face).
         iron: {
           DEFAULT: 'rgb(var(--color-iron-rgb) / <alpha-value>)',
           800: 'rgb(var(--color-iron-800-rgb) / <alpha-value>)',
@@ -84,7 +105,10 @@ const config: Config = {
         },
       },
       fontFamily: {
-        // Display headings: the nameplate grotesque (Archivo).
+        // Logsheet: one industrial family on its width axis + a technical mono.
+        ls: ['var(--font-ls)', 'system-ui', 'sans-serif'],
+        'ls-mono': ['var(--font-ls-mono)', 'ui-monospace', 'monospace'],
+        // Display headings: Barlow Semi Condensed.
         serif: ['var(--font-serif)', 'system-ui', 'sans-serif'],
         // Legacy alias used across components for display headings.
         saira: ['var(--font-serif)', 'system-ui', 'sans-serif'],
@@ -128,24 +152,35 @@ const config: Config = {
       },
       lineHeight: { tight: '1.04', snug: '1.12', body: '1.6', relaxed: '1.7' },
       borderRadius: {
-        // V2 friendlier scale: sm8 · md12 · lg16 (cards) · xl20 · pill.
-        xs: '6px',
-        sm: '8px',
-        btn: '10px', // inputs / buttons (Part 0.4)
-        md: '12px',
-        lg: '16px',
-        xl: '20px',
-        '2xl': '24px',
+        // Hi-Vis square-ish scale: controls 4-6px, cards 8px max. Larger names are
+        // clamped to 8px so legacy rounded-xl/2xl cards stay within the system.
+        // `full` and `pill` stay round for dots, avatars and rings.
+        none: '0',
+        xs: '3px',
+        sm: '4px',
+        DEFAULT: '4px',
+        btn: '5px', // inputs / buttons
+        md: '6px',
+        lg: '8px',
+        xl: '8px',
+        '2xl': '8px',
+        '3xl': '8px',
         pill: '9999px',
       },
       boxShadow: {
-        // V2 soft cool-tinted shadows.
+        // Flat: 1px edges and hard short steps instead of soft blur.
         card: 'var(--shadow-card)',
         raised: 'var(--shadow-raised)',
         accent: 'var(--shadow-accent)',
         // Legacy aliases mapped onto the new soft shadows.
         panel: 'var(--shadow-card)',
         soft: 'var(--shadow-card)',
+        sm: 'var(--shadow-card)',
+        DEFAULT: 'var(--shadow-card)',
+        md: 'var(--shadow-raised)',
+        lg: 'var(--shadow-raised)',
+        xl: 'var(--shadow-raised)',
+        '2xl': 'var(--shadow-raised)',
       },
       maxWidth: { content: 'var(--maxw)', prose: '68ch' },
       backdropBlur: { nav: '8px' },
@@ -208,10 +243,10 @@ const config: Config = {
         '13.5': '54px',
       },
       backgroundImage: {
-        // FORGE panels: warm bezel highlight → FACE; forge-soft tint (no cool/indigo).
+        // Flat panels (legacy names kept).
         'panel-metal': 'linear-gradient(180deg, var(--color-surface-bezel), var(--color-surface-1))',
         'panel-amber': 'linear-gradient(180deg, var(--color-accent-soft), var(--color-surface-1))',
-        'amber-sheen': 'linear-gradient(180deg, var(--color-text), var(--color-accent))',
+        'amber-sheen': 'linear-gradient(180deg, var(--color-text), var(--color-text))',
         progress: 'linear-gradient(90deg, var(--color-accent), var(--color-success))',
         // Indigo->emerald "toward mastery" fill, and the skeleton shimmer sweep.
         shimmer:

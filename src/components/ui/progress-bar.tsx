@@ -23,11 +23,11 @@ export function ProgressBar({ value, gradient = false, label, className, ...rest
       aria-valuemin={0}
       aria-valuemax={100}
       aria-label={label}
-      className={cn('h-2 w-full overflow-hidden rounded-pill bg-surface-2', className)}
+      className={cn('h-2 w-full overflow-hidden rounded-[2px] bg-surface-2', className)}
       {...rest}
     >
       <div
-        className={cn('h-full rounded-pill transition-[width] duration-slow ease-standard', gradient ? 'bg-progress' : 'bg-accent')}
+        className={cn('h-full rounded-[2px] transition-[width] duration-slow ease-standard', gradient ? 'bg-progress' : 'bg-accent')}
         style={{ width: `${pct}%` }}
       />
     </div>

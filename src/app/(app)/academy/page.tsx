@@ -29,7 +29,8 @@ export default async function AcademyPage() {
     // A Practice subscriber's product is the question bank + simulator, NOT the guided
     // lesson path — send them to /practice (their home), not /learn (a wall of locked
     // lessons for them).
-    if (set.tier === 'practice') redirect('/practice');
+    // Question Bank subscribers live in the bank console, not the paper platform.
+    if (set.tier === 'practice') redirect('/bank');
     // Finished the funnel (has a class) OR holds a guided-learning plan -> the class home.
     if (profile?.targetClass || hasAnyAccess(set)) redirect('/learn');
     // Just an account, no class, no plan: the platform doesn't know what they want yet —

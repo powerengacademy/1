@@ -23,7 +23,7 @@ export const TooltipContent = React.forwardRef<
         ref={ref}
         sideOffset={sideOffset}
         className={cn(
-          'z-50 max-w-xs rounded-md border border-border bg-surface-2 px-3 py-1.5 text-sm text-text shadow-panel',
+          'z-50 max-w-xs rounded-sm border border-iron-700 bg-iron px-3 py-1.5 text-sm text-on-iron',
           'data-[state=delayed-open]:animate-fade',
           className,
         )}

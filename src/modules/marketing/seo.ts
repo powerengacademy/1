@@ -1,9 +1,6 @@
-import { CONTENT_FACTS, SITE, PRICES_CAD, formatCount } from '@/contracts';
-import {
-  EXTERNAL_REFERENCE_FEES,
-  INCUMBENT_PRICE_PER_PAPER_CAD,
-  INCUMBENT_THIRD_CLASS_CAD,
-} from '@/modules/payments/pricing';
+import { BANK_UPGRADE_CREDIT, CONTENT_FACTS, PAPER_CODES, SITE, PRICES_CAD } from '@/contracts';
+import { paperPassPrice, classPassPrice, seasonMonthlyEquivalent } from '@/modules/payments/pricing';
+import { CHECKED_SUFFIX, MARKET_FACTS } from './market-facts';
 
 /**
  * @module modules/marketing/seo
@@ -53,7 +50,7 @@ export function organizationJsonLd(): Record<string, unknown> {
     name: SITE.name,
     url: siteUrl(),
     description:
-      "Canada's power-engineering academy. Learn from a 5th-class ticket to chief engineer with an instructor and SOPEEC-aligned practice.",
+      'SOPEEC-style question bank, timed mocks and an honest readiness score for 4th and 3rd class power engineering papers, with guided lessons for anyone who needs more than questions.',
     slogan: SITE.tagline,
     areaServed: 'CA',
     disclaimer: SITE.notAffiliatedDisclaimer,
@@ -122,52 +119,133 @@ export function blogPostingJsonLd(post: BlogPostingInput): Record<string, unknow
 }
 
 /**
- * The canonical FAQ for the landing page. Original copy; framed honestly and
- * with the "not affiliated" transparency line (CLAUDE.md §2, §13). Anchors the
- * price against competing prep providers (~$600+/paper for practice exams + a
- * textbook) without naming or disparaging them — never against a government fee.
+ * schema.org Product for the Question Bank with both published Offers (monthly and
+ * the 3-month Exam Season). Prices come from PRICES_CAD so the structured data can
+ * never disagree with the page.
  */
+export function questionBankJsonLd(): Record<string, unknown> {
+  const offer = (name: string, price: number, months: number) => ({
+    '@type': 'Offer',
+    name,
+    price: price.toFixed(2),
+    priceCurrency: 'CAD',
+    availability: 'https://schema.org/InStock',
+    url: absoluteUrl('/pricing'),
+    priceSpecification: {
+      '@type': 'UnitPriceSpecification',
+      price: price.toFixed(2),
+      priceCurrency: 'CAD',
+      billingDuration: `P${months}M`,
+      unitText: months === 1 ? 'month' : `${months} months`,
+    },
+  });
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'Product',
+    '@id': `${siteUrl()}/#question-bank`,
+    name: `${SITE.name} Question Bank`,
+    description: `Verified SOPEEC-style practice questions for one paper at a time (${PAPER_CODES.join(', ')}), every answer explained, ${CONTENT_FACTS.examSimQuestions}-question timed mocks weighted by section, and a readiness score that counts only first-time answers.`,
+    brand: { '@id': `${siteUrl()}/#organization` },
+    category: 'Exam preparation',
+    offers: [
+      offer('Question Bank, monthly', PRICES_CAD.PRACTICE_MONTHLY, 1),
+      offer('Question Bank, Exam Season', PRICES_CAD.PRACTICE_QUARTERLY, PRICES_CAD.PRACTICE_QUARTERLY_MONTHS),
+    ],
+  };
+}
+
+/* -------------------------------------------------------------------------- */
+/* FAQ copy. BRAND_V3 §3 voice: plain, specific, no em dashes, no superlatives. */
+/* Every competitor figure carries its check date (MARKET_FACTS).               */
+/* -------------------------------------------------------------------------- */
+
+const pe101 = MARKET_FACTS.pe101;
+const freeBank = MARKET_FACTS.freeBank;
+
+const FAQ_AFFILIATION: FaqEntry = {
+  question: 'Are you part of SOPEEC, ABSA or my provincial safety authority?',
+  answer: `No. ${SITE.notAffiliatedDisclaimer} That includes ABSA, TSSA, Technical Safety BC and TSASK. We write to the published SOPEEC syllabus and weight our mocks the way it weights the paper, but your certificate comes from your jurisdiction, never from us.`,
+};
+
+const FAQ_HOW_CLOSE: FaqEntry = {
+  question: 'How close is this to the real exam?',
+  answer: `Same format: multiple choice, objective by objective, from the published SOPEEC syllabus. A mock is ${CONTENT_FACTS.examSimQuestions} questions on the clock, weighted by section like the real paper, and you get no feedback until you submit. These are our own questions, not leaked exam questions. Nobody outside the exam board has those.`,
+};
+
+const FAQ_PRICE: FaqEntry = {
+  question: 'What does it cost?',
+  answer: `The Question Bank is $${PRICES_CAD.PRACTICE_MONTHLY} a month for one paper, or $${PRICES_CAD.PRACTICE_QUARTERLY} for a 3-month Exam Season (about $${Math.round(seasonMonthlyEquivalent())} a month). The free check costs nothing and needs no card. For comparison, ${pe101.name} lists its practice exams at CA$${pe101.practiceMonthlyPerPaperCad} a month per paper (${CHECKED_SUFFIX}).`,
+};
+
+const FAQ_CANCEL: FaqEntry = {
+  question: 'Can I cancel?',
+  answer:
+    "Any time, from your account. It stops at the end of the period you've paid for and you keep access until then. No phone call, no retention form.",
+};
+
+const FAQ_SWITCH: FaqEntry = {
+  question: 'I pass this paper and move to the next one. Do I pay again?',
+  answer:
+    'No. Switch papers from your account and the bank moves with you, free, right away. Your progress on the old paper stays saved in case you go back to it.',
+};
+
+const FAQ_COLD_READ: FaqEntry = {
+  question: 'What is Cold Read?',
+  answer:
+    "It's how we count your readiness number. A question only counts the first time you see it, or once enough time has passed that you've forgotten it. Mocks come from questions held back from your practice. Memorizing our bank can't push the number up, so when it says you're ready, it means it.",
+};
+
+const FAQ_FAIL: FaqEntry = {
+  question: 'What if I fail?',
+  answer: `Your section scores show where it went wrong. Keep drilling for the next sitting, or if the same objectives keep beating you, move up to the Academy: guided lessons and a tutor for your paper, access until you pass, and if you fail, show us the result and we reopen it free. Up to $${BANK_UPGRADE_CREDIT.CAP_CAD} of your last ${BANK_UPGRADE_CREDIT.WINDOW_DAYS} days of bank payments comes off the Academy price.`,
+};
+
+const FAQ_FREE_BANKS: FaqEntry = {
+  question: 'There are free question banks. Why pay?',
+  answer: `Use them. ${freeBank.name}, for one, has about ${freeBank.questionsPerClassApprox} free questions per class (${CHECKED_SUFFIX}). Ours runs to thousands per class, every answer has a worked explanation, the mocks are full length and timed, and the readiness number only counts questions you're seeing fresh. Take the free check and judge it yourself.`,
+};
+
+const FAQ_PAPERS: FaqEntry = {
+  question: 'Which papers do you cover?',
+  answer: `${PAPER_CODES.join(', ')}. That is every paper of 4th and 3rd class. 2nd and 1st class are not available yet, and we will not sell them until they are.`,
+};
+
+const FAQ_NO_TESTIMONIALS: FaqEntry = {
+  question: 'Where are the reviews and the pass rate?',
+  answer:
+    "We're new, and we won't write reviews ourselves. Learners report their real exam results inside the app. Once enough papers have been sat, we'll publish the pass rate, whatever it turns out to be.",
+};
+
+const FAQ_ACADEMY: FaqEntry = {
+  question: 'Do I need the Academy?',
+  answer: `Most people won't. The bank is enough when you know the material and need reps. The Academy is for when one objective keeps catching you: guided lessons and a tutor for your paper, from $${paperPassPrice('4th')} per paper or $${classPassPrice('4th')} for all of 4th class, one payment. If you've been paying for the bank, up to $${BANK_UPGRADE_CREDIT.CAP_CAD} of your last ${BANK_UPGRADE_CREDIT.WINDOW_DAYS} days of payments comes off, and the bank subscription stops at the end of its period so you never pay for both.`,
+};
+
+const FAQ_SEASON: FaqEntry = {
+  question: 'Monthly or Exam Season?',
+  answer: `Same bank either way, so it comes down to how many months you need. At 3 months out, Exam Season is $${PRICES_CAD.PRACTICE_QUARTERLY} against $${PRICES_CAD.PRACTICE_MONTHLY * 3} monthly. At 4 months, monthly is cheaper: $${PRICES_CAD.PRACTICE_MONTHLY * 4} against $${PRICES_CAD.PRACTICE_QUARTERLY * 2} for two Seasons. Put in your exam date and the quote does the sum for you.`,
+};
+
+/** The landing page FAQ: the real objections, in the order people raise them. */
 export const LANDING_FAQ: readonly FaqEntry[] = [
-  {
-    question: 'How much does Power Eng Academy cost?',
-    answer: `A Paper Pass is $${PRICES_CAD.PAPER_PASS['4th']} for a 4th-class paper or $${PRICES_CAD.PAPER_PASS['3rd']} for a 3rd-class paper — one payment, yours until you pass, with no monthly clock. A Class Pass covers every paper in your class from $${PRICES_CAD.LEVEL_PASS['4th'].toLocaleString()}. Competing prep courses charge upward of $${INCUMBENT_PRICE_PER_PAPER_CAD} per paper for practice exams and a textbook — with no teaching — so a full 3rd Class can run roughly $${INCUMBENT_THIRD_CLASS_CAD.toLocaleString()} there. Prefer to just drill questions? The Practice subscription is $${PRICES_CAD.PRACTICE_MONTHLY}/month. And the first lesson is free, so you can start today.`,
-  },
-  {
-    question: 'Why one payment instead of a cheap monthly plan?',
-    answer:
-      "A subscription earns more every month you don't pass — its incentives point the wrong way. A Paper Pass is one payment and it's yours until you pass; if you fall short, we reopen your access free. You never pay to fail, and no monthly clock pressures you to sit before you're ready. Cheaper up front isn't cheaper if it's built to keep you paying — and if pure monthly drilling is genuinely all you want, we sell that too. Renting is an option here, never the only door in.",
-  },
-  {
-    question: 'What happens if I fail my exam?',
-    answer: `Your access reopens free — a fresh study window, no second payment. We never charge you to fail. Compare the stakes: ABSA's published re-write fee is $${EXTERNAL_REFERENCE_FEES.absaReExamFeePerPaperCad.toFixed(2)} a paper, and the next sitting can be months away. A bad day in the exam hall should cost you a rewrite fee at most — never your prep.`,
-  },
-  {
-    question: 'When should I start?',
-    answer:
-      "The day your exam date is set. Retention is built by spacing, not cramming — the methods that make this stick need the weeks before your sitting to do their work. Sittings are months apart, so a missed one is months lost. Start free tonight; it costs nothing to begin.",
-  },
-  {
-    question: 'Is Power Eng Academy accredited or affiliated with SOPEEC?',
-    answer: SITE.notAffiliatedDisclaimer + ' We align our practice with the published SOPEEC syllabus, but we are an independent academy, not a certifying body.',
-  },
-  {
-    question: 'Which classes can I study?',
-    answer: `4th and 3rd Class are live today — every paper, with guided lessons, the full audited question bank, the ${CONTENT_FACTS.examSimQuestions}-question exam simulator, and the Chief. 2nd and 1st Class are in production now, and the full ladder — 5th class through specialty tickets — is the roadmap. We open a class only when it meets the audited standard: depth first, breadth as it is earned. If you are writing 4A through 3B2, we are ready for you now.`,
-  },
-  {
-    question: 'What makes the instructor different from a quiz site?',
-    answer: 'It teaches the way a master chief engineer would: one focused question at a time, worked examples, spaced retrieval practice, and every concept tied to the gauge, alarm, or safety consequence you will face on the plant floor. It adapts to what you get wrong.',
-  },
-  {
-    question: "Wouldn't a bigger question bank prepare me better?",
-    answer: `Your exam is roughly ${CONTENT_FACTS.examSimQuestions} questions drawn from a defined syllabus — you pass by mastering the syllabus, not by grinding the biggest pile. Volume is cheap to generate and expensive to verify: before you trust a five-figure bank, ask who checked every answer key, and what their ticket was. We hold ours at ${formatCount(CONTENT_FACTS.questionCount)} original questions precisely so every key could be audited and corrected through a documented remediation pipeline — with the correction log kept, not buried. One wrong key silently teaches you the wrong answer until exam day — in a safety-critical trade, a checked question beats ten unchecked ones.`,
-  },
-  {
-    question: 'Can I really pass with an online tool?',
-    answer: 'We make no inflated claims. Every answer key is audited through a documented remediation pipeline, every lesson is written to the real SOPEEC syllabus, and your readiness score is a genuine prediction — not a vanity number. We build the kind of prep we would want ourselves.',
-  },
-  {
-    question: 'Why are there no testimonials on this site?',
-    answer: 'Because we would have to write them ourselves, and we refuse. We are the new academy in this trade; real reviews take real students through real exam sittings. Learners report their actual exam outcomes inside the platform, and once enough papers have been sat we will publish our true pass rate — whatever the number turns out to be. Until then we show you what can be checked today: a documented answer-key audit with its correction log, a report-a-problem control on every question, and a first lesson that costs nothing. If we would fake a review, you should not trust our answer keys either.',
-  },
+  FAQ_AFFILIATION,
+  FAQ_HOW_CLOSE,
+  FAQ_PRICE,
+  FAQ_FREE_BANKS,
+  FAQ_COLD_READ,
+  FAQ_CANCEL,
+  FAQ_SWITCH,
+  FAQ_FAIL,
+  FAQ_NO_TESTIMONIALS,
+];
+
+/** The pricing page FAQ: money questions first. */
+export const PRICING_FAQ: readonly FaqEntry[] = [
+  FAQ_SEASON,
+  FAQ_CANCEL,
+  FAQ_SWITCH,
+  FAQ_ACADEMY,
+  FAQ_FREE_BANKS,
+  FAQ_PAPERS,
+  FAQ_AFFILIATION,
 ];

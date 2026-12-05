@@ -1,4 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+
+vi.mock('server-only', () => ({}));
 import { PRICE_KEYS, PRICES_CAD } from '@/contracts';
 import {
   PRICING_PLANS,
@@ -14,7 +16,14 @@ import {
   CLASS_PASS_LEVELS,
   INCUMBENT_PRICE_PER_PAPER_CAD,
   INCUMBENT_THIRD_CLASS_CAD,
+  isAcademyPriceKey,
+  isBankPriceKey,
+  quoteBankPlans,
+  seasonMonthlyEquivalent,
+  bankUpgradeCreditCad,
 } from '../pricing';
+import { BANK_UPGRADE_CREDIT } from '@/contracts';
+import { bankPaidOnInvoice } from '../bank-credit';
 
 describe('price key -> tier mapping', () => {
   it('maps every PRICE_KEYS value', () => {
@@ -106,8 +115,10 @@ describe('class-pass prices (own the whole class)', () => {
     expect(classPassPriceKey('1st')).toBeNull();
   });
 
-  it('the Practice Exam Subscription is $69/mo and All-Access is $109/mo', () => {
-    expect(PRICES_CAD.PRACTICE_MONTHLY).toBe(69);
+  it('the Question Bank is $39/mo, Exam Season $99 per 3 months; All-Access stays $109 (grandfathered)', () => {
+    expect(PRICES_CAD.PRACTICE_MONTHLY).toBe(39);
+    expect(PRICES_CAD.PRACTICE_QUARTERLY).toBe(99);
+    expect(PRICES_CAD.PRACTICE_QUARTERLY_MONTHS).toBe(3);
     expect(PRICES_CAD.ALL_ACCESS_MONTHLY).toBe(109);
   });
 });
@@ -136,39 +147,43 @@ describe('incumbent value anchor (3rd Class)', () => {
 });
 
 describe('PRICING_PLANS catalog', () => {
-  it('lists the full ladder (Free / Paper Pass / Class Pass / Practice / All-Access / Teams)', () => {
-    const ids = PRICING_PLANS.map((p) => p.id);
-    expect(ids).toEqual([
+  it('lists the bank-first ladder (Free / Bank / Exam Season / Academy paper / Academy class / Teams)', () => {
+    expect(PRICING_PLANS.map((p) => p.id)).toEqual([
       'free',
+      'bank_monthly',
+      'bank_season',
       'paper_pass',
       'class_pass',
-      'practice_sub',
-      'all_access',
       'corporate',
     ]);
   });
 
-  it('All-Access maps to the all_access tier, is recurring, and keeps the guarantee exclusive', () => {
-    const allAccess = PRICING_PLANS.find((p) => p.id === 'all_access')!;
-    expect(allAccess.tier).toBe('all_access');
-    expect(allAccess.priceKey).toBe(PRICE_KEYS.ALL_ACCESS_MONTHLY);
-    expect(allAccess.priceCad).toBe(PRICES_CAD.ALL_ACCESS_MONTHLY);
-    expect(allAccess.highlighted).toBe(false);
-    expect(tierForPriceKey(PRICE_KEYS.ALL_ACCESS_MONTHLY)).toBe('all_access');
-    expect(isRecurringPriceKey(PRICE_KEYS.ALL_ACCESS_MONTHLY)).toBe(true);
-    expect(checkoutModeForPriceKey(PRICE_KEYS.ALL_ACCESS_MONTHLY)).toBe('subscription');
-    // The access-until-you-pass guarantee stays exclusive to the Passes.
-    const excluded = allAccess.features.filter((f) => !f.included).map((f) => f.text);
-    expect(excluded.some((t) => t.toLowerCase().includes('guarantee'))).toBe(true);
+  it('the Question Bank is the single highlighted hero and binds the monthly key', () => {
+    const highlighted = PRICING_PLANS.filter((p) => p.highlighted);
+    expect(highlighted).toHaveLength(1);
+    expect(highlighted[0]!.id).toBe('bank_monthly');
+    expect(highlighted[0]!.priceKey).toBe(PRICE_KEYS.PRACTICE_MONTHLY);
+    expect(highlighted[0]!.priceCad).toBe(39);
   });
 
-  it('the Practice Subscription is its own tier and excludes lessons + tutor', () => {
-    const practice = PRICING_PLANS.find((p) => p.id === 'practice_sub')!;
-    expect(practice.tier).toBe('practice');
-    expect(practice.priceKey).toBe(PRICE_KEYS.PRACTICE_MONTHLY);
-    const excluded = practice.features.filter((f) => !f.included).map((f) => f.text);
-    expect(excluded).toContain('Guided lessons');
-    expect(excluded).toContain('The tutor');
+  it('both bank plans are the practice tier, recurring subscriptions', () => {
+    for (const id of ['bank_monthly', 'bank_season']) {
+      const plan = PRICING_PLANS.find((p) => p.id === id)!;
+      expect(plan.tier).toBe('practice');
+      expect(plan.group).toBe('bank');
+      expect(isRecurringPriceKey(plan.priceKey!)).toBe(true);
+      expect(checkoutModeForPriceKey(plan.priceKey!)).toBe('subscription');
+    }
+  });
+
+  it('Academy plans are one-time level passes priced per paper/class', () => {
+    for (const id of ['paper_pass', 'class_pass']) {
+      const plan = PRICING_PLANS.find((p) => p.id === id)!;
+      expect(plan.tier).toBe('level_pass');
+      expect(plan.group).toBe('academy');
+      expect(plan.priceKey).toBeNull();
+      expect(plan.priceFrom).toBe(true);
+    }
   });
 
   it('the free plan has no price key and the teams plan is contact-sales', () => {
@@ -180,17 +195,70 @@ describe('PRICING_PLANS catalog', () => {
 
   it('every plan that binds a price key uses a real one', () => {
     for (const plan of PRICING_PLANS) {
-      if (plan.priceKey) {
-        expect(Object.values(PRICE_KEYS)).toContain(plan.priceKey);
-      }
+      if (plan.priceKey) expect(Object.values(PRICE_KEYS)).toContain(plan.priceKey);
     }
   });
+});
 
-  it('the Paper Pass is the single highlighted hero (priced per paper, so it binds no single key)', () => {
-    const highlighted = PRICING_PLANS.filter((p) => p.highlighted);
-    expect(highlighted).toHaveLength(1);
-    expect(highlighted[0]!.id).toBe('paper_pass');
-    expect(highlighted[0]!.priceKey).toBeNull();
-    expect(highlighted[0]!.priceFrom).toBe(true);
+describe('bank vs academy keys', () => {
+  it('classifies keys', () => {
+    expect(isBankPriceKey(PRICE_KEYS.PRACTICE_MONTHLY)).toBe(true);
+    expect(isBankPriceKey(PRICE_KEYS.PRACTICE_QUARTERLY)).toBe(true);
+    expect(isBankPriceKey(PRICE_KEYS.PAPER_PASS_3RD)).toBe(false);
+    expect(isAcademyPriceKey(PRICE_KEYS.CLASS_PASS_4TH)).toBe(true);
+    expect(isAcademyPriceKey(PRICE_KEYS.PRACTICE_MONTHLY)).toBe(false);
+    expect(isAcademyPriceKey(null)).toBe(false);
+    expect(tierForPriceKey(PRICE_KEYS.PRACTICE_QUARTERLY)).toBe('practice');
+  });
+});
+
+describe('quoteBankPlans (recommend what is actually cheaper for this exam date)', () => {
+  it('one month out: monthly wins ($39 < $99)', () => {
+    const q = quoteBankPlans(20);
+    expect(q.months).toBe(1);
+    expect(q.recommended).toBe('monthly');
+    expect(q.monthlyTotalCad).toBe(39);
+  });
+
+  it('two months out: monthly still wins ($78 < $99)', () => {
+    expect(quoteBankPlans(50).recommended).toBe('monthly');
+  });
+
+  it('three months out: Exam Season wins and the saving is exact', () => {
+    const q = quoteBankPlans(85);
+    expect(q.months).toBe(3);
+    expect(q.recommended).toBe('season');
+    expect(q.savingsCad).toBe(39 * 3 - 99);
+  });
+
+  it('no exam date falls back to a 3-month horizon', () => {
+    expect(quoteBankPlans(null).months).toBe(3);
+    expect(quoteBankPlans(-5).months).toBe(3);
+  });
+
+  it('season monthly equivalent is $33', () => {
+    expect(seasonMonthlyEquivalent()).toBe(33);
+  });
+});
+
+describe('bank → Academy upgrade credit', () => {
+  it('sums bank payments and caps at the published cap', () => {
+    expect(bankUpgradeCreditCad([39, 39])).toBe(78);
+    expect(bankUpgradeCreditCad([99, 39, 39])).toBe(BANK_UPGRADE_CREDIT.CAP_CAD);
+    expect(bankUpgradeCreditCad([NaN, -10, 39])).toBe(39);
+    expect(bankUpgradeCreditCad([])).toBe(0);
+  });
+
+  it('bankPaidOnInvoice counts only CAD bank lines, never more than was collected', () => {
+    const inv = (currency: string, amount_paid: number, lines: [string | null, number][]) =>
+      ({
+        currency,
+        amount_paid,
+        lines: { data: lines.map(([lookup_key, amount]) => ({ amount, price: { lookup_key } })) },
+      }) as unknown as Parameters<typeof bankPaidOnInvoice>[0];
+    expect(bankPaidOnInvoice(inv('cad', 3900, [[PRICE_KEYS.PRACTICE_MONTHLY, 3900]]))).toBe(39);
+    expect(bankPaidOnInvoice(inv('cad', 2000, [[PRICE_KEYS.PRACTICE_MONTHLY, 3900]]))).toBe(20);
+    expect(bankPaidOnInvoice(inv('usd', 3900, [[PRICE_KEYS.PRACTICE_MONTHLY, 3900]]))).toBe(0);
+    expect(bankPaidOnInvoice(inv('cad', 40000, [[PRICE_KEYS.PAPER_PASS_3RD, 40000]]))).toBe(0);
   });
 });

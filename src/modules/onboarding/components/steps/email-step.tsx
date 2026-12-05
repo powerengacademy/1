@@ -4,13 +4,14 @@ import * as React from 'react';
 import Link from 'next/link';
 import { Button, Callout, Input } from '@/components/ui';
 import { StepShell } from '../step-shell';
+import type { FunnelPlan } from './price-step';
 
 /**
  * Step 7 — ACCOUNT CREATION. Shown after plan selection.
  *
  * Copy adapts based on selected plan:
  *   free → "Create your free account"
- *   paid → "Create your account"
+ *   bank → "Create your account" (checkout follows)
  *
  * On submit: creates the account and redirects immediately to /learn.
  * A verification email is sent but does NOT gate access — the learner
@@ -26,7 +27,7 @@ import { StepShell } from '../step-shell';
  */
 
 interface EmailStepProps {
-  plan: 'free' | 'paid' | 'all_access';
+  plan: FunnelPlan;
   onCreateAccount: (email: string, password: string, consent: boolean) => Promise<boolean>;
   accountPending: boolean;
   accountError?: string;
@@ -69,7 +70,7 @@ export function EmailStep({
 
   const sub = isFree
     ? 'Your learning path and diagnostic results will be saved here.'
-    : "Set something you'll remember — you'll use this to access your lessons.";
+    : "Next stop is checkout. This is the login you'll use for your bank.";
 
   const { emailError, passwordError: passwordServerError, formError } =
     attributeServerError(accountError);
@@ -115,7 +116,7 @@ export function EmailStep({
       {/* The commitment plate — the whole logbook docked as one lit paper object. */}
       <div className="rounded-2xl bg-surface-1 p-5 shadow-lg sm:p-6">
         <p className="border-b border-border pb-3 font-mono text-[10px] uppercase tracking-[0.2em] text-text-muted">
-          The logbook — {isFree ? 'free start' : 'paper pass'}
+          The logbook · {isFree ? 'free start' : 'question bank'}
         </p>
         <form className="mt-4 flex flex-col gap-4" onSubmit={submit}>
         <Input
@@ -147,7 +148,7 @@ export function EmailStep({
             onChange={(e) => setConsent(e.target.checked)}
             className="mt-0.5 h-4 w-4 accent-[var(--color-accent)]"
           />
-          <span>Email me my schedule and study tips. Value-first — unsubscribe anytime.</span>
+          <span>Email me my study schedule and the occasional tip. Unsubscribe any time.</span>
         </label>
         <label className="flex items-start gap-2.5 text-[14px] leading-normal text-text-secondary">
           <input
@@ -194,7 +195,7 @@ export function EmailStep({
           </Button>
           {/* The contract — true: the flow routes straight to /learn on creation. */}
           <p className="text-center font-mono text-[11px] leading-relaxed tracking-[0.08em] text-text-secondary">
-            No verification wall — you land in your first lesson immediately.
+            No verification wall. You go straight in.
           </p>
         </form>
       </div>

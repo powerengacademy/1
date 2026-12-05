@@ -8,34 +8,34 @@ import { cn } from '@/lib/utils';
 import { useReducedMotionSafe } from '@/lib/motion/use-reduced-motion-safe';
 
 /**
- * Button — the single action primitive. Clean sans, sentence case, restrained.
- * `primary` is the one FORGE-orange action (use sparingly — one per screen): it
- * carries the signature forge glow (shadow-accent) AT REST so it reads as "the
- * one action that matters" on touch too, and lifts on hover. This rest glow is the
- * ISOLATION mechanism — the CTA wins by contrast + being the only glowing element,
- * so keep decorative forge OFF the chrome around a primary. `amber` is the
- * amber-fill marketing decision CTA. `ghost` is the quiet hairline secondary.
- * `danger`/`destructive` are the red action. Every size meets the 44px minimum
- * hit target (Fitts's Law). Explicit focus-visible ring (WCAG AA). `asChild`
- * renders a child (e.g. a Next <Link>) with button styling; motion is then
- * dropped so the child element controls its own DOM (press/hover still apply to
- * plain buttons). All color values flow from the design tokens.
+ * Button: the single action primitive. Sentence case, square-ish (5px), flat.
+ * `primary` is the hi-vis yellow fill with ink text: the ONE "press this" colour
+ * (one per screen, Hick's Law). It sits on a hard ink step (shadow-accent) so it
+ * reads as a physical push-button without soft glow. `amber` is kept as an alias
+ * of the hi-vis action for older call sites. `ghost` is the quiet ink-on-white
+ * secondary with a blueprint hover. `danger`/`destructive` are the red action.
+ * Every size meets the 44px minimum hit target (Fitts's Law). Focus is a 3px
+ * blueprint ring offset from the ground (WCAG AA 1.4.11 against both the yellow
+ * fill and light grounds). Measured contrast: ink on #FFC400 11.84:1, ink on hover
+ * #F0B400 10.12:1, white on danger #C8202F 5.67:1 (hover #B01C2A 6.90:1),
+ * blueprint focus ring vs ground 7.63:1 and vs yellow 5.26:1. Disabled hi-vis turns
+ * flat grey (muted ink on #DADDE2, 4.6:1) instead of a half-opacity yellow that
+ * read as olive on dark grounds.
  */
 export const buttonVariants = cva(
-  // Machined press: the button DEPRESSES (1px + 1.5% compression, 140ms CSS) —
-  // machines depress, they never levitate. Zero-JS micro-interaction.
-  'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-btn font-sans font-medium transition-[color,background-color,border-color,box-shadow,filter,transform] duration-fast ease-standard focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-bg disabled:pointer-events-none disabled:opacity-50 active:translate-y-px active:scale-[0.985]',
+  // Machined press: the button depresses 1px, never levitates.
+  'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-btn font-sans font-semibold transition-[color,background-color,border-color,box-shadow,transform] duration-fast ease-standard focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-bg disabled:pointer-events-none disabled:opacity-50 active:translate-y-px',
   {
     variants: {
       variant: {
         primary:
-          'bg-accent text-text-on-accent shadow-accent hover:bg-accent-hover hover:shadow-accent',
+          'border border-text bg-hivis text-text shadow-accent hover:bg-hivis-hover active:shadow-none disabled:border-border-strong disabled:bg-surface-3 disabled:text-text-muted disabled:opacity-100 disabled:shadow-none',
         amber:
-          'bg-warning text-text-on-accent shadow-card hover:brightness-95',
+          'border border-text bg-hivis text-text shadow-accent hover:bg-hivis-hover active:shadow-none disabled:border-border-strong disabled:bg-surface-3 disabled:text-text-muted disabled:opacity-100 disabled:shadow-none',
         ghost:
-          'border border-border bg-surface-1 text-text shadow-card hover:border-accent hover:text-accent',
-        danger: 'bg-danger text-text-on-accent shadow-card hover:brightness-95',
-        destructive: 'bg-danger text-text-on-accent shadow-card hover:brightness-95',
+          'border border-border-input bg-surface-1 text-text hover:border-accent hover:text-accent',
+        danger: 'border border-danger bg-danger text-text-on-accent hover:bg-danger-text',
+        destructive: 'border border-danger bg-danger text-text-on-accent hover:bg-danger-text',
       },
       size: {
         sm: 'h-11 px-4 text-sm',
@@ -86,11 +86,11 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(function 
   }
 
   const isDisabled = disabled || loading;
-  // Press scale + hover lift, reduced-motion-safe (no transform when reduced).
+  // Press scale only (machines don't levitate), reduced-motion-safe (no transform when reduced).
   const motionProps: HTMLMotionProps<'button'> =
     reduced || isDisabled
       ? {}
-      : { whileTap: { scale: 0.97 }, whileHover: { y: -2 } };
+      : { whileTap: { scale: 0.98 } };
 
   return (
     <motion.button

@@ -3,7 +3,8 @@ import type { PublicQuestion } from '@/contracts';
 
 /**
  * Adaptive question selection by mastery + difficulty (CLAUDE.md §4 ZPD,
- * "challenge matched to skill"). Pure + deterministic given a tie-break order.
+ * "challenge matched to skill"). Pure; randomness is injected (`rng`) so tests are
+ * reproducible while real sessions vary.
  *
  * The goal is to keep the learner in the zone of proximal development: target a
  * difficulty just above current mastery — hard enough to be productive, not so
@@ -35,28 +36,49 @@ export interface SelectQuestionInput {
    * Omit for the old pure-ZPD behaviour (single-topic drills don't need it).
    */
   masteryByTopic?: Record<string, number>;
+  /**
+   * Cold Read freshness per question id (0 never seen … 3 seen in the last few days),
+   * computed server-side from the learner's history across sessions. When given, the
+   * selector only considers the freshest tier present, so repeats come last.
+   */
+  freshnessById?: Readonly<Record<string, number>>;
+  /** Randomness for tie-breaks (injectable for tests). Default Math.random. */
+  rng?: () => number;
 }
 
 /** Pick the unseen-preferred candidate pool (endless practice never dead-ends). */
 function candidatePool(
   questions: PublicQuestion[],
   seenIds?: ReadonlySet<string> | string[],
+  freshnessById?: Readonly<Record<string, number>>,
 ): PublicQuestion[] {
   const seen = seenIds instanceof Set ? seenIds : new Set<string>(seenIds ?? []);
   const unseen = questions.filter((q) => !seen.has(q.id));
-  return unseen.length > 0 ? unseen : questions;
+  const pool = unseen.length > 0 ? unseen : questions;
+  if (!freshnessById) return pool;
+  // Freshest tier first: a question seen yesterday only comes back when nothing
+  // fresher is left in the set.
+  let best = Infinity;
+  for (const q of pool) best = Math.min(best, freshnessById[q.id] ?? 0);
+  return pool.filter((q) => (freshnessById[q.id] ?? 0) === best);
 }
 
-/** The ZPD-closest question in a pool to `masteryScore`; id tie-break for determinism. */
-function closestToZpd(pool: PublicQuestion[], masteryScore: number): PublicQuestion {
+/**
+ * The ZPD-closest question in a pool to `masteryScore`. Ties (there are many: the
+ * difficulty scale is 1-5 and a bank has hundreds of items per step) break at
+ * RANDOM, so the same learner at the same mastery gets a different question order
+ * every session instead of walking the bank in id order.
+ */
+function closestToZpd(
+  pool: PublicQuestion[],
+  masteryScore: number,
+  rng: () => number,
+): PublicQuestion {
   const target = targetDifficulty(masteryScore);
-  return pool.reduce((best, candidate) => {
-    const bestGap = Math.abs(best.difficultyValue - target);
-    const candGap = Math.abs(candidate.difficultyValue - target);
-    if (candGap < bestGap) return candidate;
-    if (candGap === bestGap && candidate.id < best.id) return candidate;
-    return best;
-  });
+  let bestGap = Infinity;
+  for (const q of pool) bestGap = Math.min(bestGap, Math.abs(q.difficultyValue - target));
+  const tied = pool.filter((q) => Math.abs(q.difficultyValue - target) === bestGap);
+  return tied[Math.min(tied.length - 1, Math.floor(rng() * tied.length))]!;
 }
 
 /**
@@ -100,22 +122,24 @@ export function selectNextQuestion({
   masteryScore,
   seenIds,
   masteryByTopic,
+  freshnessById,
+  rng = Math.random,
 }: SelectQuestionInput): PublicQuestion | null {
   if (questions.length === 0) return null;
 
-  const pool = candidatePool(questions, seenIds);
+  const pool = candidatePool(questions, seenIds, freshnessById);
 
   if (masteryByTopic) {
     const weakId = weakestTouchedTopic(pool, masteryByTopic);
     if (weakId !== null) {
       const topicPool = pool.filter((q) => q.topicId === weakId);
       // ZPD within the weakest topic, using that topic's own mastery reading.
-      return closestToZpd(topicPool, masteryByTopic[weakId] ?? masteryScore);
+      return closestToZpd(topicPool, masteryByTopic[weakId] ?? masteryScore, rng);
     }
     // No touched topic in the pool — pure ZPD on the whole pool.
   }
 
-  return closestToZpd(pool, masteryScore);
+  return closestToZpd(pool, masteryScore, rng);
 }
 
 /**

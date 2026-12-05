@@ -51,7 +51,7 @@ export function SessionPlanCard({ plan, quickPlan, weekMessage }: SessionPlanCar
     // Designed zero-state — never a dead line; the map anchor lights the path.
     return (
       <Card padding="lg" className="flex flex-col gap-3">
-        <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-text-muted">
+        <p className="text-[13px] font-semibold text-text-secondary">
           Today&apos;s session
         </p>
         <h2 className="font-serif text-h3 font-semibold text-text">Nothing queued yet.</h2>
@@ -75,17 +75,17 @@ export function SessionPlanCard({ plan, quickPlan, weekMessage }: SessionPlanCar
   // card: hot top edge, engraved header, serif focus headline, the contract
   // printed under the unchanged CTA.
   return (
-    <Card variant="feature" padding="lg" className="relative flex flex-col gap-4 overflow-hidden shadow-lg">
-      <div aria-hidden="true" className="absolute inset-x-0 top-0 h-[3px] bg-accent-bright" />
+    <Card variant="feature" padding="lg" className="relative flex flex-col gap-4 overflow-hidden">
+      <div aria-hidden="true" className="absolute inset-x-0 top-0 h-[3px] bg-accent" />
       <div className="flex items-center justify-between gap-3">
-        <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-text-muted">
+        <p className="text-[13px] font-semibold text-text-secondary">
           Today&apos;s session — next best action
         </p>
-        <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-text-muted">
+        <span className="font-mono text-[12px] text-text-muted">
           ~{estMinutes} min · {items.length} step{items.length === 1 ? '' : 's'}
         </span>
       </div>
-      <h2 className="font-serif text-h3 font-semibold tracking-tight text-text">{focusLabel}</h2>
+      <h2 className="font-serif text-h3 font-bold text-text">{focusLabel}</h2>
 
       {/* The shift-worker escape hatch — quiet, mono, a button (not a link):
           the swap happens in place, nothing navigates. */}
@@ -95,7 +95,7 @@ export function SessionPlanCard({ plan, quickPlan, weekMessage }: SessionPlanCar
           onClick={() => setQuickOpen((v) => !v)}
           aria-expanded={quickActive}
           aria-controls="session-plan-steps"
-          className="-mt-1 min-h-[44px] w-fit rounded font-mono text-[11px] uppercase tracking-[0.14em] text-text-muted underline decoration-border underline-offset-4 transition-colors hover:text-text hover:decoration-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
+          className="-mt-1 min-h-[44px] w-fit rounded-sm text-[14px] font-medium text-text-secondary underline decoration-border underline-offset-4 transition-colors hover:text-text hover:decoration-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
         >
           {quickActive ? 'Back to the full session' : 'Only have 10 minutes?'}
         </button>
@@ -165,7 +165,7 @@ export function SessionPlanCard({ plan, quickPlan, weekMessage }: SessionPlanCar
       )}
 
       {!quickActive && weekMessage && (
-        <p className="border-t border-border/60 pt-2 font-mono text-label uppercase tracking-label text-text-muted">
+        <p className="border-t border-border/60 pt-2 text-[13px] text-text-muted">
           {weekMessage}
           {/* "Set an exam date" needs a control, not just a commandment (sweep
               #13) — the setter lives on /account. */}

@@ -135,53 +135,51 @@ export const SM2 = {
  * Stripe price lookup keys (actual IDs live in env; see .env.example). The
  * founder creates Stripe Prices whose `lookup_key` matches these values; the
  * code resolves the live price by lookup_key at checkout time (see
- * docs/STRIPE_SETUP.md). Pricing model (2026-06): the headline is the Paper
- * Pass (one-time, single paper). 4th-class papers share one price ($399), all
- * four 3rd-class papers share another ($449), so one key per class tier is
- * enough. The whole-class "Class Pass" is priced PER CLASS (4th $699 / 3rd
- * $1,499) — Stripe needs one Price per amount, so it has one key per class.
- * Corporate is seat-based.
+ * docs/STRIPE_SETUP.md + scripts/stripe/setup-bank-prices.mjs).
+ *
+ * Pricing model (2026-12, docs/BUSINESS_PLAN.md): the FRONT DOOR is the Question
+ * Bank (the `practice` tier), sold monthly or per 3-month "exam season". The
+ * guided course (the Academy: Paper Pass / Class Pass) is the upsell. All-Access
+ * is grandfathered for existing subscribers and no longer sold.
  */
 export const PRICE_KEYS = {
-  /** Paper Pass — one-time, a single paper. Priced by class tier. */
+  /** Question Bank — monthly, one paper at a time, switch papers free. */
+  PRACTICE_MONTHLY: 'practice_monthly',
+  /** Question Bank — "Exam Season": billed every 3 months, same access as monthly. */
+  PRACTICE_QUARTERLY: 'practice_quarterly',
+  /** Academy Paper Pass — one-time, a single paper. Priced by class tier. */
   PAPER_PASS_4TH: 'paper_pass_4th',
   PAPER_PASS_3RD: 'paper_pass_3rd',
-  /** Practice Exam Subscription ($69/mo) — bank + practice exams, no lessons/tutor. */
-  PRACTICE_MONTHLY: 'practice_monthly',
-  /** All-Access subscription ($109/mo) — everything, every class, cancel anytime. */
-  ALL_ACCESS_MONTHLY: 'all_access_monthly',
-  /** Class Pass — one-time, the whole class. Priced per class (distinct Stripe prices). */
+  /** Academy Class Pass — one-time, the whole class. Priced per class. */
   CLASS_PASS_4TH: 'class_pass_4th',
   CLASS_PASS_3RD: 'class_pass_3rd',
   CORPORATE_SEAT: 'corporate_seat',
-  /** One-time $49 charge to switch a Practice subscription to a different paper. Re-points
-   *  the existing subscription's paper scope; never grants a tier. */
+  /** GRANDFATHERED: All-Access ($109/mo). Existing subscribers only; not sold. */
+  ALL_ACCESS_MONTHLY: 'all_access_monthly',
+  /** RETIRED: the old $49 paper switch. Switching is now free (switchPracticePaper);
+   *  the key stays so historical webhook events still map to a no-op tier. */
   PRACTICE_PAPER_SWITCH: 'practice_paper_switch',
 } as const;
 
 /**
- * Published list prices (CAD), display only (§2, §5.13).
- *
- * HEADLINE = the Paper Pass: a one-time price for the single paper an engineer
- * is writing, theirs until they pass (decouples revenue from study speed). The
- * Class Pass owns a whole class for less than buying its papers separately.
- * The $69/mo Practice Exam Subscription is a separate, limited product
- * (question bank + practice exams + simulator, no guided lessons, no tutor) that
- * competes with the incumbent's practice product and upsells into a Paper Pass.
- * The $109/mo All-Access rents the entire academy month-to-month — every class,
- * every lesson, the tutor — but never carries the pass guarantee (Passes only).
- * Stripe is the source of truth for what we actually charge; these are display.
+ * Published list prices (CAD), display + checkout amount assertion (§2, §5.13).
+ * Stripe is the source of truth for the charge; checkout REFUSES to charge if the
+ * live Stripe price differs from these numbers.
  */
 export const PRICES_CAD = {
-  /** Practice Exam Subscription — monthly, bank + exams only (no lessons/tutor). */
-  PRACTICE_MONTHLY: 69,
-  /** All-Access — monthly, everything across every class; no pass guarantee. */
+  /** Question Bank, monthly — one paper at a time, cancel anytime. */
+  PRACTICE_MONTHLY: 39,
+  /** Question Bank, Exam Season — billed every 3 months (vs $117 monthly). */
+  PRACTICE_QUARTERLY: 99,
+  /** Months covered by one Exam Season charge. */
+  PRACTICE_QUARTERLY_MONTHS: 3,
+  /** Switching the bank to a different paper is free (was $49). */
+  PRACTICE_PAPER_SWITCH: 0,
+  /** GRANDFATHERED All-Access monthly — existing subscribers only. */
   ALL_ACCESS_MONTHLY: 109,
-  /** One-time fee to switch the active paper on a Practice subscription (spec 7.5.3). */
-  PRACTICE_PAPER_SWITCH: 49,
   /**
-   * Paper Pass — one-time, a single paper, yours until you pass. Priced by the
-   * class the paper belongs to (all papers in a class share a price).
+   * Academy Paper Pass — one-time, a single paper, guided lessons + tutor + the
+   * bank, until you pass. Priced by the class the paper belongs to.
    */
   PAPER_PASS: {
     '5th': 349,
@@ -190,11 +188,7 @@ export const PRICES_CAD = {
     '2nd': 549,
     '1st': 649,
   },
-  /**
-   * Class Pass — one-time, the whole class, for less than buying every paper
-   * separately. (5th class is a single paper, so its Class Pass == its Paper
-   * Pass.) Access until you pass.
-   */
+  /** Academy Class Pass — one-time, the whole class. (5th = one paper.) */
   LEVEL_PASS: {
     '5th': 349,
     '4th': 699,
@@ -202,6 +196,17 @@ export const PRICES_CAD = {
     '2nd': 1899,
     '1st': 2199,
   },
+} as const;
+
+/**
+ * Question Bank → Academy upgrade credit: everything the learner paid for the bank
+ * in the last WINDOW_DAYS comes off their first Academy purchase, capped at CAP_CAD.
+ * The bank subscription the Academy covers is set to cancel at period end, so
+ * nobody is ever billed for both.
+ */
+export const BANK_UPGRADE_CREDIT = {
+  WINDOW_DAYS: 90,
+  CAP_CAD: 117,
 } as const;
 
 /**

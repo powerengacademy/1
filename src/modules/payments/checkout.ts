@@ -45,6 +45,12 @@ export interface CreateCheckoutInput {
   promoCode?: string | null;
   /** The Terms version the user agreed to at checkout — recorded into Stripe metadata. */
   acceptedTermsVersion?: string | null;
+  /**
+   * Question Bank → Academy upgrade credit in CAD (already computed + capped server-side
+   * from the learner's paid bank invoices). Applied as a single-use Stripe coupon and
+   * takes precedence over a promo code (Checkout accepts one discount).
+   */
+  bankCreditCad?: number;
 }
 
 export class CheckoutValidationError extends Error {}
@@ -53,13 +59,13 @@ export class CheckoutValidationError extends Error {}
  *  live Stripe Price MUST match, so a mis-set or stale dashboard price can never charge a
  *  wrong amount. CORPORATE_SEAT is a custom quote and is intentionally absent (no assert). */
 const EXPECTED_CAD: Partial<Record<PriceKey, number>> = {
+  [PRICE_KEYS.PRACTICE_QUARTERLY]: PRICES_CAD.PRACTICE_QUARTERLY,
   [PRICE_KEYS.PAPER_PASS_4TH]: PRICES_CAD.PAPER_PASS['4th'],
   [PRICE_KEYS.PAPER_PASS_3RD]: PRICES_CAD.PAPER_PASS['3rd'],
   [PRICE_KEYS.CLASS_PASS_4TH]: PRICES_CAD.LEVEL_PASS['4th'],
   [PRICE_KEYS.CLASS_PASS_3RD]: PRICES_CAD.LEVEL_PASS['3rd'],
   [PRICE_KEYS.PRACTICE_MONTHLY]: PRICES_CAD.PRACTICE_MONTHLY,
   [PRICE_KEYS.ALL_ACCESS_MONTHLY]: PRICES_CAD.ALL_ACCESS_MONTHLY,
-  [PRICE_KEYS.PRACTICE_PAPER_SWITCH]: PRICES_CAD.PRACTICE_PAPER_SWITCH,
 };
 
 /**
@@ -126,9 +132,26 @@ export async function createCheckoutSession(
   metadata.termsAcceptedVersion = input.acceptedTermsVersion ?? 'unspecified';
   metadata.termsAcceptedAt = new Date().toISOString();
 
+  // Question Bank → Academy credit: a single-use, amount-off coupon minted for this
+  // session only. It wins over a promo code because Checkout accepts one discount.
+  let creditCouponId: string | null = null;
+  const creditCents = Math.round(Math.max(0, input.bankCreditCad ?? 0) * 100);
+  if (creditCents > 0 && mode === 'payment') {
+    const coupon = await stripe.coupons.create({
+      amount_off: Math.min(creditCents, price.unit_amount ?? creditCents),
+      currency: 'cad',
+      duration: 'once',
+      max_redemptions: 1,
+      name: 'Question Bank credit',
+      metadata: { userId: input.userId, kind: 'bank_upgrade_credit' },
+    });
+    creditCouponId = coupon.id;
+    metadata.bankCreditCad = String(creditCents / 100);
+  }
+
   // Resolve a Stripe Promotion Code when one was validated server-side.
   let stripePromoCodeId: string | null = null;
-  if (input.promoCode) {
+  if (input.promoCode && !creditCouponId) {
     const promoCodes = await stripe.promotionCodes.list({
       code: input.promoCode,
       active: true,
@@ -147,9 +170,11 @@ export async function createCheckoutSession(
     // When we resolved a Stripe promo code, apply it via discounts (mutually
     // exclusive with allow_promotion_codes). Otherwise let Stripe's native code
     // field handle it so the learner can still apply a code in checkout.
-    ...(stripePromoCodeId
-      ? { discounts: [{ promotion_code: stripePromoCodeId }] }
-      : { allow_promotion_codes: true }),
+    ...(creditCouponId
+      ? { discounts: [{ coupon: creditCouponId }] }
+      : stripePromoCodeId
+        ? { discounts: [{ promotion_code: stripePromoCodeId }] }
+        : { allow_promotion_codes: true }),
   };
 
   if (input.stripeCustomerId) {

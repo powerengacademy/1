@@ -134,7 +134,7 @@ export function CommandPalette({
                 {showHeader && (
                   <li
                     role="presentation"
-                    className="px-3 pb-1 pt-2 font-mono text-micro uppercase tracking-label text-text-muted"
+                    className="px-3 pb-1 pt-2 text-[12px] font-semibold text-text-muted"
                   >
                     {e.section}
                   </li>

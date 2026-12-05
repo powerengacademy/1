@@ -13,12 +13,14 @@ import {
   applyPracticeFocus,
   applyPracticePaperSwitch,
   applySubscriptionUpsert,
+  cancelCoveredBankSubscriptions,
   revokeEnrollmentsByPayment,
   revokeSubscriptionByCustomer,
 } from '@/modules/payments/fulfillment';
 import { captureServerEvent } from '@/lib/analytics/capture';
 import { createAdminClient, isAdminConfigured } from '@/lib/supabase/admin';
 import { PRICE_KEYS } from '@/contracts';
+import { isBankPriceKey } from '@/modules/payments/pricing';
 
 /**
  * POST /api/stripe/webhook — verify the Stripe signature, then fulfill the
@@ -130,11 +132,15 @@ export async function POST(req: NextRequest) {
             priceKey: session.metadata?.priceKey,
             stripePaymentId: paymentIntentId(session.payment_intent),
           });
-          if (grant) await applyEnrollmentGrant(grant, eventCreatedAt);
-          // Practice subscription is PER-PAPER: scope the learner's focus to the paper
+          if (grant) {
+            await applyEnrollmentGrant(grant, eventCreatedAt);
+            // The Academy includes the bank: stop billing the bank it replaces.
+            await cancelCoveredBankSubscriptions(grant);
+          }
+          // The Question Bank is PER-PAPER: scope the learner's focus to the paper
           // they bought (it grants via tier, not an enrollment, so it's handled here).
           if (
-            session.metadata?.priceKey === PRICE_KEYS.PRACTICE_MONTHLY &&
+            isBankPriceKey(session.metadata?.priceKey) &&
             session.metadata?.userId &&
             session.metadata?.courseId &&
             session.metadata?.paperId
@@ -179,7 +185,10 @@ export async function POST(req: NextRequest) {
           priceKey: session.metadata?.priceKey,
           stripePaymentId: paymentIntentId(session.payment_intent),
         });
-        if (grant) await applyEnrollmentGrant(grant, eventCreatedAt);
+        if (grant) {
+          await applyEnrollmentGrant(grant, eventCreatedAt);
+          await cancelCoveredBankSubscriptions(grant);
+        }
         break;
       }
       case 'customer.subscription.created':

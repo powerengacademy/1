@@ -1,5 +1,10 @@
 # Power Eng Academy — Pricing & Launch Strategy
 
+> **Superseded headline (2026-12-05):** the front-door offer is now the Question Bank. See
+> `BUSINESS_PLAN.md`. This doc still governs the Academy (course) tier, its guarantee and Pass
+> Pledge, and the pricing-psychology and honesty rules. Correction: Power Engineering 101 *does* sell
+> its practice exams monthly (CA$75/month per paper); only its courses are one-time.
+
 ### The decision: stop renting months. Start selling papers.
 
 **Status:** Recommendation (founder-gated). Pairs with `MARKETING_FUNNEL_BLUEPRINT.md`.

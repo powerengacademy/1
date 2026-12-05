@@ -71,8 +71,9 @@ content/Main Page Video/
 # Ship the hero background video so it plays on the live site (re-encode smaller post-launch).
 !public/PEP.Mainpage.BGVideo.mp4
 
-# Competitor screenshots — never commit (their content, kept local for analysis only)
-COMPETITOR SITE PHOTOS/
+# Local-only working material: question-bank pipelines, competitor screenshots,
+# textbook extracts, audit/scratch archive. Never commit (copyrighted text, may hold secrets).
+/workbench/
 
 # Local screenshot/QA/audit scratch harnesses — session tools, MAY CONTAIN SECRETS, never commit
 /_*.mjs

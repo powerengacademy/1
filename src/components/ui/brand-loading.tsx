@@ -36,7 +36,7 @@ export function BrandLoading() {
           animate={reduced ? undefined : { opacity: [1, 0.7, 1], scale: [1, 0.98, 1] }}
           transition={reduced ? undefined : { duration: 1.6, ease: 'easeInOut', repeat: Infinity }}
         >
-          <span className="inline-block h-2.5 w-2.5 rounded-full bg-accent" aria-hidden="true" />
+          <span className="inline-block h-3 w-3 rounded-[2px] border-[1.5px] border-text bg-hivis" aria-hidden="true" />
           <span className="font-serif text-3xl font-semibold tracking-logo text-text">
             Power Eng Academy
           </span>

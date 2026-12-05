@@ -23,7 +23,8 @@ import {
 import { ReportProblem } from '@/components/feedback/report-problem';
 import { TechnicalText } from '@/components/technical-text';
 import { AnswerFeedback } from '@/modules/practice/components/answer-feedback';
-import { optionDisplayOrder } from '@/lib/option-order';
+import { servingOptionOrder } from '@/lib/option-order';
+import { seededRng } from '@/modules/practice/exposure';
 import type { PublicQuestion } from '@/contracts';
 import { masteryTone, type MasteryTone } from '@/contracts';
 import { selectNextQuestion } from '@/modules/practice';
@@ -72,6 +73,19 @@ interface PracticeRunnerProps {
    * pauses at a set checkpoint. Defaults to endless sets of DEFAULT_SET_SIZE.
    */
   session?: PracticeSessionConfig;
+  /**
+   * Cold Read freshness per question id (0 never seen … 3 seen in the last few days),
+   * from the learner's history across sessions. The selector serves the freshest first.
+   */
+  freshnessById?: Record<string, number>;
+  /**
+   * Per-visit key minted on the server. Seeds the first pick and every question's
+   * option order, so a question that comes back on another visit shows its options in
+   * a new order, while SSR and hydration agree within one visit.
+   */
+  serveKey?: string;
+  /** Never-seen questions left in this scope (for the "fresh questions left" readout). */
+  freshLeft?: number;
 }
 
 interface SessionStats {
@@ -103,6 +117,9 @@ export function PracticeRunner({
   initialMasteryByTopic,
   canAskChief = true,
   session = { mode: 'endless', setSize: DEFAULT_SET_SIZE },
+  freshnessById,
+  serveKey = 'static',
+  freshLeft,
 }: PracticeRunnerProps) {
   const reduced = useReducedMotionSafe();
   const startMastery = initialMastery ?? INITIAL_MASTERY;
@@ -134,6 +151,9 @@ export function PracticeRunner({
       // Weak-first turn-to-turn steering (audit C2a): a mixed-topic pool serves
       // the weakest touched objective first, then ZPD-matches within it.
       masteryByTopic: initialMasteryByTopic,
+      freshnessById,
+      // Seeded so the server render and hydration pick the same first question.
+      rng: seededRng(`first:${serveKey}`),
     }),
   );
   // SESSION CONTAINER (loop-closure): practice is no longer bottomless — every
@@ -150,12 +170,13 @@ export function PracticeRunner({
   /** Pre-session mastery per touched topic — the honest base for "mastery moved +N". */
   const masteryStartRef = React.useRef<Record<string, number>>({});
 
-  // Presentational option shuffle (Stage-1 #3): seed by question id — deterministic
-  // and SSR-safe (no hydration drift). Selection/correctness stay in ORIGINAL-index
-  // space, so persistence + mastery are unchanged; only the displayed order moves.
+  // Presentational option shuffle, seeded per SERVING (question id + per-visit key):
+  // SSR-safe within a visit, different every time the question comes back on another
+  // visit, and pinned for "all of the above"-style options. Selection/correctness stay
+  // in ORIGINAL-index space, so persistence + mastery are unchanged.
   const order = React.useMemo(
-    () => (current ? optionDisplayOrder(current.id, current.options.length) : []),
-    [current],
+    () => (current ? servingOptionOrder(current, serveKey) : []),
+    [current, serveKey],
   );
 
   // SET FRAME (path-aware coaching): one honest mono line naming what this
@@ -261,6 +282,7 @@ export function PracticeRunner({
         // so the next question steers to the (now possibly different) weakest
         // touched objective in the pool before ZPD-matching within it (C2a).
         masteryByTopic,
+        freshnessById,
       }),
     );
     setSelected(null);
@@ -372,9 +394,15 @@ export function PracticeRunner({
           At a set boundary the card yields to the set checkpoint / completion. */}
       <motion.div variants={item} className="lg:order-2">
         {/* The set-level frame — the runner's instrument voice, one quiet line. */}
-        {frameLine && checkpoint === null && (
+        {(frameLine || typeof freshLeft === 'number') && checkpoint === null && (
           <p className="mb-2.5 font-mono text-[11px] leading-relaxed tracking-[0.04em] text-text-muted">
             {frameLine}
+            {frameLine && typeof freshLeft === 'number' ? ' · ' : null}
+            {typeof freshLeft === 'number'
+              ? freshLeft > 0
+                ? `${freshLeft.toLocaleString('en-CA')} questions you haven't seen yet`
+                : "You've seen every question here. Older ones come back first."
+              : null}
           </p>
         )}
         {checkpoint !== null ? (

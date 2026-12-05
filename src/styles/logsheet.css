@@ -1,0 +1,161 @@
+/*
+ * LOGSHEET — Power Eng Academy's bank-first design language (docs/DESIGN_LOGSHEET.md).
+ * Scoped to `.ls` so the paper-subscriber app keeps its current look.
+ *
+ * Ink on white, like a shift logsheet. One HIGHLIGHTER for what matters (the mark
+ * every student makes on study material) and a PEN-RED trace for the learner's own
+ * data, like a chart recorder. Square corners, 1px printed rules, no blur, no glow.
+ */
+.ls {
+  --ls-paper: 255 255 255;
+  --ls-sheet: 245 245 243; /* a second sheet under the first: neutral, never beige */
+  --ls-ink: 13 13 14;
+  --ls-graphite: 84 86 92; /* 7.0:1 on white */
+  --ls-rule: 214 215 218;
+  --ls-mark: 226 255 56; /* highlighter; ink on it = 18:1 */
+  --ls-pen: 206 36 27; /* chart-recorder pen; 5.6:1 on white */
+  --ls-blue: 24 70 196; /* the pass line / links; 7.2:1 on white */
+  --ls-go: 6 112 66; /* correct; 6.3:1 on white */
+  --ls-night: 12 13 15;
+  --ls-night-2: 24 26 30;
+  --ls-night-rule: 52 55 61;
+  --ls-dim: 156 161 170; /* 7.3:1 on night */
+
+  font-family: var(--font-ls), system-ui, sans-serif;
+  font-variation-settings: 'wdth' 100;
+  color: rgb(var(--ls-ink));
+  background: rgb(var(--ls-paper));
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+/*
+ * BRIDGE: the reused engines (practice runner, review, exam simulator, shared UI
+ * primitives) are written against the v3 semantic tokens. Inside `.ls` those tokens
+ * resolve to Logsheet values, so every reused screen adopts the new language
+ * without a rewrite. (Overrides the FINAL --color-* vars: the raw palette is
+ * resolved at :root and would not cascade.)
+ */
+.ls {
+  --font-inter: var(--font-ls);
+  --font-mono: var(--font-ls-mono);
+
+  --color-bg: #f5f5f3;            --color-bg-rgb: 245 245 243;
+  --color-surface-1: #ffffff;     --color-surface-1-rgb: 255 255 255;
+  --color-surface-2: #ececea;     --color-surface-2-rgb: 236 236 234;
+  --color-surface-3: #dedfe1;     --color-surface-3-rgb: 222 223 225;
+  --color-surface-bezel: #ffffff;
+  --color-border: #d6d7da;        --color-border-rgb: 214 215 218;
+  --color-border-strong: #8a8c92; --color-border-strong-rgb: 138 140 146;
+  --color-border-input: #6f7177;
+  --color-text: #0d0d0e;          --color-text-rgb: 13 13 14;
+  --color-text-secondary: #36383c; --color-text-secondary-rgb: 54 56 60;
+  --color-text-muted: #54565c;    --color-text-muted-rgb: 84 86 92;
+  --color-accent: #1846c4;        --color-accent-rgb: 24 70 196;
+  --color-accent-hover: #103496;  --color-accent-hover-rgb: 16 52 150;
+  --color-accent-bright: #7aa0ff; --color-accent-bright-rgb: 122 160 255;
+  --color-accent-soft: rgba(24, 70, 196, 0.08);
+  --color-border-accent: rgba(24, 70, 196, 0.32);
+  --color-hivis: #e2ff38;         --color-hivis-rgb: 226 255 56;
+  --color-hivis-hover: #ecff6e;   --color-hivis-hover-rgb: 236 255 110;
+  --color-success: #067042;       --color-success-rgb: 6 112 66;
+  --color-success-text: #067042;
+  --color-danger: #ce241b;        --color-danger-rgb: 206 36 27;
+  --color-danger-text: #b51e16;
+  --color-iron: #0c0d0f;          --color-iron-rgb: 12 13 15;
+  --color-iron-800: #181a1e;      --color-iron-800-rgb: 24 26 30;
+  --color-iron-700: #34373d;      --color-iron-700-rgb: 52 55 61;
+  --color-on-iron: #ffffff;       --color-on-iron-rgb: 255 255 255;
+  --color-on-iron-muted: #9ca1aa; --color-on-iron-muted-rgb: 156 161 170;
+  --gauge-face: #0c0d0f;
+  --gauge-needle: #e2ff38;
+  --gauge-redline: #ff5a4f;
+  --shadow-accent: 3px 3px 0 0 #0d0d0e;
+}
+/* Logsheet is square: printed forms have no rounded corners. Dots/rings stay round. */
+.ls .rounded,
+.ls [class*='rounded-']:not([class*='rounded-full']):not([class*='rounded-pill']) {
+  border-radius: 0;
+}
+
+/* globals.css gives every heading `color: var(--color-text)` and the v3 display
+   face. Inside Logsheet, headings inherit their band's colour (dark bands!) and use
+   the Logsheet family. Variables, not properties, so utility classes still win. */
+.ls { --font-serif: var(--font-ls); }
+.ls :is(h1, h2, h3, h4, h5, h6) { --color-text: currentColor; }
+
+/* Width axis: the whole system's character. */
+.ls .w-cond { font-variation-settings: 'wdth' 62; }
+.ls .w-semi { font-variation-settings: 'wdth' 80; }
+.ls .w-wide { font-variation-settings: 'wdth' 125; }
+
+/* Nameplate label: expanded caps, small, tight — stamped, not "eyebrow". */
+.ls .plate {
+  font-variation-settings: 'wdth' 125;
+  font-weight: 700;
+  font-size: 11px;
+  line-height: 1;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+/* Readout: the mono, tabular, slashed zero. */
+.ls .readout {
+  font-family: var(--font-ls-mono), ui-monospace, monospace;
+  font-variant-numeric: tabular-nums slashed-zero;
+  letter-spacing: -0.01em;
+}
+
+/* Highlighter swipe: a hand-laid marker stroke behind words, slightly skewed and
+   short of the cap height, the way a real highlighter sits. */
+.ls .mark {
+  background-image: linear-gradient(
+    100deg,
+    rgb(var(--ls-mark) / 0) 0.4%,
+    rgb(var(--ls-mark)) 1.6%,
+    rgb(var(--ls-mark)) 97.5%,
+    rgb(var(--ls-mark) / 0) 99.4%
+  );
+  background-size: 100% 0.72em;
+  background-position: 0 72%;
+  background-repeat: no-repeat;
+  padding: 0 0.08em;
+  margin: 0 -0.08em;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+.ls .mark-draw {
+  background-size: 0% 0.72em;
+  transition: background-size 700ms cubic-bezier(0.6, 0, 0.2, 1) 250ms;
+}
+.ls .mark-draw[data-on='true'] { background-size: 100% 0.72em; }
+@media (prefers-reduced-motion: reduce) {
+  .ls .mark-draw { transition: none; background-size: 100% 0.72em; }
+}
+
+/* Logsheet rules: a ruled band (horizontal lines every row) for ledger sections. */
+.ls .ruled {
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0,
+    transparent calc(var(--row, 44px) - 1px),
+    rgb(var(--ls-rule)) calc(var(--row, 44px) - 1px),
+    rgb(var(--ls-rule)) var(--row, 44px)
+  );
+}
+
+/* Perforation: a row of punched holes, for ticket stubs and tear-offs. */
+.ls .perf {
+  height: 12px;
+  background-image: radial-gradient(circle at 6px 6px, rgb(var(--ls-paper)) 3.5px, transparent 4px);
+  background-size: 14px 12px;
+  background-repeat: repeat-x;
+}
+
+.ls ::selection { background: rgb(var(--ls-mark)); color: rgb(var(--ls-ink)); }
+
+.ls :focus-visible {
+  outline: 2px solid rgb(var(--ls-blue));
+  outline-offset: 2px;
+}
+.ls .on-night :focus-visible { outline-color: rgb(var(--ls-mark)); }

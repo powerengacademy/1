@@ -3,78 +3,73 @@
 @tailwind utilities;
 
 /* =========================================================================
-   Power Eng Academy — design tokens. FORGE "Instrument Bench" system:
-   WARM PAPER surfaces (#F4F2EE desk, #FDFCFA reading FACE), warm cast-iron INK,
-   CAST-IRON chrome for structural dark, and one ownable FORGE-orange heat accent
-   (#C2410C) welded to the SOPEEC 65 redline. Machined depth where you operate,
-   editorial calm where you read. Token NAMES are unchanged (so components don't
-   rewire) — only the VALUES changed; the palette is the single source of truth.
+   Power Eng Academy design tokens. BRAND V3 "Hi-Vis" (docs/BRAND_V3.md).
+   Cool neutral greys, cool near-black ink, ONE hi-vis yellow fill for the
+   action to press, blueprint blue for links / focus / selected, iron chrome
+   for control-room bands. Colour only carries meaning (ISA-101): red = wrong /
+   below the 65 line, green = correct, amber = due / caution. Token NAMES are
+   unchanged so components recolour without rewiring.
    ========================================================================= */
 :root {
-  /* ---- raw palette (FORGE: warm paper / cast-iron / forge heat) ---- */
-  --bg-page: #f4f2ee; /* warm-neutral paper desk (differentiates from cool grey, not parchment) */
-  --surface-raised: #fdfcfa; /* FACE — the reading plane; lifts off the desk */
-  --surface-bezel: #ffffff; /* instrument-housing top highlight */
-  --surface-sunk: #ece9e2; /* WELL — inputs / tracks / gauge track */
-  --surface-sunk-2: #e2ded5; /* deep inset */
-  --hairline: #e4e0d7; /* 1px dividers / instrument edges */
-  --hairline-strong: #cfc9bc; /* emphasized edges */
-  --ink: #1a1712; /* primary — warm cast-iron near-black (~15:1 on FACE) */
-  --ink-2: #4c463c; /* secondary text (AAA) */
-  --ink-3: #635c4e; /* muted / captions — AA on paper AND on the WELL */
+  /* ---- raw palette ---- */
+  --bg-page: #f3f4f6; /* cool neutral ground. Never cream. */
+  --surface-raised: #ffffff; /* surface / card */
+  --surface-bezel: #ffffff;
+  --surface-sunk: #e7e9ec; /* well: inputs, tracks */
+  --surface-sunk-2: #dadde2; /* deep inset */
+  --hairline: #d3d7dd;
+  --hairline-strong: #aeb4bd;
+  --ink: #0e1116; /* cool near-black */
+  --ink-2: #3a414b;
+  --ink-3: #59616d; /* muted: AA on white, ground and well */
 
-  /* cast-iron chrome — the "instrument housing" (Control Rail, hero bands, /exam) */
-  --iron-900: #1a1611; /* rail / hero */
-  --iron-800: #241f19;
-  --iron-700: #332b22; /* borders on dark */
-  --on-iron: #f4f1ec; /* ~15:1 on iron */
-  --on-iron-muted: #b8b0a4; /* ~8:1 on iron */
+  /* iron: control-room chrome (dark bands, exam header, gauge face) */
+  --iron-900: #12161b;
+  --iron-800: #1b2128;
+  --iron-700: #2a323b;
+  --on-iron: #e8ecf0;
+  --on-iron-muted: #9ba5b0;
 
-  /* forge — the ownable heat accent (heat-of-the-trade / boiler flame / redline) */
-  --forge: #c2410c; /* primary CTA / active / link / brand (white-on-forge 5.18:1) */
-  --forge-hot: #9a3412; /* hover / pressed + AA small-text/link shade */
-  --forge-bright: #f97316; /* the ONE vivid "at-heat" point — needle/hub/glow; NEVER text */
-  --forge-soft: rgba(194, 65, 12, 0.09); /* selected bg / fills */
-  --forge-line: rgba(194, 65, 12, 0.3); /* emphasized edges */
+  /* hi-vis: the ONE "press this" fill. Fill only; text on it is always ink. */
+  --hivis: #ffc400;
+  --hivis-hover: #f0b400;
 
-  /* semantic instrument-zone raws (soft-tinted + numerals, never colour-alone) */
-  --emerald: #157f4e; /* success */
-  --emerald-soft: rgba(21, 127, 78, 0.1);
-  --emerald-line: rgba(21, 127, 78, 0.28);
-  --amber: #946100; /* caution / review-due — a YELLOWER gold (H~39°) that reads as a
-     distinct warn state, not a dim forge-orange (H~17°). Deepened so it also clears
-     AA 4.5:1 as text on the FACE (5.16:1; the old #b26a00 only hit 4.13 and failed).
-     Functional caution ONLY (never chrome/decoration). */
-  --amber-soft: rgba(148, 97, 0, 0.1);
-  --amber-line: rgba(148, 97, 0, 0.28);
-  --red: #c6342a; /* danger / wrong / failed / redline (white text 5.35:1) */
-  --red-soft: rgba(198, 52, 42, 0.08);
-  --red-line: rgba(198, 52, 42, 0.25);
+  /* blueprint: links, focus, selected, active */
+  --blueprint: #0b4f8a;
+  --blueprint-hover: #083d6b;
+  --blueprint-bright: #3b82c4; /* marks on iron; never body text on light */
+  --blueprint-soft: rgba(11, 79, 138, 0.08);
+  --blueprint-line: rgba(11, 79, 138, 0.32);
 
-  /* trust — the COMPETENCE/CREDIBILITY cue (deep teal, H~183°). Blue-family colours
-     signal competence + trust (Labrecque & Milne 2012); teal is chosen over navy
-     because it stays clearly COOL/competent while harmonising with the warm forge
-     palette instead of fighting the cast-iron ink. Reserved for credential /
-     credibility surfaces (pass-rate + audit counts, the guarantee, the
-     "not affiliated" transparency line, verification framing) — a trust ACCENT,
-     never a second brand accent or a state. Deliberately far in hue from
-     success-emerald (H~152°), warning-amber (H~39°), danger-red (H~4°), and the
-     forge accent (H~17°) so it never reads as a status. Two text shades mirror the
-     rest of the system: a dark shade for LIGHT/paper grounds and a bright shade for
-     the DARK iron ground (where most trust surfaces actually live). */
-  --teal: #0d6a6e; /* base — fills / borders / UI marks. AA on light: 6.20:1 FACE,
-     5.68 desk, 5.24 WELL; white-on-teal 6.36:1 (badge fills). */
-  --teal-text: #0b5c62; /* small TEXT on light/paper — 7.53:1 FACE, 6.90 desk, 6.36 WELL. */
-  --teal-on-iron: #3fb9c2; /* text / marks on DARK iron — 7.65:1 iron, 6.95 iron-800. */
-  --teal-soft: rgba(13, 106, 110, 0.09); /* selected bg / calm fill */
-  --teal-line: rgba(13, 106, 110, 0.3); /* emphasized edge */
+  /* semantic states */
+  --emerald: #11795a; /* correct */
+  --emerald-soft: rgba(17, 121, 90, 0.1);
+  --emerald-line: rgba(17, 121, 90, 0.3);
+  --amber: #b45309; /* caution / due (orange-amber, distinct from hi-vis) */
+  --amber-soft: rgba(180, 83, 9, 0.1);
+  --amber-line: rgba(180, 83, 9, 0.3);
+  --red: #c8202f; /* wrong / alarm / redline */
+  --red-soft: rgba(200, 32, 47, 0.08);
+  --red-line: rgba(200, 32, 47, 0.3);
 
-  /* legacy indigo alias names → forge (kept so any stray var(--indigo*) still resolves) */
-  --indigo: var(--forge);
-  --indigo-hover: var(--forge-hot);
-  --indigo-bright: var(--forge-bright);
-  --indigo-soft: var(--forge-soft);
-  --indigo-line: var(--forge-line);
+  /* trust: mapped to blueprint shades (no separate hue) */
+  --teal: var(--blueprint);
+  --teal-text: var(--blueprint);
+  --teal-on-iron: #6fa8dc; /* blueprint tint readable on iron */
+  --teal-soft: var(--blueprint-soft);
+  --teal-line: var(--blueprint-line);
+
+  /* legacy alias names now resolve to blueprint (no orange anywhere) */
+  --forge: var(--blueprint);
+  --forge-hot: var(--blueprint-hover);
+  --forge-bright: var(--blueprint-bright);
+  --forge-soft: var(--blueprint-soft);
+  --forge-line: var(--blueprint-line);
+  --indigo: var(--blueprint);
+  --indigo-hover: var(--blueprint-hover);
+  --indigo-bright: var(--blueprint-bright);
+  --indigo-soft: var(--blueprint-soft);
+  --indigo-line: var(--blueprint-line);
 
   /* ---- semantic tokens (consumed by Tailwind) ---- */
   --color-bg: var(--bg-page);
@@ -83,15 +78,18 @@
   --color-surface-3: var(--surface-sunk-2);
   --color-border: var(--hairline);
   --color-border-strong: var(--hairline-strong);
-  --color-border-accent: var(--indigo-line);
+  --color-border-accent: var(--blueprint-line);
+  --color-border-input: #7e8692; /* form-field edge: >= 3:1 on white and ground (WCAG 1.4.11) */
   --color-text: var(--ink);
   --color-text-secondary: var(--ink-2);
   --color-text-muted: var(--ink-3);
   --color-text-on-accent: #ffffff;
-  --color-accent: var(--indigo);
-  --color-accent-hover: var(--indigo-hover);
-  --color-accent-bright: var(--indigo-bright);
-  --color-accent-soft: var(--indigo-soft);
+  --color-accent: var(--blueprint);
+  --color-accent-hover: var(--blueprint-hover);
+  --color-accent-bright: var(--blueprint-bright);
+  --color-accent-soft: var(--blueprint-soft);
+  --color-hivis: var(--hivis);
+  --color-hivis-hover: var(--hivis-hover);
   --color-success: var(--emerald);
   --color-success-soft: var(--emerald-soft);
   --color-success-border: var(--emerald-line);
@@ -101,71 +99,79 @@
   --color-danger: var(--red);
   --color-danger-soft: var(--red-soft);
   --color-danger-border: var(--red-line);
-  /* trust (deep teal) — competence/credibility cue for credential surfaces only. */
   --color-trust: var(--teal);
   --color-trust-soft: var(--teal-soft);
   --color-trust-border: var(--teal-line);
-  --color-trust-text: var(--teal-text); /* AA small text on light/paper */
-  --color-trust-on-iron: var(--teal-on-iron); /* AA text/marks on dark iron */
-  /* AA-safe TEXT on paper / on the soft fills (the zone fills are for borders + fills;
-     small text needs these darker shades to clear WCAG AA 4.5:1). */
-  --color-success-text: #0e6b41;
-  --color-warning-text: #835106;
-  --color-danger-text: #b41e1e;
+  --color-trust-text: var(--teal-text);
+  --color-trust-on-iron: var(--teal-on-iron);
+  /* AA-safe TEXT shades for small text on white / ground / soft fills */
+  --color-success-text: #0d6b4f;
+  --color-warning-text: #92400e;
+  --color-danger-text: #b01c2a;
 
-  /* cast-iron chrome + forge-bright + bezel — new FORGE tokens (Tailwind utilities) */
   --color-iron: var(--iron-900);
   --color-iron-800: var(--iron-800);
   --color-iron-700: var(--iron-700);
   --color-on-iron: var(--on-iron);
   --color-on-iron-muted: var(--on-iron-muted);
-  --color-forge-bright: var(--forge-bright);
+  --color-forge-bright: var(--blueprint-bright);
   --color-surface-bezel: var(--surface-bezel);
 
-  /* Channel triplets (R G B) for every colour used with a Tailwind /opacity modifier.
-     A HEX var can't accept `<alpha-value>`, so bg-iron/70, text-on-iron/90, bg-accent/10,
-     from-iron/95 … were emitting INVALID CSS and rendering NOTHING (the fills/scrims never
-     showed). The Tailwind config consumes these as rgb(var(--x-rgb) / <alpha-value>), so
-     solid (`bg-iron`) AND translucent (`bg-iron/70`) both resolve correctly. */
-  --color-accent-rgb: 194 65 12;
-  --color-accent-hover-rgb: 154 52 18;
-  --color-accent-bright-rgb: 249 115 22;
-  --color-success-rgb: 21 127 78;
-  --color-warning-rgb: 148 97 0;
-  --color-danger-rgb: 198 52 42;
-  --color-trust-rgb: 13 106 110;
-  --color-trust-on-iron-rgb: 63 185 194;
-  --color-iron-rgb: 26 22 17;
-  --color-iron-800-rgb: 36 31 25;
-  --color-iron-700-rgb: 51 43 34;
-  --color-on-iron-rgb: 244 241 236;
-  --color-on-iron-muted-rgb: 184 176 164;
+  /* Channel triplets (R G B) for every colour used with a Tailwind /opacity
+     modifier: the config consumes rgb(var(--x-rgb) / <alpha-value>). */
+  --color-accent-rgb: 11 79 138;
+  --color-accent-hover-rgb: 8 61 107;
+  --color-accent-bright-rgb: 59 130 196;
+  --color-hivis-rgb: 255 196 0;
+  --color-hivis-hover-rgb: 240 180 0;
+  --color-success-rgb: 17 121 90;
+  --color-warning-rgb: 180 83 9;
+  --color-danger-rgb: 200 32 47;
+  --color-trust-rgb: 11 79 138;
+  --color-trust-on-iron-rgb: 111 168 220;
+  --color-iron-rgb: 18 22 27;
+  --color-iron-800-rgb: 27 33 40;
+  --color-iron-700-rgb: 42 50 59;
+  --color-on-iron-rgb: 232 236 240;
+  --color-on-iron-muted-rgb: 155 165 176;
+  --color-text-rgb: 14 17 22;
+  --color-text-secondary-rgb: 58 65 75;
+  --color-text-muted-rgb: 89 97 109;
+  --color-bg-rgb: 243 244 246;
+  --color-surface-1-rgb: 255 255 255;
+  --color-surface-2-rgb: 231 233 236;
+  --color-surface-3-rgb: 218 221 226;
+  --color-border-rgb: 211 215 221;
+  --color-border-strong-rgb: 174 180 189;
 
-  /* ---- gauge zones (consumed by GaugeDial SVG + mirrored in mastery.ts) ---- */
-  --gauge-good: #157f4e; /* green — solid / above the line */
-  --gauge-mid: #946100; /* amber-gold — climbing (separated from forge-orange) */
-  --gauge-low: #c6342a; /* danger red — well below the line */
-  --gauge-empty: #e2ded5;
-  --gauge-track: #ece9e2;
-  --gauge-num: #1a1712;
-  --gauge-hub: #fdfcfa;
+  /* ---- gauge (GaugeDial SVG; zones mirrored in mastery.ts) ---- */
+  --gauge-good: #11795a;
+  --gauge-mid: #b45309;
+  --gauge-low: #c8202f;
+  --gauge-empty: #dadde2;
+  --gauge-track: #e7e9ec;
+  --gauge-num: #0e1116;
+  --gauge-hub: #ffffff;
+  --gauge-face: var(--iron-900);
+  --gauge-tick: #e8ecf0;
+  --gauge-needle: var(--hivis);
+  --gauge-redline: #e5484d; /* redline + below-line arc on the iron face */
+  --gauge-good-face: #2fb57f; /* correct / above the line, on the iron face */
+  --gauge-mid-face: #e8892b; /* climbing (caution amber), on the iron face */
 
-  /* ---- elevation — machined depth where you OPERATE, whisper where you READ ---- */
-  --shadow-card: 0 1px 2px rgba(26, 23, 18, 0.04), 0 4px 12px rgba(26, 23, 18, 0.06);
-  --shadow-raised: 0 2px 4px rgba(26, 23, 18, 0.05), 0 12px 28px rgba(26, 23, 18, 0.1);
-  /* raised instrument FACE (top light-catch) + recessed WELL (inputs/tracks/gauge) */
-  --shadow-bezel: inset 0 1px 0 rgba(255, 255, 255, 0.7), 0 1px 2px rgba(26, 23, 18, 0.05), 0 6px 16px rgba(26, 23, 18, 0.08);
-  --shadow-well: inset 0 1px 2px rgba(26, 23, 18, 0.09), inset 0 0 0 1px rgba(26, 23, 18, 0.03);
-  --shadow-accent: 0 4px 14px rgba(194, 65, 12, 0.25); /* forge glow — primary CTA only */
-  /* Legacy alias kept so any --shadow consumer still resolves. */
+  /* ---- elevation: flat fills, 1px edges, hard short shadows. No blur. ---- */
+  --shadow-card: 0 0 0 1px var(--hairline);
+  --shadow-raised: 0 0 0 1px var(--hairline-strong), 0 2px 0 0 rgba(14, 17, 22, 0.08);
+  --shadow-bezel: 0 0 0 1px var(--hairline);
+  --shadow-well: inset 0 0 0 1px var(--hairline);
+  --shadow-accent: 0 2px 0 0 var(--ink); /* hard ink step under the hi-vis CTA */
   --shadow: var(--shadow-card);
 
-  /* ---- motion (V2: more, smoother, purposeful) ---- */
-  --motion-fast: 140ms; /* tap / hover feedback */
-  --motion: 220ms; /* state changes, selections, reveals */
-  --motion-slow: 420ms; /* page / section transitions, big reveals */
-  --ease: cubic-bezier(0.2, 0.8, 0.2, 1); /* confident, settles clean */
-  /* Legacy aliases (keep old token names resolving to the new feel). */
+  /* ---- motion ---- */
+  --motion-fast: 140ms;
+  --motion: 220ms;
+  --motion-slow: 420ms;
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
   --dur-fast: var(--motion-fast);
   --dur: var(--motion);
   --dur-med: var(--motion);
@@ -174,13 +180,7 @@
 
   --maxw: 1080px;
 
-  /* Font CSS vars are injected by next/font in src/app/layout.tsx; these
-     fallbacks keep type sane before hydration / in tests. Body (all reading) is
-     sans (Inter); the serif is reserved for HEADLINES only. */
-  --font-serif: 'Archivo', system-ui, sans-serif; /* nameplate grotesque — display headings */
-  --font-saira: var(--font-serif); /* legacy alias: display headings */
-  --font-inter: 'Inter', system-ui, sans-serif;
-  --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+  --font-saira: var(--font-serif);
 
   color-scheme: light;
 }
@@ -188,6 +188,16 @@
 @layer base {
   * {
     border-color: var(--color-border);
+  }
+
+  /* Font fallbacks (tests / before next/font). Declared on the bare `html`
+     selector, NOT :root: :root has the same specificity as next/font's
+     `__variable_*` class on <html> and loads later, so it silently overrode the
+     real self-hosted faces with family names that aren't installed. */
+  html {
+    --font-serif: 'Barlow Semi Condensed', system-ui, sans-serif;
+    --font-inter: 'IBM Plex Sans', system-ui, sans-serif;
+    --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
   }
 
   html {
@@ -222,8 +232,9 @@
   h6 {
     font-family: var(--font-serif);
     color: var(--color-text);
-    letter-spacing: -0.01em;
-    font-weight: 600;
+    letter-spacing: -0.005em;
+    font-weight: 700;
+    line-height: 1.08;
   }
 
   /* Tabular figures for mono readouts so data aligns like an instrument. */
@@ -236,11 +247,10 @@
   :focus-visible {
     outline: 3px solid var(--color-accent);
     outline-offset: 2px;
-    border-radius: 2px;
   }
 
   ::selection {
-    background: var(--color-accent-soft);
+    background: rgba(255, 196, 0, 0.45);
     color: var(--color-text);
   }
 }

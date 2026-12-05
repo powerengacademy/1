@@ -3,6 +3,7 @@ import { insertRows, selectSingleRowStrict, upsertRows } from '@/modules/auth/db
 import { addDaysIso } from '@/lib/dates';
 import { captureServerEventLazy } from '@/lib/analytics/capture-lazy';
 import { updateMastery } from './adaptive/mastery';
+import { isColdRead, masteryEvidenceWeight } from './exposure';
 import { scheduleSrsReview } from './srs/scheduler';
 
 // Day-string arithmetic lives in lib/dates (the single day-boundary module);
@@ -203,6 +204,45 @@ export async function syncReviewCardOnPracticeAnswer(
   );
 }
 
+/**
+ * When this learner last answered this question (epoch ms), or null when never /
+ * unknown. TOLERANT by design: it only scales how much a CORRECT answer moves
+ * mastery, and on any failure we fall back to full weight (the pre-Cold-Read
+ * behaviour), so a failed read can never corrupt a score.
+ */
+async function lastSightingMs(
+  supabase: DbClient,
+  userId: string,
+  questionId: string,
+): Promise<number | null> {
+  try {
+    const q = (supabase as unknown as {
+      from: (t: string) => {
+        select: (c: string) => {
+          eq: (c: string, v: string) => {
+            eq: (c: string, v: string) => {
+              order?: (c: string, o: { ascending: boolean }) => {
+                limit: (n: number) => PromiseLike<{ data: { created_at: string }[] | null; error: unknown }>;
+              };
+            };
+          };
+        };
+      };
+    })
+      .from('attempts')
+      .select('created_at')
+      .eq('user_id', userId)
+      .eq('question_id', questionId);
+    if (typeof q.order !== 'function') return null;
+    const { data, error } = await q.order('created_at', { ascending: false }).limit(1);
+    if (error || !data?.[0]) return null;
+    const ms = Date.parse(data[0].created_at);
+    return Number.isFinite(ms) ? ms : null;
+  } catch {
+    return null;
+  }
+}
+
 /** Read-modify-write a topic's mastery from one attempt. Returns the new score.
  *  The read is STRICT (throws on failure): treating a failed read as "no row"
  *  would seed `current: 0` and rewrite a real score toward zero. */
@@ -213,6 +253,7 @@ export async function applyMasteryDelta(
   correct: boolean,
   difficultyValue: number,
   nowIso: string,
+  evidenceWeight = 1,
 ): Promise<number> {
   const existing = await selectSingleRowStrict(supabase, 'mastery', [
     { column: 'user_id', value: userId },
@@ -223,6 +264,7 @@ export async function applyMasteryDelta(
     correct,
     difficultyValue,
     attemptsCount: existing?.attempts_count ?? 0,
+    evidenceWeight,
   });
   await upsertRows(
     supabase,
@@ -376,6 +418,8 @@ export async function persistPracticeAnswer(
   answerIndex: number | null;
   explanation: string | null;
   certainWrong: boolean;
+  /** True when this answer was a cold read (never seen, or faded) and counted in full. */
+  coldRead: boolean;
 }> {
   const q = await selectSingleRowStrict(supabase, 'questions', [
     { column: 'id', value: input.questionId },
@@ -388,6 +432,16 @@ export async function persistPracticeAnswer(
   const difficultyValue = q.difficulty_value;
   const assistedCorrect = correct && input.assisted === true;
   const certainWrong = !correct && input.confidence === 'sure';
+  // Cold Read: read the previous sighting BEFORE logging this one, so a correct answer
+  // on a question seen recently counts as weak evidence (it may be memory).
+  const nowMs = Date.parse(nowIso);
+  const lastSeenMs = await lastSightingMs(supabase, userId, input.questionId);
+  const priorEntry =
+    lastSeenMs === null
+      ? undefined
+      : { seen: 1, lastSeenMs, lastCorrect: null, inMock: false };
+  const coldRead = isColdRead(priorEntry, nowMs);
+  const evidenceWeight = masteryEvidenceWeight(priorEntry, correct, nowMs);
 
   await insertRows(supabase, 'attempts', [
     {
@@ -409,7 +463,15 @@ export async function persistPracticeAnswer(
     ]);
     masteryScore = existing?.score ?? 0;
   } else {
-    masteryScore = await applyMasteryDelta(supabase, userId, topicId, correct, difficultyValue, nowIso);
+    masteryScore = await applyMasteryDelta(
+      supabase,
+      userId,
+      topicId,
+      correct,
+      difficultyValue,
+      nowIso,
+      evidenceWeight,
+    );
   }
   await bumpStudyDay(supabase, userId, today, {
     questions: 1,
@@ -436,6 +498,7 @@ export async function persistPracticeAnswer(
     answerIndex: q.answer_index,
     explanation: q.explanation,
     certainWrong,
+    coldRead,
   };
 }
 

@@ -22,7 +22,7 @@ export const SelectTrigger = React.forwardRef<
     <SelectPrimitive.Trigger
       ref={ref}
       className={cn(
-        'flex h-11 w-full items-center justify-between gap-2 rounded-md border border-border bg-bg px-3 text-body text-text',
+        'flex h-11 w-full items-center justify-between gap-2 rounded-btn border border-border-input bg-surface-1 px-3 text-body text-text',
         'transition-colors duration-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-bg',
         'data-[state=open]:border-accent data-[placeholder]:text-text-muted disabled:opacity-50',
         className,
@@ -49,7 +49,7 @@ export const SelectContent = React.forwardRef<
         ref={ref}
         position={position}
         className={cn(
-          'z-50 max-h-[--radix-select-content-available-height] min-w-[8rem] overflow-hidden rounded-md border border-border bg-surface-2 shadow-panel',
+          'z-50 max-h-[--radix-select-content-available-height] min-w-[8rem] overflow-hidden rounded-md border border-border-strong bg-surface-1 shadow-raised',
           'data-[state=open]:animate-fade',
           position === 'popper' && 'w-[--radix-select-trigger-width]',
           className,
@@ -93,7 +93,7 @@ export const SelectLabel = React.forwardRef<
   return (
     <SelectPrimitive.Label
       ref={ref}
-      className={cn('px-3 py-1.5 font-saira text-label uppercase tracking-wide text-text-muted', className)}
+      className={cn('px-3 py-1.5 font-sans text-[12px] font-semibold text-text-muted', className)}
       {...props}
     />
   );

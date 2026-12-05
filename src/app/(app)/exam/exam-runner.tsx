@@ -452,7 +452,7 @@ export function ExamRunner({
   // displayed order is stable within this attempt, varies across attempts, and
   // matches the post-submit review. Selection stays in ORIGINAL-index space, so the
   // server (which grades the stored answer_index) is unchanged.
-  const currentOrder = optionDisplayOrder(`${current.id}:${examAttemptId}`, current.options.length);
+  const currentOrder = optionDisplayOrder(`${current.id}:${examAttemptId}`, current.options.length, 0, current.options);
 
   return (
     <div className="flex flex-col gap-6">
@@ -1006,7 +1006,7 @@ export function ExamResults({
                   <TechnicalText text={q.stem} />
                 </h3>
                 <ul className="flex flex-col gap-1.5">
-                  {optionDisplayOrder(`${q.id}:${examAttemptId}`, q.options.length).map(
+                  {optionDisplayOrder(`${q.id}:${examAttemptId}`, q.options.length, 0, q.options).map(
                     (origIdx, pos) => {
                       const isCorrect = origIdx === correctIndex;
                       const isChosen = origIdx === chosen;

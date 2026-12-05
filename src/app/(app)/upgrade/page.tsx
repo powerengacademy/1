@@ -1,10 +1,13 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { Badge, Button, Card, SectionHeading } from '@/components/ui';
+import { Nameplate } from '@/components/ui';
+import type { ReactNode } from 'react';
 import { getProfile } from '@/modules/auth';
-import { createClient } from '@/lib/supabase/server';
+import { createClient, getCachedUser } from '@/lib/supabase/server';
 import {
+  BANK_UPGRADE_CREDIT,
   PAPER_CODES,
+  PAPER_META,
   PAPERS_BY_CLASS,
   PAPER_TO_CLASS,
   PRICE_KEYS,
@@ -14,44 +17,29 @@ import {
 import {
   CLASS_PASS_LEVELS,
   type ClassPassLevel,
-  paperPassPriceKey,
-  paperPassPrice,
-  classPassPriceKey,
   classPassPrice,
+  classPassPriceKey,
+  paperPassPrice,
+  paperPassPriceKey,
+  seasonMonthlyEquivalent,
 } from '@/modules/payments/pricing';
 import { CheckoutWithPromo } from '@/modules/payments/components/checkout-with-promo';
+import { cn } from '@/lib/utils';
 
 export const metadata: Metadata = {
-  title: 'Unlock the full platform',
+  title: 'Get the Question Bank',
   robots: { index: false, follow: false },
 };
 
-// Per-user (reads profile + resolves the focused paper) — never prerender.
+// Per-user (reads profile + subscription) — never prerender.
 export const dynamic = 'force-dynamic';
 
-interface UpgradePlan {
-  key: string;
-  name: string;
-  price: string;
-  blurb: string;
-  priceKey: (typeof PRICE_KEYS)[keyof typeof PRICE_KEYS];
-  paperCode: string | null;
-  basePrice: number;
-  label: string;
-  highlighted: boolean;
-  /** When set, the CTA is a link (e.g. Practice -> the per-paper picker) not a checkout. */
-  href?: string;
-  /** Sibling papers in the class — rendered as switch chips so the learner can
-   *  pick WHICH paper the Pass buys without leaving the page. */
-  paperOptions?: readonly PaperCode[];
-}
-
 /**
- * In-app upgrade / checkout (the destination every paywall lock points at). Keeps the
- * learner INSIDE the app — no eject to the marketing /pricing — and offers exactly the
- * plans that fit their class: their Paper Pass (the focused paper), the Class Pass, and
- * the Practice subscription, each with a promo field. Checkout success returns to
- * /account; the Stripe webhook grants the entitlement and the locks open.
+ * In-app upgrade (where every paywall lock points). Bank first, Academy second
+ * (docs/BUSINESS_PLAN.md): the Question Bank for the paper they're on, monthly or
+ * Exam Season, then the Academy (Paper / Class Pass) for anyone who needs teaching,
+ * with the bank credit explained. A learner who already has the bank sees the free
+ * paper switch instead of a second bank purchase.
  */
 export default async function UpgradePage({
   searchParams,
@@ -59,205 +47,240 @@ export default async function UpgradePage({
   searchParams?: { paper?: string };
 }) {
   const profile = await getProfile();
+  const user = await getCachedUser();
+  const supabase = createClient();
 
-  // ?paper=<code>: the paper the learner just tried to open (e.g. a locked 3A2
-  // in the exam picker). It overrides the profile's focused paper AND decides
-  // the class we price — clicking 3A2 must never quote them 3A1.
   const requested: PaperCode | null =
     searchParams?.paper && (PAPER_CODES as readonly string[]).includes(searchParams.paper)
       ? (searchParams.paper as PaperCode)
       : null;
 
-  // Resolve the focused paper's CODE (the Paper Pass needs it or it fails closed).
-  let paperCode: string | null = requested;
+  let paperCode: PaperCode | null = requested;
   if (!paperCode && profile?.targetPaper) {
-    const supabase = createClient();
-    const { data } = await supabase
-      .from('papers')
-      .select('code')
-      .eq('id', profile.targetPaper)
-      .maybeSingle();
-    paperCode = (data as { code: string } | null)?.code ?? null;
+    const { data } = await supabase.from('papers').select('code').eq('id', profile.targetPaper).maybeSingle();
+    const code = (data as { code: string } | null)?.code;
+    if (code && (PAPER_CODES as readonly string[]).includes(code)) paperCode = code as PaperCode;
   }
 
-  const cls = requested ? PAPER_TO_CLASS[requested] : (profile?.targetClass ?? null);
-
-  // The pass pricing helpers only accept numbered classes (not specialty tickets).
+  const cls = paperCode ? PAPER_TO_CLASS[paperCode] : (profile?.targetClass ?? null);
   const numCls: ClassPassLevel | null =
     cls && (CLASS_PASS_LEVELS as readonly string[]).includes(cls) ? (cls as ClassPassLevel) : null;
-
-  // No paper resolved (no ?paper AND no focused paper on the profile) but the
-  // class is a real numbered one: default to its FIRST paper so the Paper Pass
-  // card + paper picker always render — the learner switches to their real paper
-  // via the chips. Without this, a numbered-class learner with no focused paper
-  // saw NO Paper Pass and no way to pick one.
   const classPapers = numCls ? (PAPERS_BY_CLASS[numCls] ?? null) : null;
-  if (!paperCode && classPapers && classPapers[0]) {
-    paperCode = classPapers[0];
+  if (!paperCode && classPapers?.[0]) paperCode = classPapers[0];
+
+  // Already on the bank? Then the bank section offers the free switch, not a second sub.
+  let bankPaper: PaperCode | null = null;
+  let hasBank = false;
+  if (user) {
+    const { data: sub } = await supabase
+      .from('subscriptions')
+      .select('paper_id')
+      .eq('user_id', user.id)
+      .eq('tier', 'practice')
+      .in('status', ['active', 'trialing', 'past_due'])
+      .maybeSingle();
+    if (sub) {
+      hasBank = true;
+      const pid = (sub as { paper_id: string | null }).paper_id;
+      if (pid) {
+        const { data } = await supabase.from('papers').select('code').eq('id', pid).maybeSingle();
+        const code = (data as { code: string } | null)?.code;
+        if (code && (PAPER_CODES as readonly string[]).includes(code)) bankPaper = code as PaperCode;
+      }
+    }
   }
+
   const paperKey = numCls ? paperPassPriceKey(numCls) : null;
   const classKey = numCls ? classPassPriceKey(numCls) : null;
   const paperAmt = numCls ? paperPassPrice(numCls) : null;
   const classAmt = numCls ? classPassPrice(numCls) : null;
-
-  const plans: UpgradePlan[] = [];
-  // Paper Pass only when we know the exact paper (else checkout fails closed).
-  const siblingPapers = classPapers;
-  if (paperKey && paperCode && paperAmt) {
-    plans.push({
-      key: 'paper',
-      name: `Paper Pass · Paper ${paperCode}`,
-      price: `$${paperAmt}`,
-      blurb:
-        'Own the exact paper you’re writing — every lesson, the full question bank, the exam simulator, and your instructor. Yours until you pass.',
-      priceKey: paperKey,
-      paperCode,
-      basePrice: paperAmt,
-      label: `Get Paper ${paperCode}`,
-      highlighted: true,
-      paperOptions: siblingPapers && siblingPapers.length > 1 ? siblingPapers : undefined,
-    });
-  }
-  if (classKey && classAmt) {
-    plans.push({
-      key: 'class',
-      name: `Class Pass · ${cls} Class`,
-      price: `$${classAmt.toLocaleString()}`,
-      blurb:
-        'The whole class — every paper in it — for less than buying them separately. Access until you pass.',
-      priceKey: classKey,
-      paperCode: null,
-      basePrice: classAmt,
-      label: 'Get the Class Pass',
-      highlighted: false,
-    });
-  }
-  // The monthly alternative rides on every unlock screen (founder): rent it
-  // all instead of owning one paper. Guarantee stays exclusive to the Passes.
-  plans.push({
-    key: 'all_access',
-    name: 'All-Access · Monthly',
-    price: `$${PRICES_CAD.ALL_ACCESS_MONTHLY}/mo`,
-    blurb:
-      'Everything, every class — all lessons, the full bank, the simulator, and your instructor at 400 messages a day. Cancel anytime. The pass guarantee stays with the Passes.',
-    priceKey: PRICE_KEYS.ALL_ACCESS_MONTHLY,
-    paperCode: null,
-    basePrice: PRICES_CAD.ALL_ACCESS_MONTHLY,
-    label: 'Go All-Access',
-    highlighted: false,
-  });
-  plans.push({
-    key: 'practice',
-    name: 'Practice Subscription',
-    price: `$${PRICES_CAD.PRACTICE_MONTHLY}/mo`,
-    blurb:
-      'The full question bank, unlimited practice exams, and the exam simulator — with elaborated feedback. No guided lessons or tutor.',
-    priceKey: PRICE_KEYS.PRACTICE_MONTHLY,
-    paperCode: null,
-    basePrice: PRICES_CAD.PRACTICE_MONTHLY,
-    label: 'Choose a paper →',
-    highlighted: false,
-    // Per-paper: route to the picker so the subscription is scoped to a chosen paper.
-    href: '/subscribe',
-  });
-
-  // A guided plan (Paper/Class Pass) is what actually unlocks lessons + the tutor.
-  // When none can be built for this class, Practice is the lone card — which would
-  // otherwise orphan in a 3-col grid AND contradict the "your instructor" promise.
-  const hasGuidedPlan = plans.some((p) => p.key === 'paper' || p.key === 'class');
-  // Keep 1-2 cards centered instead of left-aligned in a 3-wide grid.
-  const gridCols =
-    plans.length === 1
-      ? 'md:grid-cols-1 md:mx-auto md:max-w-md'
-      : plans.length === 2
-        ? 'md:grid-cols-2 md:mx-auto md:max-w-2xl'
-        : plans.length === 3
-          ? 'md:grid-cols-3'
-          : 'md:grid-cols-2 xl:grid-cols-4';
+  const allPapers = PAPER_CODES;
 
   return (
-    <div className="flex flex-col gap-8">
-      <SectionHeading
-        as="h1"
-        eyebrow="Unlock"
-        title="Get the full platform"
-        sub="You’ve seen the first lesson. Unlock everything — the full question bank, the exam simulator, spaced-repetition review, and your instructor. Access until you pass, no monthly clock."
-      />
-      <div className={`grid items-stretch gap-5 ${gridCols}`}>
-        {plans.map((p) => (
-          <Card
-            key={p.key}
-            padding="lg"
-            className={`flex flex-col gap-3 ${p.highlighted ? 'ring-2 ring-accent' : ''}`}
-          >
-            {p.highlighted && <Badge tone="neutral">Best for one exam</Badge>}
-            <h2 className="font-serif text-card-h3 font-semibold text-text">{p.name}</h2>
-            <span className="font-mono text-display-2 font-bold text-text">{p.price}</span>
-            <p className="text-body text-text-secondary">{p.blurb}</p>
-            {p.paperOptions && (
-              <div className="flex flex-col gap-1.5">
-                <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-text-muted">
-                  Which paper?
-                </span>
-                <div className="flex flex-wrap gap-1.5">
-                  {p.paperOptions.map((code) => (
-                    <Link
-                      key={code}
-                      href={`/upgrade?paper=${code}`}
-                      aria-current={code === p.paperCode ? 'true' : undefined}
-                      className={`inline-flex min-h-[36px] items-center rounded-md border px-3 font-mono text-[13px] tabular-nums transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
-                        code === p.paperCode
-                          ? 'border-accent bg-accent text-text-on-accent'
-                          : 'border-border bg-surface-2 text-text-secondary hover:border-accent hover:text-accent'
-                      }`}
-                    >
-                      {code}
-                    </Link>
-                  ))}
-                </div>
-              </div>
-            )}
-            <div className="mt-auto pt-2">
-              {p.href ? (
-                <Button asChild fullWidth variant={p.highlighted ? 'primary' : 'ghost'}>
-                  <Link href={p.href}>{p.label}</Link>
-                </Button>
-              ) : (
-                <CheckoutWithPromo
-                  priceKey={p.priceKey}
-                  paperCode={p.paperCode}
-                  basePrice={p.basePrice}
-                  label={p.label}
-                  highlighted={p.highlighted}
-                />
-              )}
-            </div>
-          </Card>
-        ))}
+    <div className="flex max-w-5xl flex-col gap-10">
+      <div className="flex flex-col gap-3">
+        <h1 className="font-serif text-[32px] font-bold leading-[1.05] text-text sm:text-[40px]">
+          {hasBank ? 'Your bank, and what comes next' : paperCode ? `Get the ${paperCode} bank` : 'Get the Question Bank'}
+        </h1>
+        <p className="max-w-[62ch] text-[16px] leading-relaxed text-text-secondary">
+          The Question Bank is every verified question for one paper, timed mocks, and a readiness
+          number that only counts first-time answers. If questions alone aren&apos;t closing the gap,
+          the Academy adds guided lessons and a tutor.
+        </p>
       </div>
-      {!hasGuidedPlan && (
-        <Card padding="lg" className="flex flex-col items-start gap-3">
-          <h2 className="font-serif text-card-h3 font-semibold text-text">
-            Want guided lessons and your instructor?
+
+      {/* Paper chips: which paper we're pricing. */}
+      <div className="flex flex-col gap-2">
+        <span className="text-[14px] font-semibold text-text-secondary">Paper</span>
+        <div className="flex flex-wrap gap-2">
+          {allPapers.map((code) => (
+            <Link
+              key={code}
+              href={`/upgrade?paper=${code}`}
+              aria-current={code === paperCode ? 'true' : undefined}
+              className={cn(
+                'inline-flex min-h-11 items-center gap-2 rounded-md border px-3 font-mono text-[14px] tabular-nums transition-colors focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-accent',
+                code === paperCode
+                  ? 'border-accent bg-accent-soft font-semibold text-text'
+                  : 'border-border bg-surface-1 text-text-secondary hover:border-accent',
+              )}
+            >
+              {code}
+            </Link>
+          ))}
+        </div>
+      </div>
+
+      {/* 1. The Question Bank. */}
+      <section aria-labelledby="bank-heading" className="flex flex-col gap-4">
+        <h2 id="bank-heading" className="font-serif text-[26px] font-bold text-text">
+          Question Bank
+        </h2>
+        {hasBank ? (
+          <div className="flex flex-col items-start gap-3 rounded-lg border border-border bg-surface-1 p-6">
+            <p className="flex flex-wrap items-center gap-2 text-[16px] text-text">
+              You have the bank on {bankPaper ? <Nameplate size="sm">{bankPaper}</Nameplate> : 'your paper'}.
+            </p>
+            {paperCode && bankPaper && paperCode !== bankPaper ? (
+              <Link
+                href="/subscribe"
+                className="inline-flex h-12 items-center rounded-btn bg-hivis px-5 text-[15px] font-semibold text-text hover:bg-hivis-hover focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-accent"
+              >
+                Switch to {paperCode} for free
+              </Link>
+            ) : (
+              <Link href="/subscribe" className="text-[15px] font-medium text-accent underline underline-offset-4">
+                Switch papers, free
+              </Link>
+            )}
+          </div>
+        ) : paperCode ? (
+          <div className="grid items-stretch gap-5 md:grid-cols-2">
+            <BankOption
+              title="Monthly"
+              price={`$${PRICES_CAD.PRACTICE_MONTHLY}`}
+              unit="/mo"
+              note="Cancel from your account. Switch papers free."
+              hot
+            >
+              <CheckoutWithPromo
+                priceKey={PRICE_KEYS.PRACTICE_MONTHLY}
+                paperCode={paperCode}
+                basePrice={PRICES_CAD.PRACTICE_MONTHLY}
+                label={`Get the ${paperCode} bank, monthly`}
+                highlighted
+              />
+            </BankOption>
+            <BankOption
+              title="Exam Season"
+              price={`$${PRICES_CAD.PRACTICE_QUARTERLY}`}
+              unit="/3 mo"
+              note={`About $${Math.round(seasonMonthlyEquivalent())} a month if you use all 3. Same bank.`}
+            >
+              <CheckoutWithPromo
+                priceKey={PRICE_KEYS.PRACTICE_QUARTERLY}
+                paperCode={paperCode}
+                basePrice={PRICES_CAD.PRACTICE_QUARTERLY}
+                label={`Get ${paperCode} Exam Season`}
+              />
+            </BankOption>
+          </div>
+        ) : (
+          <Link href="/subscribe" className="text-[15px] font-medium text-accent underline underline-offset-4">
+            Choose your paper
+          </Link>
+        )}
+      </section>
+
+      {/* 2. The Academy. */}
+      <section aria-labelledby="academy-heading" className="flex flex-col gap-4 border-t border-border pt-8">
+        <div className="flex flex-col gap-2">
+          <h2 id="academy-heading" className="font-serif text-[26px] font-bold text-text">
+            Want lessons too? The Academy
           </h2>
-          <p className="text-body text-text-secondary">
-            Those come with a Paper or Class Pass. There isn’t one for your class here yet — find the
-            pass for your ticket in the catalog.
+          <p className="max-w-[62ch] text-[15px] leading-relaxed text-text-secondary">
+            Guided lessons for your paper, a tutor on the objectives you keep missing, and the full
+            bank. One payment, access until you pass. Up to ${BANK_UPGRADE_CREDIT.CAP_CAD} of your last{' '}
+            {BANK_UPGRADE_CREDIT.WINDOW_DAYS} days of bank payments comes off automatically at checkout,
+            and your bank subscription stops at the end of its period.
           </p>
-          <Button asChild variant="ghost">
-            <Link href="/courses">Browse the catalog</Link>
-          </Button>
-        </Card>
-      )}
-      <p className="text-label uppercase tracking-label text-warning-text">
-        Access until you pass — no clock, no paying twice
-      </p>
-      <p className="text-label text-text-muted">
-        <Link href="/learn" className="text-accent underline-offset-2 hover:underline">
+        </div>
+        {numCls && (paperKey || classKey) ? (
+          <div className="grid items-stretch gap-5 md:grid-cols-2">
+            {paperKey && paperCode && paperAmt && (
+              <BankOption title={`Academy: ${paperCode}`} price={`$${paperAmt}`} note={PAPER_META[paperCode].subject}>
+                <CheckoutWithPromo
+                  priceKey={paperKey}
+                  paperCode={paperCode}
+                  basePrice={paperAmt}
+                  label={`Get the ${paperCode} Academy`}
+                />
+              </BankOption>
+            )}
+            {classKey && classAmt && (
+              <BankOption
+                title={`Academy: all of ${numCls} class`}
+                price={`$${classAmt.toLocaleString('en-CA')}`}
+                note={`Every paper: ${(classPapers ?? []).join(', ')}`}
+              >
+                <CheckoutWithPromo
+                  priceKey={classKey}
+                  basePrice={classAmt}
+                  label={`Get all of ${numCls} class`}
+                />
+              </BankOption>
+            )}
+          </div>
+        ) : (
+          <p className="text-[15px] text-text-secondary">
+            The Academy covers 4th and 3rd class today.{' '}
+            <Link href="/courses" className="text-accent underline underline-offset-4">
+              See the classes
+            </Link>
+          </p>
+        )}
+      </section>
+
+      <p className="text-[14px] text-text-muted">
+        <Link href="/learn" className="text-accent underline underline-offset-2">
           Keep studying free
-        </Link>{' '}
-        — your first lesson stays open.
+        </Link>
+        . Your free check and first lesson stay open. All prices CAD.
       </p>
+    </div>
+  );
+}
+
+function BankOption({
+  title,
+  price,
+  unit,
+  note,
+  hot,
+  children,
+}: {
+  title: string;
+  price: string;
+  unit?: string;
+  note: string;
+  hot?: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <div
+      className={cn(
+        'relative flex flex-col gap-3 overflow-hidden rounded-lg border bg-surface-1 p-6',
+        hot ? 'border-iron' : 'border-border',
+      )}
+    >
+      {hot && <span aria-hidden className="absolute inset-x-0 top-0 h-1.5 bg-hivis" />}
+      <h3 className="font-serif text-[22px] font-bold text-text">{title}</h3>
+      <p className="flex items-baseline gap-1 font-mono font-bold tabular-nums text-text">
+        <span className="text-[32px] leading-none">{price}</span>
+        {unit && <span className="text-[15px] text-text-secondary">{unit}</span>}
+      </p>
+      <p className="text-[14px] text-text-secondary">{note}</p>
+      <div className="mt-auto pt-2">{children}</div>
     </div>
   );
 }

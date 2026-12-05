@@ -22,9 +22,9 @@ import { useShell } from './shell-provider';
 
 /** Accessible name suffix for a plan-aware nav item (locked / capped / due count). */
 function accessLabel(it: NavItem): string | undefined {
-  if (it.access === 'locked') return `${it.label} — upgrade to unlock`;
-  if (it.access === 'upgrade') return `${it.label} — limited on your plan`;
-  if (it.badgeCount && it.badgeCount > 0) return `${it.label} — ${it.badgeCount} due`;
+  if (it.access === 'locked') return `${it.label}, upgrade to unlock`;
+  if (it.access === 'upgrade') return `${it.label}, limited on your plan`;
+  if (it.badgeCount && it.badgeCount > 0) return `${it.label}, ${it.badgeCount} due`;
   return undefined;
 }
 
@@ -35,7 +35,7 @@ function BadgePill({ count, className }: { count: number; className?: string }) 
     <span
       aria-hidden="true"
       className={cn(
-        'grid h-4 min-w-[16px] place-items-center rounded-pill bg-accent px-1 font-mono text-[10px] font-semibold leading-none text-text-on-accent',
+        'grid h-4 min-w-[16px] place-items-center rounded-pill bg-warning px-1 font-mono text-[10px] font-semibold leading-none text-text-on-accent',
         className,
       )}
     >
@@ -145,7 +145,7 @@ export function BottomNav({
     // globals.css, which stops the bounce that triggered it.
     <nav
       aria-label="Primary mobile"
-      className="fixed inset-x-0 bottom-0 z-40 transform-gpu border-t border-border bg-[rgba(244,242,238,0.92)] pb-[env(safe-area-inset-bottom)] backdrop-blur-nav md:hidden"
+      className="fixed inset-x-0 bottom-0 z-40 transform-gpu border-t border-border bg-surface-1 pb-[env(safe-area-inset-bottom)] backdrop-blur-nav md:hidden"
     >
       {/* On immersive routes the pulled-up bar carries its own collapse grabber.
           Same solid-chip treatment as the collapsed grabber above — this one
@@ -196,7 +196,7 @@ export function BottomNav({
                     <BadgePill count={it.badgeCount} className="absolute -right-2.5 -top-1.5" />
                   )}
                 </span>
-                <span className="max-w-full truncate font-sans text-[11px] uppercase tracking-tight leading-none">
+                <span className="max-w-full truncate font-sans text-[11px] font-medium leading-none">
                   {it.label}
                 </span>
               </Link>
@@ -223,7 +223,7 @@ export function BottomNav({
                 />
               )}
               <MoreIcon active={moreActive} />
-              <span className="max-w-full truncate font-sans text-[11px] uppercase tracking-tight leading-none">
+              <span className="max-w-full truncate font-sans text-[11px] font-medium leading-none">
                 More
               </span>
             </SheetTrigger>

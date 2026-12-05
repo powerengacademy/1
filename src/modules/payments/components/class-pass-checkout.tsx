@@ -51,7 +51,7 @@ export function ClassPassCheckout({ highlighted = false }: { highlighted?: boole
       }
       window.location.assign(data.url);
     } catch {
-      toast.error('Network error — please try again.');
+      toast.error('Network error. Please try again.');
     } finally {
       setLoading(false);
     }
@@ -96,7 +96,7 @@ export function ClassPassCheckout({ highlighted = false }: { highlighted?: boole
         onClick={startCheckout}
         className="whitespace-normal text-center"
       >
-        Get the {level} Class Pass — ${classPassPrice(level).toLocaleString('en-CA')}
+        Get the {level} class Academy, ${classPassPrice(level).toLocaleString('en-CA')}
       </Button>
     </div>
   );

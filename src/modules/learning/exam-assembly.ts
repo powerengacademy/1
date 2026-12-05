@@ -75,13 +75,28 @@ export function allocateByWeight(items: WeightItem[], total: number): Record<str
  * Pick `count` questions from a pool, spread across its objectives (topicId) and
  * difficulty. Round-robins shuffled per-objective buckets so one objective can't
  * dominate, then trims to count.
+ *
+ * `priority` (lower = preferred, e.g. Cold Read mockPriority) orders each objective's
+ * bucket, so the paper takes the learner's never-seen questions first WITHOUT giving
+ * up objective coverage. Random within a priority.
  */
-export function sampleSpread(questions: Question[], count: number, rng: Rng = Math.random): Question[] {
+export function sampleSpread(
+  questions: Question[],
+  count: number,
+  rng: Rng = Math.random,
+  priority?: (q: Question) => number,
+  usedVariants: Set<string> = new Set(),
+): Question[] {
   if (count <= 0 || questions.length === 0) return [];
-  if (count >= questions.length) return shuffle(questions, rng);
 
+  const shuffled = shuffle(questions, rng);
+  if (priority) {
+    const p = new Map(shuffled.map((q) => [q.id, priority(q)]));
+    // Array.prototype.sort is stable, so equal priorities keep their random order.
+    shuffled.sort((a, b) => p.get(a.id)! - p.get(b.id)!);
+  }
   const buckets = new Map<string, Question[]>();
-  for (const q of shuffle(questions, rng)) {
+  for (const q of shuffled) {
     const list = buckets.get(q.topicId);
     if (list) list.push(q);
     else buckets.set(q.topicId, [q]);
@@ -91,18 +106,30 @@ export function sampleSpread(questions: Question[], count: number, rng: Rng = Ma
   const out: Question[] = [];
   let i = 0;
   while (out.length < count) {
-    let pushedThisRound = false;
+    let anyLeft = false;
     for (const list of lists) {
-      if (list[i]) {
-        out.push(list[i]!);
-        pushedThisRound = true;
-        if (out.length >= count) break;
-      }
+      const q = list[i];
+      if (!q) continue;
+      anyLeft = true;
+      // One question per variant family per paper: two number-variants of the same
+      // item on one mock would let the second be answered from the first.
+      const v = variantKey(q);
+      if (v && usedVariants.has(v)) continue;
+      if (v) usedVariants.add(v);
+      out.push(q);
+      if (out.length >= count) break;
     }
-    if (!pushedThisRound) break;
+    if (!anyLeft) break;
     i += 1;
   }
+  // Small pools: the round-robin can come back short only when variants collided;
+  // the caller gets fewer rather than a giveaway pair.
   return out;
+}
+
+/** The `variant:*` tag that groups number-variants of one item, if any. */
+export function variantKey(q: Pick<Question, 'tags'>): string | null {
+  return q.tags?.find((t) => t.startsWith('variant:')) ?? null;
 }
 
 /** Assemble a chapter exam from one section's question pool (stays within topic). */
@@ -110,8 +137,9 @@ export function assembleChapterExam(
   questions: Question[],
   count: number,
   rng: Rng = Math.random,
+  priority?: (q: Question) => number,
 ): Question[] {
-  return sampleSpread(questions, count, rng);
+  return sampleSpread(questions, count, rng, priority);
 }
 
 export interface MockSectionPool {
@@ -132,19 +160,25 @@ export interface MockAssembly {
 /**
  * Assemble a full mock paper: allocate `total` across sections by weight, sample
  * each section's slice spread across its objectives, then shuffle the paper.
+ * `priority` (Cold Read) makes each slice prefer questions the learner has never seen,
+ * starting with their private mock reserve.
  */
 export function assembleMockExam(
   pools: MockSectionPool[],
   total: number,
   rng: Rng = Math.random,
+  priority?: (q: Question) => number,
 ): MockAssembly {
   const allocation = allocateByWeight(
     pools.map((p) => ({ key: p.sectionKey, weight: p.weight, available: p.questions.length })),
     total,
   );
   const picked: Question[] = [];
+  const usedVariants = new Set<string>();
   for (const p of pools) {
-    picked.push(...sampleSpread(p.questions, allocation[p.sectionKey] ?? 0, rng));
+    picked.push(
+      ...sampleSpread(p.questions, allocation[p.sectionKey] ?? 0, rng, priority, usedVariants),
+    );
   }
   const questions = shuffle(picked, rng);
   return { questions, allocation, requested: total, assembled: questions.length };

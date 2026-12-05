@@ -136,3 +136,56 @@ describe('assembleMockExam', () => {
     expect(m.assembled).toBe(8);
   });
 });
+
+describe('Cold Read priority in assembly', () => {
+  // 4 objectives × 10 questions; ids ending 0-2 are "never seen" (priority 0).
+  const pool: Question[] = [];
+  for (const t of ['t1', 't2', 't3', 't4'])
+    for (let i = 0; i < 10; i++) pool.push(q(`${t}-${i}`, t));
+  const priority = (x: Question) => (Number(x.id.split('-')[1]) < 3 ? 0 : 1);
+
+  it('sampleSpread takes never-seen questions first and keeps objective coverage', () => {
+    for (let run = 0; run < 5; run++) {
+      const out = sampleSpread(pool, 12, Math.random, priority);
+      expect(out).toHaveLength(12);
+      expect(out.every((x) => priority(x) === 0)).toBe(true);
+      expect(new Set(out.map((x) => x.topicId)).size).toBe(4);
+    }
+  });
+
+  it('assembleMockExam threads the priority into every section', () => {
+    const a = assembleMockExam(
+      [
+        { sectionKey: 'A', weight: 1, questions: pool.filter((x) => x.topicId < 't3') },
+        { sectionKey: 'B', weight: 1, questions: pool.filter((x) => x.topicId >= 't3') },
+      ],
+      12,
+      Math.random,
+      priority,
+    );
+    expect(a.assembled).toBe(12);
+    expect(a.questions.every((x) => priority(x) === 0)).toBe(true);
+  });
+});
+
+describe('variant families', () => {
+  it('never puts two number-variants of one item on the same paper', () => {
+    const pool: Question[] = [];
+    for (let i = 0; i < 20; i++) {
+      const x = q(`v-${i}`, `t${i % 4}`);
+      pool.push({ ...x, tags: i < 8 ? ['variant:fam-a'] : [] });
+    }
+    for (let run = 0; run < 10; run++) {
+      const out = sampleSpread(pool, 13, Math.random);
+      expect(out.filter((x) => x.tags.includes('variant:fam-a')).length).toBeLessThanOrEqual(1);
+      const mock = assembleMockExam(
+        [
+          { sectionKey: 'A', weight: 1, questions: pool.slice(0, 10) },
+          { sectionKey: 'B', weight: 1, questions: pool.slice(10).concat(pool.slice(0, 4).map((p) => ({ ...p, id: p.id + 'b' }))) },
+        ],
+        12,
+      );
+      expect(mock.questions.filter((x) => x.tags.includes('variant:fam-a')).length).toBeLessThanOrEqual(1);
+    }
+  });
+});

@@ -2,8 +2,8 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { ListTree } from 'lucide-react';
 import Link from 'next/link';
-import { Container, Breadcrumb, Button, GaugeDial } from '@/components/ui';
-import { CONTENT_FACTS, SITE } from '@/contracts';
+import { Container, Breadcrumb, GaugeDial } from '@/components/ui';
+import { CONTENT_FACTS, PRICES_CAD, SITE } from '@/contracts';
 import {
   getCourseBundle,
   getPublishedCourseBySlug,
@@ -17,6 +17,7 @@ import { absoluteUrl } from '@/modules/marketing';
 import { SyllabusTree } from '@/modules/catalog/components/syllabus-tree';
 import { EmptyState } from '@/modules/catalog/components/empty-state';
 import { paperPassPrice } from '@/modules/payments/pricing';
+import { FreeCheckLink } from '@/components/marketing/cta';
 
 // Course detail reads request-bound, RLS-scoped Supabase data; render per request.
 export const dynamic = 'force-dynamic';
@@ -78,7 +79,7 @@ export default async function CourseDetailPage({ params }: PageProps) {
         <div className="p-6 md:p-8">
           <p className="flex items-center gap-2.5 font-mono text-[11px] uppercase tracking-[0.22em] text-on-iron-muted">
             <span aria-hidden="true" className="h-[3px] w-3.5 bg-danger" />
-            {classLevelLabel(course.classLevel)} — SOPEEC
+            {classLevelLabel(course.classLevel)} · SOPEEC
           </p>
           <div className="mt-6 grid items-center gap-8 lg:grid-cols-[auto_1fr] xl:grid-cols-[auto_1fr_320px]">
             {/* The instrument — first reading pending, the line to beat drawn. */}
@@ -87,10 +88,10 @@ export default async function CourseDetailPage({ params }: PageProps) {
                 value={0}
                 size={176}
                 zoneMode="readiness"
-                aria-label={`Pass line at ${passPct} of 100 marks — first reading pending`}
+                aria-label={`Pass line at ${passPct} of 100 marks, no reading yet`}
               />
               <p className="mt-2 text-center font-mono text-[10px] uppercase tracking-[0.18em] text-text-secondary">
-                First reading pending · pass line {passPct}
+                No reading yet · pass line {passPct}
               </p>
             </div>
             <div className="min-w-0">
@@ -139,30 +140,22 @@ export default async function CourseDetailPage({ params }: PageProps) {
                 </div>
               </dl>
             </div>
-            {/* The steering wheel — the one action, its price, its contract. */}
-            <div className="rounded-xl border border-on-iron/15 bg-on-iron/5 p-5">
-              <h2 className="font-mono text-[10px] uppercase tracking-[0.22em] text-on-iron-muted">
-                Next best action
-              </h2>
-              {price != null && (
-                <>
-                  <p className="mt-3 font-mono text-2xl font-semibold text-on-iron">${price}</p>
-                  <p className="mt-1 font-mono text-[10px] uppercase tracking-[0.18em] text-on-iron-muted">
-                    Per paper — one-time
-                  </p>
-                </>
-              )}
-              <Button asChild size="lg" fullWidth className="mt-3 focus-visible:ring-offset-iron">
-                <Link href="/onboarding">Start free</Link>
-              </Button>
-              <p className="mt-3 font-mono text-xs leading-relaxed text-on-iron-muted">
-                One payment, yours until you pass — a failed exam reopens your access free
+            {/* The one action, with the bank price and the Academy as the upsell. */}
+            <div className="flex flex-col gap-3 rounded-lg border border-iron-700 bg-iron-800 p-5">
+              <p className="font-mono text-2xl font-semibold tabular-nums text-on-iron">
+                ${PRICES_CAD.PRACTICE_MONTHLY}
+                <span className="text-[14px] font-normal text-on-iron-muted">/mo per paper</span>
               </p>
+              <p className="text-[14px] leading-relaxed text-on-iron-muted">
+                The Question Bank for one paper. Switch papers free.
+                {price != null ? ` Guided lessons: the Academy, $${price} per paper, one payment.` : ''}
+              </p>
+              <FreeCheckLink onIron className="w-full" />
               <Link
                 href="/pricing"
-                className="mt-3 inline-flex min-h-11 items-center font-medium text-on-iron/85 underline underline-offset-4 hover:text-on-iron focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-bright"
+                className="inline-flex min-h-11 items-center font-medium text-on-iron underline underline-offset-4 hover:text-white focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-accent-bright"
               >
-                See Paper &amp; Class Pass pricing →
+                Pricing and comparison
               </Link>
             </div>
           </div>
@@ -205,24 +198,17 @@ export default async function CourseDetailPage({ params }: PageProps) {
             {/* Quiet repeat after the ledger scan — the masthead's action box
                 owns the page's primary (audit: two solid primaries stacked). */}
             <div className="mt-8 flex justify-center">
-              <Button asChild size="lg" variant="ghost">
-                <Link href="/onboarding">Start free</Link>
-              </Button>
+              <FreeCheckLink />
             </div>
           </>
         ) : (
           <EmptyState
             icon={<ListTree size={32} aria-hidden="true" />}
             title="Syllabus coming soon"
-            message="The full syllabus tree, paper breakdown, and exam weightings for this class are being built and verified. Check back shortly."
+            message="The syllabus tree and exam weightings for this class are still being verified."
           >
             <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
-              <Button asChild>
-                <Link href="/onboarding">Start studying free</Link>
-              </Button>
-              <Button asChild variant="ghost">
-                <Link href="/pricing">See plans</Link>
-              </Button>
+              <FreeCheckLink size="md" />
             </div>
           </EmptyState>
         )}

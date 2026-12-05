@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from 'next';
 import Script from 'next/script';
-import { Archivo, Inter, IBM_Plex_Mono } from 'next/font/google';
+import { Barlow_Semi_Condensed, IBM_Plex_Sans, IBM_Plex_Mono } from 'next/font/google';
 import { CONTENT_FACTS, SITE, formatCount } from '@/contracts';
 import { env } from '@/lib/env';
 import { siteUrl } from '@/modules/marketing';
@@ -12,15 +12,21 @@ import './globals.css';
 // preview — the stylesheet is imported at those boundaries so marketing/auth/
 // onboarding visitors never download it.
 
-// Display headings: Archivo (nameplate grotesque) — keeps the --font-serif var name
-// so no component rewires; it is now a sans, not a serif.
-const display = Archivo({
+// Display headlines: Barlow Semi Condensed (industrial signage lineage). Keeps the
+// --font-serif var name so no component rewires.
+const display = Barlow_Semi_Condensed({
   subsets: ['latin'],
-  weight: ['400', '500', '600', '700', '800'],
+  weight: ['600', '700'],
   variable: '--font-serif',
   display: 'swap',
 });
-const inter = Inter({ subsets: ['latin'], variable: '--font-inter', display: 'swap' });
+// UI + body: IBM Plex Sans. Keeps the --font-inter var name so no component rewires.
+const inter = IBM_Plex_Sans({
+  subsets: ['latin'],
+  weight: ['400', '500', '600', '700'],
+  variable: '--font-inter',
+  display: 'swap',
+});
 const mono = IBM_Plex_Mono({
   subsets: ['latin'],
   weight: ['400', '500', '600', '700'],
@@ -58,7 +64,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: '#f4f2ee',
+  themeColor: '#f3f4f6',
   colorScheme: 'light',
   // On-screen keyboard RESIZES the layout viewport (Chrome/Android) instead of
   // overlaying it — dvh-sized rooms (the tutor chat) compress so the composer

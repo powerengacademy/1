@@ -1,11 +1,12 @@
 import Link from 'next/link';
-import { Badge, Button, Card, Container, Eyebrow } from '@/components/ui';
+import { Button, Card, Container } from '@/components/ui';
+import { PRICES_CAD } from '@/contracts';
 
 /**
  * The paywall interstitial shown when a free learner reaches a paid feature.
- * Server component (no client JS). Honest framing — what the full platform
- * includes + the "access until you pass" guarantee — with a single primary CTA to
- * pricing and a non-shaming way back to the free experience.
+ * Server component (no client JS). Bank-first framing: what the Question Bank
+ * includes and what it costs, a single primary CTA to /upgrade, and a
+ * non-shaming way back to the free experience.
  */
 export function UpgradeWall({
   feature,
@@ -17,15 +18,17 @@ export function UpgradeWall({
   return (
     <Container as="section" className="py-12">
       <Card variant="feature" padding="lg" className="mx-auto flex max-w-xl flex-col items-start gap-4">
-        <Eyebrow>Part of the full platform</Eyebrow>
         <h1 className="font-serif text-display-2 font-semibold text-text">{feature}</h1>
         <p className="text-body text-text-secondary">
-          {reason ?? 'This is part of the full academy. Get it to study toward your ticket with everything the platform offers.'}
+          {reason ??
+            'This is part of the Question Bank: every verified question for your paper, timed mocks, and a readiness number that only counts first-time answers.'}
         </p>
-        <Badge tone="amber">Access until you pass — no clock, no paying twice</Badge>
+        <p className="font-mono text-[13px] tabular-nums text-text-muted">
+          ${PRICES_CAD.PRACTICE_MONTHLY}/month · switch papers free · cancel from your account
+        </p>
         <div className="flex flex-wrap items-center gap-3 pt-2">
           <Button asChild size="lg">
-            <Link href="/upgrade">See plans</Link>
+            <Link href="/upgrade">See the bank</Link>
           </Button>
           <Button asChild variant="ghost">
             <Link href="/learn">Keep studying free</Link>

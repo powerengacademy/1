@@ -26,23 +26,40 @@ function shuffle<T>(items: readonly T[]): T[] {
  * representative AND the client never receives more than `count` items. Returns
  * a shuffled copy of everything when the bank is smaller than `count`.
  */
-export function assembleBoundedExam(questions: Question[], count: number): Question[] {
+export function assembleBoundedExam(
+  questions: Question[],
+  count: number,
+  priority?: (q: Question) => number,
+): Question[] {
   if (count <= 0) return [];
   if (questions.length <= count) return shuffle(questions);
 
+  // Cold Read: within each objective, the learner's never-seen questions go first
+  // (stable sort keeps the random order inside a priority).
+  const ordered = shuffle(questions);
+  if (priority) {
+    const p = new Map(ordered.map((q) => [q.id, priority(q)]));
+    ordered.sort((a, b) => p.get(a.id)! - p.get(b.id)!);
+  }
   const byTopic = new Map<string, Question[]>();
-  for (const q of shuffle(questions)) {
+  for (const q of ordered) {
     const list = byTopic.get(q.topicId) ?? [];
     list.push(q);
     byTopic.set(q.topicId, list);
   }
   const buckets = shuffle([...byTopic.values()]);
   const picked: Question[] = [];
+  const usedVariants = new Set<string>();
   let idx = 0;
   while (picked.length < count && buckets.some((b) => b.length > 0)) {
     const bucket = buckets[idx % buckets.length]!;
     const q = bucket.shift();
-    if (q) picked.push(q);
+    // One question per variant family per paper (see learning/exam-assembly).
+    const v = q?.tags?.find((t) => t.startsWith('variant:'));
+    if (q && !(v && usedVariants.has(v))) {
+      if (v) usedVariants.add(v);
+      picked.push(q);
+    }
     idx++;
   }
   return picked;

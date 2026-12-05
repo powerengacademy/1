@@ -75,7 +75,7 @@ export function CheckoutButton({
       }
       window.location.href = data.url;
     } catch {
-      toast.error('Network error — please try again.');
+      toast.error('Network error. Please try again.');
     } finally {
       setLoading(false);
     }

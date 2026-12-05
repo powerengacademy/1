@@ -3,21 +3,20 @@ import { cva, type VariantProps } from 'class-variance-authority';
 import { cn } from '@/lib/utils';
 
 /**
- * Card / Panel — the fundamental container. V2: a bright WHITE surface that lifts
- * off the faint-cool page with a soft cool-tinted shadow (--shadow-card) and `lg`
- * (16px) rounding. `feature` = a faint indigo-washed accent surface; `interactive`
- * lifts a touch + brightens its shadow on hover (neutralized under
- * prefers-reduced-motion via the global rule). Cards pad 24px (`md`).
+ * Card / Panel: the fundamental container. Hi-Vis: a flat white surface on the
+ * cool grey ground, a 1px hairline edge, 8px max radius, no soft shadow (depth
+ * comes from contrast and edges, like an HMI). `feature` takes a blueprint edge;
+ * `interactive` swaps its edge to blueprint on hover (no lift). Cards pad 24px.
  */
 export const cardVariants = cva('rounded-lg border text-text', {
   variants: {
     variant: {
-      default: 'border-border bg-surface-1 shadow-card',
-      feature: 'border-accent-line bg-panel-amber shadow-card',
+      default: 'border-border bg-surface-1',
+      feature: 'border-accent bg-surface-1',
       dashed: 'border-dashed border-border bg-transparent',
     },
     interactive: {
-      true: 'cursor-pointer transition-[transform,border-color,box-shadow] duration-fast ease-standard hover:-translate-y-0.5 hover:border-accent hover:shadow-raised',
+      true: 'cursor-pointer transition-[border-color,box-shadow] duration-fast ease-standard hover:border-accent hover:shadow-raised',
     },
     padding: {
       none: 'p-0',
@@ -56,7 +55,7 @@ export function CardHeader({ className, ...props }: React.HTMLAttributes<HTMLDiv
 }
 
 export function CardTitle({ className, ...props }: React.HTMLAttributes<HTMLHeadingElement>) {
-  return <h3 className={cn('font-serif text-h3 font-semibold', className)} {...props} />;
+  return <h3 className={cn('font-serif text-h3 font-bold', className)} {...props} />;
 }
 
 export function CardDescription({ className, ...props }: React.HTMLAttributes<HTMLParagraphElement>) {

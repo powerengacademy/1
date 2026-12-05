@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import {
   Select,
   SelectContent,
@@ -42,13 +42,15 @@ export interface TopicPickerProps {
  */
 export function TopicPicker({ topics, activeTopicId }: TopicPickerProps) {
   const router = useRouter();
+  // Same picker serves /practice (paper platform) and /bank/practice (bank console).
+  const base = usePathname() ?? '/practice';
   const value = activeTopicId ?? ALL;
 
   function onChange(next: string) {
     if (next === ALL) {
-      router.push('/practice');
+      router.push(base);
     } else {
-      router.push(`/practice?unit=${encodeURIComponent(next)}`);
+      router.push(`${base}?unit=${encodeURIComponent(next)}`);
     }
   }
 

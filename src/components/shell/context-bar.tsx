@@ -14,14 +14,14 @@ import { useShell } from './shell-provider';
 export function ContextBar({ account }: { account: React.ReactNode }) {
   const { setPaletteOpen } = useShell();
   return (
-    <header className="sticky top-0 z-40 border-b border-border bg-[rgba(244,242,238,0.8)] backdrop-blur-nav lg:hidden">
+    <header className="sticky top-0 z-40 border-b border-border bg-surface-1 lg:hidden">
       <div className="mx-auto flex h-12 max-w-content items-center gap-3 px-4">
         <Link
           href="/learn"
-          aria-label="Power Eng Academy — home"
-          className="flex shrink-0 items-center gap-2 whitespace-nowrap font-saira text-sm font-semibold tracking-logo text-text sm:text-base"
+          aria-label="Power Eng Academy home"
+          className="flex shrink-0 items-center gap-2 whitespace-nowrap font-saira text-base font-bold tracking-logo text-text sm:text-base"
         >
-          <span className="inline-block h-2 w-2 rounded-full bg-accent" aria-hidden="true" />
+          <span className="inline-block h-3 w-3 shrink-0 rounded-[2px] border-[1.5px] border-text bg-hivis" aria-hidden="true" />
           {/* Always show the wordmark — below sm this used to collapse to a bare,
               unlabeled dot (the app's only brand mark on mobile). The Jump pill is
               flex-1 min-w-0, so it absorbs the width. */}

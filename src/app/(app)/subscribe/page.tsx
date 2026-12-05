@@ -1,29 +1,33 @@
 import type { Metadata } from 'next';
-import { SectionHeading } from '@/components/ui';
+import Link from 'next/link';
 import { requireUser, getProfile } from '@/modules/auth';
 import { createClient } from '@/lib/supabase/server';
 import { PAPER_META, PRICES_CAD, type PaperCode } from '@/contracts';
-import { PracticePaperPicker } from './practice-paper-picker';
+import { PracticePaperPicker, type BankCadence } from './practice-paper-picker';
 
 export const metadata: Metadata = {
-  title: 'Practice subscription',
+  title: 'Question Bank',
   robots: { index: false, follow: false },
 };
 
-// Per-user (resolves the focused paper) — never prerender.
+// Per-user (resolves the focused paper + current subscription) — never prerender.
 export const dynamic = 'force-dynamic';
 
 /**
- * Per-paper Practice subscription entry. Every Practice CTA (pricing / upgrade) routes
- * here: pick a paper, then checkout carries it so the subscription is scoped. Pre-selects
- * the learner's focused paper when they already have one.
+ * Question Bank entry. Every bank CTA (pricing, upgrade, the quote widget) lands
+ * here: pick a paper and a cadence (?plan=monthly|season), then checkout carries
+ * the paper so the subscription is scoped to it. An existing bank subscriber
+ * gets SWITCH mode instead: moving to another paper is free and immediate
+ * (switchPracticePaper), no checkout.
  */
-export default async function SubscribePage() {
+export default async function SubscribePage({
+  searchParams,
+}: {
+  searchParams?: { plan?: string };
+}) {
   const user = await requireUser('/subscribe');
   const supabase = createClient();
 
-  // Already a Practice subscriber? Then this is a paper SWITCH ($49 one-time), not a new
-  // subscription. The picker + checkout adjust accordingly.
   const { data: practiceSub } = await supabase
     .from('subscriptions')
     .select('paper_id')
@@ -32,39 +36,50 @@ export default async function SubscribePage() {
     .in('status', ['active', 'trialing', 'past_due'])
     .maybeSingle();
   const isSwitch = Boolean(practiceSub);
+  const currentPaperId = (practiceSub as { paper_id: string | null } | null)?.paper_id ?? null;
 
   const profile = await getProfile();
-  // Fresh subscribe: pre-select their focused paper. Switch: start blank so they pick a
-  // DIFFERENT paper (switching to the same one is a pointless charge).
-  let defaultPaper: PaperCode | null = null;
-  if (!isSwitch && profile?.targetPaper) {
-    const { data } = await supabase
-      .from('papers')
-      .select('code')
-      .eq('id', profile.targetPaper)
-      .maybeSingle();
+  const codeFor = async (paperId: string | null | undefined): Promise<PaperCode | null> => {
+    if (!paperId) return null;
+    const { data } = await supabase.from('papers').select('code').eq('id', paperId).maybeSingle();
     const code = (data as { code: string } | null)?.code;
-    if (code && code in PAPER_META) defaultPaper = code as PaperCode;
-  }
+    return code && code in PAPER_META ? (code as PaperCode) : null;
+  };
+
+  const currentPaper = isSwitch ? await codeFor(currentPaperId) : null;
+  // Fresh purchase: pre-select the paper they're focused on. Switch: start blank so
+  // they pick a DIFFERENT paper.
+  const defaultPaper = isSwitch ? null : await codeFor(profile?.targetPaper);
+  const cadence: BankCadence = searchParams?.plan === 'season' ? 'season' : 'monthly';
 
   return (
-    <div className="flex flex-col gap-8">
-      <SectionHeading
-        as="h1"
-        eyebrow={isSwitch ? 'Switch paper' : 'Practice subscription'}
-        title={isSwitch ? 'Switch to a different paper' : 'Choose your paper'}
-        sub={
-          isSwitch
-            ? `Move your Practice subscription to a different paper for a one-time $${PRICES_CAD.PRACTICE_PAPER_SWITCH}. The new paper unlocks its question bank, practice, mock simulator, and first lesson.`
-            : `The Practice Subscription is per paper — the full question bank, unlimited practice exams, the exam simulator, and your first free lesson, all scoped to the paper you pick. Switch papers later for $${PRICES_CAD.PRACTICE_PAPER_SWITCH}.`
-        }
+    <div className="flex max-w-3xl flex-col gap-8">
+      <div className="flex flex-col gap-3">
+        <h1 className="font-serif text-[32px] font-bold leading-[1.05] text-text sm:text-[40px]">
+          {isSwitch ? 'Switch your bank to another paper' : 'Which paper are you writing?'}
+        </h1>
+        <p className="max-w-[60ch] text-[16px] leading-relaxed text-text-secondary">
+          {isSwitch
+            ? `Free, and it happens right away. Your subscription and billing date stay the same. Progress on ${currentPaper ?? 'your current paper'} stays saved if you come back to it.`
+            : `The Question Bank covers one paper at a time: every verified question, timed mocks, and your readiness number. When you move on to the next paper, switching is free.`}
+        </p>
+      </div>
+      <PracticePaperPicker
+        defaultPaper={defaultPaper}
+        currentPaper={currentPaper}
+        mode={isSwitch ? 'switch' : 'subscribe'}
+        defaultCadence={cadence}
       />
-      <PracticePaperPicker defaultPaper={defaultPaper} mode={isSwitch ? 'switch' : 'subscribe'} />
-      <p className="text-label uppercase tracking-label text-text-muted">
-        {isSwitch
-          ? `$${PRICES_CAD.PRACTICE_PAPER_SWITCH} one-time · your subscription continues`
-          : `$${PRICES_CAD.PRACTICE_MONTHLY}/month · cancel anytime · no guided lessons or tutor`}
-      </p>
+      {!isSwitch && (
+        <p className="text-[14px] text-text-muted">
+          ${PRICES_CAD.PRACTICE_MONTHLY}/month or ${PRICES_CAD.PRACTICE_QUARTERLY} per 3 months, CAD. Cancel
+          from your account. Guided lessons and the tutor are in the{' '}
+          <Link href="/upgrade" className="text-accent underline underline-offset-2">
+            Academy
+          </Link>
+          .
+        </p>
+      )}
     </div>
   );
 }

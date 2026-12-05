@@ -24,7 +24,7 @@ export const DialogOverlay = React.forwardRef<
     <DialogPrimitive.Overlay
       ref={ref}
       className={cn(
-        'fixed inset-0 z-50 bg-black/60 backdrop-blur-[2px]',
+        'fixed inset-0 z-50 bg-iron/70',
         // Opacity-only: `animate-fade` carries a translateY that would shift a
         // full-bleed fixed overlay during the entrance.
         'data-[state=open]:animate-fade-plain',
@@ -62,7 +62,7 @@ export const DialogContent = React.forwardRef<
       <DialogPrimitive.Content
         ref={ref}
         className={cn(
-          'fixed z-50 border-border bg-panel-metal p-6 shadow-raised focus-visible:outline-none',
+          'fixed z-50 border-border bg-surface-1 p-6 shadow-raised focus-visible:outline-none',
           // Centered dialogs need the centering translate INSIDE the keyframe
           // (pop-center) — `animate-fade`'s transform overrode -translate-x/y-1/2
           // and popped the panel in off-center, snapping back after 420ms.

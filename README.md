@@ -52,15 +52,28 @@ npm run db:types        # regenerate src/lib/supabase/database.types.ts
 
 ```
 src/
-  app/            # Next App Router (layout, page, globals.css)
+  app/            # Next App Router: (marketing) public, (auth), (app) authed
   components/ui/  # design-system primitives (incl. the GaugeDial)
   contracts/      # shared TS types + Zod schemas + constants (source of truth)
   lib/            # env, supabase clients, analytics
-  modules/        # Phase 2 feature modules (see src/modules/README.md)
+  modules/        # feature modules (see src/modules/README.md)
   middleware.ts   # Supabase auth session refresh
-supabase/migrations/  # Postgres schema (pgvector + RLS)
-docs/             # ARCHITECTURE.md, BUILD_BRIEF.md
-reference/        # prototype.html (visual reference)
+supabase/migrations/   # Postgres schema (pgvector + RLS)
+tests/                 # Playwright E2E
+scripts/               # seed/migration/content tooling; scripts/qa/ = local QA harnesses
+content/blog/          # MDX blog posts
+content-verification/  # content audit + verification records
+docs/                  # specs, plans, state snapshots (index: docs/README.md)
+reference/             # prototype.html (visual reference)
+public/                # static assets
+```
+
+Local-only (gitignored, never committed):
+
+```
+course-content/   # source textbooks + SOPEEC material (copyrighted)
+workbench/        # question-bank pipelines, competitor screenshots, scratch archive
+                  # (see workbench/README.md)
 ```
 
 ## Where the human is required

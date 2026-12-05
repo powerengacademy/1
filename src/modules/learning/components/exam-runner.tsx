@@ -501,7 +501,7 @@ export function LearningExamRunner({
                   <ul className="flex flex-col gap-1.5">
                     {/* Same shuffle + seed as the active grid, so review letters match
                         what the learner saw. Correctness still compares ORIGINAL idx. */}
-                    {optionDisplayOrder(`${q.id}:${data!.examAttemptId}`, q.options.length).map(
+                    {optionDisplayOrder(`${q.id}:${data!.examAttemptId}`, q.options.length, 0, q.options).map(
                       (origIdx, dp) => {
                         const isCorrect = origIdx === correctIdx;
                         const isChosen = origIdx === chosen;
@@ -654,7 +654,7 @@ export function LearningExamRunner({
           {/* Per-attempt option shuffle: render in DISPLAY order, label A/B/C by display
               position, but store the pick in ORIGINAL-index space so server grading is
               unchanged (the seed bank skews ~62% to "B" without this). */}
-          {optionDisplayOrder(`${current.id}:${data!.examAttemptId}`, current.options.length).map(
+          {optionDisplayOrder(`${current.id}:${data!.examAttemptId}`, current.options.length, 0, current.options).map(
             (origIdx, dp) => (
               <OptionButton
                 key={origIdx}

@@ -1,373 +1,278 @@
 import type { Metadata } from 'next';
-import type { ReactNode } from 'react';
 import Link from 'next/link';
-import { Banknote, Check, Lock, ShieldCheck } from 'lucide-react';
-import { Button, Card, Container, Eyebrow, SectionHeading } from '@/components/ui';
-import { LedgerTableBody, Reveal, RevealGroup } from '@/components/marketing';
-import { CONTENT_FACTS, PRICES_CAD, SITE, formatCount } from '@/contracts';
 import {
-  CLASS_PASS_LEVELS,
-  classPassPrice,
-  classPassPriceKey,
-  paperPassPrice,
-  EXTERNAL_REFERENCE_FEES,
-  INCUMBENT_PRICE_PER_PAPER_CAD,
-  INCUMBENT_THIRD_CLASS_CAD,
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+  Container,
+  PipeBand,
+} from '@/components/ui';
+import { Reveal } from '@/components/marketing';
+import { FreeCheckLink } from '@/components/marketing/cta';
+import { BankQuote } from '@/components/marketing/bank-quote';
+import { BANK_UPGRADE_CREDIT, CONTENT_FACTS, PRICES_CAD, SITE, formatCount } from '@/contracts';
+import {
+  JsonLd,
+  PRICING_FAQ,
+  absoluteUrl,
+  faqPageJsonLd,
+  questionBankJsonLd,
+} from '@/modules/marketing';
+import { getBankStats } from '@/modules/marketing/bank-stats';
+import { CHECKED_SUFFIX, MARKET_FACTS } from '@/modules/marketing/market-facts';
+import {
   PRICING_PLANS,
+  classPassPrice,
+  paperPassPrice,
+  seasonMonthlyEquivalent,
 } from '@/modules/payments/pricing';
 import { PlanCard } from '@/modules/payments/components/plan-card';
-import { absoluteUrl } from '@/modules/marketing';
 
 /**
- * Pricing page — the Paper Pass model (CLAUDE.md §2; docs/PRICING_AND_LAUNCH_STRATEGY.md).
- * Order: own-your-ticket hook, the value anchor vs the textbook that can't teach,
- * the plan ladder (Free / Paper Pass hero / Class Pass), the
- * separate Practice subscription, the per-class price strip, trust reassurance,
- * and one CTA. Honest by design: real prices from constants, no superlatives, the
- * tutor is described by behavior (never "AI tutor"), no pass rate we have not earned.
+ * Pricing (BRAND_V3 §4 pricing order): Free · Question Bank (highlighted) · Exam
+ * Season -> exam-date quote -> dated factual comparison -> the Academy band with the
+ * bank credit -> FAQ. Every price comes from PRICING_PLANS / PRICES_CAD; every
+ * competitor figure from MARKET_FACTS with its check date.
  */
-const paper4th = paperPassPrice('4th') ?? 0;
-const paper3rd = paperPassPrice('3rd') ?? 0;
+export const revalidate = 3600;
+
+const DESCRIPTION = `The Question Bank is $${PRICES_CAD.PRACTICE_MONTHLY} a month per paper, or $${PRICES_CAD.PRACTICE_QUARTERLY} for a 3-month Exam Season. Switch papers free, cancel from your account. Guided lessons from $${paperPassPrice('4th')} per paper if you need more.`;
 
 export const metadata: Metadata = {
   title: 'Pricing',
-  description: `Own the paper you're writing. A Paper Pass is $${paper4th} (4th class) or $${paper3rd} (3rd class) — one payment, yours until you pass, no monthly clock. A single textbook alone runs $${INCUMBENT_PRICE_PER_PAPER_CAD}+ and can't teach you. Start free.`,
+  description: DESCRIPTION,
   alternates: { canonical: absoluteUrl('/pricing') },
   openGraph: {
     title: `Pricing · ${SITE.name}`,
-    description: `One payment for the paper you're writing — yours until you pass. Paper Pass from $${paper4th}. Or the whole class, or every class. Start free, no card.`,
+    description: DESCRIPTION,
     url: absoluteUrl('/pricing'),
     type: 'website',
   },
 };
 
-const byId = (id: string) => PRICING_PLANS.find((p) => p.id === id)!;
+const pe101 = MARKET_FACTS.pe101;
+/** Shown where a competitor's public site didn't let us confirm a feature either way. */
+const NC = 'Not confirmed';
+const freeBank = MARKET_FACTS.freeBank;
 
-export default function PricingPage() {
-  const fullPlatform = ['free', 'paper_pass', 'class_pass'].map(byId);
-  const practice = byId('practice_sub');
-  const allAccess = byId('all_access');
-  const teams = byId('corporate');
+export default async function PricingPage() {
+  const stats = await getBankStats();
+  const ladder = PRICING_PLANS.filter((p) => p.group === 'free' || p.group === 'bank');
+  const academy = PRICING_PLANS.filter((p) => p.group === 'academy');
+  const teams = PRICING_PLANS.find((p) => p.group === 'teams');
+  const season = Math.round(seasonMonthlyEquivalent());
+
+  const ourQuestions = stats
+    ? `${formatCount(stats.byClass['4th'] ?? 0)} for 4th class, ${formatCount(stats.byClass['3rd'] ?? 0)} for 3rd`
+    : 'Every 4th and 3rd class paper';
+
+  const rows: { label: string; ours: string; pe101: string; free: string }[] = [
+    {
+      label: 'Price',
+      ours: `$${PRICES_CAD.PRACTICE_MONTHLY}/mo per paper, or $${PRICES_CAD.PRACTICE_QUARTERLY} for 3 months`,
+      pe101: `CA$${pe101.practiceMonthlyPerPaperCad}/mo per paper`,
+      free: 'Free',
+    },
+    { label: 'Questions', ours: ourQuestions, pe101: 'Not published', free: `About ${freeBank.questionsPerClassApprox} per class` },
+    { label: 'Explanation on every question', ours: 'Yes, right and wrong answers', pe101: NC, free: 'Yes' },
+    {
+      label: 'Timed mocks',
+      ours: `${CONTENT_FACTS.examSimQuestions} questions, weighted by section`,
+      pe101: '100-question random exams',
+      free: NC,
+    },
+    { label: 'Switching papers', ours: 'Free, any paper', pe101: 'Within a class', free: NC },
+    { label: 'Readiness counts first-time answers only', ours: 'Yes (Cold Read)', pe101: NC, free: NC },
+  ];
 
   return (
     <div className="contents">
-      {/* P1 — THE HOOK + RATE CARD: a full-bleed iron control band with the
-          canonical price answer docked as a raised paper instrument. A shift
-          worker knows THEIR number in five seconds. Fold zone stays static
-          (motion law) — Reveal wrappers only below the fold. */}
-      <section aria-labelledby="pricing-heading" className="overflow-hidden bg-iron text-on-iron">
-        <Container className="flex flex-col gap-10 py-14 sm:py-20 lg:grid lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:grid-rows-[auto_auto] lg:items-center lg:gap-x-14 lg:gap-y-8">
-          <div className="order-1 lg:col-start-1 lg:row-start-1">
-            <IronEyebrow>Your ticket, fairly priced</IronEyebrow>
-            <h1
-              id="pricing-heading"
-              className="mt-5 max-w-[20ch] font-serif text-[34px] font-semibold leading-[1.08] tracking-tight text-on-iron sm:text-[44px] [text-wrap:balance]"
-            >
-              Own the paper you&rsquo;re writing.{' '}
-              <span className="text-accent-bright">Yours until you pass.</span>
-            </h1>
-            <p className="mt-4 max-w-[54ch] text-[15px] leading-relaxed text-on-iron-muted">
-              One payment for the exact paper you&rsquo;re sitting — every lesson, the full question
-              bank, the exam simulator, and a tutor that knows your weak spots. No monthly clock. No
-              six-month meter. You keep access until you pass — and if the exam goes badly, we reopen
-              it free. You never pay to fail.
-            </p>
-          </div>
-          {/* The rate card — docked instrument, machined iron-800 header. */}
-          <div className="order-2 lg:col-start-2 lg:row-span-2 lg:row-start-1">
-            <div className="overflow-hidden rounded-2xl bg-surface-1 text-text shadow-lg">
-              <table className="w-full text-left">
-                <caption className="sr-only">Price by class — one-time payments, yours until you pass</caption>
-                <thead>
-                  <tr className="bg-iron-800">
-                    <th scope="col" className="px-4 py-3 font-mono text-label uppercase tracking-label text-on-iron-muted sm:px-6">
-                      Your class
-                    </th>
-                    <th scope="col" className="px-4 py-3 font-mono text-label uppercase tracking-label text-on-iron-muted sm:px-6">
-                      One paper
-                    </th>
-                    <th scope="col" className="px-4 py-3 font-mono text-label uppercase tracking-label text-on-iron-muted sm:px-6">
-                      The whole class
-                    </th>
-                  </tr>
-                </thead>
-                <LedgerTableBody
-                  rows={(['4th', '3rd'] as const).map((level) => ({
-                    label: `${level} Class`,
-                    paper: `$${paperPassPrice(level)}`,
-                    whole: `$${classPassPrice(level).toLocaleString()}`,
-                  }))}
-                />
-              </table>
-              {/* The anchor sits WITH the price — the remedy stated bluntly. */}
-              <p className="border-t border-border bg-surface-2 px-4 py-3 text-body-sm text-text-secondary sm:px-6">
-                Competing prep runs ${INCUMBENT_PRICE_PER_PAPER_CAD}+ a paper for a textbook and
-                practice exams — with no teaching. Every price here is CAD, one payment, yours until
-                you pass. Fail the sitting and your access reopens free — that&apos;s the guarantee
-                (not a refund; you keep training at no charge until you pass). Just want the drill
-                bank? Practice is ${PRICES_CAD.PRACTICE_MONTHLY}/mo, optional, cancel anytime.
-              </p>
-            </div>
-          </div>
-          <div className="order-3 lg:col-start-1 lg:row-start-2">
-            <Button asChild size="lg" className="w-full focus-visible:ring-offset-iron sm:w-auto">
-              <Link href="/onboarding">Start free</Link>
-            </Button>
-            <p className="mt-3 font-mono text-xs text-on-iron-muted">
-              Your first lesson is free. No card required.
-            </p>
-          </div>
-        </Container>
-        {/* Decorative nod to the 65% pass line — never labeled. */}
-        <div aria-hidden className="h-[3px] bg-iron-700">
-          <div className="h-full w-[65%] bg-accent-bright" />
-        </div>
-      </section>
+      <JsonLd data={[questionBankJsonLd(), faqPageJsonLd(PRICING_FAQ)]} />
 
-      {/* 2 — The plan ladder FIRST (founder): lead with the path, then justify price. */}
-      <Container as="section" className="py-16 sm:py-20">
-        <SectionHeading
-          eyebrow="Choose your path"
-          title="Pay for the paper, the class, or the whole ladder."
-          className="mx-auto"
-        />
-        {/* The ladder assembles — the highlighted plan lands LAST (+0.12s
-            machined delay): two plates seat, then the recommended one settles. */}
-        <RevealGroup variant="plate" count={3} className="mt-10 grid items-stretch gap-5 md:grid-cols-2 lg:grid-cols-3">
-          {fullPlatform.map((plan) => (
-            <Reveal key={plan.id} variant="plate" featured={plan.highlighted} className="min-w-0">
-              <PlanCard plan={plan} />
-            </Reveal>
-          ))}
-        </RevealGroup>
-
-        {/* (The 5-tile per-class price strip was cut in the round-2 panel pass: the
-            canonical table under the H1 already answers "your class, your price"
-            for everything actually sold, and the strip's tilde coming-soon figures
-            were mistakable for live prices. The 2nd/1st/5th roadmap lives in the
-            FAQ and the catalog.) */}
-
-        {/* Trust reassurance — no dark patterns. Scoped to the ladder just shown
-            (Free / Paper Pass / Class Pass), which are all one-time or free — the
-            "cancel anytime" line belongs on the Practice Subscription card below,
-            not here, where it would contradict this ladder's own "no monthly
-            clock" pitch. */}
-        {/* ONE coherent block: on mobile the rows stack LEFT-ALIGNED on a shared
-            edge (w-fit + mx-auto centers the block itself) — three centered rows
-            of different widths plus a stray styled-differently CAD line read as
-            misaligned. CAD joins the list as a fourth item with a matching icon;
-            desktop keeps the single wrapping centered row. */}
-        {/* Trust badges — the icons carry the competence cue in trust teal (a
-            calm credibility signal, distinct from the forge accent and from any
-            status colour); the labels stay muted so this reads as reassurance,
-            not a repaint. */}
-        <div className="mx-auto mt-10 flex w-fit flex-col items-start gap-y-2.5 text-label text-text-muted sm:w-auto sm:flex-row sm:flex-wrap sm:items-center sm:justify-center sm:gap-x-6 sm:gap-y-2">
-          <span className="flex items-center gap-1.5">
-            <Lock aria-hidden className="size-4 shrink-0 text-trust" /> Secure checkout via Stripe
-          </span>
-          <span className="flex items-center gap-1.5">
-            <Check aria-hidden className="size-4 shrink-0 text-trust" /> Transparent total — no hidden fees
-          </span>
-          <span className="flex items-center gap-1.5">
-            <ShieldCheck aria-hidden className="size-4 shrink-0 text-trust" /> Access until you pass — no
-            monthly clock
-          </span>
-          {/* Stated once, globally — every price on this page is CAD, so no
-              individual price needs its own currency tag. */}
-          <span className="flex items-center gap-1.5">
-            <Banknote aria-hidden className="size-4 shrink-0 text-trust" /> All prices in CAD
-          </span>
-        </div>
-        {/* Audit provenance one click from the ladder — the buyer deciding on
-            $399 shouldn't have to hunt for how the bank is verified. */}
-        <p className="mt-6 text-center">
-          <Link
-            href="/science#verification"
-            className="inline-flex min-h-[44px] items-center gap-1.5 font-medium text-accent underline underline-offset-4"
+      {/* 1. The ladder: Free, Question Bank (highlighted), Exam Season. */}
+      <section aria-labelledby="pricing-heading" className="bg-bg">
+        <Container className="pb-14 pt-10 sm:pt-14">
+          <h1
+            id="pricing-heading"
+            className="max-w-[20ch] font-serif text-[40px] font-bold leading-[1] text-text sm:text-[56px]"
           >
-            How every question is verified →
-          </Link>
-        </p>
-      </Container>
-
-      {/* P3 — THE OBJECTION BAND (iron): a subscription prices the month; a
-          Pass prices the outcome. Zero primaries on this screen — the ladder
-          above and the close below own the actions. */}
-      <section className="bg-iron text-on-iron">
-        <Container className="py-16 sm:py-20">
-          <div className="grid gap-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-center lg:gap-14">
-            <Reveal standalone variant="engrave">
-              <IronEyebrow>Seen exam prep for $19 a month?</IronEyebrow>
-              <p className="mt-5 max-w-[24ch] font-serif text-[26px] font-semibold leading-[1.15] tracking-tight text-on-iron sm:text-[32px] [text-wrap:balance]">
-                A subscription prices the month.{' '}
-                <em className="not-italic text-accent-bright">A Pass prices the outcome.</em>
-              </p>
-              <p className="mt-4 max-w-[48ch] text-[15px] leading-relaxed text-on-iron-muted">
-                Monthly billing isn&rsquo;t the villain — we sell two honest ones below, for
-                engineers who&rsquo;d rather rent. Renting just shouldn&rsquo;t be the only way
-                you&rsquo;re allowed to study.
-              </p>
-              {/* Substantiation, not just assertion: the guarantee's plain-English
-                  mechanics live in the Terms. */}
-              <Link
-                href="/terms"
-                className="mt-4 inline-flex min-h-[44px] w-fit items-center rounded-sm font-medium text-on-iron/85 underline underline-offset-4 hover:text-on-iron focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-accent-bright"
-              >
-                The guarantee, in plain terms →
-              </Link>
-            </Reveal>
-            {/* The engraved check-ledger. */}
-            <Reveal standalone variant="iron">
-              <ul className="divide-y divide-on-iron/10 rounded-xl border border-on-iron/15 bg-on-iron/5">
-                <li className="flex items-start gap-3 p-5">
-                  <Check aria-hidden className="mt-0.5 size-4 shrink-0 text-success" />
-                  <span className="text-[14px] leading-relaxed text-on-iron-muted">
-                    Monthly prep stays cheap only if you pass fast. Shift work, overtime, a moved
-                    exam date — the meter runs through all of it, and &ldquo;launch pricing&rdquo;
-                    rarely stays launch pricing.
-                  </span>
-                </li>
-                <li className="flex items-start gap-3 p-5">
-                  <Check aria-hidden className="mt-0.5 size-4 shrink-0 text-success" />
-                  <span className="text-[14px] leading-relaxed text-on-iron-muted">
-                    The day a subscription stops, everything you built disappears — the bank, the
-                    reviews, your progress. A Pass has no meter: one payment, yours until you pass.
-                  </span>
-                </li>
-                <li className="flex items-start gap-3 p-5">
-                  <Check aria-hidden className="mt-0.5 size-4 shrink-0 text-success" />
-                  <span className="text-[14px] leading-relaxed text-on-iron-muted">
-                    Even the worst case is covered: fail the exam, show us the result, and we reopen
-                    your full access free. You never pay to fail. (ABSA&rsquo;s re-write fee alone is
-                    ${EXTERNAL_REFERENCE_FEES.absaReExamFeePerPaperCad.toFixed(2)} per paper.)
-                  </span>
-                </li>
-              </ul>
-            </Reveal>
+            ${PRICES_CAD.PRACTICE_MONTHLY} a month for the paper you&apos;re writing.
+          </h1>
+          <p className="mt-4 max-w-[60ch] text-[17px] leading-relaxed text-text-secondary">
+            One paper at a time, every question explained, timed mocks included. Switch papers free
+            when you move on. Cancel from your account. All prices in CAD.
+          </p>
+          <div className="mt-10 grid items-stretch gap-5 md:grid-cols-3">
+            {ladder.map((plan) => (
+              <PlanCard key={plan.id} plan={plan} className={plan.highlighted ? 'md:order-2' : plan.group === 'free' ? 'md:order-1' : 'md:order-3'} />
+            ))}
           </div>
         </Container>
       </section>
 
-      {/* (The standalone "value anchor" card was cut in the round-2 panel pass:
-          the same cost math already lives in the canonical table's footnote and
-          the objection card above — the judges' finding was "state each argument
-          once, perfectly," and the mobile page ran ~15,000px.) */}
+      {/* 2. Exam-date quote. */}
+      <section aria-labelledby="quote-heading" className="border-t border-border bg-surface-1">
+        <Container className="grid gap-8 py-14 sm:py-16 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-center lg:gap-14">
+          <div className="flex flex-col gap-4">
+            <h2 id="quote-heading" className="max-w-[18ch] font-serif text-[32px] font-bold leading-[1.02] text-text sm:text-[40px]">
+              Monthly or Exam Season? Depends on your date.
+            </h2>
+            <p className="max-w-[52ch] text-[16px] leading-relaxed text-text-secondary">
+              Exam Season is ${PRICES_CAD.PRACTICE_QUARTERLY} for 3 months, about ${season} a month. That
+              only saves you money if you&apos;d use all 3. Put in your exam date and we&apos;ll tell
+              you which is cheaper, even when it&apos;s the one that makes us less.
+            </p>
+          </div>
+          <BankQuote idPrefix="pricing-quote" />
+        </Container>
+      </section>
 
-      {/* 4 — The monthly subscriptions: Practice (drill only) and All-Access
-          (rent everything). Both without the pass guarantee — that stays
-          exclusive to the Passes above, which is what keeps them the hero. */}
-      <Container as="section" className="py-16 sm:py-20">
-        <Reveal standalone variant="engrave" className="mx-auto flex max-w-2xl flex-col items-center gap-3 text-center">
-          <Eyebrow>Prefer monthly?</Eyebrow>
-          <h2 className="font-serif text-display-2 font-semibold leading-tight text-text">
-            Rent it monthly instead
+      {/* 3. Factual, dated comparison. */}
+      <section aria-labelledby="compare-heading" className="bg-bg">
+        <Container className="py-14 sm:py-16">
+          <h2 id="compare-heading" className="font-serif text-[32px] font-bold leading-[1.02] text-text sm:text-[40px]">
+            Side by side
           </h2>
-          <p className="max-w-prose text-body text-text-secondary">
-            Already have your materials and just want the audited bank —{' '}
-            {formatCount(CONTENT_FACTS.questionCount)} original questions with the{' '}
-            {CONTENT_FACTS.examSimQuestions}-question simulator and elaborated feedback on every
-            wrong answer? That&apos;s Practice. Want everything — every lesson of every class, the
-            Chief, the whole room — month to month? That&apos;s All-Access. Both cancel anytime;
-            the access-until-you-pass guarantee stays exclusive to the Passes above.
+          <div className="mt-8 overflow-x-auto rounded-lg border border-border bg-surface-1">
+            <table className="w-full min-w-[640px] text-left text-[14px]">
+              <caption className="sr-only">Question Bank compared with other SOPEEC practice options</caption>
+              <thead>
+                <tr className="border-b border-border bg-surface-2 align-bottom">
+                  <th scope="col" className="w-[26%] px-4 py-3 font-medium text-text-muted">
+                    <span className="sr-only">Feature</span>
+                  </th>
+                  <th scope="col" className="border-t-[6px] border-t-hivis px-4 py-3 font-serif text-[18px] font-bold text-text">
+                    {SITE.name} Question Bank
+                  </th>
+                  <th scope="col" className="px-4 py-3 font-serif text-[18px] font-bold text-text-secondary">
+                    {pe101.name} practice exams
+                  </th>
+                  <th scope="col" className="px-4 py-3 font-serif text-[18px] font-bold text-text-secondary">
+                    Free banks ({freeBank.name})
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border">
+                {rows.map((r) => (
+                  <tr key={r.label} className="align-top">
+                    <th scope="row" className="px-4 py-3.5 font-medium text-text">{r.label}</th>
+                    <td className="bg-hivis/10 px-4 py-3.5 font-semibold text-text">{r.ours}</td>
+                    <td className="px-4 py-3.5 text-text-secondary">{r.pe101}</td>
+                    <td className="px-4 py-3.5 text-text-secondary">{r.free}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p className="mt-3 max-w-[80ch] text-[13px] leading-relaxed text-text-muted">
+            Other providers&apos; details are from their public websites, {CHECKED_SUFFIX}. &ldquo;Not confirmed&rdquo; means
+            we couldn&apos;t confirm it there, not that they don&apos;t offer it. Prices change; check
+            with them before you buy.
           </p>
-        </Reveal>
-        <RevealGroup variant="plate" count={2} className="mx-auto mt-10 grid max-w-3xl items-stretch gap-5 sm:grid-cols-2">
-          <Reveal variant="plate" className="min-w-0">
-            <PlanCard plan={practice} />
-          </Reveal>
-          <Reveal variant="plate" className="min-w-0">
-            <PlanCard plan={allAccess} />
-          </Reveal>
-        </RevealGroup>
-      </Container>
+        </Container>
+      </section>
 
-      <Divider />
-
-      {/* 5 — Teams: a quiet horizontal plate (a different buyer, never a shout). */}
-      <Container as="section" className="py-12 sm:py-16">
-        <Reveal standalone variant="plate">
-          <Card padding="lg" className="flex flex-col items-center gap-5 text-center sm:flex-row sm:items-center sm:justify-between sm:text-left">
-            <div className="flex max-w-xl flex-col gap-1.5">
-              <Eyebrow>For plants &amp; employers</Eyebrow>
-              <h2 className="font-serif text-card-h3 font-semibold text-text">{teams.name}</h2>
-              <p className="text-body text-text-secondary">
-                {teams.tagline} Volume pricing, centralized billing, and team progress reporting.
+      {/* 4. The Academy band: per paper / per class, credit explained. */}
+      <section id="academy" aria-labelledby="academy-heading" className="scroll-mt-20 bg-iron text-on-iron">
+        <PipeBand label="Academy" tone="iron" className="border-b border-iron-700" />
+        <Container className="py-14 sm:py-16">
+          <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-14">
+            <div className="flex flex-col gap-4">
+              <h2 id="academy-heading" className="max-w-[18ch] font-serif text-[32px] font-bold leading-[1.02] text-white sm:text-[40px]">
+                When questions aren&apos;t enough
+              </h2>
+              <p className="max-w-[54ch] text-[16px] leading-relaxed text-on-iron">
+                The Academy teaches your paper from first principles: guided lessons in order, and a
+                tutor on the objectives you keep missing. One payment. Access stays open until you
+                pass, and if you fail, show us the result and we reopen it free.
               </p>
             </div>
-            <Button asChild variant="ghost">
-              <Link href="mailto:teams@powerengacademy.com?subject=Corporate%20seats">{teams.cta}</Link>
-            </Button>
-          </Card>
-        </Reveal>
-      </Container>
-
-      {/* P6 — FINAL CLOSE: an iron band, ONE action, the taught numbers
-          restated as the band's machined footer strip. */}
-      <section aria-labelledby="close-heading" className="overflow-hidden bg-iron text-on-iron">
-        <Container className="flex flex-col items-center py-20 text-center sm:py-24">
-          <Reveal standalone variant="engrave" className="flex flex-col items-center">
-            <h2
-              id="close-heading"
-              className="max-w-[20ch] font-serif text-[32px] font-semibold leading-[1.08] tracking-tight text-on-iron sm:text-[40px]"
-            >
-              Start free. <em className="not-italic text-accent-bright">Earn it.</em>
-            </h2>
-            <p className="mt-4 max-w-prose text-sub text-on-iron-muted">
-              Take the first lesson and watch your readiness number appear — before you pay a cent. If
-              it doesn&rsquo;t move, you&rsquo;ve spent nothing.
+            <div className="flex flex-col gap-3 rounded-lg border border-iron-700 bg-iron-800 p-5">
+              <p className="text-[16px] font-semibold text-white">Already paying for the bank?</p>
+              <p className="text-[15px] leading-relaxed text-on-iron">
+                Everything you paid for it in the last {BANK_UPGRADE_CREDIT.WINDOW_DAYS} days comes off
+                the Academy price, up to ${BANK_UPGRADE_CREDIT.CAP_CAD}. The bank subscription it
+                replaces stops at the end of its current period, so you never pay for both.
+              </p>
+              <p className="font-mono text-[13px] tabular-nums text-on-iron-muted">
+                e.g. 3A2 Academy ${paperPassPrice('3rd')} − ${PRICES_CAD.PRACTICE_MONTHLY * 2} paid over two months = $
+                {(paperPassPrice('3rd') ?? 0) - PRICES_CAD.PRACTICE_MONTHLY * 2}
+              </p>
+            </div>
+          </div>
+          <div className="mt-10 grid items-stretch gap-5 md:grid-cols-2">
+            {academy.map((plan) => (
+              <PlanCard key={plan.id} plan={plan} />
+            ))}
+          </div>
+          <table className="mt-6 w-full max-w-xl text-left">
+            <caption className="mb-2 text-left font-mono text-[11px] uppercase tracking-[0.12em] text-on-iron-muted">
+              Academy prices by class, one payment
+            </caption>
+            <thead>
+              <tr className="border-b border-iron-700 text-[13px] text-on-iron-muted">
+                <th scope="col" className="py-2 pr-4 font-medium">Class</th>
+                <th scope="col" className="py-2 pr-4 font-medium">One paper</th>
+                <th scope="col" className="py-2 font-medium">Whole class</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-iron-700 font-mono tabular-nums">
+              {(['4th', '3rd'] as const).map((cls) => (
+                <tr key={cls}>
+                  <th scope="row" className="py-3 pr-4 font-sans text-[15px] font-semibold text-white">{cls} class</th>
+                  <td className="py-3 pr-4 text-[17px] text-white">${paperPassPrice(cls)}</td>
+                  <td className="py-3 text-[17px] text-white">${classPassPrice(cls).toLocaleString('en-CA')}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {teams && (
+            <p className="mt-10 border-t border-iron-700 pt-6 text-[15px] text-on-iron">
+              Getting a crew ticketed? {teams.name} seats come with progress reporting and one bill.{' '}
+              <Link
+                href="mailto:teams@powerengacademy.com?subject=Team%20seats"
+                className="font-semibold text-white underline underline-offset-4 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-accent-bright"
+              >
+                {teams.cta}
+              </Link>
             </p>
-            <Button asChild size="lg" className="mt-8 w-full max-w-sm focus-visible:ring-offset-iron sm:w-auto">
-              <Link href="/onboarding">Start free</Link>
-            </Button>
-            <p className="mt-6 max-w-prose text-[14px] text-on-iron-muted">
-              {SITE.notAffiliatedDisclaimer}
-            </p>
-          </Reveal>
+          )}
         </Container>
-        {/* The taught numbers, engraved — never a number the page hasn't shown. */}
-        <dl className="grid grid-cols-1 border-t border-on-iron/15 bg-iron-800 max-sm:[&>*+*]:border-t max-sm:[&>*+*]:border-on-iron/10 sm:grid-cols-3 sm:[&>*+*]:border-l sm:[&>*+*]:border-on-iron/10">
-          <div className="px-6 py-3.5">
-            <dt className="sr-only">4th-class paper · one-time</dt>
-            <dd className="font-mono text-[11px] uppercase tracking-[0.14em] text-on-iron-muted">
-              4th-class paper · one-time{' '}
-              <span className="font-semibold normal-case tracking-normal text-on-iron">${paper4th}</span>
-            </dd>
-          </div>
-          <div className="px-6 py-3.5">
-            <dt className="sr-only">Access until you pass</dt>
-            <dd className="font-mono text-[11px] uppercase tracking-[0.14em] text-on-iron-muted">
-              Access until you pass{' '}
-              <span className="font-semibold normal-case tracking-normal text-on-iron">∞</span>
-            </dd>
-          </div>
-          <div className="px-6 py-3.5">
-            <dt className="sr-only">To start — no card</dt>
-            <dd className="font-mono text-[11px] uppercase tracking-[0.14em] text-on-iron-muted">
-              To start — no card{' '}
-              <span className="font-semibold normal-case tracking-normal text-on-iron">$0</span>
-            </dd>
-          </div>
-        </dl>
+      </section>
+
+      {/* 5. FAQ + close. */}
+      <section aria-labelledby="pricing-faq-heading" className="bg-surface-1">
+        <Container className="grid gap-8 py-14 sm:py-16 lg:grid-cols-[minmax(0,4fr)_minmax(0,8fr)] lg:gap-14">
+          <h2 id="pricing-faq-heading" className="font-serif text-[32px] font-bold leading-[1.02] text-text sm:text-[40px] lg:sticky lg:top-24 lg:self-start">
+            Money questions
+          </h2>
+          <Accordion type="single" collapsible className="flex flex-col gap-2">
+            {PRICING_FAQ.map((item, i) => (
+              <AccordionItem key={item.question} value={`pfaq-${i}`}>
+                <AccordionTrigger>{item.question}</AccordionTrigger>
+                <AccordionContent>{item.answer}</AccordionContent>
+              </AccordionItem>
+            ))}
+          </Accordion>
+        </Container>
+      </section>
+
+      <section aria-labelledby="pricing-close" className="border-t border-border bg-bg">
+        <Reveal standalone variant="engrave">
+          <Container className="flex flex-col items-start gap-4 py-14 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex flex-col gap-1">
+              <h2 id="pricing-close" className="font-serif text-[28px] font-bold leading-tight text-text">
+                Not sure yet? Start with the free check.
+              </h2>
+              <p className="text-[15px] text-text-secondary">
+                A readiness number on your paper before you pay anything. {SITE.notAffiliatedDisclaimer}
+              </p>
+            </div>
+            <FreeCheckLink />
+          </Container>
+        </Reveal>
       </section>
     </div>
-  );
-}
-
-/** Control-band eyebrow grammar — red tick + engraved mono, for iron bands. */
-function IronEyebrow({ children }: { children: ReactNode }) {
-  return (
-    <p className="flex items-center gap-2.5 font-mono text-[11px] uppercase tracking-[0.22em] text-on-iron-muted">
-      <span aria-hidden="true" className="h-[3px] w-3.5 bg-danger" />
-      {children}
-    </p>
-  );
-}
-
-/** A crisp 1px section divider — the calm structural device of the funnel. */
-function Divider() {
-  return (
-    <Container>
-      <div className="border-t border-border" />
-    </Container>
   );
 }

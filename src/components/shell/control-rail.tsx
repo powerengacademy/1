@@ -19,20 +19,20 @@ function isActive(pathname: string, href: string): boolean {
 }
 
 function accessName(item: NavItem): string {
-  if (item.access === 'locked') return `${item.label} — upgrade to unlock`;
-  if (item.access === 'upgrade') return `${item.label} — limited on your plan`;
-  if (item.badgeCount && item.badgeCount > 0) return `${item.label} — ${item.badgeCount} due`;
+  if (item.access === 'locked') return `${item.label}, upgrade to unlock`;
+  if (item.access === 'upgrade') return `${item.label}, limited on your plan`;
+  if (item.badgeCount && item.badgeCount > 0) return `${item.label}, ${item.badgeCount} due`;
   return item.label;
 }
 
-/** The rail's count pill (e.g. due reviews) — decorative; the count lives in
+/** The rail's count pill (due reviews: amber = due, ISA-101). Decorative; the count lives in
  *  the accessible name via accessName. */
 function RailBadge({ count, className }: { count: number; className?: string }) {
   return (
     <span
       aria-hidden="true"
       className={cn(
-        'grid place-items-center rounded-pill bg-accent font-mono font-semibold leading-none text-text-on-accent',
+        'grid place-items-center rounded-pill bg-warning font-mono font-semibold leading-none text-text-on-accent',
         className,
       )}
     >
@@ -151,15 +151,15 @@ export function ControlRail({
         >
           <Link
             href="/learn"
-            aria-label="Power Eng Academy — home"
+            aria-label="Power Eng Academy home"
             className={cn(
-              // text-base (not text-lg): at 18px "Power Eng Academy" plus the pin-toggle
-              // button left this ~172px-wide slot just short, truncating to "Power Eng Acad…".
-              'flex min-w-0 items-center gap-2 rounded-md py-1 font-saira text-base font-semibold tracking-logo text-text transition-opacity duration-fast hover:opacity-80',
+              // text-lg fits now that the display face is semi-condensed (Barlow);
+              // the old wide grotesque truncated to "Power Eng Acad…" at 18px.
+              'flex min-w-0 items-center gap-2 rounded-md py-1 font-saira text-lg font-bold tracking-logo text-text transition-opacity duration-fast hover:opacity-80',
               visualExpanded ? 'px-1' : 'px-0',
             )}
           >
-            <span className="inline-block h-2 w-2 shrink-0 rounded-full bg-accent" aria-hidden="true" />
+            <span className="inline-block h-3 w-3 shrink-0 rounded-[2px] border-[1.5px] border-text bg-hivis" aria-hidden="true" />
             {visualExpanded && <span className="truncate">Power Eng Academy</span>}
           </Link>
           {visualExpanded && (
@@ -235,7 +235,7 @@ export function ControlRail({
             <>
               <div className="my-2 border-t border-border" />
               {visualExpanded && (
-                <p className="px-3 pb-1 pt-1 font-mono text-micro uppercase tracking-label text-text-muted">
+                <p className="px-3 pb-1 pt-1 text-[12px] font-semibold text-text-muted">
                   More
                 </p>
               )}

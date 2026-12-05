@@ -7,6 +7,8 @@ import { reportServerError } from '@/lib/monitoring/report';
 import { toPublicQuestions } from '@/modules/practice';
 import { assembleMockExam } from '@/modules/learning';
 import { loadMockPaperPools } from '@/modules/learning/data';
+import { loadLearnerExposure } from '@/modules/practice/data/exposure';
+import { mockPriority } from '@/modules/practice/exposure';
 import { entitlementsUnavailableResponse, loadPaperAccessGate } from '@/modules/payments/access';
 
 /**
@@ -53,7 +55,15 @@ export async function POST(request: Request) {
     if (available === 0) return NextResponse.json({ error: 'in_preparation' }, { status: 409 });
 
     const total = Math.min(parsed.data.count ?? 100, available);
-    const assembly = assembleMockExam(pool.pools, total);
+    // Cold Read: each section takes questions this learner has never seen first,
+    // starting with their private mock reserve (never served in practice), then
+    // ones never used in an earlier mock. A mock that predicts the exam has to be
+    // made of questions they haven't memorized.
+    const exposure = await loadLearnerExposure();
+    const nowMs = Date.now();
+    const assembly = assembleMockExam(pool.pools, total, Math.random, (q) =>
+      mockPriority(user.id, q.id, exposure.map, nowMs),
+    );
     if (assembly.assembled === 0) return NextResponse.json({ error: 'in_preparation' }, { status: 409 });
 
     const examAttemptId = globalThis.crypto.randomUUID();

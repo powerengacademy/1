@@ -22,6 +22,12 @@ export interface MasteryUpdateInput {
   difficultyValue?: number;
   /** How many attempts already contribute to `current` (for early responsiveness). */
   attemptsCount?: number;
+  /**
+   * How much this answer counts as evidence, 0-1 (default 1). A correct answer on a
+   * question the learner saw recently may be memory, not mastery (Cold Read,
+   * modules/practice/exposure.ts), so it moves the score less.
+   */
+  evidenceWeight?: number;
 }
 
 export interface MasteryUpdateResult {
@@ -37,7 +43,9 @@ export function updateMastery({
   correct,
   difficultyValue = 3,
   attemptsCount = 0,
+  evidenceWeight = 1,
 }: MasteryUpdateInput): MasteryUpdateResult {
+  const weight = Math.min(1, Math.max(0, Number.isFinite(evidenceWeight) ? evidenceWeight : 1));
   const cur = clampMastery(current);
   const target = correct ? 100 : 0;
 
@@ -53,7 +61,7 @@ export function updateMastery({
       ? 1 + (EARLY_BOOST_ATTEMPTS - attemptsCount) / EARLY_BOOST_ATTEMPTS
       : 1;
 
-  const alpha = Math.min(0.6, BASE_ALPHA * directionalWeight * earlyFactor);
+  const alpha = Math.min(0.6, BASE_ALPHA * directionalWeight * earlyFactor) * weight;
   let next = cur + (target - cur) * alpha;
 
   // A pure EMA toward 100 asymptotes: the gap shrinks multiplicatively, so a
@@ -65,7 +73,7 @@ export function updateMastery({
   // few answers. A miss still costs the full EMA amount (target 0, no floor),
   // so mastery stays a live, decaying signal — this only affects the very top.
   const MASTERED_CLOSE_STEP = 2;
-  if (correct && cur >= 80 && next < 100) {
+  if (correct && weight >= 1 && cur >= 80 && next < 100) {
     next = Math.min(100, Math.max(next, cur + MASTERED_CLOSE_STEP));
   }
 

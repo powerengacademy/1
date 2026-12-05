@@ -17,7 +17,7 @@ export const SuggestionChip = React.forwardRef<HTMLButtonElement, SuggestionChip
         ref={ref}
         type={type}
         className={cn(
-          'inline-flex min-h-[44px] flex-none items-center rounded-pill border border-border bg-surface-2 px-4 py-2.5 font-sans text-[12.5px] font-semibold uppercase tracking-btn text-text-secondary',
+          'inline-flex min-h-[44px] flex-none items-center rounded-btn border border-border-strong bg-surface-1 px-4 py-2.5 font-sans text-[14px] font-medium text-text',
           'transition-colors duration-fast hover:enabled:border-accent hover:enabled:text-accent',
           'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-bg',
           'disabled:cursor-default disabled:opacity-40',

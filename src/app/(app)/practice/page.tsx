@@ -7,6 +7,8 @@ import { getPublishedCourseByClass } from '@/modules/catalog';
 import { SERVE_LIMITS } from '@/contracts';
 import { loadQuestions } from '@/modules/practice/data/questions';
 import { boundedPracticePool } from '@/modules/practice/sampling';
+import { loadLearnerExposure } from '@/modules/practice/data/exposure';
+import { freshRemaining, freshnessTier, practiceCandidates } from '@/modules/practice/exposure';
 import { toPublicQuestions } from '@/modules/practice';
 import { loadAverageMastery, loadMasteryByTopic } from '@/modules/practice/data/mastery';
 import { loadObjectiveOptions, loadUnitOptions } from '@/modules/catalog/objective-groups';
@@ -177,12 +179,14 @@ export default async function PracticePage({
   const activeUnit = unitParam ? unitOptions.find((u) => u.id === unitParam) : undefined;
   const unitTopicIds = activeUnit ? new Set(activeUnit.topicIds) : null;
 
-  const [avgMastery, initialMasteryByTopic, tutorAccess] = await Promise.all([
+  const [avgMastery, initialMasteryByTopic, tutorAccess, exposure] = await Promise.all([
     loadAverageMastery(),
     loadMasteryByTopic(),
     // The tutor needs lesson access (Paper/Class Pass) — a Practice subscriber lacks it, so
     // the "Ask the Chief" affordance is hidden for them rather than leading to a wall.
     loadLessonAccess(course.id, profile?.targetPaper ?? null),
+    // Cold Read: what this learner has already seen, across every session and surface.
+    loadLearnerExposure(),
   ]);
 
   // THE WEAK-SPOT SET (?focus=weak — the coach's Start Drill): every servable
@@ -231,9 +235,30 @@ export default async function PracticePage({
   // reload re-samples fresh questions.
   const unscoped = !weakActive && !activeTopicId && !drillActive && !activeUnitId;
   const basePool = scoped.length > 0 ? scoped : questions;
+  // COLD READ (docs/ANTI_GAMING_DIRECTION.md): hold back this learner's mock reserve,
+  // then keep the freshest tiers (never seen → faded → stale → recent) before the
+  // usual composition bias picks the page's set. Memory spans sessions, so a reload
+  // or a new day keeps serving questions they haven't seen until the bank runs dry.
+  const nowMs = Date.now();
+  const freshBase = practiceCandidates(basePool, {
+    userId: exposure.userId,
+    exposure: exposure.map,
+    nowMs,
+    need: SERVE_LIMITS.PRACTICE_POOL,
+  });
   const pool = unscoped
-    ? composeBiasedPool(basePool, initialMasteryByTopic ?? {}, SERVE_LIMITS.PRACTICE_POOL)
-    : boundedPracticePool(basePool, SERVE_LIMITS.PRACTICE_POOL);
+    ? composeBiasedPool(freshBase, initialMasteryByTopic ?? {}, SERVE_LIMITS.PRACTICE_POOL)
+    : boundedPracticePool(freshBase, SERVE_LIMITS.PRACTICE_POOL);
+  const freshnessById = Object.fromEntries(
+    pool.map((q) => [q.id, freshnessTier(exposure.map.get(q.id), nowMs)]),
+  );
+  const freshLeft = freshRemaining(
+    basePool.map((q) => q.id),
+    exposure.map,
+  );
+  // A per-visit key: options appear in a new order every time a question comes back,
+  // yet SSR and hydration agree because the key is minted here and passed down.
+  const serveKey = globalThis.crypto.randomUUID();
   const scopeName = weakActive
     ? 'your weak spots'
     : activeTopicId
@@ -312,12 +337,16 @@ export default async function PracticePage({
         initialMasteryByTopic={initialMasteryByTopic}
         canAskChief={canUseTutor}
         session={session}
+        freshnessById={freshnessById}
+        serveKey={serveKey}
+        freshLeft={freshLeft}
       />
       {/* Standing honest line per spec 7.5.2 — a footline, not a boxed alert. */}
       <div className="border-t border-border pt-4">
         <p className="text-[13px] leading-relaxed text-text-muted">
-          Practice shows you where you stand. When a topic needs teaching, that&apos;s the Paper
-          Pass.
+          A right answer on a question you saw in the last month counts for less, so your
+          readiness can&apos;t be memorized. When a topic needs teaching, not more questions,
+          that&apos;s the Academy.
         </p>
       </div>
     </div>

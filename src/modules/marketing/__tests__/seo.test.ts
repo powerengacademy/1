@@ -1,7 +1,10 @@
 import { afterEach, describe, it, expect, vi } from 'vitest';
-import { SITE } from '@/contracts';
+import { PRICES_CAD, SITE } from '@/contracts';
+import { CHECKED_SUFFIX, MARKET_FACTS } from '../market-facts';
 import {
   LANDING_FAQ,
+  PRICING_FAQ,
+  questionBankJsonLd,
   absoluteUrl,
   blogPostingJsonLd,
   faqPageJsonLd,
@@ -135,15 +138,43 @@ describe('seo: faqPageJsonLd', () => {
   });
 
   // Fix #3 — the indexable FAQ must not carry the inaccurate $850 "exam paper"
-  // figure, and must anchor against competing PREP courses, not a government fee.
-  it('the cost FAQ uses the sourced anchor, never the false $850 exam-paper claim', () => {
+  // figure. Bank-first (2026-12): the anchor is the competitor's published
+  // practice-exam price, named and dated, never a government fee.
+  it('the cost FAQ uses the dated, sourced anchor, never the false $850 exam-paper claim', () => {
     const all = LANDING_FAQ.map((f) => f.answer).join(' ');
     expect(all).not.toContain('$850');
     expect(all).not.toContain('$3,400');
     expect(all).not.toMatch(/accredited (exam )?paper/i);
-    // The honest framing: competing prep courses, per paper, with no teaching.
-    expect(all).toMatch(/competing prep courses/i);
-    expect(all).toContain('$600');
+    expect(all).toContain(`CA$${MARKET_FACTS.pe101.practiceMonthlyPerPaperCad}`);
+    expect(all).toContain(CHECKED_SUFFIX);
+  });
+
+  it('prices the bank from the contracts and never sells retired plans', () => {
+    const all = [...LANDING_FAQ, ...PRICING_FAQ].map((f) => `${f.question} ${f.answer}`).join(' ');
+    expect(all).toContain(`$${PRICES_CAD.PRACTICE_MONTHLY} a month`);
+    expect(all).toContain(`$${PRICES_CAD.PRACTICE_QUARTERLY}`);
+    expect(all).not.toMatch(/all-access|\$49|\$109/i);
+  });
+
+  it('BRAND_V3 voice: FAQ copy carries no em dashes or exclamation marks', () => {
+    const all = [...LANDING_FAQ, ...PRICING_FAQ].map((f) => `${f.question} ${f.answer}`).join(' ');
+    expect(all).not.toContain('—');
+    expect(all).not.toContain('!');
+  });
+});
+
+describe('seo: questionBankJsonLd', () => {
+  it('offers monthly and Exam Season at the contract prices in CAD', () => {
+    const json = questionBankJsonLd() as {
+      '@type': string;
+      offers: Array<{ price: string; priceCurrency: string }>;
+    };
+    expect(json['@type']).toBe('Product');
+    expect(json.offers.map((o) => o.price)).toEqual([
+      PRICES_CAD.PRACTICE_MONTHLY.toFixed(2),
+      PRICES_CAD.PRACTICE_QUARTERLY.toFixed(2),
+    ]);
+    expect(json.offers.every((o) => o.priceCurrency === 'CAD')).toBe(true);
   });
 });
 

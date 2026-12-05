@@ -3,12 +3,14 @@
 import * as React from 'react';
 import { motion, useMotionValue, useSpring, useTransform } from 'framer-motion';
 import { cn } from '@/lib/utils';
-import { clampMastery, masteryTone, MASTERY_TONE_COLOR } from '@/contracts';
+import { clampMastery, masteryTone, type MasteryTone } from '@/contracts';
 import { useReducedMotionSafe } from '@/lib/motion/use-reduced-motion-safe';
 import { useCountUp } from '@/lib/motion/use-count-up';
 
 /**
- * GaugeDial — the brand-signature pressure-gauge mastery dial. V2: the needle and
+ * GaugeDial: the brand-signature pressure-gauge mastery dial. Hi-Vis (BRAND_V3):
+ * iron face, white ticks, hi-vis yellow needle, red redline at the pass line. The
+ * needle and
  * fill arc SWEEP to value on a spring (slight ~3% overshoot then settle) and the
  * mono numeral COUNTS UP in sync — an instrument coming alive. role="meter" with
  * full aria values (WCAG 2.1 AA); the numeric readout is always rendered (never
@@ -46,16 +48,26 @@ export interface GaugeDialProps extends React.HTMLAttributes<HTMLDivElement> {
    */
   zoneMode?: 'readiness' | 'score' | 'plant-trip';
   /**
-   * The ONE live, sweeping hero dial per surface glows a forge-bright hub (the sanctioned
-   * "at-heat" point). Mini-gauges stay static (default) — tone-only, no forge highlight.
+   * The ONE live, sweeping hero dial per surface gets a heavier hi-vis hub ring.
+   * Mini-gauges stay static (default).
    */
   live?: boolean;
 }
 
-const TRACK_COLOR = 'var(--gauge-track)';
-const TICK_COLOR = 'var(--gauge-empty)';
-const HUB_COLOR = 'var(--gauge-hub)';
-const INK_NUM = 'var(--gauge-num)';
+// Iron-face instrument palette. Zone colours are the on-dark shades (each >= 3:1
+// against the face for WCAG 1.4.11 graphical objects; see workbench/scratch/contrast.mjs).
+const FACE_COLOR = 'var(--gauge-face)';
+const TRACK_COLOR = 'var(--color-iron-700)';
+const TICK_COLOR = 'var(--gauge-tick)';
+const NEEDLE_COLOR = 'var(--gauge-needle)';
+const NUM_COLOR = 'var(--gauge-tick)';
+const REDLINE_COLOR = 'var(--gauge-redline)';
+const FACE_TONE: Record<MasteryTone, string> = {
+  good: 'var(--gauge-good-face)',
+  mid: 'var(--gauge-mid-face)',
+  low: 'var(--gauge-redline)',
+  empty: 'var(--color-iron-700)',
+};
 
 export function GaugeDial({
   value,
@@ -100,19 +112,18 @@ export function GaugeDial({
   // dial never cries wolf on a learner still on the way up — red is reserved for the
   // redline TICK. score: a genuine graded fail MAY flood alarm-RED (honest). The mark
   // for plant-trip is the ceiling, so below the trip it stays neutral-mid.
-  const belowLineColor = zoneMode === 'score' ? 'var(--gauge-low)' : 'var(--gauge-mid)';
+  const belowLineColor = zoneMode === 'score' ? FACE_TONE.low : FACE_TONE.mid;
   const col =
     summitValue !== undefined
       ? pct >= summitValue
         ? zoneMode === 'plant-trip'
-          ? 'var(--gauge-low)' // above the trip = in the danger band
-          : 'var(--gauge-good)'
+          ? FACE_TONE.low // above the trip = in the danger band
+          : FACE_TONE.good
         : belowLineColor
-      : MASTERY_TONE_COLOR[tone];
-  // Always high-contrast ink for the central numeral (WCAG AA at any dial size);
-  // the colored arc + needle carry the tone, so the readout never relies on a
-  // mid/emerald that falls below 4.5:1 on the near-white face.
-  const numCol = INK_NUM;
+      : FACE_TONE[tone];
+  // The numeral is always the light tick colour on the iron face (15:1); the arc
+  // carries the tone and the needle is always hi-vis, so nothing relies on colour alone.
+  const numCol = NUM_COLOR;
 
   // Spring-driven animated value (0-100). Slight overshoot via low damping.
   const target = useMotionValue(animated ? 0 : pct);
@@ -294,6 +305,15 @@ export function GaugeDial({
         className="block h-auto w-full"
         aria-hidden="true"
       >
+        {/* Iron instrument face: a flat plate behind the whole dial (<= 8px radius). */}
+        <rect
+          x={-sidePad}
+          y={-topPad}
+          width={svgW}
+          height={svgH}
+          rx={Math.min(8, size * 0.06)}
+          fill={FACE_COLOR}
+        />
         {minorTicks}
         {ticks}
         {/* Inner face ring (detailed dials) — the recessed-face depth cue of a
@@ -341,20 +361,20 @@ export function GaugeDial({
             the hub + sweep angle (no transform/transform-origin, so it can never
             detach or float off-centre). */}
         {animated ? (
-          <motion.polygon points={animatedNeedlePoints} fill={col} stroke="none" />
+          <motion.polygon points={animatedNeedlePoints} fill={NEEDLE_COLOR} stroke="none" />
         ) : (
-          <polygon points={needlePoints(pct)} fill={col} stroke="none" />
+          <polygon points={needlePoints(pct)} fill={NEEDLE_COLOR} stroke="none" />
         )}
         <circle
           cx={cx}
           cy={cy}
           r={Math.max(3, arcW * 0.55)}
-          fill={HUB_COLOR}
-          stroke={live ? 'var(--color-forge-bright)' : col}
+          fill={FACE_COLOR}
+          stroke={NEEDLE_COLOR}
           strokeWidth={live ? 2 : 1.5}
         />
-        {/* Hub screw — the small machined centre-pin detail. */}
-        <circle cx={cx} cy={cy} r={Math.max(1.2, arcW * 0.18)} fill={live ? 'var(--color-forge-bright)' : col} />
+        {/* Hub screw: the small machined centre-pin detail. */}
+        <circle cx={cx} cy={cy} r={Math.max(1.2, arcW * 0.18)} fill={NEEDLE_COLOR} />
         {showValue && (
           <>
             {/* Opaque plate behind the numeral: the numeral sits directly above the
@@ -368,7 +388,7 @@ export function GaugeDial({
               cy={cy - r * 0.3 - size * 0.04}
               rx={size * 0.17}
               ry={size * 0.13}
-              fill="var(--color-surface-1)"
+              fill={FACE_COLOR}
             />
             <text
               x={cx}
@@ -391,10 +411,9 @@ export function GaugeDial({
             {renderMarker(
               summitValue,
               zoneMode === 'plant-trip' ? 'TRIP' : zoneMode === 'score' ? 'PASS' : 'THE LINE',
-              'var(--color-danger)',
-              'var(--color-danger-text)',
+              REDLINE_COLOR,
             )}
-            {zoneMode !== 'plant-trip' && renderMarker(100, 'READY', 'var(--gauge-good)')}
+            {zoneMode !== 'plant-trip' && renderMarker(100, 'READY', FACE_TONE.good)}
           </>
         )}
       </svg>

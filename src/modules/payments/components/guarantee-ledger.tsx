@@ -34,11 +34,6 @@ function fmtDate(iso: string): string {
   });
 }
 
-function monthsSince(iso: string): number {
-  const then = new Date(iso).getTime();
-  return Math.max(0, Math.floor((Date.now() - then) / (30.44 * 86_400_000)));
-}
-
 export async function GuaranteeLedger() {
   if (!isSupabaseConfigured) return null;
   const user = await getCachedUser();
@@ -95,12 +90,11 @@ export async function GuaranteeLedger() {
           id="guarantee-ledger-heading"
           className="font-mono text-[11px] uppercase tracking-[0.22em] text-on-iron-muted"
         >
-          Access until you pass — the ledger
+          Access until you pass
         </h2>
       </div>
       <ul className="mt-4 flex flex-col gap-4">
         {rows.map((r) => {
-          const months = monthsSince(r.grantedAt);
           return (
             <li key={r.id} className="border-l-2 border-success pl-4">
               <p className="text-[15px] font-semibold text-on-iron">
@@ -108,22 +102,16 @@ export async function GuaranteeLedger() {
                 {r.paperCode ? ` · Paper ${r.paperCode}` : ''}
               </p>
               <p className="mt-0.5 font-mono text-[12px] tabular-nums tracking-[0.04em] text-on-iron-muted">
-                PAID ONCE — {fmtDate(r.grantedAt)} · RENEWALS BILLED SINCE:{' '}
+                PAID ONCE · {fmtDate(r.grantedAt)} · RENEWALS BILLED SINCE:{' '}
                 <span className="font-semibold text-on-iron">0</span>
               </p>
-              {months >= 1 && (
-                <p className="mt-0.5 text-[13px] leading-relaxed text-on-iron-muted">
-                  {months} month{months === 1 ? '' : 's'} in — a monthly plan would have billed you
-                  every one of them.
-                </p>
-              )}
             </li>
           );
         })}
       </ul>
       <p className="mt-4 max-w-[60ch] text-[13px] leading-relaxed text-on-iron-muted">
         Miss the pass mark at your sitting? Tell us and{' '}
-        <strong className="font-medium text-on-iron">we reopen your access free</strong> — you never
+        <strong className="font-medium text-on-iron">we reopen your access free</strong>. You never
         pay to fail.
       </p>
     </section>

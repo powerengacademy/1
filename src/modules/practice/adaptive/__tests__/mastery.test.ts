@@ -47,3 +47,23 @@ describe('updateMastery — reflects actual correctness', () => {
     expect(missEasy.score).toBeLessThan(missHard.score);
   });
 });
+
+describe('updateMastery — Cold Read evidence weight', () => {
+  it('a recently-seen correct answer moves mastery less than a cold read', () => {
+    const cold = updateMastery({ current: 50, correct: true, attemptsCount: 20 });
+    const warm = updateMastery({ current: 50, correct: true, attemptsCount: 20, evidenceWeight: 0.25 });
+    expect(cold.score - 50).toBeGreaterThan(warm.score - 50);
+    expect(warm.score).toBeGreaterThanOrEqual(50);
+  });
+
+  it('warm answers do not trigger the mastered-band close step', () => {
+    const warm = updateMastery({ current: 90, correct: true, attemptsCount: 40, evidenceWeight: 0.25 });
+    expect(warm.score).toBeLessThan(92);
+  });
+
+  it('default weight is unchanged behaviour', () => {
+    expect(updateMastery({ current: 40, correct: false, evidenceWeight: 1 })).toEqual(
+      updateMastery({ current: 40, correct: false }),
+    );
+  });
+});
