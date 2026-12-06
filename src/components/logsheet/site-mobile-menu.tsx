@@ -1,12 +1,18 @@
 'use client';
 
 import * as React from 'react';
+import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import { Menu, X } from 'lucide-react';
 import { PRICES_CAD } from '@/contracts';
+import { LS_ROOT } from '@/lib/fonts/logsheet';
 import { LS_NAV_ITEMS } from './nav-items';
 
-/** Mobile: a full-sheet menu (thumb-zone primary at the bottom). */
+/**
+ * Mobile: a full-sheet menu (thumb-zone primary at the bottom). Portalled to the
+ * `.ls` root so no ancestor (sticky header, filters, transforms) can become its
+ * containing block and collapse it to a see-through strip.
+ */
 export function SiteMobileMenu() {
   const [open, setOpen] = React.useState(false);
   React.useEffect(() => {
@@ -31,8 +37,11 @@ export function SiteMobileMenu() {
         {open ? <X aria-hidden className="h-5 w-5" /> : <Menu aria-hidden className="h-5 w-5" />}
         <span className="sr-only">{open ? 'Close menu' : 'Open menu'}</span>
       </button>
-      {open && (
-        <div id="ls-mobile-menu" className="fixed inset-x-0 bottom-0 top-16 z-50 flex flex-col border-t border-ls-ink bg-ls-paper">
+      {open && typeof document !== 'undefined' && createPortal(
+        <div
+          id="ls-mobile-menu"
+          className={`${LS_ROOT} fixed inset-x-0 bottom-0 top-16 z-50 flex flex-col overflow-y-auto border-t border-ls-ink bg-ls-paper`}
+        >
           <nav aria-label="Mobile" className="flex flex-col">
             {[...LS_NAV_ITEMS, { href: '/login', label: 'Log in' }].map((it) => (
               <Link
@@ -54,7 +63,8 @@ export function SiteMobileMenu() {
               Get the bank <span className="readout text-[13px] text-ls-mark">${PRICES_CAD.PRACTICE_MONTHLY}/mo</span>
             </Link>
           </div>
-        </div>
+        </div>,
+        document.body,
       )}
     </div>
   );

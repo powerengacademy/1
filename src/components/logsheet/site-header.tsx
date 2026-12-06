@@ -11,7 +11,7 @@ import { LS_NAV_ITEMS } from './nav-items';
  */
 export function SiteHeader() {
   return (
-    <header className="sticky top-0 z-40 border-b border-ls-ink bg-ls-paper/95 backdrop-blur-[2px] supports-[backdrop-filter]:bg-ls-paper/90">
+    <header className="sticky top-0 z-40 border-b border-ls-ink bg-ls-paper">
       <div className="mx-auto flex h-16 max-w-[1320px] items-center gap-6 px-5 lg:px-8">
         <Link href="/" className="flex items-center gap-2.5 text-ls-ink" aria-label="Power Eng Academy, home">
           <LsMark />
