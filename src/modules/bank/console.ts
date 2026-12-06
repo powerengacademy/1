@@ -56,7 +56,7 @@ export interface BankToday {
   stuck: TodaySection | null;
 }
 
-const DOW = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
+const DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const DAY_MS = 86_400_000;
 
 async function mockStats(ctx: BankContext): Promise<{ best: number | null; sittings: number }> {
@@ -94,7 +94,7 @@ export async function loadBankToday(): Promise<BankToday | null> {
   const before = computeReading(ctx.sections, earlier, { asOfMs: nowMs }).point;
   const trace = readingTrace(ctx.sections, ctx.attempts, nowMs, 7).map((p) => ({
     // The learner's own calendar day, not the server's.
-    label: DOW[new Date(`${todayInTimeZone(ctx.timeZone, new Date(nowMs + p.dayOffset * DAY_MS))}T00:00:00Z`).getUTCDay()]!,
+    label: p.dayOffset === 0 ? 'Today' : DOW[new Date(`${todayInTimeZone(ctx.timeZone, new Date(nowMs + p.dayOffset * DAY_MS))}T00:00:00Z`).getUTCDay()]!,
     point: p.point,
   }));
 

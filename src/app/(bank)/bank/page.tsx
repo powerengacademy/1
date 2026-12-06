@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
 import { BANK_UPGRADE_CREDIT } from '@/contracts';
-import { ChartRecorder } from '@/components/logsheet/chart-recorder';
+import { RangeScale, ReadingTrend } from '@/components/logsheet/bank/reading-gauge';
 import { ExamDateForm } from '@/components/logsheet/bank/exam-date-form';
 import { loadBankToday, type TodaySection } from '@/modules/bank/console';
 import { cn } from '@/lib/utils';
@@ -29,8 +29,6 @@ export default async function BankTodayPage({ searchParams }: { searchParams?: {
     );
   }
   const r = t.reading;
-  const firstSlot = t.trace.findIndex((p) => p.point !== null);
-  const traceValues = firstSlot >= 0 ? t.trace.slice(firstSlot).map((p) => p.point ?? 0) : [];
   const moved = r.point !== null && t.before !== null ? r.point - t.before : null;
   const coveragePct = Math.round(r.coverage * 100);
   const p = t.primary;
@@ -50,30 +48,13 @@ export default async function BankTodayPage({ searchParams }: { searchParams?: {
             <h1 id="reading-h" className="plate text-ls-dim">
               Predicted mark · Paper {t.paperCode}
             </h1>
-            <span className="readout text-[12px] text-ls-dim">
-              {t.daysToExam != null && t.daysToExam >= 0 ? `exam in ${t.daysToExam} days` : 'last 7 days'}
-            </span>
-          </div>
-          <div className="flex justify-center py-5">
-            <ChartRecorder
-              values={traceValues}
-              startSlot={Math.max(0, firstSlot)}
-              slots={7}
-              slotLabels={t.trace.map((x) => x.label)}
-              size={340}
-              tone="night"
-              passMark={t.passMark}
-              band={r.measured && r.low !== null && r.high !== null ? [r.low, r.high] : null}
-              label={
-                r.measured
-                  ? `Predicted mark ${r.point}, likely between ${r.low} and ${r.high}, against a pass mark of ${t.passMark}.`
-                  : `No reading yet. The pass mark is ${t.passMark}.`
-              }
-            />
+            {t.daysToExam != null && t.daysToExam >= 0 && (
+              <span className="readout shrink-0 whitespace-nowrap text-[12px] text-ls-dim">exam in {t.daysToExam} days</span>
+            )}
           </div>
           {r.measured ? (
             <>
-              <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+              <p className="mt-6 flex flex-wrap items-baseline gap-x-3 gap-y-1">
                 <span className="readout text-[64px] font-bold leading-none">{r.point}</span>
                 <span className="readout text-[14px] text-ls-dim">
                   likely {r.low} to {r.high} · pass {t.passMark}
@@ -89,14 +70,20 @@ export default async function BankTodayPage({ searchParams }: { searchParams?: {
                   </span>
                 )}
               </p>
-              <p className="mt-3 text-[14px] leading-relaxed text-ls-dim">
+              <div className="mt-6">
+                <RangeScale point={r.point} low={r.low} high={r.high} passMark={t.passMark} />
+              </div>
+              <p className="mt-5 text-[14px] leading-relaxed text-ls-dim">
                 Your chance on questions you haven&apos;t seen, weighted like the real paper. Repeats count for
                 less, and the range narrows as more of the paper is measured.
               </p>
+              <div className="mt-auto pt-6">
+                <ReadingTrend trace={t.trace} passMark={t.passMark} />
+              </div>
             </>
           ) : (
             <>
-              <p className="w-cond text-[44px] font-extrabold uppercase leading-none">No reading yet</p>
+              <p className="w-cond mt-6 text-[44px] font-extrabold uppercase leading-none">No reading yet</p>
               <p className="mt-3 text-[14px] leading-relaxed text-ls-dim">
                 Your first reading gives you a predicted mark for the real paper, with an honest range, in
                 about 30 minutes.
