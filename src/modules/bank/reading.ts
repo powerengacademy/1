@@ -2,7 +2,7 @@ import { EXPOSURE_RULES } from '@/modules/practice/exposure';
 
 /**
  * @module modules/bank/reading
- * THE BANK READING: a predicted mark on the real paper, with an honest range and
+ * THE BANK READING: your mark on the real paper today, the ceiling, and
  * how much of the paper has actually been measured. Pure and deterministic.
  *
  * What it estimates: the chance you answer a question you have NOT seen, section
@@ -11,9 +11,17 @@ import { EXPOSURE_RULES } from '@/modules/practice/exposure';
  * FADED_DAYS) counts in full; a RIGHT answer on a question seen recently counts
  * for WARM_CORRECT_WEIGHT; a miss always counts in full.
  *
- * Small samples are pulled toward your overall rate (partial pooling, K pseudo-
- * answers), so one lucky answer can't paint a section green, and sections you
- * haven't touched widen the range instead of being assumed 0 or 100.
+ * THE MARK IS EARNED, NEVER ASSUMED (founder, 2026-12-05: "84 after one unit
+ * would be like 5 on the exam"). A section only contributes what you have shown
+ * in it: its rate is discounted by PROVEN_K pseudo-answers worth zero, so a
+ * section you haven't touched adds nothing and a thin sample adds a little. The
+ * headline `point` is therefore "your mark on the whole paper today".
+ *
+ * `high` is the ceiling: what the whole paper would score if the rest goes the
+ * way your measured sections went (your overall rate, pooled, credited to the
+ * sections you haven't proven). The gap between point and high is the work left.
+ * `low` = point. Section `rate`s (for targeting sets) stay pooled toward your
+ * overall rate, so a tiny sample can't make a section look terrible either.
  *
  * This is the bank's headline number. The paper platform's readiness
  * (modules/learning/readiness.ts, mastery-based) is unchanged.
@@ -22,16 +30,15 @@ import { EXPOSURE_RULES } from '@/modules/practice/exposure';
 export const READING_RULES = {
   /** Only answers from this many days before the reading count (knowledge moves). */
   WINDOW_DAYS: 60,
-  /** Pseudo-answers pulling a section toward the learner's overall rate. */
+  /** Pseudo-answers pulling a section's RATE toward the learner's overall rate. */
   POOL_K: 4,
+  /** Zero-valued pseudo-answers a section's contribution to the MARK must outweigh:
+   *  ~30 fresh answers in a section before it counts for most of its rate. */
+  PROVEN_K: 10,
   /** Cold-weighted answers needed before we show a number at all. */
   MIN_EVIDENCE: 10,
   /** Cold-weighted answers in a section before it counts as "measured". */
   SECTION_MEASURED: 3,
-  /** Extra spread for sections with no evidence: they may differ from the rest. */
-  UNMEASURED_SPREAD: 0.15,
-  /** z for the shown range (90%). */
-  Z: 1.645,
 } as const;
 
 const DAY_MS = 86_400_000;
@@ -65,10 +72,14 @@ export interface SectionEstimate {
 export interface BankReading {
   /** False until there is enough evidence to say anything. */
   measured: boolean;
-  /** Predicted mark 0-100 (null when not measured). */
+  /** Mark on the whole paper today, 0-100: only what's been shown (null until measured). */
   point: number | null;
+  /** = point. */
   low: number | null;
+  /** Ceiling: the whole paper if the rest goes like what's been measured. */
   high: number | null;
+  /** % right on the answers that count (Cold Read weighted), 0-100. */
+  rightRate: number | null;
   /** Share of the paper's weight that is measured, 0-1. */
   coverage: number;
   evidence: number;
@@ -119,40 +130,47 @@ export function computeReading(
   const K = READING_RULES.POOL_K;
 
   let point = 0;
-  let varIndep = 0;
-  let unmeasuredW = 0;
+  let ceiling = 0;
   let coverage = 0;
   const estimates: SectionEstimate[] = sections.map((s) => {
     const ns = n.get(s.id) ?? 0;
     const cs = c.get(s.id) ?? 0;
-    const p = (cs + K * pool) / (ns + K);
-    point += s.weight * p;
-    varIndep += s.weight ** 2 * ((p * (1 - p)) / (ns + K + 1));
+    const pooled = (cs + K * pool) / (ns + K);
+    // Earned: what this section has actually shown, zero-discounted by PROVEN_K.
+    point += s.weight * (cs / (ns + READING_RULES.PROVEN_K));
+    ceiling += s.weight * pooled;
     const measured = ns >= READING_RULES.SECTION_MEASURED;
     if (measured) coverage += s.weight;
-    else unmeasuredW += s.weight;
     return {
       id: s.id,
       title: s.title,
       weight: s.weight,
       evidence: Math.round(ns * 10) / 10,
-      rate: measured ? Math.round(p * 100) : null,
+      rate: measured ? Math.round(pooled * 100) : null,
       measured,
     };
   });
 
   if (N < READING_RULES.MIN_EVIDENCE) {
-    return { measured: false, point: null, low: null, high: null, coverage, evidence: N, sections: estimates };
+    return {
+      measured: false,
+      point: null,
+      low: null,
+      high: null,
+      rightRate: null,
+      coverage,
+      evidence: N,
+      sections: estimates,
+    };
   }
-  // Unmeasured sections lean on the pooled rate (correlated) and may differ from it.
-  const varPool = (pool * (1 - pool)) / (N + 3);
-  const sd = Math.sqrt(varIndep + unmeasuredW ** 2 * (varPool + READING_RULES.UNMEASURED_SPREAD ** 2));
   const clamp = (x: number) => Math.max(0, Math.min(100, Math.round(x * 100)));
+  const pt = clamp(point);
   return {
     measured: true,
-    point: clamp(point),
-    low: clamp(point - READING_RULES.Z * sd),
-    high: clamp(point + READING_RULES.Z * sd),
+    point: pt,
+    low: pt,
+    high: Math.max(pt, clamp(ceiling)),
+    rightRate: clamp(C / N),
     coverage,
     evidence: N,
     sections: estimates,

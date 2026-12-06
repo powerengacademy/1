@@ -413,8 +413,9 @@ function SetResults({
       </p>
       {deferFeedback && (
         <p className="mt-4 max-w-[60ch] text-[17px] leading-relaxed">
-          That&apos;s your baseline across the whole paper. Today now shows your predicted mark, its range,
-          and which sections your sets should go after first.
+          That&apos;s your baseline across the whole paper. Your exam mark on Today starts low on purpose:
+          it only counts what you&apos;ve shown, and every section you work through adds to it. Your daily
+          sets now go after the sections that need it first.
         </p>
       )}
       {(saveError || done.length < items.length) && (

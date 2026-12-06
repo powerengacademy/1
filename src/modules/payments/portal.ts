@@ -79,10 +79,12 @@ function pickSummaryRow(rows: DbSubscription[]): DbSubscription | null {
 }
 
 /** Map a subscription row to its display-safe summary (plan/price via pricing.ts). */
-function summaryFromRow(row: DbSubscription): BillingSummary {
-  // Derive the display plan from the tier (the row's price_id is a Stripe price id,
-  // not a lookup key, so tier is the reliable join into the pricing catalog).
-  const plan = PRICING_PLANS.find((p) => p.tier === row.tier);
+function summaryFromRow(row: DbSubscription, lookupKey: string | null = null): BillingSummary {
+  // Prefer the exact plan via the Stripe price's lookup key (a tier can have two
+  // plans: the bank is monthly OR a 3-month season). Fall back to the tier.
+  const plan =
+    (lookupKey ? PRICING_PLANS.find((p) => p.priceKey === lookupKey) : undefined) ??
+    PRICING_PLANS.find((p) => p.tier === row.tier);
   return {
     tier: row.tier,
     status: row.status,
@@ -98,7 +100,8 @@ function summaryFromRow(row: DbSubscription): BillingSummary {
  * Read the signed-in user's billing status under RLS (their own subscriptions
  * only). Used by the account UI to decide whether to offer "Manage / cancel
  * subscription", to render the plan summary, and what empty state to show.
- * Read-only; no Stripe call. Only display-safe fields cross to the client.
+ * Read-only; one Stripe price lookup (to name the exact plan). Only display-safe
+ * fields cross to the client.
  */
 export async function getBillingStatus(): Promise<BillingStatus> {
   const base: BillingStatus = {
@@ -125,8 +128,19 @@ export async function getBillingStatus(): Promise<BillingStatus> {
     hasSubscription: rows.length > 0,
     hasCustomer: Boolean(withCustomer),
     stripeCustomerId: withCustomer?.stripe_customer_id ?? null,
-    summary: summaryRow ? summaryFromRow(summaryRow) : null,
+    summary: summaryRow ? summaryFromRow(summaryRow, await lookupKeyFor(summaryRow.price_id)) : null,
   };
+}
+
+/** The Stripe price's lookup key (which of a tier's plans this is); null if unknown. */
+async function lookupKeyFor(priceId: string | null): Promise<string | null> {
+  if (!priceId || !isStripeConfigured()) return null;
+  try {
+    const price = await getStripe().prices.retrieve(priceId);
+    return price.lookup_key ?? null;
+  } catch {
+    return null;
+  }
 }
 
 export class BillingPortalError extends Error {}

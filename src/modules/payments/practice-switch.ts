@@ -68,5 +68,6 @@ export async function switchPracticePaper(paperCode: PaperCode): Promise<SwitchP
   revalidatePath('/practice');
   revalidatePath('/learn');
   revalidatePath('/exam');
+  revalidatePath('/bank', 'layout');
   return { ok: true };
 }

@@ -8,7 +8,7 @@ import { SET_RULES } from './sets';
 
 /**
  * @module modules/bank/console
- * TODAY: the bank's home, in one read. One reading (predicted mark + range + how
+ * TODAY: the bank's home, in one read. One reading (exam mark today + ceiling + how
  * much of the paper is measured), one primary action, the paper as a ledger.
  *
  * The primary action is a decision, not a menu (Hick):

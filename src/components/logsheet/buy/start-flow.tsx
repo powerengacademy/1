@@ -285,7 +285,7 @@ export function StartFlow({
             </p>
             <ul className="mt-4 flex flex-col gap-2 text-[15px]">
               <li>{chosen?.questions != null ? `${n(chosen.questions)} questions, every answer explained` : 'Every answer explained'}</li>
-              <li>A predicted mark you can&apos;t fool</li>
+              <li>An exam mark you can&apos;t fool</li>
               <li>Daily sets, spaced review, timed mocks</li>
               <li>Switch papers any time, free</li>
             </ul>

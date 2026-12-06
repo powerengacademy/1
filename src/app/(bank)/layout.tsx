@@ -62,7 +62,7 @@ export default async function BankLayout({ children }: { children: React.ReactNo
           </Link>
           {paperCode && (
             <Link
-              href="/subscribe"
+              href="/bank/account#paper-h"
               title="Switch paper (free)"
               className="my-auto flex items-center gap-2 border border-ls-night-rule px-2 py-1.5 hover:border-ls-mark"
             >
@@ -77,7 +77,7 @@ export default async function BankLayout({ children }: { children: React.ReactNo
             <Link href="/courses" className="hidden text-[14px] font-medium text-ls-mark hover:underline lg:inline">
               Academy
             </Link>
-            <Link href="/account" className="text-[14px] text-ls-dim hover:text-ls-paper">
+            <Link href="/bank/account" className="text-[14px] text-ls-dim hover:text-ls-paper">
               Account
             </Link>
           </div>

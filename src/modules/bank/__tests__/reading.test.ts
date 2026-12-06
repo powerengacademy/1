@@ -42,33 +42,41 @@ describe('computeReading', () => {
     expect(r.point).toBeNull();
   });
 
-  it('predicts the weighted rate when every section is well measured', () => {
+  it('approaches the weighted rate once every section is well measured', () => {
     const r = computeReading(
       SECTIONS,
       [...answers('a', 80, 20), ...answers('b', 60, 40), ...answers('c', 40, 60)],
       { asOfMs: NOW },
     );
-    // 0.5*0.8 + 0.3*0.6 + 0.2*0.4 = 0.66, nudged slightly by pooling
-    expect(r.point).toBeGreaterThanOrEqual(64);
-    expect(r.point).toBeLessThanOrEqual(67);
+    // 0.5*0.8 + 0.3*0.6 + 0.2*0.4 = 0.66, less the small PROVEN_K discount
+    expect(r.point).toBeGreaterThanOrEqual(58);
+    expect(r.point).toBeLessThanOrEqual(66);
     expect(r.coverage).toBeCloseTo(1);
-    expect(r.high! - r.low!).toBeLessThan(12);
+    expect(r.high! - r.point!).toBeLessThan(10); // little left to prove
   });
 
-  it('keeps an untouched section uncertain instead of assuming 0', () => {
-    const r = computeReading(SECTIONS, [...answers('a', 16, 4), ...answers('b', 12, 3)], { asOfMs: NOW });
-    expect(r.coverage).toBeCloseTo(0.8);
-    const c = r.sections.find((s) => s.id === 'c')!;
+  it('one unit done well is a small mark on the whole paper, not a pass (founder case)', () => {
+    // 14 sections, one unit (7%) answered at 84%.
+    const fourteen = Array.from({ length: 14 }, (_, i) => ({ id: `s${i}`, title: `S${i}`, weight: 1 }));
+    const r = computeReading(fourteen, answers('s0', 34, 6), { asOfMs: NOW });
+    expect(r.rightRate).toBe(85);
+    expect(r.point).toBeLessThanOrEqual(7);
+    expect(r.high).toBeGreaterThan(70); // the ceiling if the rest goes the same way
+  });
+
+  it('an untouched section adds nothing to the mark but is still in the ceiling', () => {
+    const two = computeReading(SECTIONS, [...answers('a', 16, 4), ...answers('b', 12, 3)], { asOfMs: NOW });
+    expect(two.coverage).toBeCloseTo(0.8);
+    const c = two.sections.find((s) => s.id === 'c')!;
     expect(c.measured).toBe(false);
     expect(c.rate).toBeNull();
-    expect(r.point).toBeGreaterThan(65); // not dragged to 0 by section c
-    const wide = r.high! - r.low!;
-    const full = computeReading(
+    const all = computeReading(
       SECTIONS,
       [...answers('a', 16, 4), ...answers('b', 12, 3), ...answers('c', 8, 2)],
       { asOfMs: NOW },
     );
-    expect(full.high! - full.low!).toBeLessThan(wide);
+    expect(all.point!).toBeGreaterThan(two.point!); // proving section c raises the mark
+    expect(two.high!).toBeGreaterThan(two.point! + 15);
   });
 
   it('cannot be pumped by repeating the same right answers', () => {

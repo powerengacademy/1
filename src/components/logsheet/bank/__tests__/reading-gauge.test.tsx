@@ -40,6 +40,6 @@ describe('RangeScale', () => {
     expect(html).toContain('left: 2%');
     expect(html).toContain('left: 22%');
     expect(html).toContain('left: 65%');
-    expect(screen.getByText('likely range')).toBeTruthy();
+    expect(screen.getByText('if the rest goes the same')).toBeTruthy();
   });
 });

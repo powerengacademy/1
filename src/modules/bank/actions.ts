@@ -9,6 +9,8 @@ import { syncAccessWindowToExamDate } from '@/modules/payments/fulfillment';
 export interface BankActionState {
   ok: boolean;
   error?: string;
+  /** True after a successful save (for a quiet confirmation). */
+  saved?: boolean;
 }
 
 const ExamDate = z
@@ -37,5 +39,6 @@ export async function setBankExamDate(_prev: BankActionState, form: FormData): P
     // best-effort, as on the account page
   }
   revalidatePath('/bank');
-  return { ok: true };
+  revalidatePath('/bank/account');
+  return { ok: true, saved: true };
 }

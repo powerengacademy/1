@@ -340,7 +340,7 @@ export async function updatePassword(_prev: ActionState, form: FormData): Promis
   }
 
   revalidatePath('/', 'layout');
-  redirect('/academy');
+  redirect(safeNextPath(getString(form, 'next')) ?? '/academy');
 }
 
 /**

@@ -17,21 +17,27 @@ function Save() {
 }
 
 /** One field: when do you write? Drives the countdown and the daily pace. */
-export function ExamDateForm() {
+export function ExamDateForm({ defaultValue, label = 'When do you write?' }: { defaultValue?: string | null; label?: string } = {}) {
   const [state, action] = useFormState<BankActionState, FormData>(setBankExamDate, { ok: true });
   return (
     <form action={action} className="flex flex-wrap items-center gap-3">
       <label htmlFor="exam-date" className="text-[15px] font-medium">
-        When do you write?
+        {label}
       </label>
       <input
         id="exam-date"
         name="examDate"
         type="date"
         required
+        defaultValue={defaultValue ?? undefined}
         className="readout h-11 border border-ls-ink/60 bg-ls-paper px-3 text-[14px]"
       />
       <Save />
+      {state.ok && state.saved && (
+        <p role="status" className="w-full text-[14px] text-ls-graphite">
+          Saved.
+        </p>
+      )}
       {!state.ok && state.error && (
         <p role="alert" className="w-full text-[14px] text-ls-pen">
           {state.error}

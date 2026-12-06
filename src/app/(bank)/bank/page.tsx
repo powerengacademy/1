@@ -46,7 +46,7 @@ export default async function BankTodayPage({ searchParams }: { searchParams?: {
         <section aria-labelledby="reading-h" className="on-night flex flex-col bg-ls-night p-5 text-ls-paper sm:p-7">
           <div className="flex items-baseline justify-between gap-4">
             <h1 id="reading-h" className="plate text-ls-dim">
-              Predicted mark · Paper {t.paperCode}
+              Exam mark today · Paper {t.paperCode}
             </h1>
             {t.daysToExam != null && t.daysToExam >= 0 && (
               <span className="readout shrink-0 whitespace-nowrap text-[12px] text-ls-dim">exam in {t.daysToExam} days</span>
@@ -57,11 +57,11 @@ export default async function BankTodayPage({ searchParams }: { searchParams?: {
               <p className="mt-6 flex flex-wrap items-baseline gap-x-3 gap-y-1">
                 <span className="readout text-[64px] font-bold leading-none">{r.point}</span>
                 <span className="readout text-[14px] text-ls-dim">
-                  likely {r.low} to {r.high} · pass {t.passMark}
+                  of 100 · pass {t.passMark}
                 </span>
               </p>
               <p className="readout mt-2 text-[13px] text-ls-dim">
-                {coveragePct}% of the paper measured
+                {r.rightRate}% right so far · {coveragePct}% of the paper covered
                 {moved !== null && moved !== 0 && (
                   <span className={moved > 0 ? 'text-ls-mark' : 'text-[rgb(255_120_110)]'}>
                     {' '}
@@ -74,8 +74,9 @@ export default async function BankTodayPage({ searchParams }: { searchParams?: {
                 <RangeScale point={r.point} low={r.low} high={r.high} passMark={t.passMark} />
               </div>
               <p className="mt-5 text-[14px] leading-relaxed text-ls-dim">
-                Your chance on questions you haven&apos;t seen, weighted like the real paper. Repeats count for
-                less, and the range narrows as more of the paper is measured.
+                Only what you&apos;ve shown counts, weighted like the real paper: a section you haven&apos;t
+                practised adds nothing yet. Keep going like this and the rest of the paper could take you to{' '}
+                <span className="text-ls-paper">{r.high}</span>. Repeats count for less.
               </p>
               <div className="mt-auto pt-6">
                 <ReadingTrend trace={t.trace} passMark={t.passMark} />
@@ -85,8 +86,8 @@ export default async function BankTodayPage({ searchParams }: { searchParams?: {
             <>
               <p className="w-cond mt-6 text-[44px] font-extrabold uppercase leading-none">No reading yet</p>
               <p className="mt-3 text-[14px] leading-relaxed text-ls-dim">
-                Your first reading gives you a predicted mark for the real paper, with an honest range, in
-                about 30 minutes.
+                Your first reading starts your exam mark: 30 questions from across the paper, about 30
+                minutes.
               </p>
             </>
           )}
@@ -176,7 +177,7 @@ export default async function BankTodayPage({ searchParams }: { searchParams?: {
               </p>
               <p className="readout mt-1 text-[13px] text-ls-graphite">
                 {t.mock.sittings > 0 ? `best ${t.mock.best}% · ${t.mock.sittings} sat` : 'not sat yet'}
-                {!r.measured || r.coverage < 0.6 ? ' · most useful once more of the paper is measured' : ''}
+                {!r.measured || r.coverage < 0.6 ? ' · most useful once more of the paper is covered' : ''}
               </p>
             </div>
             <Link

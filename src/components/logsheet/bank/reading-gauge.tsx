@@ -4,9 +4,9 @@ import * as React from 'react';
 import { cn } from '@/lib/utils';
 
 /**
- * The predicted mark, drawn so it reads at a glance on any width:
- *  1. RANGE SCALE — a straight 0–100 track: the likely range (highlighter band),
- *     the predicted mark (pen tick), the pass line (blue, dashed). Laid out in
+ * The exam mark today, drawn so it reads at a glance on any width:
+ *  1. RANGE SCALE — a straight 0–100 track: the ceiling (highlighter band, mark → if the
+ *     rest goes the same), the mark (pen tick), the pass line (blue, dashed). Laid out in
  *     percentages, so it never distorts or clips on a phone.
  *  2. LAST 7 DAYS — one line, one value per day, pass line for reference, the
  *     newest point labelled, any day's value on hover/focus.
@@ -31,7 +31,7 @@ export function RangeScale({
       <div className="relative h-14" aria-hidden="true">
         {/* track */}
         <div className="absolute inset-x-0 top-6 h-2 bg-[rgb(var(--ls-night-rule))]" />
-        {/* likely range */}
+        {/* mark → ceiling */}
         {measured && (
           <div
             className="absolute top-[18px] h-4 bg-ls-mark/35"
@@ -49,7 +49,7 @@ export function RangeScale({
         >
           PASS {passMark}
         </span>
-        {/* predicted mark */}
+        {/* the mark */}
         {measured && (
           <div
             className="absolute top-3 h-8 w-[3px] -translate-x-1/2 bg-ls-pen ring-2 ring-[rgb(var(--ls-night))]"
@@ -74,10 +74,10 @@ export function RangeScale({
       {measured && (
         <p className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-[12px] text-ls-dim">
           <span className="flex items-center gap-2">
-            <span aria-hidden className="inline-block h-3 w-[3px] bg-ls-pen" /> predicted
+            <span aria-hidden className="inline-block h-3 w-[3px] bg-ls-pen" /> your mark
           </span>
           <span className="flex items-center gap-2">
-            <span aria-hidden className="inline-block h-3 w-5 bg-ls-mark/35" /> likely range
+            <span aria-hidden className="inline-block h-3 w-5 bg-ls-mark/35" /> if the rest goes the same
           </span>
           <span className="flex items-center gap-2">
             <span
@@ -224,7 +224,7 @@ export function ReadingTrend({
 }
 
 function trendLabel(trace: readonly { label: string; point: number | null }[]): string {
-  return `Predicted mark over the last 7 days: ${trace
+  return `Exam mark over the last 7 days: ${trace
     .map((d) => `${d.label} ${d.point ?? 'no reading'}`)
     .join(', ')}.`;
 }

@@ -62,11 +62,14 @@ export async function POST(req: NextRequest) {
   }
 
   const origin = req.nextUrl.origin;
+  // The bank's account page asks to come back to itself; anything else -> /account.
+  const body = (await req.json().catch(() => null)) as { returnTo?: unknown } | null;
+  const returnPath = body?.returnTo === 'bank' ? '/bank/account' : '/account';
 
   try {
     const { url } = await createBillingPortalSession({
       customerId: sub.stripe_customer_id,
-      returnUrl: `${origin}/account`,
+      returnUrl: `${origin}${returnPath}`,
     });
     return NextResponse.json({ url });
   } catch (err) {
