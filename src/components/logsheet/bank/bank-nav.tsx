@@ -47,6 +47,8 @@ export function BankTopNav({ items }: { items: BankNavItem[] }) {
 /** Mobile: a bottom bar in the thumb zone (Fitts). */
 export function BankBottomNav({ items }: { items: BankNavItem[] }) {
   const pathname = usePathname() ?? '';
+  // A set is focus mode: its own action bar owns the thumb zone.
+  if (pathname.startsWith('/bank/session')) return null;
   return (
     <nav
       aria-label="Question bank"

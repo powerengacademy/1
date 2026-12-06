@@ -5,6 +5,7 @@ import { env, isSupabaseConfigured } from '@/lib/env';
 import { clientIp } from '@/lib/security/rate-limit';
 import { geoFromHeaders, recordLoginSession } from '@/lib/security/account-integrity';
 import type { Database } from '@/lib/supabase/database.types';
+import { safeNextPath } from '@/lib/safe-next';
 
 /**
  * Supabase auth code exchange. Email confirmation + magic-link + OAuth links land
@@ -20,7 +21,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
   const { searchParams, origin } = new URL(request.url);
   const code = searchParams.get('code');
   const nextParam = searchParams.get('next');
-  const next = nextParam && nextParam.startsWith('/') ? nextParam : '/academy';
+  const next = safeNextPath(nextParam) ?? '/academy';
 
   if (code && isSupabaseConfigured) {
     const response = NextResponse.redirect(`${origin}${next}`);

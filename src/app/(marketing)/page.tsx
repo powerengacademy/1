@@ -78,7 +78,7 @@ export default async function HomePage() {
                 , every answer explained. Try one below, no sign-up.
               </p>
               <LsLink
-                href="/subscribe?plan=monthly"
+                href="/start?plan=monthly"
                 arrow
                 meta={`$${PRICES_CAD.PRACTICE_MONTHLY}/mo`}
                 className="self-start"

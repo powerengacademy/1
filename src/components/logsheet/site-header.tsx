@@ -35,7 +35,7 @@ export function SiteHeader() {
           <Link href="/login" className="hidden text-[15px] font-medium text-ls-ink underline-offset-4 hover:underline sm:inline">
             Log in
           </Link>
-          <LsLink href="/subscribe?plan=monthly" size="md" className="hidden sm:inline-flex" meta={`$${PRICES_CAD.PRACTICE_MONTHLY}/mo`}>
+          <LsLink href="/start?plan=monthly" size="md" className="hidden sm:inline-flex" meta={`$${PRICES_CAD.PRACTICE_MONTHLY}/mo`}>
             Get the bank
           </LsLink>
           <SiteMobileMenu />

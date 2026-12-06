@@ -8,7 +8,7 @@ import type { PricingPlan } from '../pricing';
  * tagline and feature list (with explicit "not included" rows) from
  * PRICING_PLANS, plus the CTA for that plan's group:
  *  - free     -> the free check (/onboarding)
- *  - bank     -> /subscribe?plan=monthly|season (the paper picker; checkout needs a paper)
+ *  - bank     -> /start?plan=monthly|season (the buy path: paper, account, checkout)
  *  - academy  -> /upgrade (the paper/class picker that applies the bank credit)
  *  - teams    -> email
  * The highlighted plan gets the hi-vis CTA and a hi-vis top edge (one per page).
@@ -19,7 +19,7 @@ function ctaFor(plan: PricingPlan): string {
     case 'free':
       return '/onboarding';
     case 'bank':
-      return `/subscribe?plan=${plan.interval === 'quarter' ? 'season' : 'monthly'}`;
+      return `/start?plan=${plan.interval === 'quarter' ? 'season' : 'monthly'}`;
     case 'academy':
       return '/upgrade';
     default:

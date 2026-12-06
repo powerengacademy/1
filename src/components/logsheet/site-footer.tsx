@@ -8,7 +8,7 @@ const COLUMNS = [
     links: [
       { href: '/#bank', label: "What's in it" },
       { href: '/pricing', label: 'Pricing' },
-      { href: '/subscribe?plan=monthly', label: 'Get the bank' },
+      { href: '/start?plan=monthly', label: 'Get the bank' },
       { href: '/onboarding', label: 'Free placement check' },
     ],
   },

@@ -98,7 +98,7 @@ export function HeroQuiz() {
                 you&apos;ve seen the rest, and a readiness reading you can&apos;t fake.
               </p>
               <div className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-4">
-                <LsLink href="/subscribe?plan=monthly" size="lg" arrow meta={`$${PRICES_CAD.PRACTICE_MONTHLY}/mo`}>
+                <LsLink href="/start?plan=monthly" size="lg" arrow meta={`$${PRICES_CAD.PRACTICE_MONTHLY}/mo`}>
                   Get the bank
                 </LsLink>
                 <button
@@ -189,7 +189,7 @@ export function HeroQuiz() {
                       )}
                       <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-3">
                         {finished ? (
-                          <LsLink href="/subscribe?plan=monthly" arrow meta={`$${PRICES_CAD.PRACTICE_MONTHLY}/mo`}>
+                          <LsLink href="/start?plan=monthly" arrow meta={`$${PRICES_CAD.PRACTICE_MONTHLY}/mo`}>
                             Get the bank
                           </LsLink>
                         ) : (

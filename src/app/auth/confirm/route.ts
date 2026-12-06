@@ -3,6 +3,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 import type { EmailOtpType } from '@supabase/supabase-js';
 import { env, isSupabaseConfigured } from '@/lib/env';
 import type { Database } from '@/lib/supabase/database.types';
+import { safeNextPath } from '@/lib/safe-next';
 
 /**
  * Token-hash email verification (Supabase SSR pattern). Email links — password recovery
@@ -18,7 +19,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
   const tokenHash = searchParams.get('token_hash');
   const type = searchParams.get('type') as EmailOtpType | null;
   const nextParam = searchParams.get('next');
-  const next = nextParam && nextParam.startsWith('/') ? nextParam : '/academy';
+  const next = safeNextPath(nextParam) ?? '/academy';
 
   if (tokenHash && type && isSupabaseConfigured) {
     const response = NextResponse.redirect(`${origin}${next}`);

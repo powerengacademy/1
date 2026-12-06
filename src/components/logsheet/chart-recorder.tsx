@@ -24,6 +24,10 @@ export interface ChartRecorderProps {
   /** Labels around the rim, one per slot (e.g. days). Optional. */
   slotLabels?: readonly string[];
   passMark?: number;
+  /** First slot the values start at (days before the first reading stay blank). */
+  startSlot?: number;
+  /** The reading's range, drawn as a shaded band around the disc. */
+  band?: readonly [number, number] | null;
   size?: number;
   tone?: 'paper' | 'night';
   /** Accessible description of what the trace shows. */
@@ -40,6 +44,8 @@ export function ChartRecorder({
   slots = 12,
   slotLabels,
   passMark = 65,
+  startSlot = 0,
+  band = null,
   size = 360,
   tone = 'paper',
   label,
@@ -76,7 +82,7 @@ export function ChartRecorder({
   });
 
   const rings = [20, 40, 60, 80, 100];
-  const points = values.slice(0, slots).map((v, i) => pt(i, v));
+  const points = values.slice(0, Math.max(0, slots - startSlot)).map((v, i) => pt(i + startSlot, v));
   const last = points[points.length - 1];
 
   // Pen pivot sits outside the disc at 1 o'clock, like a real recorder's arm.
@@ -107,6 +113,14 @@ export function ChartRecorder({
           {spokes.map((d, i) => (
             <path key={i} d={d} fill="none" stroke={faint} strokeWidth={0.75} />
           ))}
+          {band && band[1] > band[0] && (
+            <path
+              d={`M ${c} ${c - rFor(band[1])} a ${rFor(band[1])} ${rFor(band[1])} 0 1 0 0.01 0 Z M ${c} ${c - rFor(band[0])} a ${rFor(band[0])} ${rFor(band[0])} 0 1 1 -0.01 0 Z`}
+              fill="rgb(var(--ls-mark))"
+              fillOpacity={night ? 0.14 : 0.35}
+              fillRule="evenodd"
+            />
+          )}
           {/* Pass mark */}
           <circle
             cx={c}

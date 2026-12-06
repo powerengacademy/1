@@ -104,6 +104,8 @@ export async function checkPracticeAnswer(
   sessionExpired?: boolean;
   /** True when the learner was confident AND wrong (calibration signal). */
   certainWrong?: boolean;
+  /** True when this answer counted in full (never seen, or faded): Cold Read. */
+  coldRead?: boolean;
 }> {
   if (input.isSample || !isSupabaseConfigured) {
     const s = SAMPLE_QUESTIONS.find((q) => q.id === input.questionId);
@@ -141,6 +143,7 @@ export async function checkPracticeAnswer(
       explanation: r.explanation,
       masteryScore: r.masteryScore,
       certainWrong: r.certainWrong,
+      coldRead: r.coldRead,
     };
   } catch (e) {
     reportServerError(e, { boundary: 'practice/checkPracticeAnswer' });

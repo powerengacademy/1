@@ -1,15 +1,8 @@
-import ReviewPage, { metadata } from '@/app/(app)/review/page';
+import { redirect } from 'next/navigation';
 
-/**
- * Bank console → Review: the SM-2 due queue, framed by the bank shell.
- */
-export { metadata };
+/** Bank → Review: straight into the due queue (the session shows an empty state when nothing is due). */
 export const dynamic = 'force-dynamic';
 
 export default function BankReviewPage() {
-  return (
-    <div className="mx-auto max-w-[1320px] px-4 py-6 lg:px-8 lg:py-10">
-      <ReviewPage />
-    </div>
-  );
+  redirect('/bank/session?kind=review');
 }

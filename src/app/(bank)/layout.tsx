@@ -24,7 +24,6 @@ import { hasAnyAccess } from '@/modules/payments/access-resolver';
  */
 export default async function BankLayout({ children }: { children: React.ReactNode }) {
   let paperCode: string | null = null;
-  let due = 0;
 
   if (isSupabaseConfigured) {
     const user = await getUser();
@@ -32,28 +31,23 @@ export default async function BankLayout({ children }: { children: React.ReactNo
     if (await hasActiveHold(user.id)) return <SecurityHold />;
 
     const set = await loadEntitlementSet();
-    if (!hasAnyAccess(set)) redirect('/subscribe?plan=monthly');
+    if (!hasAnyAccess(set)) redirect('/start?plan=monthly');
 
-    const supabase = createClient();
-    const today = new Date().toISOString().slice(0, 10);
-    const [paper, dueRes] = await Promise.all([
-      set.practiceScope?.paperId
-        ? supabase.from('papers').select('code').eq('id', set.practiceScope.paperId).maybeSingle()
-        : Promise.resolve({ data: null }),
-      supabase
-        .from('srs_cards')
-        .select('question_id', { count: 'exact', head: true })
-        .eq('user_id', user.id)
-        .lte('due_date', today),
-    ]);
-    paperCode = (paper.data as { code: string } | null)?.code ?? null;
-    due = dueRes.count ?? 0;
+    if (set.practiceScope?.paperId) {
+      const { data } = await createClient()
+        .from('papers')
+        .select('code')
+        .eq('id', set.practiceScope.paperId)
+        .maybeSingle();
+      paperCode = (data as { code: string } | null)?.code ?? null;
+    }
   }
 
   const items: BankNavItem[] = [
     { href: '/bank', label: 'Today' },
     { href: '/bank/practice', label: 'Practice' },
-    { href: '/bank/review', label: 'Review', count: due || undefined },
+    // No count here: reviews are folded into daily sets, and Today owns the number.
+    { href: '/bank/review', label: 'Review' },
     { href: '/bank/mock', label: 'Mock' },
   ];
 

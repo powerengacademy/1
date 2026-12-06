@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { headers } from 'next/headers';
+import { safeNextPath } from '@/lib/safe-next';
 import type { ClassLevel } from '@/contracts';
 import { isSupabaseConfigured } from '@/lib/env';
 import { createClient, createAuthClient, getCachedUser } from '@/lib/supabase/server';
@@ -31,6 +32,7 @@ import { checkRateLimit, clientIp } from '@/lib/security/rate-limit';
 import { captureDeviceSession, clearActiveHolds } from '@/lib/security/account-integrity';
 import { syncAccessWindowToExamDate } from '@/modules/payments/fulfillment';
 import type { Database } from '@/lib/supabase/database.types';
+
 
 type ProfileUpdate = Database['public']['Tables']['profiles']['Update'];
 type MasteryInsert = Database['public']['Tables']['mastery']['Insert'];
@@ -95,7 +97,7 @@ export async function signInWithPassword(_prev: ActionState, form: FormData): Pr
 
   const next = getString(form, 'next');
   revalidatePath('/', 'layout');
-  redirect(next && next.startsWith('/') ? next : '/academy');
+  redirect(safeNextPath(next) ?? '/academy');
 }
 
 export async function signUpWithPassword(_prev: ActionState, form: FormData): Promise<ActionState> {
@@ -184,7 +186,7 @@ export async function signInWithOAuthProvider(form: FormData): Promise<void> {
   const provider = getString(form, 'provider');
   if (provider !== 'google' && provider !== 'apple') redirect('/login');
   const nextRaw = getString(form, 'next');
-  const next = nextRaw.startsWith('/') ? nextRaw : '/academy';
+  const next = safeNextPath(nextRaw) ?? '/academy';
 
   const supabase = createAuthClient();
   const { data, error } = await supabase.auth.signInWithOAuth({
@@ -257,7 +259,7 @@ export async function verifyPhoneOtp(_prev: ActionState, form: FormData): Promis
 
   const next = getString(form, 'next');
   revalidatePath('/', 'layout');
-  redirect(next && next.startsWith('/') ? next : '/academy');
+  redirect(safeNextPath(next) ?? '/academy');
 }
 
 /**

@@ -149,7 +149,7 @@ export function BankQuote({ tone = 'light', showAction = true, className, idPref
 
       {showAction && (
         <Link
-          href={`/subscribe?plan=${quote.recommended}`}
+          href={`/start?plan=${quote.recommended}`}
           className={cn(
             'inline-flex min-h-11 w-fit items-center rounded-sm text-[15px] font-semibold underline underline-offset-4 focus-visible:outline-none focus-visible:ring-[3px]',
             iron ? 'text-on-iron hover:text-white focus-visible:ring-accent-bright' : 'text-accent hover:text-accent-hover focus-visible:ring-accent',

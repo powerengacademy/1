@@ -296,7 +296,7 @@ export function PriceTicket() {
                 <li>Cancel any time from your account</li>
               </ul>
               <div className="mt-9">
-                <LsLink href="/subscribe?plan=monthly" size="xl" arrow>
+                <LsLink href="/start?plan=monthly" size="xl" arrow>
                   Get the bank
                 </LsLink>
               </div>
@@ -316,7 +316,7 @@ export function PriceTicket() {
                 Best if your exam is two or three months out. Same bank, one payment per season.
               </p>
               <div className="mt-6">
-                <LsLink href="/subscribe?plan=season" variant="outline" size="md" arrow>
+                <LsLink href="/start?plan=season" variant="outline" size="md" arrow>
                   Get exam season
                 </LsLink>
               </div>
@@ -434,8 +434,8 @@ export function Faq() {
 export function Closer({ stats }: { stats: BankStats | null }) {
   const nextNo = stats ? n(stats.total + 1) : null;
   const opts = [
-    { href: '/subscribe?plan=season', t: 'Yes, in the next three months', m: `$${PRICES_CAD.PRACTICE_QUARTERLY} / season` },
-    { href: '/subscribe?plan=monthly', t: 'Yes, sooner than that', m: `$${PRICES_CAD.PRACTICE_MONTHLY} / month` },
+    { href: '/start?plan=season', t: 'Yes, in the next three months', m: `$${PRICES_CAD.PRACTICE_QUARTERLY} / season` },
+    { href: '/start?plan=monthly', t: 'Yes, sooner than that', m: `$${PRICES_CAD.PRACTICE_MONTHLY} / month` },
     { href: '/onboarding', t: "Not sure yet. Show me where I stand", m: 'free check' },
   ];
   return (

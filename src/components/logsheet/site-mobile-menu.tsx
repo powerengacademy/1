@@ -56,7 +56,7 @@ export function SiteMobileMenu() {
           </nav>
           <div className="mt-auto border-t border-ls-ink p-5">
             <Link
-              href="/subscribe?plan=monthly"
+              href="/start?plan=monthly"
               onClick={() => setOpen(false)}
               className="flex h-14 w-full items-center justify-between bg-ls-ink px-5 text-[17px] font-semibold text-ls-paper"
             >

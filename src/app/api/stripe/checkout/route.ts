@@ -40,6 +40,8 @@ const bodySchema = z.object({
    *  a paid session without recorded consent. The version rides into the session metadata. */
   agreedToTerms: z.literal(true),
   termsVersion: z.string().max(20).optional(),
+  /** Where a cancelled checkout goes back to: the /start buy page keeps the choice. */
+  returnTo: z.literal('start').optional(),
 });
 
 /**
@@ -195,10 +197,15 @@ export async function POST(req: NextRequest) {
       // moment), never on account settings — /learn acknowledges the payment
       // via ?checkout=success and serves the next best action immediately.
       // Bank buyers land in the bank console; Academy buyers in the classroom.
+      // Bank buyers land on /start/done, which waits for the webhook to grant
+      // access before opening the bank (no bounce to the paywall mid-race).
       successUrl: isBankPriceKey(priceKey)
-        ? `${origin}/bank?checkout=success`
+        ? `${origin}/start/done`
         : `${origin}/learn?checkout=success`,
-      cancelUrl: `${origin}/pricing?checkout=cancelled`,
+      cancelUrl:
+        parsed.returnTo === 'start' && parsed.paperCode
+          ? `${origin}/start?paper=${parsed.paperCode}&plan=${priceKey === PRICE_KEYS.PRACTICE_QUARTERLY ? 'season' : 'monthly'}&checkout=cancelled`
+          : `${origin}/pricing?checkout=cancelled`,
       promoCode: validatedPromo?.code ?? null,
       acceptedTermsVersion: parsed.termsVersion ?? TERMS_VERSION,
       bankCreditCad,
