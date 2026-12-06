@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from 'next';
 import Script from 'next/script';
-import { Barlow_Semi_Condensed, IBM_Plex_Sans, IBM_Plex_Mono } from 'next/font/google';
+import localFont from 'next/font/local';
 import { CONTENT_FACTS, SITE, formatCount } from '@/contracts';
 import { env } from '@/lib/env';
 import { siteUrl } from '@/modules/marketing';
@@ -12,24 +12,33 @@ import './globals.css';
 // preview — the stylesheet is imported at those boundaries so marketing/auth/
 // onboarding visitors never download it.
 
+// Fonts are SELF-HOSTED (src/fonts, latin subset, SIL OFL) so a build never
+// depends on Google Fonts answering (a bad response failed two production deploys).
 // Display headlines: Barlow Semi Condensed (industrial signage lineage). Keeps the
 // --font-serif var name so no component rewires.
-const display = Barlow_Semi_Condensed({
-  subsets: ['latin'],
-  weight: ['600', '700'],
+const display = localFont({
+  src: [
+    { path: '../fonts/barlow-semi-condensed-600.woff2', weight: '600', style: 'normal' },
+    { path: '../fonts/barlow-semi-condensed-700.woff2', weight: '700', style: 'normal' },
+  ],
   variable: '--font-serif',
   display: 'swap',
 });
-// UI + body: IBM Plex Sans. Keeps the --font-inter var name so no component rewires.
-const inter = IBM_Plex_Sans({
-  subsets: ['latin'],
-  weight: ['400', '500', '600', '700'],
+// UI + body: IBM Plex Sans (variable). Keeps the --font-inter var name so no component rewires.
+const inter = localFont({
+  src: '../fonts/ibm-plex-sans-var.woff2',
+  weight: '100 700',
+  style: 'normal',
   variable: '--font-inter',
   display: 'swap',
 });
-const mono = IBM_Plex_Mono({
-  subsets: ['latin'],
-  weight: ['400', '500', '600', '700'],
+const mono = localFont({
+  src: [
+    { path: '../fonts/ibm-plex-mono-400.woff2', weight: '400', style: 'normal' },
+    { path: '../fonts/ibm-plex-mono-500.woff2', weight: '500', style: 'normal' },
+    { path: '../fonts/ibm-plex-mono-600.woff2', weight: '600', style: 'normal' },
+    { path: '../fonts/ibm-plex-mono-700.woff2', weight: '700', style: 'normal' },
+  ],
   variable: '--font-mono',
   display: 'swap',
 });
