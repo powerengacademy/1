@@ -1,14 +1,15 @@
 'use client';
 /**
- * The app frame. Phones: four tabs at the thumb (Today, Review, Exams, Grades), the account
+ * The app frame. Phones: four tabs at the thumb (Today, Review, Exams, Grades; Review shows
+ * how many misses are waiting), the account
  * behind the avatar. Desktop: a side rail with the exam countdown and save status.
  */
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useMemo, type ReactNode } from 'react';
 import { motion } from 'framer-motion';
 import { BarChart3, ClipboardCheck, Gauge, RotateCcw, UserRound } from 'lucide-react';
-import { daysUntil, fmtDate } from '../model';
+import { daysUntil, fmtDate, missedQuestionIds } from '../model';
 import { useCoach } from '../provider';
 import { Wordmark, spring } from '../ui';
 
@@ -64,13 +65,15 @@ export function Shell({ children }: { children: ReactNode }) {
   const { progress } = useCoach();
   const examAt = progress.state.examAt;
   const days = examAt ? daysUntil(examAt, Date.now()) : null;
+  const toRedo = useMemo(() => missedQuestionIds(progress).length, [progress]);
+  const badge = (href: string) => (href === '/coach/review' && toRedo ? <span className="badge" aria-label={`${toRedo} to redo`}>{toRedo > 99 ? '99+' : toRedo}</span> : null);
   return (
     <div className="shell">
       <nav className="rail" aria-label="Main">
         <Link href="/coach" className="brand" aria-label="Today"><Wordmark /></Link>
         {TABS.map(({ href, label, Icon }) => (
           <Link key={href} href={href} className="rail-link" aria-current={active(path, href) ? 'page' : undefined}>
-            <Icon size={20} strokeWidth={1.9} aria-hidden /> {label}
+            <Icon size={20} strokeWidth={1.9} aria-hidden /> {label}{badge(href)}
           </Link>
         ))}
         <Link href="/coach/account" className="rail-link" aria-current={active(path, '/coach/account') ? 'page' : undefined}>
@@ -94,7 +97,7 @@ export function Shell({ children }: { children: ReactNode }) {
           return (
             <Link key={href} href={href} className="tab" aria-current={on ? 'page' : undefined}>
               {on ? <motion.span layoutId="tab-pip" className="pip" transition={spring} /> : null}
-              <Icon size={23} strokeWidth={on ? 2.2 : 1.8} aria-hidden />
+              <span className="tab-ico"><Icon size={23} strokeWidth={on ? 2.2 : 1.8} aria-hidden />{badge(href)}</span>
               {label}
             </Link>
           );

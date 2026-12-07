@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { course } from '../content';
-import { CALIBRATION_MIN, CORE_SHARE, PASS_LINE_SHARE, bestGrade, fitCalibration, merge, newProgress, newToYou, questionById, recordAnswer, retention, streakDays, studyMinutes, todayPlan, type Exam, type Progress, type SessionLog } from '../model';
+import { CALIBRATION_MIN, CORE_SHARE, PASS_LINE_SHARE, bestGrade, fitCalibration, merge, newProgress, newToYou, questionById, recordAnswer, retention, streakDays, studyMinutes, todayPlan, misses, missTree, redoOrder, newExam, paperBlueprint, examMinutes, PAPER_QUESTIONS, type Exam, type Miss, type Progress, type SessionLog } from '../model';
 
 const DAY = 86_400_000;
 const T0 = Date.UTC(2026, 11, 1, 15);
@@ -141,5 +141,52 @@ describe('study time (founder: count only real time on questions and lessons)', 
     expect(streakDays(p, T0)).toBe(2);
     expect(streakDays({ ...p, sessions: [...p.sessions, log(T0, 300)] }, T0)).toBe(3);
     expect(streakDays({ ...p, sessions: [log(T0 - 3 * DAY, 300)] }, T0)).toBe(0);
+  });
+});
+
+describe('misses (Review: redo what you missed)', () => {
+  const base = (): Progress => ({ ...newProgress('u', T0), setupAt: T0 });
+
+  it('a wrong answer joins the list, a right one takes it off, from any context', () => {
+    let p = answer(base(), 0, T0, false);
+    p = recordAnswer(p, { questionId: qs[1]!.id, correct: false, ms: 9000, at: T0 + 1, context: 'mock' });
+    expect(misses(p).map((m) => m.questionId).sort()).toEqual([qs[0]!.id, qs[1]!.id].sort());
+    p = recordAnswer(p, { questionId: qs[1]!.id, correct: true, ms: 9000, at: T0 + 2, context: 'review' });
+    expect(misses(p).map((m) => m.questionId)).toEqual([qs[0]!.id]);
+  });
+
+  it('narrows to a chapter or a topic', () => {
+    let p = base();
+    for (let i = 0; i < 6; i++) p = answer(p, i, T0 + i, false);
+    const beat = qs[0]!.beatId;
+    expect(misses(p, { beatId: beat }).every((m) => m.beatId === beat)).toBe(true);
+    const tree = missTree(p);
+    expect(tree.reduce((n, c) => n + c.count, 0)).toBe(6);
+    expect(tree.every((c) => c.topics.reduce((n, t) => n + t.count, 0) === c.count)).toBe(true);
+    expect(misses(p, { chapterId: tree[0]!.chapterId })).toHaveLength(tree[0]!.count);
+  });
+
+  it('redoes the oldest first, never two from one topic in a row while another waits', () => {
+    const m = (id: string, beatId: string, lastSeen: number): Miss => ({ questionId: id, beatId, chapterId: 'c', lastSeen });
+    const order = redoOrder([m('a1', 'A', 1), m('a2', 'A', 2), m('a3', 'A', 3), m('b1', 'B', 4), m('c1', 'C', 5)]);
+    expect(order[0]).toBe('a1');
+    expect(order).toHaveLength(5);
+    const beat = (id: string) => id[0];
+    for (let i = 1; i < 4; i++) expect(beat(order[i]!)).not.toBe(beat(order[i - 1]!));
+  });
+});
+
+describe('mock exam = the real 100-question paper', () => {
+  it('draws each built chapter at its share of the 100, timed at the real pace', () => {
+    const p = { ...newProgress('u', T0), setupAt: T0 };
+    const e = newExam(p, 'u', T0);
+    const bp = paperBlueprint(e);
+    expect(bp.reduce((n, c) => n + c.share, 0)).toBe(PAPER_QUESTIONS);
+    for (const c of bp) expect(c.supplied).toBeLessThanOrEqual(c.share);
+    const built = bp.filter((c) => c.supplied > 0);
+    expect(built.length).toBeGreaterThan(0);
+    expect(e.questionIds.length).toBe(built.reduce((n, c) => n + c.supplied, 0));
+    expect(e.endsAt - e.startedAt).toBe(examMinutes(e.questionIds.length) * 60_000);
+    expect(examMinutes(100)).toBe(180);
   });
 });

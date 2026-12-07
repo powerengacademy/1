@@ -1,12 +1,11 @@
 'use client';
 /**
- * One chapter. Guided learning comes first (teach → recall → spaced recalls until locked in);
- * practice questions and the every-question run sit underneath as the secondary options.
- * Every topic in book order with its place on the review ladder; open any topic to read it,
- * learn it now, or practise it.
+ * One chapter: guided learning (teach → recall → spaced recalls until locked in), and every
+ * topic in book order with its place on the review ladder. Open a topic to read it and learn
+ * it, or go through it again. Misses are redone from Review; mocks live in Exams.
  */
 import Link from 'next/link';
-import { ArrowLeft, ArrowRight, ChevronRight, GraduationCap, ListChecks, Zap } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ChevronRight, GraduationCap } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import type { BeatStatus } from '@/coach/progress';
 import { beatText, course } from '../content';
@@ -100,15 +99,6 @@ export function Chapter({ id }: { id: string }) {
         {!view.hasContent ? <p className="t-small">This chapter’s lessons are in production. Read ahead below once they arrive.</p> : null}
       </section>
 
-      {view.hasContent ? (
-        <div className="practice-row">
-          {view.started ? (
-            <Link href={`/coach/session?review=chapter&id=${id}`} className="btn btn-quiet"><ListChecks size={18} aria-hidden /> Practice questions</Link>
-          ) : null}
-          <Link href={`/coach/run?chapter=${id}&from=chapter`} className="btn btn-quiet"><Zap size={18} aria-hidden /> Every question</Link>
-        </div>
-      ) : null}
-
       <h2 className="t-label" style={{ margin: '26px 0 10px' }}>{beats.length} topics in book order</h2>
       <div className="card rows" style={{ overflow: 'hidden' }}>
         {beats.map((b) => {
@@ -137,10 +127,7 @@ export function Chapter({ id }: { id: string }) {
             {openStatus === 'new' ? (
               <Link href={`/coach/session?learn=topic&id=${open}`} className="btn btn-primary btn-block">Learn this topic <ArrowRight size={19} /></Link>
             ) : (
-              <>
-                <Link href={`/coach/session?learn=topic&id=${open}`} className="btn btn-primary btn-block">Go through it again <ArrowRight size={19} /></Link>
-                <Link href={`/coach/session?review=topic&id=${open}`} className="btn btn-quiet btn-block">Practise its questions</Link>
-              </>
+              <Link href={`/coach/session?learn=topic&id=${open}`} className="btn btn-primary btn-block">Go through it again <ArrowRight size={19} /></Link>
             )}
             <p className="t-small" style={{ textAlign: 'center' }}>
               {openStatus === 'new' ? 'A short lesson, then a question on it. It joins your review schedule from there.' : 'Recall it first, read it again, then one more question.'}

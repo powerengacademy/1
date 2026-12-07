@@ -1,11 +1,9 @@
-import type { Metadata } from 'next';
-import { Run } from '@/modules/coach-app/screens/run';
+import { redirect } from 'next/navigation';
 
-export const metadata: Metadata = { title: 'Every question' };
-
-/** /coach/run = every question in the paper; ?chapter=<id> = one chapter; ?from=review|exams|chapter = where Exit goes. */
-export default function RunPage({ searchParams }: { searchParams: { chapter?: string; from?: string } }) {
-  const chapter = typeof searchParams.chapter === 'string' ? searchParams.chapter : null;
-  const from = searchParams.from === 'review' ? 'review' : searchParams.from === 'chapter' ? 'chapter' : 'exams';
-  return <Run key={chapter ?? 'all'} chapterId={chapter} from={from} />;
+/**
+ * The every-question run was retired (founder direction 2026-12-07): misses are redone from
+ * Review and the mock exam is the real 100-question paper. Old links land on Review.
+ */
+export default function RunPage() {
+  redirect('/coach/review');
 }

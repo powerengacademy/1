@@ -5,7 +5,7 @@ import { motion } from 'framer-motion';
 import { ArrowLeft, Check, ChevronDown, RotateCcw, X } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { beatText, course, questionText } from '../content';
-import { PASS, fmtDate, minutesLabel, newToYou } from '../model';
+import { PASS, fmtDate, minutesLabel, missedQuestionIds, newToYou } from '../model';
 import { useCoach } from '../provider';
 import { QuestionFigures } from '../prose';
 import { ease } from '../ui';
@@ -44,6 +44,9 @@ export function ExamResult({ id }: { id: string }) {
   const pass = score >= PASS;
   const right = exam.questionIds.filter((q) => exam.answers[q]?.label === questionText(q)?.correct).length;
   const missed = exam.questionIds.length - right;
+  // Misses from this exam that are still misses (answered right since → not offered again).
+  const stillMissed = new Set(missedQuestionIds(progress));
+  const toRedo = exam.questionIds.filter((q) => stillMissed.has(q)).length;
   const took = Math.min(exam.finishedAt!, exam.endsAt) - exam.startedAt;
   const fresh = newToYou(progress, exam);
   const prev = progress.exams.filter((e) => e.finishedAt && e.number < exam.number).sort((a, b) => b.number - a.number)[0];
@@ -71,8 +74,10 @@ export function ExamResult({ id }: { id: string }) {
           {prev ? <span className="chip chip-plain">Exam {prev.number}: {prev.score}%</span> : <span className="chip chip-plain">Your baseline</span>}
           <span className="chip chip-plain">{fresh === exam.questionIds.length ? 'All new to you' : `${fresh} of ${exam.questionIds.length} new to you`}</span>
         </div>
-        {missed ? (
-          <Link href={`/coach/session?review=exam&id=${exam.id}`} className="btn btn-primary btn-block"><RotateCcw size={18} /> Review the {missed} you missed</Link>
+        {toRedo ? (
+          <Link href={`/coach/session?review=exam&id=${exam.id}`} className="btn btn-primary btn-block"><RotateCcw size={18} /> Redo the {toRedo} {toRedo === missed ? 'you missed' : 'still missed'}</Link>
+        ) : missed ? (
+          <p className="t-small">All {missed} you missed here have since been answered right.</p>
         ) : null}
       </section>
 

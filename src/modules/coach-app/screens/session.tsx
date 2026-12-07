@@ -23,7 +23,7 @@ import type { AttemptContext, Card } from '@/coach/types';
 import { beatText, chapterTitle, course, questionText } from '../content';
 import {
   REREAD, beatDueAt, cardContext, chapterViews, dayKey, daysUntil, fmtDay, learnPlan, minutesLabel, questionById, recordAnswer,
-  reviewItems, todayPlan, tomorrowPlan, type ChapterView, type SessionLog,
+  misses, redoOrder, todayPlan, tomorrowPlan, type ChapterView, type SessionLog,
 } from '../model';
 import { useActiveTime } from '../active-time';
 import { useCoach } from '../provider';
@@ -33,7 +33,8 @@ import { Confirm, LadderMeter, Sheet, ease, rungName, spring } from '../ui';
 const RETRY = 'retry after a miss'; // the reason followUp() sets (src/coach/planner.ts)
 const CONTEXT: Record<Card['type'], AttemptContext> = { learn: 'check', check: 'check', recall: 'recall', trap: 'trap', lookup: 'recall', exam: 'exam-card' };
 
-export interface SessionScope { kind: 'daily' | 'review' | 'learn'; chapterId?: string; beatId?: string; missed?: boolean; examId?: string }
+/** daily: today's plan · learn: guided learning of a chapter or topic · review: redo misses (all, a chapter's, a topic's, or one exam's). */
+export interface SessionScope { kind: 'daily' | 'review' | 'learn'; chapterId?: string; beatId?: string; examId?: string }
 
 interface Verdict { correct: boolean; picked: string; chips: { tone: 'ok' | 'warn' | 'plain'; text: string }[]; step: number | null }
 
@@ -74,19 +75,20 @@ export function Session({ scope }: { scope: SessionScope }) {
   const [queue, setQueue] = useState<Card[]>(() => {
     if (scope.kind === 'daily') return todayPlan(progress, startedAt).cards;
     if (scope.kind === 'learn') return learnPlan(progress, { chapterId: scope.chapterId, beatId: scope.beatId }, startedAt);
-    let questionIds: string[] | undefined;
+    // Review = redo misses: all of them, one chapter's or one topic's, or one exam's.
+    const missedNow = misses(progress, { chapterId: scope.chapterId, beatId: scope.beatId });
+    let list = missedNow;
     if (scope.examId) {
       const e = progress.exams.find((x) => x.id === scope.examId);
-      questionIds = e ? e.questionIds.filter((id) => e.answers[id]?.label !== questionText(id)?.correct) : [];
-    } else if (scope.missed) {
-      const sealed = new Set(progress.state.sealed);
-      questionIds = Object.entries(progress.state.exposure).filter(([id, x]) => !x.lastCorrect && !sealed.has(id)).map(([id]) => id);
+      const inExam = new Set(e?.questionIds ?? []);
+      list = missedNow.filter((m) => inExam.has(m.questionId));
     }
-    return reviewItems(progress, { chapterId: scope.chapterId, beatId: scope.beatId, questionIds }, startedAt).map((it) => ({
-      type: it.why === 'missed' ? 'trap' : 'recall', beatId: it.beatId, questionId: it.questionId,
-      seconds: questionById(it.questionId)?.expectedSeconds ?? 45, reason: `review: ${it.why}`,
-    }));
+    return redoOrder(list).flatMap((id) => {
+      const q = questionById(id);
+      return q ? [{ type: 'trap' as const, beatId: q.beatId, questionId: id, seconds: q.expectedSeconds, reason: 'review: missed' }] : [];
+    });
   });
+  const [redo] = useState(() => queue.flatMap((c) => (c.questionId ? [c.questionId] : [])));
   const planned = useRef(queue.length);
   const [before] = useState<ChapterView[]>(() => chapterViews(progress, startedAt));
 
@@ -234,7 +236,7 @@ export function Session({ scope }: { scope: SessionScope }) {
   const leave = async () => {
     logSession();
     await flush();
-    router.push('/coach');
+    router.push(scope.kind === 'review' ? '/coach/review' : '/coach');
   };
 
   const progressPct = queue.length ? (Math.min(idx + (verdict || card?.type === 'learn' ? 0.5 : 0), queue.length) / queue.length) * 100 : 0;
@@ -258,15 +260,15 @@ export function Session({ scope }: { scope: SessionScope }) {
       <div className="focus">
         {bar}
         <div className="focus-body" style={{ display: 'grid', gap: 14, paddingTop: 40 }}>
-          <h1 className="t-hero">{scope.kind === 'learn' ? 'Nothing to learn here yet' : 'Nothing to practise here yet'}</h1>
-          <p className="t-body">{scope.kind === 'daily' ? 'Everything you’ve learned is holding. Topics come back as they near fading.' : scope.kind === 'learn' ? 'This chapter’s lessons are still in production.' : scope.missed || scope.examId ? 'No misses to clear. Nice.' : 'Learn this material first; then it can be practised here.'}</p>
-          <Link href="/coach" className="btn btn-primary" style={{ justifySelf: 'start' }}>Back to Today</Link>
+          <h1 className="t-hero">{scope.kind === 'learn' ? 'Nothing to learn here yet' : scope.kind === 'review' ? 'No misses to redo' : 'Nothing due right now'}</h1>
+          <p className="t-body">{scope.kind === 'daily' ? 'Everything you’ve learned is holding. Topics come back as they near fading.' : scope.kind === 'learn' ? 'This chapter’s lessons are still in production.' : 'Your last answer to every one of these was right.'}</p>
+          <Link href={scope.kind === 'review' ? '/coach/review' : '/coach'} className="btn btn-primary" style={{ justifySelf: 'start' }}>{scope.kind === 'review' ? 'Back to Review' : 'Back to Today'}</Link>
         </div>
       </div>
     );
   }
 
-  if (finished) return <SessionEnd before={before} tally={tally} active={active} kind={scope.kind} />;
+  if (finished) return <SessionEnd before={before} tally={tally} active={active} kind={scope.kind} redo={redo} />;
 
   const isLearn = card!.type === 'learn';
   const nextIsCheck = isLearn && queue[idx + 1]?.type === 'check' && queue[idx + 1]?.beatId === card!.beatId;
@@ -361,29 +363,37 @@ export function Session({ scope }: { scope: SessionScope }) {
   );
 }
 
-function SessionEnd({ before, tally, active, kind }: { before: ChapterView[]; tally: { answered: number; right: number; learned: number }; active: () => number; kind: SessionScope['kind'] }) {
+function SessionEnd({ before, tally, active, kind, redo }: { before: ChapterView[]; tally: { answered: number; right: number; learned: number }; active: () => number; kind: SessionScope['kind']; redo: string[] }) {
   const { progress } = useCoach();
   const [now] = useState(() => Date.now());
   const after = useMemo(() => chapterViews(progress, now), [progress, now]);
   const tomorrow = useMemo(() => tomorrowPlan(progress, now), [progress, now]);
   const changed = after.filter((a) => {
     const b = before.find((x) => x.id === a.id);
-    return b && (b.pct !== a.pct || b.beats.new !== a.beats.new || b.traps !== a.traps);
+    return b && (b.pct !== a.pct || b.beats.new !== a.beats.new);
   });
   const [seconds] = useState(() => Math.max(1, Math.round(active() / 1000)));
+  // A redo: how many of the misses it set out with are now answered right.
+  const stillMissed = useMemo(() => new Set(misses(progress).map((m) => m.questionId)), [progress]);
+  const cleared = redo.filter((id) => !stillMissed.has(id)).length;
+  const left = stillMissed.size;
   return (
     <div className="focus">
       <main className="focus-body" style={{ display: 'grid', gap: 18, paddingTop: 36 }}>
         <motion.div initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', stiffness: 380, damping: 22 }} style={{ width: 64, height: 64, borderRadius: 20, display: 'grid', placeItems: 'center', background: 'var(--ok-wash)', color: 'var(--ok)' }}>
           <Check size={34} strokeWidth={2.6} />
         </motion.div>
-        <h1 className="t-hero">{kind === 'review' ? 'Practice complete' : 'Session complete'}</h1>
+        <h1 className="t-hero">{kind === 'review' ? (cleared === redo.length ? 'All cleared' : 'Redo complete') : 'Session complete'}</h1>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 10 }}>
-          {[
+          {(kind === 'review' ? [
+            [`${cleared}/${redo.length}`, 'misses cleared'],
+            [String(left), left === 1 ? 'miss left to redo' : 'misses left to redo'],
+            [minutesLabel(seconds), 'studied'],
+          ] : [
             [minutesLabel(seconds), 'studied'],
             [`${tally.right}/${tally.answered}`, 'right first time'],
             [String(tally.learned), tally.learned === 1 ? 'new topic' : 'new topics'],
-          ].map(([v, l]) => (
+          ]).map(([v, l]) => (
             <div key={l} className="card" style={{ padding: 14, display: 'grid', gap: 6 }}>
               <span className="num" style={{ font: '600 24px/1 var(--data)' }}>{v}</span>
               <span className="t-small">{l}</span>
@@ -417,7 +427,7 @@ function SessionEnd({ before, tally, active, kind }: { before: ChapterView[]; ta
           </p>
         </section>
       </main>
-      <div className="focus-dock"><Link href="/coach" className="btn btn-primary btn-block">Done</Link></div>
+      <div className="focus-dock"><Link href={kind === 'review' ? '/coach/review' : '/coach'} className="btn btn-primary btn-block">Done</Link></div>
     </div>
   );
 }

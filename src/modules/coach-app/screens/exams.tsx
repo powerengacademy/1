@@ -1,11 +1,15 @@
 'use client';
-/** Exams: start or resume one, and every result so far. */
+/**
+ * Exams: the mock exam, which is the real paper (founder direction 2026-12-07): 100 questions
+ * across the chapters by the marks each carries, at the real pace, no answers until you
+ * submit. Until every chapter is built, a mock is the built chapters' share of those 100.
+ * Then every result so far.
+ */
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ChevronRight, Clock, Layers, ListChecks, Lock, Play, Shuffle } from 'lucide-react';
+import { ChevronDown, ChevronRight, Clock, ListChecks, Lock, Play, Shuffle } from 'lucide-react';
 import { useMemo, useState } from 'react';
-import { course } from '../content';
-import { EXAM_MINUTES, PASS, fmtDate, newExam } from '../model';
+import { PAPER_MINUTES, PAPER_QUESTIONS, PASS, examMinutes, fmtDate, newExam, paperBlueprint } from '../model';
 import { useCoach } from '../provider';
 import { Confirm } from '../ui';
 import { PageHead } from './shell';
@@ -18,8 +22,12 @@ export function Exams() {
   const [now] = useState(() => Date.now());
   // The next exam, built exactly as Start will build it, so the copy can be honest about it.
   const preview = useMemo(() => newExam(progress, userId, now), [progress, userId, now]);
+  const blueprint = useMemo(() => paperBlueprint(preview), [preview]);
+  const n = preview.questionIds.length;
+  const minutes = examMinutes(n);
+  const full = n >= PAPER_QUESTIONS;
+  const built = blueprint.filter((c) => c.supplied > 0);
   const fresh = preview.questionIds.filter((id) => !progress.state.exposure[id]).length;
-  const bankSize = course.questions.length;
   const active = progress.exams.find((e) => e.finishedAt === null);
   const done = progress.exams.filter((e) => e.finishedAt !== null).sort((a, b) => b.finishedAt! - a.finishedAt!);
 
@@ -34,10 +42,11 @@ export function Exams() {
 
   const answered = active ? Object.values(active.answers).filter((a) => a.label).length : 0;
   const left = active ? Math.max(0, Math.round((active.endsAt - Date.now()) / 60_000)) : 0;
+  const names = (list: typeof built) => list.map((c) => c.title).join(list.length === 2 ? ' and ' : ', ');
 
   return (
     <div className="page">
-      <PageHead title="Exams" label="Cold, timed, weighted" />
+      <PageHead title="Exams" label="The real paper, cold and timed" />
       <div className="stack-lg">
         {active ? (
           <section className="card card-pad" style={{ display: 'grid', gap: 14, boxShadow: 'inset 0 0 0 2px var(--act), var(--shadow-2)' }}>
@@ -47,20 +56,22 @@ export function Exams() {
             <Link href="/coach/exam" className="btn btn-primary btn-block"><Play size={18} /> Resume exam</Link>
           </section>
         ) : (
-          <section className="card card-pad" style={{ display: 'grid', gap: 16 }}>
-            <h2 className="t-title">Exam {progress.exams.length + 1}</h2>
+          <section className="card card-pad" style={{ display: 'grid', gap: 16 }} aria-labelledby="mock-h">
+            <div style={{ display: 'grid', gap: 4 }}>
+              <p className="t-label">Mock exam · Exam {progress.exams.length + 1}</p>
+              <h2 className="t-title" id="mock-h">The 3A2 paper</h2>
+            </div>
+
+            <div className="paper" role="img" aria-label={`The ${PAPER_QUESTIONS} questions by chapter: ${blueprint.map((c) => `${c.title} ${c.share}`).join(', ')}. Built so far: ${names(built)}.`}>
+              {blueprint.map((c) => <i key={c.chapterId} className={c.supplied ? 'on' : ''} style={{ flexGrow: c.share }} />)}
+            </div>
+
             <div className="rows" style={{ margin: '0 -16px' }}>
               {[
-                {
-                  Icon: ListChecks,
-                  t: fresh === preview.questionIds.length ? `${preview.questionIds.length} questions you haven’t seen` : `${preview.questionIds.length} questions, ${fresh} new to you`,
-                  d: fresh === preview.questionIds.length
-                    ? 'Questions held back from daily sessions come first, then ones you’ve never answered.'
-                    : `You’ve answered most of the ${bankSize} in this pilot, so the rest are the ones you saw longest ago.`,
-                },
-                { Icon: Shuffle, t: 'Weighted, drawn fresh each time', d: 'Topics are drawn in proportion to the marks they carry on the real paper. No question repeats from an earlier exam while unused ones remain.' },
-                { Icon: Clock, t: `${EXAM_MINUTES} minutes`, d: 'The real paper’s pace: 180 minutes for 100 questions.' },
-                { Icon: Lock, t: 'No answers until you submit', d: `Like the real thing. ${PASS}% is the pass mark.` },
+                { Icon: ListChecks, t: `${PAPER_QUESTIONS} questions, weighted like the real paper`, d: 'Every chapter gets its share of the marks, and topics within a chapter are drawn the same way.' },
+                { Icon: Clock, t: `${PAPER_MINUTES} minutes`, d: 'The real pace, a little under 2 minutes a question. The clock keeps running if you leave.' },
+                { Icon: Lock, t: 'No answers until you submit', d: `Like the real thing. ${PASS}% passes.` },
+                { Icon: Shuffle, t: 'Fresh every time', d: fresh === n ? 'Every question in it is one you haven’t seen.' : `No question repeats from an earlier mock while unused ones remain (${fresh} of ${n} new to you this time).` },
               ].map(({ Icon, t, d }) => (
                 <div key={t} className="row" style={{ alignItems: 'flex-start', minHeight: 0 }}>
                   <Icon size={20} color="var(--ink-3)" style={{ flex: 'none', marginTop: 2 }} aria-hidden />
@@ -68,19 +79,33 @@ export function Exams() {
                 </div>
               ))}
             </div>
-            <button className="btn btn-primary btn-block" onClick={() => setConfirm(true)} disabled={busy}>{busy ? <span className="spin" /> : null}Start exam</button>
-            <p className="t-small">This pilot draws from Chapter 6, Valves. Full 100-question papers open as the other chapters arrive.</p>
+
+            {!full ? (
+              <div className="well" style={{ padding: 14, display: 'grid', gap: 6 }}>
+                <p style={{ margin: 0, fontWeight: 700 }}>This mock: {n} questions, {minutes} minutes</p>
+                <p className="t-small">
+                  Only {names(built)} {built.length === 1 ? 'is' : 'are'} built so far, so the mock is {built.length === 1 ? 'its' : 'their'} share of the {PAPER_QUESTIONS} questions at the same pace.
+                  It grows to the full paper as chapters are released.
+                </p>
+              </div>
+            ) : null}
+
+            <button className="btn btn-primary btn-block" onClick={() => setConfirm(true)} disabled={busy || n === 0}>{busy ? <span className="spin" /> : null}Start mock exam</button>
+
+            <details className="g-more">
+              <summary>How the {PAPER_QUESTIONS} questions split <ChevronDown size={16} aria-hidden /></summary>
+              <ol className="split">
+                {blueprint.map((c, i) => (
+                  <li key={c.chapterId} className={c.supplied ? 'on' : ''}>
+                    <span className="num">{String(i + 1).padStart(2, '0')}</span>
+                    <span className="grow">{c.title}</span>
+                    <b className="num">{c.share}</b>
+                  </li>
+                ))}
+              </ol>
+            </details>
           </section>
         )}
-
-        <Link href="/coach/run?from=exams" className="card card-pad run-card" aria-describedby="run-d">
-          <span className="run-ico" aria-hidden><Layers size={22} /></span>
-          <span style={{ display: 'grid', gap: 3, flex: 1 }}>
-            <span className="t-head" style={{ fontSize: 19 }}>Every question</span>
-            <span className="t-small" id="run-d">Quick-fire through the whole bank, marked as you go. Misses open the lesson and come back until you’ve got them all.</span>
-          </span>
-          <ChevronRight className="chev" size={20} aria-hidden />
-        </Link>
 
         <section aria-labelledby="hist-h" style={{ display: 'grid', gap: 10 }}>
           <h2 className="t-label" id="hist-h">Results</h2>
@@ -91,8 +116,8 @@ export function Exams() {
                 return (
                   <Link key={e.id} href={`/coach/exams/${e.id}`} className="row">
                     <span className="num" style={{ font: '700 26px/1 var(--display)', width: 54 }}>{e.score}<span style={{ fontSize: 14, color: 'var(--ink-3)' }}>%</span></span>
-                    <span className="grow"><span className="title">Exam {e.number}</span><span className="sub">{fmtDate(e.finishedAt!)}</span></span>
-                    <span className={`chip ${pass ? 'chip-ok' : 'chip-bad'}`}>{pass ? 'Pass' : 'Below 65'}</span>
+                    <span className="grow"><span className="title">Exam {e.number}</span><span className="sub">{fmtDate(e.finishedAt!)} · {e.questionIds.length} questions</span></span>
+                    <span className={`chip ${pass ? 'chip-ok' : 'chip-bad'}`}>{pass ? 'Pass' : `Below ${PASS}`}</span>
                     <ChevronRight className="chev" size={20} aria-hidden />
                   </Link>
                 );
@@ -104,8 +129,8 @@ export function Exams() {
         </section>
       </div>
       <Confirm
-        open={confirm} onOpenChange={setConfirm} title={`Start a ${EXAM_MINUTES}-minute exam?`}
-        body={`The clock starts now and keeps running if you leave. You can close the app and resume; answers are saved as you go.`}
+        open={confirm} onOpenChange={setConfirm} title={`Start a ${minutes}-minute mock exam?`}
+        body={`${n} questions. The clock starts now and keeps running if you leave. You can close the app and resume; answers are saved as you go.`}
         confirm="Start the clock" onConfirm={() => void start()}
       />
     </div>

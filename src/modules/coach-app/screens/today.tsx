@@ -10,7 +10,7 @@ import { ArrowRight, CheckCircle2, ChevronDown, Coffee } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { course } from '../content';
 import {
-  chapterViews, dayKey, daysUntil, fmtDate, fmtLong, greeting, lastWeek, lockedIn, minutesLabel, planReason,
+  chapterViews, dayKey, daysUntil, missedQuestionIds, fmtDate, fmtLong, greeting, lastWeek, lockedIn, minutesLabel, planReason,
   streakDays, studyMinutes, studySeconds, todayPlan, tomorrowPlan,
 } from '../model';
 import { useCoach } from '../provider';
@@ -42,11 +42,11 @@ export function Today() {
     return {
       plan, chapters, nextId, tomorrow: tomorrowPlan(progress, now), locked: lockedIn(chapters),
       week: lastWeek(progress, now), minutes: studyMinutes(progress, now), streak: streakDays(progress, now),
-      begun: studySeconds(progress, dayKey(now)) > 0,
+      begun: studySeconds(progress, dayKey(now)) > 0, toRedo: missedQuestionIds(progress).length,
     };
   }, [progress, now]);
 
-  const { plan, chapters, nextId, tomorrow, locked, week, minutes, streak, begun } = v;
+  const { plan, chapters, nextId, tomorrow, locked, week, minutes, streak, begun, toRedo } = v;
   const examAt = progress.state.examAt!;
   const days = Math.max(0, daysUntil(examAt, now));
   const goal = progress.state.dailyMinutes;
@@ -59,8 +59,10 @@ export function Today() {
     <Link href="/coach/session" className={`btn ${met ? 'btn-quiet' : 'btn-primary'} btn-block`}>
       {met ? `Keep going · about ${sessionLen}` : <>{startLabel} <ArrowRight size={19} /></>}
     </Link>
+  ) : toRedo ? (
+    <Link href="/coach/session?review=missed" className="btn btn-quiet btn-block">Redo {toRedo} {toRedo === 1 ? 'miss' : 'misses'}</Link>
   ) : (
-    <Link href="/coach/review" className="btn btn-quiet btn-block">Practise questions</Link>
+    <Link href="/coach/exams" className="btn btn-quiet btn-block">Take a mock exam</Link>
   );
 
   const goalBar = (
@@ -106,9 +108,9 @@ export function Today() {
   const strip = (
     <div className="tp-week">
       <span className="t-small">{streak ? <><b className="num t-ink">{streak}</b>-day streak</> : 'No streak yet'}</span>
-      <div className="pips" role="img" aria-label={`Last 7 days: ${week.map((d) => `${new Date(d.at).toLocaleDateString('en-CA', { weekday: 'short' })} ${d.minutes} min`).join(', ')}`}>
+      <div className="wk-pips" role="img" aria-label={`Last 7 days: ${week.map((d) => `${new Date(d.at).toLocaleDateString('en-CA', { weekday: 'short' })} ${d.minutes} min`).join(', ')}`}>
         {week.map((d, i) => (
-          <span key={d.key} className={`pip ${d.minutes >= goal ? 'hit' : d.minutes > 0 ? 'some' : ''} ${i === week.length - 1 ? 'today' : ''}`}>
+          <span key={d.key} className={`wk-pip ${d.minutes >= goal ? 'hit' : d.minutes > 0 ? 'some' : ''} ${i === week.length - 1 ? 'today' : ''}`}>
             <i />
             {new Date(d.at).toLocaleDateString('en-CA', { weekday: 'narrow' })}
           </span>

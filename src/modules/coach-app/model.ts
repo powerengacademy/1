@@ -6,7 +6,7 @@
 import { DAY_MS, recallAt, retrievability } from '@/coach/fsrs';
 import { gapDays, type DayOf } from '@/coach/ladder';
 import { ENGINE_VERSION, applyAttempt, isCold, isDue, newLearner } from '@/coach/learner';
-import { buildMock } from '@/coach/mocks';
+import { apportion, buildMock } from '@/coach/mocks';
 import { EXAM_MODE_DAYS, feasibility, planSession, type Plan } from '@/coach/planner';
 import { beatStatus, pCorrect, grades as engineGrades, progressByChapter, type AnswerRecord, type BeatStatus, type MockRecord } from '@/coach/progress';
 import { reviewQueue, type ReviewItem } from '@/coach/review';
@@ -15,9 +15,15 @@ import type { Attempt, Card, Course, Id, LearnerState, Question } from '@/coach/
 import { PILOT_PLAN, course } from './content';
 
 export const PAPER_ID = '3A2';
-/** Pilot exams: 15 questions at the real paper's pace (180 min / 100 questions). */
-export const EXAM_LENGTH = 15;
-export const EXAM_MINUTES = Math.round((EXAM_LENGTH * 180) / 100);
+/**
+ * The real 3A2 paper: 100 questions in 180 minutes, drawn across the chapters by the marks
+ * each carries. A mock is exactly that paper (founder, 2026-12-07). Chapters not built yet
+ * can't supply questions, so until they are, a mock is the built chapters' share of the 100,
+ * at the same pace.
+ */
+export const PAPER_QUESTIONS = 100;
+export const PAPER_MINUTES = 180;
+export const examMinutes = (questions: number) => Math.max(1, Math.round((questions * PAPER_MINUTES) / PAPER_QUESTIONS));
 export const PASS = 65;
 const MAX_ATTEMPTS = 20000;
 const MAX_SESSIONS = 400;
@@ -292,7 +298,7 @@ export function cardContext(p: Progress, card: Card, now: number): CardContext {
     case 'check': return { eyebrow: 'Check', detail: 'on what you just read' };
     case 'trap': {
       const e = card.questionId ? p.state.exposure[card.questionId] : undefined;
-      return { eyebrow: 'Clear a miss', detail: e ? `you missed this ${ago(e.lastSeen)}` : null };
+      return { eyebrow: 'Redo a miss', detail: e ? `you missed this ${ago(e.lastSeen)}` : null };
     }
     case 'lookup': return { eyebrow: 'Code book', detail: 'find it the way you will in the exam' };
     case 'exam': return { eyebrow: 'Exam practice', detail: 'a question you have not seen in a while' };
@@ -305,11 +311,72 @@ export function tomorrowPlan(p: Progress, now: number): Plan {
   return planSession(course, p.state, startOfDay(now) + DAY_MS + 7 * 3600_000, PLAN);
 }
 
-/* --------------------------------------------------------------- review */
+/* --------------------------------------------------------------- misses */
+
+export interface Miss { questionId: Id; beatId: Id; chapterId: Id; lastSeen: number }
+export interface MissScope { chapterId?: Id; beatId?: Id }
+
+/**
+ * Every question whose last answer was wrong, from sessions and mock exams alike. Get it
+ * right (anywhere) and it leaves the list; miss it again and it stays.
+ */
+export function misses(p: Progress, scope: MissScope = {}): Miss[] {
+  const qs = new Map(course.questions.map((q) => [q.id, q]));
+  const beatCh = new Map(course.beats.map((b) => [b.id, b.chapterId]));
+  const out: Miss[] = [];
+  for (const [id, e] of Object.entries(p.state.exposure)) {
+    const q = qs.get(id);
+    if (!q || e.lastCorrect) continue;
+    const chapterId = beatCh.get(q.beatId) ?? '';
+    if (scope.chapterId && chapterId !== scope.chapterId) continue;
+    if (scope.beatId && q.beatId !== scope.beatId) continue;
+    out.push({ questionId: id, beatId: q.beatId, chapterId, lastSeen: e.lastSeen });
+  }
+  return out;
+}
 
 export function missedQuestionIds(p: Progress): Id[] {
-  const sealed = new Set(p.state.sealed);
-  return Object.entries(p.state.exposure).filter(([id, e]) => !e.lastCorrect && !sealed.has(id)).map(([id]) => id);
+  return misses(p).map((m) => m.questionId);
+}
+
+/**
+ * The order to redo misses in: the oldest miss first (it has had longest to fade), but never
+ * two from the same topic back to back while another topic is waiting, so each answer is
+ * recalled, not carried over from the question before.
+ */
+export function redoOrder(list: Miss[]): Id[] {
+  const byBeat = new Map<Id, Miss[]>();
+  for (const m of [...list].sort((a, b) => a.lastSeen - b.lastSeen)) {
+    const l = byBeat.get(m.beatId) ?? [];
+    l.push(m);
+    byBeat.set(m.beatId, l);
+  }
+  const out: Id[] = [];
+  let last: Id | null = null;
+  while (out.length < list.length) {
+    // The topic whose next miss is oldest, other than the one just asked (unless it's all that's left).
+    const ready = [...byBeat.entries()].filter(([, l]) => l.length).sort((a, b) => a[1][0]!.lastSeen - b[1][0]!.lastSeen);
+    const pick = ready.find(([id]) => id !== last) ?? ready[0]!;
+    out.push(pick[1].shift()!.questionId);
+    last = pick[0];
+  }
+  return out;
+}
+
+/** Misses grouped for the narrowing controls: chapters in book order, topics in book order. */
+export function missTree(p: Progress): { chapterId: Id; title: string; count: number; topics: { beatId: Id; count: number }[] }[] {
+  const list = misses(p);
+  return course.chapters
+    .map((c) => {
+      const inCh = list.filter((m) => m.chapterId === c.id);
+      const topics = course.beats
+        .filter((b) => b.chapterId === c.id)
+        .sort((a, b) => a.order - b.order)
+        .map((b) => ({ beatId: b.id, count: inCh.filter((m) => m.beatId === b.id).length }))
+        .filter((t) => t.count > 0);
+      return { chapterId: c.id, title: c.title, count: inCh.length, topics };
+    })
+    .filter((c) => c.count > 0);
 }
 
 export function fadingBeats(p: Progress, now: number): Id[] {
@@ -364,16 +431,31 @@ export function canStartExam(p: Progress): boolean {
   return !p.exams.some((e) => e.finishedAt === null);
 }
 
+/** A mock: the 100-question paper, every chapter at its share of the marks. */
 export function newExam(p: Progress, userId: string, now: number): Exam {
   const number = p.exams.length + 1;
   const used = p.exams.flatMap((e) => e.questionIds);
-  const chapterIds = [...new Set(course.beats.map((b) => b.chapterId))];
-  const mock = buildMock(course, p.state, { learnerKey: userId, number, length: EXAM_LENGTH, usedInMocks: used, chapterIds });
+  const mock = buildMock(course, p.state, { learnerKey: userId, number, length: PAPER_QUESTIONS, usedInMocks: used });
+  const chapterIds = Object.entries(mock.byChapter).filter(([, n]) => n > 0).map(([id]) => id);
   return {
     id: `e${number}-${now.toString(36)}`, number, chapterIds, questionIds: mock.questionIds,
-    startedAt: now, endsAt: now + EXAM_MINUTES * 60_000, answers: {}, flagged: [], finishedAt: null, score: null,
+    startedAt: now, endsAt: now + examMinutes(mock.questionIds.length) * 60_000, answers: {}, flagged: [], finishedAt: null, score: null,
   };
 }
+
+/** How the 100 questions fall across the chapters, and how many each built chapter supplies. */
+export function paperBlueprint(e: Exam): { chapterId: Id; title: string; share: number; supplied: number }[] {
+  const qBeat = new Map(course.questions.map((q) => [q.id, q.beatId]));
+  const beatCh = new Map(course.beats.map((b) => [b.id, b.chapterId]));
+  const supplied = new Map<Id, number>();
+  for (const id of e.questionIds) {
+    const ch = beatCh.get(qBeat.get(id) ?? '');
+    if (ch) supplied.set(ch, (supplied.get(ch) ?? 0) + 1);
+  }
+  const shares = apportion(Object.fromEntries(course.chapters.map((c) => [c.id, c.weight])), PAPER_QUESTIONS);
+  return course.chapters.map((c) => ({ chapterId: c.id, title: c.title, share: shares[c.id] ?? 0, supplied: supplied.get(c.id) ?? 0 }));
+}
+
 
 export function examScore(e: Exam, correctOf: (id: Id) => string | undefined): number {
   const right = e.questionIds.filter((id) => e.answers[id]?.label && e.answers[id]!.label === correctOf(id)).length;
