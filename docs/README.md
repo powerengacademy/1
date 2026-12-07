@@ -40,6 +40,8 @@
 
 ## Business, marketing & pricing
 - `BUSINESS_PLAN.md`: **current** business plan (bank first, Academy upsell)
+- `REDESIGN_PLAN.md`: **proposal (2026-12-06)** — clean-slate learner product: one engine (FSRS beats, projected exam mark, session planner), five screens
+- `COACH_ENGINE.md`: Phase 1 engine (src/coach) + simulated-learner report (2026-12-06)
 - `PRICING_AND_LAUNCH_STRATEGY.md`: June plan; headline superseded, still governs the Academy tier
 - `MARKETING_FUNNEL_BLUEPRINT.md`, `MARKETING_REBUILD_GUIDE.md`, `MARKETING_CHANGES_SUMMARY.md` (course-first era; to be rewritten)
 

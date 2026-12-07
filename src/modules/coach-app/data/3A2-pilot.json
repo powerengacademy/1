@@ -1,0 +1,2073 @@
+{
+ "status": "draft-unverified",
+ "course": {
+  "paperId": "3A2",
+  "chapters": [
+   {
+    "id": "ch1",
+    "title": "Legislation & codes",
+    "order": 1,
+    "weight": 0.07598039215686274
+   },
+   {
+    "id": "ch2",
+    "title": "ASME Sec I calcs",
+    "order": 2,
+    "weight": 0.049019607843137254
+   },
+   {
+    "id": "ch3",
+    "title": "Fuels & combustion",
+    "order": 3,
+    "weight": 0.09803921568627451
+   },
+   {
+    "id": "ch4",
+    "title": "Piping",
+    "order": 4,
+    "weight": 0.09068627450980392
+   },
+   {
+    "id": "ch5",
+    "title": "Traps & insulation",
+    "order": 5,
+    "weight": 0.061274509803921566
+   },
+   {
+    "id": "ch6",
+    "title": "Valves",
+    "order": 6,
+    "weight": 0.06372549019607843
+   },
+   {
+    "id": "ch7",
+    "title": "DC machines",
+    "order": 7,
+    "weight": 0.0661764705882353
+   },
+   {
+    "id": "ch8",
+    "title": "AC theory & machines",
+    "order": 8,
+    "weight": 0.08088235294117647
+   },
+   {
+    "id": "ch9",
+    "title": "AC systems",
+    "order": 9,
+    "weight": 0.03676470588235294
+   },
+   {
+    "id": "ch10",
+    "title": "Electrical calcs",
+    "order": 10,
+    "weight": 0.0784313725490196
+   },
+   {
+    "id": "ch11",
+    "title": "Control loops",
+    "order": 11,
+    "weight": 0.07107843137254902
+   },
+   {
+    "id": "ch12",
+    "title": "Instruments",
+    "order": 12,
+    "weight": 0.049019607843137254
+   },
+   {
+    "id": "ch13",
+    "title": "DCS & logic",
+    "order": 13,
+    "weight": 0.051470588235294115
+   },
+   {
+    "id": "ch14",
+    "title": "Safety management",
+    "order": 14,
+    "weight": 0.06862745098039216
+   },
+   {
+    "id": "ch15",
+    "title": "Fire protection",
+    "order": 15,
+    "weight": 0.058823529411764705
+   }
+  ],
+  "objectives": [
+   {
+    "id": "ch6-o1",
+    "chapterId": "ch6",
+    "title": "Valve selection and valve types",
+    "order": 1
+   }
+  ],
+  "beats": [
+   {
+    "id": "b0315-0317-01",
+    "chapterId": "ch6",
+    "objectiveId": "ch6-o1",
+    "order": 1,
+    "factIds": [
+     "0315-0317:I01",
+     "0315-0317:I02",
+     "0315-0317:I03"
+    ],
+    "weight": 0.0032402791625124622,
+    "learnSeconds": 44
+   },
+   {
+    "id": "b0315-0317-02",
+    "chapterId": "ch6",
+    "objectiveId": "ch6-o1",
+    "order": 2,
+    "factIds": [
+     "0315-0317:I04",
+     "0315-0317:I05"
+    ],
+    "weight": 0.002160186108341642,
+    "learnSeconds": 30
+   },
+   {
+    "id": "b0315-0317-03",
+    "chapterId": "ch6",
+    "objectiveId": "ch6-o1",
+    "order": 3,
+    "factIds": [
+     "0315-0317:I06",
+     "0315-0317:I07",
+     "0315-0317:I08"
+    ],
+    "weight": 0.0032402791625124622,
+    "learnSeconds": 30
+   },
+   {
+    "id": "b0315-0317-04",
+    "chapterId": "ch6",
+    "objectiveId": "ch6-o1",
+    "order": 4,
+    "factIds": [
+     "0315-0317:I09",
+     "0315-0317:I10",
+     "0315-0317:I11"
+    ],
+    "weight": 0.0032402791625124622,
+    "learnSeconds": 30
+   },
+   {
+    "id": "b0315-0317-05",
+    "chapterId": "ch6",
+    "objectiveId": "ch6-o1",
+    "order": 5,
+    "factIds": [
+     "0315-0317:I12",
+     "0315-0317:I13"
+    ],
+    "weight": 0.002160186108341642,
+    "learnSeconds": 30
+   },
+   {
+    "id": "b0315-0317-06",
+    "chapterId": "ch6",
+    "objectiveId": "ch6-o1",
+    "order": 6,
+    "factIds": [
+     "0315-0317:I14",
+     "0315-0317:I15",
+     "0315-0317:I16",
+     "0315-0317:I17"
+    ],
+    "weight": 0.004320372216683284,
+    "learnSeconds": 52
+   },
+   {
+    "id": "b0315-0317-07",
+    "chapterId": "ch6",
+    "objectiveId": "ch6-o1",
+    "order": 7,
+    "factIds": [
+     "0315-0317:I18",
+     "0315-0317:I19"
+    ],
+    "weight": 0.002160186108341642,
+    "learnSeconds": 52
+   },
+   {
+    "id": "b0315-0317-08",
+    "chapterId": "ch6",
+    "objectiveId": "ch6-o1",
+    "order": 8,
+    "factIds": [
+     "0315-0317:I20",
+     "0315-0317:I21",
+     "0315-0317:I22",
+     "0315-0317:I23"
+    ],
+    "weight": 0.004320372216683284,
+    "learnSeconds": 44
+   },
+   {
+    "id": "b0315-0317-09",
+    "chapterId": "ch6",
+    "objectiveId": "ch6-o1",
+    "order": 9,
+    "factIds": [
+     "0315-0317:I24",
+     "0315-0317:I25"
+    ],
+    "weight": 0.002160186108341642,
+    "learnSeconds": 30
+   },
+   {
+    "id": "b0315-0317-10",
+    "chapterId": "ch6",
+    "objectiveId": "ch6-o1",
+    "order": 10,
+    "factIds": [
+     "0315-0317:I26",
+     "0315-0317:I27",
+     "0315-0317:I28",
+     "0315-0317:I29"
+    ],
+    "weight": 0.004320372216683284,
+    "learnSeconds": 53
+   },
+   {
+    "id": "b0318-0320-01",
+    "chapterId": "ch6",
+    "objectiveId": "ch6-o1",
+    "order": 11,
+    "factIds": [
+     "0318-0320:I01",
+     "0318-0320:I02",
+     "0318-0320:I03",
+     "0318-0320:I07"
+    ],
+    "weight": 0.004320372216683284,
+    "learnSeconds": 70
+   },
+   {
+    "id": "b0318-0320-02",
+    "chapterId": "ch6",
+    "objectiveId": "ch6-o1",
+    "order": 12,
+    "factIds": [
+     "0318-0320:I04",
+     "0318-0320:I05",
+     "0318-0320:I06"
+    ],
+    "weight": 0.0032402791625124622,
+    "learnSeconds": 35
+   },
+   {
+    "id": "b0318-0320-03",
+    "chapterId": "ch6",
+    "objectiveId": "ch6-o1",
+    "order": 13,
+    "factIds": [
+     "0318-0320:I08",
+     "0318-0320:I09",
+     "0318-0320:I10",
+     "0318-0320:I14",
+     "0318-0320:I20"
+    ],
+    "weight": 0.005400465270854104,
+    "learnSeconds": 61
+   },
+   {
+    "id": "b0318-0320-04",
+    "chapterId": "ch6",
+    "objectiveId": "ch6-o1",
+    "order": 14,
+    "factIds": [
+     "0318-0320:I11",
+     "0318-0320:I12",
+     "0318-0320:I13",
+     "0318-0320:I15",
+     "0318-0320:I16"
+    ],
+    "weight": 0.005400465270854104,
+    "learnSeconds": 35
+   },
+   {
+    "id": "b0318-0320-05",
+    "chapterId": "ch6",
+    "objectiveId": "ch6-o1",
+    "order": 15,
+    "factIds": [
+     "0318-0320:I17",
+     "0318-0320:I18",
+     "0318-0320:I19"
+    ],
+    "weight": 0.0032402791625124622,
+    "learnSeconds": 30
+   },
+   {
+    "id": "b0318-0320-06",
+    "chapterId": "ch6",
+    "objectiveId": "ch6-o1",
+    "order": 16,
+    "factIds": [
+     "0318-0320:I21",
+     "0318-0320:I22",
+     "0318-0320:I23",
+     "0318-0320:I24",
+     "0318-0320:I30"
+    ],
+    "weight": 0.005400465270854104,
+    "learnSeconds": 55
+   },
+   {
+    "id": "b0318-0320-07",
+    "chapterId": "ch6",
+    "objectiveId": "ch6-o1",
+    "order": 17,
+    "factIds": [
+     "0318-0320:I25",
+     "0318-0320:I26",
+     "0318-0320:I27",
+     "0318-0320:I28",
+     "0318-0320:I29"
+    ],
+    "weight": 0.005400465270854104,
+    "learnSeconds": 44
+   }
+  ],
+  "questions": [
+   {
+    "id": "q0315-0317-Q01",
+    "beatId": "b0315-0317-01",
+    "factIds": [
+     "0315-0317:I02"
+    ],
+    "kind": "multi",
+    "expectedSeconds": 60
+   },
+   {
+    "id": "q0315-0317-Q02",
+    "beatId": "b0315-0317-01",
+    "factIds": [
+     "0315-0317:I01",
+     "0315-0317:I03"
+    ],
+    "kind": "scenario",
+    "expectedSeconds": 70
+   },
+   {
+    "id": "q0315-0317-Q03",
+    "beatId": "b0315-0317-02",
+    "factIds": [
+     "0315-0317:I04"
+    ],
+    "kind": "recall",
+    "expectedSeconds": 30
+   },
+   {
+    "id": "q0315-0317-Q04",
+    "beatId": "b0315-0317-02",
+    "factIds": [
+     "0315-0317:I05"
+    ],
+    "kind": "recall",
+    "expectedSeconds": 30
+   },
+   {
+    "id": "q0315-0317-Q05",
+    "beatId": "b0315-0317-03",
+    "factIds": [
+     "0315-0317:I06",
+     "0315-0317:I07"
+    ],
+    "kind": "scenario",
+    "expectedSeconds": 70
+   },
+   {
+    "id": "q0315-0317-Q06",
+    "beatId": "b0315-0317-03",
+    "factIds": [
+     "0315-0317:I08",
+     "0315-0317:I06"
+    ],
+    "kind": "except",
+    "expectedSeconds": 45
+   },
+   {
+    "id": "q0315-0317-Q07",
+    "beatId": "b0315-0317-04",
+    "factIds": [
+     "0315-0317:I09",
+     "0315-0317:I10"
+    ],
+    "kind": "multi",
+    "expectedSeconds": 60
+   },
+   {
+    "id": "q0315-0317-Q08",
+    "beatId": "b0315-0317-04",
+    "factIds": [
+     "0315-0317:I11"
+    ],
+    "kind": "scenario",
+    "expectedSeconds": 70
+   },
+   {
+    "id": "q0315-0317-Q09",
+    "beatId": "b0315-0317-05",
+    "factIds": [
+     "0315-0317:I12",
+     "0315-0317:I13"
+    ],
+    "kind": "recall",
+    "expectedSeconds": 30
+   },
+   {
+    "id": "q0315-0317-Q10",
+    "beatId": "b0315-0317-06",
+    "factIds": [
+     "0315-0317:I14",
+     "0315-0317:I15"
+    ],
+    "kind": "fill",
+    "expectedSeconds": 30
+   },
+   {
+    "id": "q0315-0317-Q11",
+    "beatId": "b0315-0317-06",
+    "factIds": [
+     "0315-0317:I16",
+     "0315-0317:I17"
+    ],
+    "kind": "recall",
+    "expectedSeconds": 30
+   },
+   {
+    "id": "q0315-0317-Q12",
+    "beatId": "b0315-0317-07",
+    "factIds": [
+     "0315-0317:I19"
+    ],
+    "kind": "recall",
+    "expectedSeconds": 30
+   },
+   {
+    "id": "q0315-0317-Q13",
+    "beatId": "b0315-0317-07",
+    "factIds": [
+     "0315-0317:I18"
+    ],
+    "kind": "except",
+    "expectedSeconds": 45
+   },
+   {
+    "id": "q0315-0317-Q14",
+    "beatId": "b0315-0317-08",
+    "factIds": [
+     "0315-0317:I20",
+     "0315-0317:I21"
+    ],
+    "kind": "recall",
+    "expectedSeconds": 30
+   },
+   {
+    "id": "q0315-0317-Q15",
+    "beatId": "b0315-0317-08",
+    "factIds": [
+     "0315-0317:I22"
+    ],
+    "kind": "lookup",
+    "expectedSeconds": 90,
+    "lookup": true
+   },
+   {
+    "id": "q0315-0317-Q16",
+    "beatId": "b0315-0317-08",
+    "factIds": [
+     "0315-0317:I23"
+    ],
+    "kind": "fill",
+    "expectedSeconds": 30
+   },
+   {
+    "id": "q0315-0317-Q17",
+    "beatId": "b0315-0317-09",
+    "factIds": [
+     "0315-0317:I24",
+     "0315-0317:I25"
+    ],
+    "kind": "recall",
+    "expectedSeconds": 30
+   },
+   {
+    "id": "q0315-0317-Q18",
+    "beatId": "b0315-0317-10",
+    "factIds": [
+     "0315-0317:I26",
+     "0315-0317:I27"
+    ],
+    "kind": "fill",
+    "expectedSeconds": 30
+   },
+   {
+    "id": "q0315-0317-Q19",
+    "beatId": "b0315-0317-10",
+    "factIds": [
+     "0315-0317:I28"
+    ],
+    "kind": "scenario",
+    "expectedSeconds": 70
+   },
+   {
+    "id": "q0315-0317-Q20",
+    "beatId": "b0315-0317-10",
+    "factIds": [
+     "0315-0317:I29"
+    ],
+    "kind": "recall",
+    "expectedSeconds": 30
+   },
+   {
+    "id": "q0318-0320-Q01",
+    "beatId": "b0318-0320-01",
+    "factIds": [
+     "0318-0320:I01",
+     "0318-0320:I02"
+    ],
+    "kind": "recall",
+    "expectedSeconds": 30
+   },
+   {
+    "id": "q0318-0320-Q02",
+    "beatId": "b0318-0320-01",
+    "factIds": [
+     "0318-0320:I03"
+    ],
+    "kind": "fill",
+    "expectedSeconds": 30
+   },
+   {
+    "id": "q0318-0320-Q03",
+    "beatId": "b0318-0320-01",
+    "factIds": [
+     "0318-0320:I07"
+    ],
+    "kind": "except",
+    "expectedSeconds": 45
+   },
+   {
+    "id": "q0318-0320-Q04",
+    "beatId": "b0318-0320-02",
+    "factIds": [
+     "0318-0320:I05",
+     "0318-0320:I06"
+    ],
+    "kind": "multi",
+    "expectedSeconds": 60
+   },
+   {
+    "id": "q0318-0320-Q05",
+    "beatId": "b0318-0320-02",
+    "factIds": [
+     "0318-0320:I04",
+     "0318-0320:I01"
+    ],
+    "kind": "scenario",
+    "expectedSeconds": 70
+   },
+   {
+    "id": "q0318-0320-Q06",
+    "beatId": "b0318-0320-03",
+    "factIds": [
+     "0318-0320:I08",
+     "0318-0320:I09"
+    ],
+    "kind": "recall",
+    "expectedSeconds": 30
+   },
+   {
+    "id": "q0318-0320-Q07",
+    "beatId": "b0318-0320-03",
+    "factIds": [
+     "0318-0320:I10"
+    ],
+    "kind": "fill",
+    "expectedSeconds": 30
+   },
+   {
+    "id": "q0318-0320-Q08",
+    "beatId": "b0318-0320-03",
+    "factIds": [
+     "0318-0320:I20"
+    ],
+    "kind": "except",
+    "expectedSeconds": 45
+   },
+   {
+    "id": "q0318-0320-Q09",
+    "beatId": "b0318-0320-03",
+    "factIds": [
+     "0318-0320:I14"
+    ],
+    "kind": "fill",
+    "expectedSeconds": 30
+   },
+   {
+    "id": "q0318-0320-Q10",
+    "beatId": "b0318-0320-04",
+    "factIds": [
+     "0318-0320:I11",
+     "0318-0320:I12"
+    ],
+    "kind": "recall",
+    "expectedSeconds": 30
+   },
+   {
+    "id": "q0318-0320-Q11",
+    "beatId": "b0318-0320-04",
+    "factIds": [
+     "0318-0320:I13"
+    ],
+    "kind": "except",
+    "expectedSeconds": 45
+   },
+   {
+    "id": "q0318-0320-Q12",
+    "beatId": "b0318-0320-04",
+    "factIds": [
+     "0318-0320:I15",
+     "0318-0320:I16"
+    ],
+    "kind": "recall",
+    "expectedSeconds": 30
+   },
+   {
+    "id": "q0318-0320-Q13",
+    "beatId": "b0318-0320-05",
+    "factIds": [
+     "0318-0320:I19"
+    ],
+    "kind": "fill",
+    "expectedSeconds": 30
+   },
+   {
+    "id": "q0318-0320-Q14",
+    "beatId": "b0318-0320-05",
+    "factIds": [
+     "0318-0320:I17"
+    ],
+    "kind": "recall",
+    "expectedSeconds": 30
+   },
+   {
+    "id": "q0318-0320-Q15",
+    "beatId": "b0318-0320-06",
+    "factIds": [
+     "0318-0320:I21",
+     "0318-0320:I24"
+    ],
+    "kind": "recall",
+    "expectedSeconds": 30
+   },
+   {
+    "id": "q0318-0320-Q16",
+    "beatId": "b0318-0320-06",
+    "factIds": [
+     "0318-0320:I22",
+     "0318-0320:I23"
+    ],
+    "kind": "fill",
+    "expectedSeconds": 30
+   },
+   {
+    "id": "q0318-0320-Q17",
+    "beatId": "b0318-0320-06",
+    "factIds": [
+     "0318-0320:I30"
+    ],
+    "kind": "recall",
+    "expectedSeconds": 30
+   },
+   {
+    "id": "q0318-0320-Q18",
+    "beatId": "b0318-0320-07",
+    "factIds": [
+     "0318-0320:I25"
+    ],
+    "kind": "fill",
+    "expectedSeconds": 30
+   },
+   {
+    "id": "q0318-0320-Q19",
+    "beatId": "b0318-0320-07",
+    "factIds": [
+     "0318-0320:I26",
+     "0318-0320:I27"
+    ],
+    "kind": "except",
+    "expectedSeconds": 45
+   },
+   {
+    "id": "q0318-0320-Q20",
+    "beatId": "b0318-0320-07",
+    "factIds": [
+     "0318-0320:I28",
+     "0318-0320:I29"
+    ],
+    "kind": "multi",
+    "expectedSeconds": 60
+   }
+  ]
+ },
+ "beats": {
+  "b0315-0317-01": {
+   "title": "Why valve selection matters",
+   "body": "**Mental model:** a valve is the weakest, most-moved part of a piping system. The pipe just sits there; the valve throttles, seals, wears and gets cycled.\n\n- The success of any fluid-handling system depends greatly on proper valve selection and application.\n- Three factors must be considered before **every** selection: **fluid properties, type of service, and operating conditions**.\n- Temperature and pressure change from one location to the next, and the fluid itself may change character. Ignore that, and the money saved on the purchase gets spent later on **repairs and replacement**.\n\n> **Plant-floor analogy:** the cheap valve that saved $800 on the PO costs a shutdown, a crane and a weekend of overtime when it fails.\n\n> **SOPEEC Exam Trap:** expect a multi-select that slips in a plausible but unlisted factor (brand, colour, country of origin). Only fluid properties, type of service and operating conditions are named.",
+   "figures": [],
+   "intro": "Every valve in your plant was once a line on a purchase order. Somebody had to decide whether it would be a gate, a globe, a ball or a check, and what size, rating and material it would be. Get that decision wrong and you inherit the problem: a valve that cavitates, chatters, leaks at the packing or eats its seat every turnaround.\n\nThis part of Chapter 6 walks through the five selection factors the textbook lists:\n- fluid properties\n- size\n- purpose\n- friction loss and pressure drop\n- pressure and temperature\n\nIt then opens the gate valve, the workhorse of refineries and gas plants. Think like the engineer who has to live with the valve for twenty years, not the buyer who wants the cheapest quote.",
+   "pages": "0315-0317"
+  },
+  "b0315-0317-02": {
+   "title": "Factor 1 – Fluid properties",
+   "body": "The fluid decides what the valve body, trim and seals must survive.\n- Examine the fluid for its **properties and characteristics**, including its **corrosive tendencies** and **solids content**.\n- Does the fluid change state in the process (gas to liquid, liquid to vapour)? Will the valve design itself affect the fluid's state as it passes through? The piping engineer considers **each component of the fluid separately**.\n\n```\nFLUID CHECKLIST\n  corrosive?  -> materials\n  solids?     -> valve style (plug/ball)\n  flashes / condenses in valve? -> design\n  each component checked separately\n```",
+   "figures": [],
+   "intro": null,
+   "pages": "0315-0317"
+  },
+  "b0315-0317-03": {
+   "title": "Factor 2 – Valve size vs. pipe size",
+   "body": "- Valves come in a full range of sizes to match the pipe or tubing: a **75 mm valve goes in a 75 mm line**.\n- **Never** use a valve smaller than the pipe. A 75 mm valve in a 100 mm line reduces flow and increases friction.\n- A valve larger than the pipe *could* be acceptable, but there is usually no viable reason to do it.\n\n> **SOPEEC Exam Trap:** \"A larger valve than the pipe is never acceptable\" is FALSE. The book says it could be acceptable, just usually pointless. Only *smaller* is \"never\".",
+   "figures": [],
+   "intro": null,
+   "pages": "0315-0317"
+  },
+  "b0315-0317-04": {
+   "title": "Sizing basis and the cost of poor sizing",
+   "body": "- Valve size is selected by the **flow capacity required** and the **permissible fluid-friction losses**.\n- The engineer also considers the type of fluid, **turbulence, specific gravity and viscosity**.\n- **Poor valve sizing** may cause **cavitation** or other physical damage that valves frequently suffer.\n\n> **Plant-floor analogy:** you hear gravel rattling in a control valve body. That is cavitation, and the root cause may be a valve that was sized wrong in the first place.",
+   "figures": [],
+   "intro": null,
+   "pages": "0315-0317"
+  },
+  "b0315-0317-05": {
+   "title": "Factor 3 – Valve purpose",
+   "body": "The job dictates the valve design:\n\n| Purpose | Valve the book recommends |\n|---|---|\n| Simple shut-off / isolation | Gate |\n| Manual or automatic flow control | Globe or needle |\n| Prevent flow reversal | Check |\n| Fluids containing solids | Plug or ball |\n\n> **SOPEEC Exam Trap:** a gate valve is an isolation valve, not a throttling valve. Throttling goes to globe or needle valves.",
+   "figures": [],
+   "intro": null,
+   "pages": "0315-0317"
+  },
+  "b0315-0317-06": {
+   "title": "Factor 4 – Friction loss and the flow path",
+   "body": "**Why it matters:** every kPa lost across a valve is pump horsepower burned for nothing.\n- Fluid friction loss and pressure drop account for a **major portion of the total energy loss** in many fluid-handling systems.\n- They are minimized by valves with **minimal flow restriction**; losses vary with the **smoothness of the flow path**.\n\n\n![Figure 1 – Standard and Low-Loss Globe Valves · p. 311](/diagrams/3A2/p0316-f1.png)\n\n> **Exam focus:** Recognize that the standard angle globe valve has sharp corners and abrupt section changes (more turbulence and loss), while the low-loss valve has contoured passages. Exam questions ask why smooth flow paths reduce friction loss.\n\n\nCompare the two valves in the figure:\n- **Standard angle globe valve:** sharp corners and abrupt changes in cross-section and direction create turbulence and increase friction losses.\n- **Low-loss globe valve:** carefully contoured passages gradually change cross-section and velocity. Turbulence is minimized and fluid-energy losses are lower.",
+   "figures": [
+    {
+     "caption": "Figure 1 · Standard and Low-Loss Globe Valves",
+     "src": "/diagrams/3A2/p0316-f1.png"
+    }
+   ],
+   "intro": null,
+   "pages": "0315-0317"
+  },
+  "b0315-0317-07": {
+   "title": "Pressure drop by valve type and size",
+   "body": "![Figure 2 – Head (Pressure) Loss of Common Valve Types · p. 311](/diagrams/3A2/p0316-f2.png)\n\n> **Exam focus:** Read the ranking: globe highest pressure drop, gate (wide open) lowest, butterfly very small. Pressure drop falls as valve size rises. Ranking and 'largest head loss' questions come straight from this chart.\n\n\nRead the chart this way:\n```\nMOST pressure drop            LEAST pressure drop\n  GLOBE  ...  (angle) ...  BUTTERFLY (very small)  >  GATE (wide open)\n```\n- The **globe** has the most restriction, so the greatest drop.\n- The **wide-open gate** has the least drop.\n- The **butterfly** drop is also very small.\n- For every type, **pressure drop decreases as valve size increases** (the size axis runs 5 to 50 cm).\n\n> **SOPEEC Exam Trap:** the angle valve appears on the chart, but the text names the gate, not the angle valve, as least restrictive. The book's ranking only holds with the gate **wide open**.",
+   "figures": [
+    {
+     "caption": "Figure 2 · Head (Pressure) Loss of Common Valve Types",
+     "src": "/diagrams/3A2/p0316-f2.png"
+    }
+   ],
+   "intro": null,
+   "pages": "0315-0317"
+  },
+  "b0315-0317-08": {
+   "title": "Factor 5 – Pressure and temperature ratings",
+   "body": "- Pressure and temperature can vary widely within one circuit, and that affects valve selection.\n- **ANSI** and other associations set **pressure-temperature standards**. Manufacturers rate their valves to them, and designers use them to choose the required P-T class.\n- A valve's P-T range is often **different from the piping's**. Worked example from the text:\n```\nLine conditions:     4000 kPa, 260 °C\nNaive choice:        4000 kPa class valves\nText's example:      carbon steel valves rated 2000 kPa\nResult:              significant cost saving\n                     (rating confirmed from P-T tables)\n```\n- Consult the ANSI standards or manufacturer's tables in **every** valve application. The text says they represent about **97%** of all valves used in a typical plant.\n\n> **SOPEEC Exam Trap:** do not assume the valve class must equal the line operating pressure. Ratings depend on material and temperature, so you read the table rather than copying the line pressure.",
+   "figures": [],
+   "intro": null,
+   "pages": "0315-0317"
+  },
+  "b0315-0317-09": {
+   "title": "Gate valves – where and why",
+   "body": "- The **majority** of valves in refineries, petrochemical and gas processing plants are **gate valves**.\n- They give **full flow, little turbulence and very little pressure drop**. They suit services needing **positive isolation** of equipment and come in a wide range of sizes.\n\n> **Plant-floor analogy:** when you lock out a pump, the valves you chain closed on suction and discharge are almost always gates.",
+   "figures": [],
+   "intro": null,
+   "pages": "0315-0317"
+  },
+  "b0315-0317-10": {
+   "title": "Gate valve construction",
+   "body": "![Figure 3 – Gate Valve · p. 312](/diagrams/3A2/p0317-f3.png)\n\n> **Exam focus:** Identify gate valve parts (gate, stem, bonnet, gland, packing, stuffing box, yoke, seat rings) and recognize that the gate moves at right angles to flow.\n\n\n- A **gate-like disc** is moved by a **screwed stem and handwheel**, **up and down at right angles to the flow**.\n- Closed, the disc seats against **two faces** to stop flow.\n- A **gland containing packing** stops leakage around the stem.\n- Figure parts, from top to bottom:\n```\nWheel - Yoke sleeve nut - Yoke - Yoke sleeve\nGland flange - Gland bolts - Gland - Packing - Stuffing box\nBonnet bushing - Bonnet - Stem\nGate (with gate seat rings) / Body seat rings - Body\n```\n\n> **Plant-floor analogy:** a wisp of steam at the stem means it is time to snug the gland bolts or repack the stuffing box.",
+   "figures": [
+    {
+     "caption": "Figure 3 · Gate Valve",
+     "src": "/diagrams/3A2/p0317-f3.png"
+    }
+   ],
+   "intro": null,
+   "pages": "0315-0317"
+  },
+  "b0318-0320-01": {
+   "title": "Globe valve: the flow path",
+   "body": "**Why:** Picture water forced to turn a corner, climb through a hole and turn again. That tortuous path is what makes a globe valve controllable, and also what makes it costly in pressure.\n\n- Fluid changes direction **twice** passing through a globe valve.\n- The disc and seat are **parallel to the main flow path**. A threaded stem moves the disc toward or away from the seat.\n- One design variation has the globe seat and spindle at an **angle to the flow**.\n\n```\n inlet --->|__   disc  __|---> outlet\n           |  \\  ||   /  |\n           |   \\_||__/   |   <- turn 1 up through seat\n           |     seat    |   <- turn 2 out to outlet\n```\n\n\n![Figure 4 – Globe Valve, Plug-Type Disc · p. 313](/diagrams/3A2/p0318-f4.png)\n\n> **Exam focus:** Recognize globe valve parts (disc, body seat ring, stuffing box, union bonnet ring) and the double change of flow direction. Exam questions ask which parts belong to which valve type.\n\n\nIn Figure 4, trace the threaded stem from the wheel down to the plug-type disc. Note the **stuffing box, packing, gland and packing nut** that seal the stem, plus the **union bonnet ring**, **body seat ring** and **inlet** side.\n\nThere is no yoke on this valve. The yoke belongs to the gate valve.",
+   "figures": [
+    {
+     "caption": "Figure 4 · Globe Valve, Plug-Type Disc",
+     "src": "/diagrams/3A2/p0318-f4.png"
+    }
+   ],
+   "intro": "Valves are the hands you put on the process. Pick the wrong one and you get a gauge that won't hold steady, a seat that wire-draws, or a line you can't isolate fast enough.\n\nThis section covers three workhorses:\n\n- **Globe valve** — the throttler.\n- **Ball valve** — the quarter-turn tight shut-off.\n- **Plug valve** — the compact quick-acting cock.\n\nSOPEEC loves to swap their characteristics between options, so learn what makes each one physically different.",
+   "pages": "0318-0320"
+  },
+  "b0318-0320-02": {
+   "title": "Globe valve: pressure drop and duty",
+   "body": "**Why:** Two direction changes cost energy. On the plant floor you see it as a lower downstream gauge reading than a gate valve of the same size would give.\n\n- Globe valves have the **largest pressure drop / head loss of all valve types**.\n- They are commonly used for **throttling** and for **controlling fluid flow**.\n- **Control valves are often of the globe design**.\n\n| Feature | Globe |\n|---|---|\n| Direction changes | 2 |\n| Head loss | Largest of all types |\n| Typical duty | Throttling, flow control, control valves |\n\n**SOPEEC Exam Trap:** a 'globe valves have the largest pressure drop' statement is TRUE. Don't second-guess it because 'largest' sounds absolute.",
+   "figures": [],
+   "intro": null,
+   "pages": "0318-0320"
+  },
+  "b0318-0320-03": {
+   "title": "Ball valve: construction and operation",
+   "body": "**Why:** A ball with a hole through it is either lined up with the pipe or turned crosswise. No threads, no rising stem, just 90 degrees.\n\n- A ball valve has a **spherical plug with a passage bored through it**.\n- The basic ball valve goes from fully open to fully closed in a **quarter turn**.\n- It is operated by a **lever (handle), which also serves as an open/shut indicator**, or by an automatic or powered actuator. Lever in line with the pipe means open.\n- The **ball and stem are often machined from one piece**.\n\n\n![Figure 5 – Ball Valve · p. 314](/diagrams/3A2/p0319-f5.png)\n\n> **Exam focus:** Identify the ball, seat ring, stem O-rings and the lever handle that doubles as an open/shut indicator.\n\n\nIn Figure 5, find the **ball, ball retainer, seat ring**, the stem with its **stem O-ring** and **top/bottom cartridge O-rings**, and the **lever handle, lever nut and lever protector**. Also labelled are the identification plate, stem retainer ring, retainer nut, friction washer, retaining washer and body.\n\nThere is no grease fitting on this valve.",
+   "figures": [
+    {
+     "caption": "Figure 5 · Ball Valve",
+     "src": "/diagrams/3A2/p0319-f5.png"
+    }
+   ],
+   "intro": null,
+   "pages": "0318-0320"
+  },
+  "b0318-0320-04": {
+   "title": "Ball valve: performance and large-valve design",
+   "body": "**Why:** A precision sphere against a seat ring seals like a ball bearing in a cup. That gives tight closure without lubrication.\n\n- The spherical plug gives **precise control of flow** and a **tight shut-off when closed**.\n- **No internal lubrication is required**, and the **torque to rotate the ball is negligible**.\n- **Large sizes / high-pressure ratings:** the ball has a **double stem supported by bearings**.\n- That double stem needs a **seal at one end of the stem and a packing box at the other**.\n\n**SOPEEC Exam Trap:** grease injection belongs to the *plug* valve (Figure 6), not the ball valve. A ball valve option that mentions routine greasing to turn it is false.",
+   "figures": [],
+   "intro": null,
+   "pages": "0318-0320"
+  },
+  "b0318-0320-05": {
+   "title": "Ball valve: where you'll find them",
+   "body": "**Why:** A straight-through bore has nothing for solids to pack against. A quarter turn closes it fast.\n\n- Ball valves are suitable for **slurries and fluids with high solid content**. That is why they are widely used in the **paper industry, chemical plants and sewage treatment plants**.\n- They are used for **quick-closing isolation**.\n- In instrumentation they are often the **instrument air block valves**.",
+   "figures": [],
+   "intro": null,
+   "pages": "0318-0320"
+  },
+  "b0318-0320-06": {
+   "title": "Plug valve: construction",
+   "body": "**Why:** It is the old gas cock: a tapered plug turning in a matching tapered housing.\n\n- A **cylindrical (or tapered) plug** fits snugly in the valve housing, **held in place by the valve cover**.\n- An **obround opening** in the plug passes fluid when it is **in line with the housing axis**.\n- A **quarter turn of the lever** (attached to the plug stem) fully opens or closes the valve.\n- A **stuffing box in the cover** contains packing, held by a **gland**, to stop leakage along the stem.\n\n\n![Figure 6 – Plug Valve · p. 315](/diagrams/3A2/p0320-f6.png)\n\n> **Exam focus:** Recognize the tapered plug, valve cover and grease injection fitting, which separate a plug valve from a ball valve on a parts-identification question.\n\n\nFigure 6 labels just four items: **valve housing, tapered plug, grease injection fitting, valve cover**. The grease injection fitting is your visual cue that this is a plug valve, not a ball valve.",
+   "figures": [
+    {
+     "caption": "Figure 6 · Plug Valve",
+     "src": "/diagrams/3A2/p0320-f6.png"
+    }
+   ],
+   "intro": null,
+   "pages": "0318-0320"
+  },
+  "b0318-0320-07": {
+   "title": "Plug valve: character and service",
+   "body": "- Plug valves are also called **cock or petcock valves**: simple, compact, quick acting.\n- They are **primarily open-close**, but **can be used for flow control or throttling**.\n- They are easy to operate, give **positive closure**, and **can be automatically controlled**.\n- Services: **clear-liquid systems, gas and air systems**, and where **space is a consideration**.\n- Quick-opening duty: **quick opening valves in gas supply lines, or low-pressure steam and process lines**.\n\n| | Ball | Plug |\n|---|---|---|\n| Closing element | Sphere with bore | Cylindrical/tapered plug, obround port |\n| Operation | 1/4 turn | 1/4 turn |\n| Lubrication | None internal | Grease injection fitting shown |\n| Signature service | Slurries, instrument air blocks | Gas supply, LP steam, tight spaces |\n\n**SOPEEC Exam Trap:** both are quarter-turn valves. Separate them by the features above, not by the rotation.",
+   "figures": [],
+   "intro": null,
+   "pages": "0318-0320"
+  }
+ },
+ "questions": {
+  "q0315-0317-Q01": {
+   "stem": "Which of the following must be considered before every valve selection?\n1) Fluid properties\n2) Type of service\n3) Operating conditions\n4) Country of manufacture",
+   "options": [
+    {
+     "label": "a",
+     "text": "1, 2, 3, 4"
+    },
+    {
+     "label": "b",
+     "text": "1, 2, 3"
+    },
+    {
+     "label": "c",
+     "text": "1, 3"
+    },
+    {
+     "label": "d",
+     "text": "2, 3, 4"
+    }
+   ],
+   "correct": "b",
+   "explanation": "The text states that fluid properties, type of service, and operating conditions are factors that must be considered before every valve selection. Country of manufacture is not listed.",
+   "why": {
+    "a": "Adds country of manufacture, which is not a listed factor. Candidates who tick everything plausible fall for this.",
+    "c": "Omits type of service, which the text explicitly lists.",
+    "d": "Drops fluid properties, the first factor named, and adds the unlisted one."
+   },
+   "reference": null,
+   "safetyCritical": false
+  },
+  "q0315-0317-Q02": {
+   "stem": "For a new process circuit, the lowest-priced valves were bought without reviewing how temperature and pressure vary along the line. According to the textbook, what is the likely consequence?",
+   "options": [
+    {
+     "label": "a",
+     "text": "The valves will always be oversized for the line"
+    },
+    {
+     "label": "b",
+     "text": "The fluid will change state in every valve"
+    },
+    {
+     "label": "c",
+     "text": "Initial savings may be spent later on repairs and replacement"
+    },
+    {
+     "label": "d",
+     "text": "The system will need fewer check valves"
+    }
+   ],
+   "correct": "c",
+   "explanation": "System success depends greatly on proper selection. If location-to-location P and T variations and changes in fluid character are not considered, money saved initially on valve purchases may be spent later on valve repairs and replacement.",
+   "why": {
+    "a": "Oversizing is not the consequence the text describes; it confuses sizing with the P-T selection factor.",
+    "b": "State change is a fluid-property question, not a result of cheap purchasing.",
+    "d": "Irrelevant; check valves are chosen by purpose (preventing reversal)."
+   },
+   "reference": null,
+   "safetyCritical": false
+  },
+  "q0315-0317-Q03": {
+   "stem": "When the fluid is examined for valve selection, which two characteristics does the textbook specifically name as part of that examination?",
+   "options": [
+    {
+     "label": "a",
+     "text": "Colour and odour"
+    },
+    {
+     "label": "b",
+     "text": "Ambient temperature and elevation"
+    },
+    {
+     "label": "c",
+     "text": "Flow direction and pipe schedule"
+    },
+    {
+     "label": "d",
+     "text": "Corrosive tendencies and solids content"
+    }
+   ],
+   "correct": "d",
+   "explanation": "The fluid is examined to determine its properties and characteristics, including its corrosive tendencies and its solids content.",
+   "why": {
+    "a": "Not selection properties named in the text.",
+    "b": "These are site conditions, not fluid properties.",
+    "c": "These are piping layout items, not fluid characteristics."
+   },
+   "reference": null,
+   "safetyCritical": false
+  },
+  "q0315-0317-Q04": {
+   "stem": "Why does the piping engineer ask whether the fluid changes state in the process when selecting a valve?",
+   "options": [
+    {
+     "label": "a",
+     "text": "The fluid may change phase, and the valve design itself may affect that state"
+    },
+    {
+     "label": "b",
+     "text": "State changes only affect pump selection, not valves"
+    },
+    {
+     "label": "c",
+     "text": "A state change means only gate valves may be used"
+    },
+    {
+     "label": "d",
+     "text": "State changes are handled by the pressure-temperature class alone"
+    }
+   ],
+   "correct": "a",
+   "explanation": "The text asks whether the fluid changes state (gas to liquid, liquid to vapour) and whether the valve design will affect the fluid state as it passes through. The engineer considers each fluid component separately.",
+   "why": {
+    "b": "The text raises state change specifically as a valve-selection question.",
+    "c": "No such rule exists; the valve type follows from its purpose.",
+    "d": "P-T rating is a separate factor; it does not address the valve's effect on fluid state."
+   },
+   "reference": null,
+   "safetyCritical": false
+  },
+  "q0315-0317-Q05": {
+   "stem": "A 100 mm line needs an isolation valve, but stores only has a 75 mm valve on the shelf. What does the textbook rule of thumb say?",
+   "options": [
+    {
+     "label": "a",
+     "text": "Install it; a smaller valve improves throttling"
+    },
+    {
+     "label": "b",
+     "text": "Do not install it; it reduces flow and increases friction"
+    },
+    {
+     "label": "c",
+     "text": "Install it if it is a gate valve, since the drop is small"
+    },
+    {
+     "label": "d",
+     "text": "Install it if the line pressure is below 2000 kPa"
+    }
+   ],
+   "correct": "b",
+   "explanation": "Valves are matched to the pipe size (75 mm valve in 75 mm pipe). A valve smaller than the pipe should never be used: a 75 mm valve in a 100 mm line reduces fluid flow and increases friction.",
+   "why": {
+    "a": "Confuses deliberate control-valve design with the general sizing rule.",
+    "c": "The rule applies to all valves; a gate's low drop does not excuse undersizing.",
+    "d": "Mixes in the P-T rating example; pressure is not the sizing criterion here."
+   },
+   "reference": null,
+   "safetyCritical": false
+  },
+  "q0315-0317-Q06": {
+   "stem": "Which statement about valve size is FALSE?",
+   "options": [
+    {
+     "label": "a",
+     "text": "Valves are made in a full range of sizes to match piping"
+    },
+    {
+     "label": "b",
+     "text": "A 75 mm valve is selected for a 75 mm piping section"
+    },
+    {
+     "label": "c",
+     "text": "A valve larger than the pipe is never acceptable"
+    },
+    {
+     "label": "d",
+     "text": "A valve smaller than the pipe should never be used"
+    }
+   ],
+   "correct": "c",
+   "explanation": "The text says a valve larger than the pipe could be acceptable, though there is usually no viable reason to use one. Only a smaller valve is 'never'.",
+   "why": {
+    "a": "True statement taken directly from the text.",
+    "b": "True; this is the text's own example.",
+    "d": "True; this is the rule of thumb. Candidates who mix up larger and smaller pick it."
+   },
+   "reference": null,
+   "safetyCritical": false
+  },
+  "q0315-0317-Q07": {
+   "stem": "Valve sizes are selected in accordance with which of the following?\n1) Flow capacity required\n2) Permissible fluid-friction losses\n3) Specific gravity and viscosity of the fluid\n4) Length of the handwheel spokes",
+   "options": [
+    {
+     "label": "a",
+     "text": "1, 2, 3"
+    },
+    {
+     "label": "b",
+     "text": "1, 2"
+    },
+    {
+     "label": "c",
+     "text": "2, 3, 4"
+    },
+    {
+     "label": "d",
+     "text": "1, 2, 3, 4"
+    }
+   ],
+   "correct": "a",
+   "explanation": "Sizes follow the flow capacity required and the permissible fluid-friction losses. The type of fluid, turbulence, specific gravity and viscosity must also be considered. Handwheel size is not a sizing factor.",
+   "why": {
+    "b": "Ignores the fluid properties the text adds (specific gravity, viscosity).",
+    "c": "Omits flow capacity, the primary criterion, and includes the handwheel.",
+    "d": "Includes the irrelevant handwheel item."
+   },
+   "reference": null,
+   "safetyCritical": false
+  },
+  "q0315-0317-Q08": {
+   "stem": "A valve repeatedly shows cavitation damage soon after each repair. Based on the textbook, which underlying cause should be investigated?",
+   "options": [
+    {
+     "label": "a",
+     "text": "Excessive packing gland tightness"
+    },
+    {
+     "label": "b",
+     "text": "Valve body colour coding"
+    },
+    {
+     "label": "c",
+     "text": "The valve being one size larger than the pipe"
+    },
+    {
+     "label": "d",
+     "text": "Poor valve sizing for the service"
+    }
+   ],
+   "correct": "d",
+   "explanation": "The text states that cavitation or other physical damage that valves frequently suffer may be caused by poor valve sizing.",
+   "why": {
+    "a": "Gland tightness affects stem leakage and operation, not cavitation.",
+    "b": "Irrelevant to flow damage.",
+    "c": "The text says a larger valve could be acceptable; it is not named as the cause."
+   },
+   "reference": null,
+   "safetyCritical": true
+  },
+  "q0315-0317-Q09": {
+   "stem": "The valve design is dictated by its purpose. Which pairing of purpose and valve matches the textbook?",
+   "options": [
+    {
+     "label": "a",
+     "text": "Prevent flow reversal – needle valve"
+    },
+    {
+     "label": "b",
+     "text": "Fluid containing solids – plug or ball valve"
+    },
+    {
+     "label": "c",
+     "text": "Manual flow control – gate valve"
+    },
+    {
+     "label": "d",
+     "text": "Simple isolation – check valve"
+    }
+   ],
+   "correct": "b",
+   "explanation": "The text pairs simple isolation with a gate valve, flow control with globe or needle valves, preventing reversal with a check valve, and fluids with solids with plug or ball valves.",
+   "why": {
+    "a": "A needle valve is for flow control; reversal needs a check valve.",
+    "c": "A gate valve is for isolation, not throttling or control.",
+    "d": "A check valve prevents reversal; isolation calls for a gate valve."
+   },
+   "reference": null,
+   "safetyCritical": false
+  },
+  "q0315-0317-Q10": {
+   "stem": "Friction loss and pressure drop are minimized by valves that offer ______ flow restriction, and fluid-friction losses generally vary with the ______ of the flow path.",
+   "options": [
+    {
+     "label": "a",
+     "text": "maximum, length"
+    },
+    {
+     "label": "b",
+     "text": "variable, diameter"
+    },
+    {
+     "label": "c",
+     "text": "minimal, smoothness"
+    },
+    {
+     "label": "d",
+     "text": "moderate, temperature"
+    }
+   ],
+   "correct": "c",
+   "explanation": "Friction loss and pressure drop, a major portion of total energy loss in many systems, are minimized by minimal-restriction valves. Losses vary with the smoothness of the flow path.",
+   "why": {
+    "a": "Maximum restriction would increase losses.",
+    "b": "Not the text's wording; diameter is not named as the variable here.",
+    "d": "Temperature belongs to the P-T factor, not flow-path smoothness."
+   },
+   "reference": null,
+   "safetyCritical": false
+  },
+  "q0315-0317-Q11": {
+   "stem": "Comparing the standard angle globe valve with the low-loss globe valve in Figure 1, why does the low-loss design waste less fluid energy?",
+   "options": [
+    {
+     "label": "a",
+     "text": "Contoured passages change section gradually, cutting turbulence"
+    },
+    {
+     "label": "b",
+     "text": "It has a larger handwheel, allowing faster opening"
+    },
+    {
+     "label": "c",
+     "text": "Its seat is parallel to flow, so the fluid never changes direction"
+    },
+    {
+     "label": "d",
+     "text": "Sharp internal corners break up the flow and steady it"
+    }
+   ],
+   "correct": "a",
+   "explanation": "In the standard valve, sharp corners and abrupt changes in cross-section and direction create turbulence and higher friction losses. The low-loss valve's contoured passages gradually alter cross-section and velocity, minimizing turbulence and lowering fluid-energy loss.",
+   "why": {
+    "b": "Handwheel size has nothing to do with flow losses.",
+    "c": "Globe valves still change flow direction; this misreads the figure.",
+    "d": "The reverse is true: sharp corners increase turbulence and loss."
+   },
+   "reference": null,
+   "safetyCritical": false
+  },
+  "q0315-0317-Q12": {
+   "stem": "According to Figure 2, how does the pressure drop through a given valve type change as the valve size increases from 5 cm toward 50 cm?",
+   "options": [
+    {
+     "label": "a",
+     "text": "It increases in proportion to size"
+    },
+    {
+     "label": "b",
+     "text": "It stays constant for all sizes"
+    },
+    {
+     "label": "c",
+     "text": "It increases only for gate valves"
+    },
+    {
+     "label": "d",
+     "text": "It decreases as size increases"
+    }
+   ],
+   "correct": "d",
+   "explanation": "The text notes that pressure drop decreases as the valve size increases, as plotted in Figure 2.",
+   "why": {
+    "a": "Reverses the trend shown.",
+    "b": "The chart shows a size dependence.",
+    "c": "No type-specific reversal is stated; the trend applies across the types."
+   },
+   "reference": null,
+   "safetyCritical": false
+  },
+  "q0315-0317-Q13": {
+   "stem": "Regarding pressure drop through common valve types (Figure 2), all of the following are correct EXCEPT:",
+   "options": [
+    {
+     "label": "a",
+     "text": "The globe valve has the greatest pressure drop"
+    },
+    {
+     "label": "b",
+     "text": "The wide-open gate valve has the least pressure drop"
+    },
+    {
+     "label": "c",
+     "text": "The butterfly valve has a very small pressure drop"
+    },
+    {
+     "label": "d",
+     "text": "The angle valve has the least pressure drop of all"
+    }
+   ],
+   "correct": "d",
+   "explanation": "The text states the globe valve has the most restriction and the greatest drop, the wide-open gate valve has the least, and the butterfly drop is very small. The angle valve is not named as least restrictive.",
+   "why": {
+    "a": "True: the globe valve has the most restriction.",
+    "b": "True: the text specifies 'wide-open' gate.",
+    "c": "True statement from the text."
+   },
+   "reference": null,
+   "safetyCritical": false
+  },
+  "q0315-0317-Q14": {
+   "stem": "Which statement about valve pressure-temperature ratings is correct according to the textbook?",
+   "options": [
+    {
+     "label": "a",
+     "text": "Each plant sets its own P-T classes for its valves"
+    },
+    {
+     "label": "b",
+     "text": "ANSI and other associations set P-T standards that manufacturers rate valves to"
+    },
+    {
+     "label": "c",
+     "text": "P-T ratings apply to piping only, never to valves"
+    },
+    {
+     "label": "d",
+     "text": "Pressure and temperature are constant within any one circuit"
+    }
+   ],
+   "correct": "b",
+   "explanation": "ANSI and other associations set standards for pressure-temperature relationships. Manufacturers rate their valves to them and designers refer to them. P and T can vary widely within a circuit.",
+   "why": {
+    "a": "Ratings come from standards bodies, not individual plants.",
+    "c": "The text explicitly says manufacturers rate valves to these standards.",
+    "d": "The text says P and T may vary widely within a circuit."
+   },
+   "reference": "B16.5 Section 2 Pressure-Temperature Ratings, p.2 (pdf16)",
+   "safetyCritical": true
+  },
+  "q0315-0317-Q15": {
+   "stem": "A process line operates at 4000 kPa and 260°C. According to the textbook example, which valve selection may be possible after checking the P-T tables?",
+   "options": [
+    {
+     "label": "a",
+     "text": "Only valves of the 4000 kPa class may be used"
+    },
+    {
+     "label": "b",
+     "text": "The valve class must always exceed twice line pressure"
+    },
+    {
+     "label": "c",
+     "text": "Carbon steel valves rated at 2000 kPa, at significant saving"
+    },
+    {
+     "label": "d",
+     "text": "The valve class must exactly match the pipe class"
+    }
+   ],
+   "correct": "c",
+   "explanation": "The text says a valve's P-T range often differs from the piping's. For a 4000 kPa, 260°C line, the valves need not be 4000 kPa class; carbon steel valves rated at 2000 kPa may be selected for significant cost saving, confirmed against ANSI or manufacturer tables.",
+   "why": {
+    "a": "Copies line pressure into valve class, which the text says is not necessary.",
+    "b": "An invented safety-factor rule not in the text.",
+    "d": "The text says the valve's P-T range is often different from the piping's."
+   },
+   "reference": "B16.5 Mandatory Appendix II P-T ratings, p.105 (pdf119)",
+   "safetyCritical": true
+  },
+  "q0315-0317-Q16": {
+   "stem": "It is advisable to consult the ANSI standards or manufacturer's tables in every valve application, since they represent about ______% of all valves used in a typical plant.",
+   "options": [
+    {
+     "label": "a",
+     "text": "97"
+    },
+    {
+     "label": "b",
+     "text": "75"
+    },
+    {
+     "label": "c",
+     "text": "50"
+    },
+    {
+     "label": "d",
+     "text": "90"
+    }
+   ],
+   "correct": "a",
+   "explanation": "The textbook gives about 97% as the share of all valves used in a typical plant.",
+   "why": {
+    "b": "A memory slip, perhaps from the 75 mm sizing example.",
+    "c": "A guess that the majority is only half.",
+    "d": "A rounded guess, not the printed figure."
+   },
+   "reference": null,
+   "safetyCritical": false
+  },
+  "q0315-0317-Q17": {
+   "stem": "The majority of all valves used in refineries, petrochemical and gas processing plants are:",
+   "options": [
+    {
+     "label": "a",
+     "text": "Globe valves, for their throttling ability"
+    },
+    {
+     "label": "b",
+     "text": "Gate valves, for full flow and positive isolation"
+    },
+    {
+     "label": "c",
+     "text": "Butterfly valves, for their light weight"
+    },
+    {
+     "label": "d",
+     "text": "Needle valves, for precise control"
+    }
+   ],
+   "correct": "b",
+   "explanation": "The text states that the majority are gate valves. They offer full flow with little turbulence and very little pressure drop, are adapted for positive isolation, and come in a wide range of sizes.",
+   "why": {
+    "a": "Globe valves are for flow control and have the largest drop; they are not stated as the majority.",
+    "c": "Butterfly valves have small drop, but they are not named as the majority.",
+    "d": "Needle valves serve flow control, not bulk isolation."
+   },
+   "reference": null,
+   "safetyCritical": false
+  },
+  "q0315-0317-Q18": {
+   "stem": "In a gate valve, the gate-like disc moves up and down at ______ to the flow, and in the closed position it seats against ______ faces.",
+   "options": [
+    {
+     "label": "a",
+     "text": "45°, three"
+    },
+    {
+     "label": "b",
+     "text": "parallel, one"
+    },
+    {
+     "label": "c",
+     "text": "right angles, two"
+    },
+    {
+     "label": "d",
+     "text": "right angles, one"
+    }
+   ],
+   "correct": "c",
+   "explanation": "The disc, actuated by a screwed stem and handwheel, moves at right angles to the flow. When closed it seats against two faces.",
+   "why": {
+    "a": "Confuses it with angled-seat designs such as Figure 1's angle globe valve.",
+    "b": "A parallel disc/seat arrangement describes globe valves (next section), not gates.",
+    "d": "The direction is right, but the gate seats on two faces, not one."
+   },
+   "reference": null,
+   "safetyCritical": false
+  },
+  "q0315-0317-Q19": {
+   "stem": "During rounds you see steam wisping from around the stem of a gate valve. Which component is designed to prevent leakage there?",
+   "options": [
+    {
+     "label": "a",
+     "text": "The gland containing packing"
+    },
+    {
+     "label": "b",
+     "text": "The body seat rings"
+    },
+    {
+     "label": "c",
+     "text": "The yoke sleeve nut"
+    },
+    {
+     "label": "d",
+     "text": "The handwheel"
+    }
+   ],
+   "correct": "a",
+   "explanation": "To prevent fluid from leaking around the valve stem, a gland containing packing is used (the gland, gland bolts, packing and stuffing box in Figure 3).",
+   "why": {
+    "b": "Seat rings seal the flow passage when closed, not the stem.",
+    "c": "The yoke sleeve nut works with the stem threads; it is not a seal.",
+    "d": "The handwheel only operates the stem."
+   },
+   "reference": null,
+   "safetyCritical": true
+  },
+  "q0315-0317-Q20": {
+   "stem": "In Figure 3 (Gate Valve), which labelled part appears on both the gate and the body?",
+   "options": [
+    {
+     "label": "a",
+     "text": "Bonnet bushing"
+    },
+    {
+     "label": "b",
+     "text": "Yoke sleeve"
+    },
+    {
+     "label": "c",
+     "text": "Gland flange"
+    },
+    {
+     "label": "d",
+     "text": "Seat rings"
+    }
+   ],
+   "correct": "d",
+   "explanation": "Figure 3 labels both 'Gate Seat Rings' and 'Body Seat Rings'. They form the two seating faces between gate and body.",
+   "why": {
+    "a": "The bonnet bushing is a single part in the bonnet.",
+    "b": "The yoke sleeve sits in the yoke at the top of the valve.",
+    "c": "The gland flange is part of the stem packing assembly."
+   },
+   "reference": null,
+   "safetyCritical": false
+  },
+  "q0318-0320-Q01": {
+   "stem": "Which statement correctly describes flow through a globe valve?",
+   "options": [
+    {
+     "label": "a",
+     "text": "Flow changes direction once; disc and seat are perpendicular to flow"
+    },
+    {
+     "label": "b",
+     "text": "Flow changes direction twice; disc and seat are parallel to main flow"
+    },
+    {
+     "label": "c",
+     "text": "Flow changes direction twice; disc slides across flow like a gate"
+    },
+    {
+     "label": "d",
+     "text": "Flow passes straight through a bore in a rotating element"
+    }
+   ],
+   "correct": "b",
+   "explanation": "The textbook (p.313) states the fluid changes direction twice. The disc and seat are parallel to the main flow path, with the disc moved toward or away from the seat by a threaded stem.",
+   "why": {
+    "a": "Wrong count and wrong orientation; this confuses it with a simple angle path.",
+    "c": "A disc moving across the flow describes a gate valve.",
+    "d": "A straight bore in a rotating element describes a ball or plug valve."
+   },
+   "reference": null,
+   "safetyCritical": false
+  },
+  "q0318-0320-Q02": {
+   "stem": "One variation in globe valve design has the globe seat and spindle sitting ________.",
+   "options": [
+    {
+     "label": "a",
+     "text": "at an angle to the flow"
+    },
+    {
+     "label": "b",
+     "text": "in line with the pipe axis"
+    },
+    {
+     "label": "c",
+     "text": "on a quarter-turn shaft"
+    },
+    {
+     "label": "d",
+     "text": "between two pipe flanges"
+    }
+   ],
+   "correct": "a",
+   "explanation": "The text notes a variation (shown in Figure 1 of the chapter) where the globe seat and spindle sit at an angle to the flow.",
+   "why": {
+    "b": "A seat in line with the pipe axis would not be a variation of the globe pattern described.",
+    "c": "A quarter-turn shaft describes ball and plug valves.",
+    "d": "Mounting between pipe flanges describes the butterfly valve body."
+   },
+   "reference": "V1 p.49 (pdf53) PG-60.3.7 Y-Type Globe Valve",
+   "safetyCritical": false
+  },
+  "q0318-0320-Q03": {
+   "stem": "Which part is NOT labelled on the globe valve with plug-type disc (Figure 4)?",
+   "options": [
+    {
+     "label": "a",
+     "text": "Union bonnet ring"
+    },
+    {
+     "label": "b",
+     "text": "Body seat ring"
+    },
+    {
+     "label": "c",
+     "text": "Yoke sleeve"
+    },
+    {
+     "label": "d",
+     "text": "Stuffing box"
+    }
+   ],
+   "correct": "c",
+   "explanation": "Figure 4 labels the wheel, wheel nut, stem, packing nut, gland, packing, stuffing box, bonnet, union bonnet ring, disc stem ring, lock washer, body seat ring, disc, body and inlet. The yoke sleeve is a gate valve (OS&Y) part.",
+   "why": {
+    "a": "Labelled in Figure 4. A candidate unfamiliar with union bonnets might think it belongs only on small fittings.",
+    "b": "Labelled in Figure 4. 'Seat ring' also appears on the gate valve, which causes confusion.",
+    "d": "Labelled in Figure 4. Every stem-sealed valve has one."
+   },
+   "reference": null,
+   "safetyCritical": false
+  },
+  "q0318-0320-Q04": {
+   "stem": "Regarding globe valves:\n1) They are commonly used for throttling\n2) They are commonly used for controlling fluid flow\n3) Control valves are often of the globe design\n4) They have the lowest head loss of all valve types",
+   "options": [
+    {
+     "label": "a",
+     "text": "1, 2"
+    },
+    {
+     "label": "b",
+     "text": "1, 2, 4"
+    },
+    {
+     "label": "c",
+     "text": "1, 2, 3"
+    },
+    {
+     "label": "d",
+     "text": "2, 3, 4"
+    }
+   ],
+   "correct": "c",
+   "explanation": "Page 313 says globe valves are commonly used for throttling and controlling flow, and that control valves are often of globe design. They have the LARGEST head loss, so statement 4 is false.",
+   "why": {
+    "a": "Omits the true statement that control valves are often globe design.",
+    "b": "Includes 4; it reverses the fact that globes have the largest head loss.",
+    "d": "Includes false statement 4 and omits throttling, the globe's signature duty."
+   },
+   "reference": null,
+   "safetyCritical": false
+  },
+  "q0318-0320-Q05": {
+   "stem": "A fully open gate valve in a feed line is replaced with a same-size globe valve, also fully open. At the same flow, the downstream pressure gauge now reads noticeably lower. The most likely explanation is:",
+   "options": [
+    {
+     "label": "a",
+     "text": "The packing gland was over-tightened on reassembly"
+    },
+    {
+     "label": "b",
+     "text": "A globe valve only throttles when its disc is fully closed"
+    },
+    {
+     "label": "c",
+     "text": "The globe disc and seat sit perpendicular to the flow"
+    },
+    {
+     "label": "d",
+     "text": "The globe's double-turn flow path gives the largest head loss"
+    }
+   ],
+   "correct": "d",
+   "explanation": "Fluid turns twice through a globe valve, and globe valves have the largest pressure drop of all valve types (p.313). A lower downstream pressure at the same flow is the expected result.",
+   "why": {
+    "a": "Gland tightness affects stem friction and leakage, not the flow-path pressure drop.",
+    "b": "Nonsense; a fully closed valve passes no flow at all.",
+    "c": "The text states the disc and seat are parallel to the main flow path."
+   },
+   "reference": null,
+   "safetyCritical": false
+  },
+  "q0318-0320-Q06": {
+   "stem": "A basic ball valve, a spherical plug with a passage bored through it, needs how much rotation to go from fully open to fully closed?",
+   "options": [
+    {
+     "label": "a",
+     "text": "A quarter turn"
+    },
+    {
+     "label": "b",
+     "text": "A half turn"
+    },
+    {
+     "label": "c",
+     "text": "One full turn"
+    },
+    {
+     "label": "d",
+     "text": "Several handwheel turns"
+    }
+   ],
+   "correct": "a",
+   "explanation": "Page 314: the basic ball valve requires a quarter turn from fully open to fully closed.",
+   "why": {
+    "b": "A half turn would bring the bore back in line, i.e. open again.",
+    "c": "A full turn returns the ball to its starting position.",
+    "d": "Multi-turn handwheels belong to threaded-stem gate and globe valves."
+   },
+   "reference": null,
+   "safetyCritical": false
+  },
+  "q0318-0320-Q07": {
+   "stem": "Besides turning the ball, the lever (handle) on a manually operated ball valve also serves as ________.",
+   "options": [
+    {
+     "label": "a",
+     "text": "a seat lubrication point"
+    },
+    {
+     "label": "b",
+     "text": "an open or shut indicator"
+    },
+    {
+     "label": "c",
+     "text": "a stem thrust balancer"
+    },
+    {
+     "label": "d",
+     "text": "a maximum flow limiter"
+    }
+   ],
+   "correct": "b",
+   "explanation": "Page 314: the lever also serves as an open or shut indicator. The valve can alternatively be operated by an automatic or powered actuator.",
+   "why": {
+    "a": "Ball valves need no internal lubrication.",
+    "c": "Balancing relates to control valve plug designs, not ball valve levers.",
+    "d": "The text gives no flow-limiting function for the lever."
+   },
+   "reference": null,
+   "safetyCritical": true
+  },
+  "q0318-0320-Q08": {
+   "stem": "Which component is NOT among the labelled parts of the ball valve in Figure 5?",
+   "options": [
+    {
+     "label": "a",
+     "text": "Ball retainer"
+    },
+    {
+     "label": "b",
+     "text": "Seat ring"
+    },
+    {
+     "label": "c",
+     "text": "Friction washer"
+    },
+    {
+     "label": "d",
+     "text": "Grease injection fitting"
+    }
+   ],
+   "correct": "d",
+   "explanation": "Figure 5 labels the ball retainer, seat ring, friction washer and others. The grease injection fitting is labelled on the plug valve in Figure 6.",
+   "why": {
+    "a": "Labelled in Figure 5; it holds the ball in position.",
+    "b": "Labelled in Figure 5; it is the seal the ball closes against.",
+    "c": "Labelled in Figure 5, along with the retaining washer."
+   },
+   "reference": null,
+   "safetyCritical": false
+  },
+  "q0318-0320-Q09": {
+   "stem": "In ball valves, the ball and the ________ are often machined from one piece.",
+   "options": [
+    {
+     "label": "a",
+     "text": "seat ring"
+    },
+    {
+     "label": "b",
+     "text": "stem"
+    },
+    {
+     "label": "c",
+     "text": "retainer nut"
+    },
+    {
+     "label": "d",
+     "text": "body"
+    }
+   ],
+   "correct": "b",
+   "explanation": "Page 314: the ball and stem are often machined from one piece.",
+   "why": {
+    "a": "The seat ring must be separate, since the ball seals against it.",
+    "c": "The retainer nut is a separate fastener.",
+    "d": "The ball must rotate inside the body, so it cannot be one piece with it."
+   },
+   "reference": null,
+   "safetyCritical": false
+  },
+  "q0318-0320-Q10": {
+   "stem": "Which statement about the spherical plug of a ball valve is correct?",
+   "options": [
+    {
+     "label": "a",
+     "text": "It seals tightly only after internal lubrication"
+    },
+    {
+     "label": "b",
+     "text": "It throttles poorly but seals well when closed"
+    },
+    {
+     "label": "c",
+     "text": "It gives precise flow control and tight shut-off"
+    },
+    {
+     "label": "d",
+     "text": "It needs high operating torque to seat tightly"
+    }
+   ],
+   "correct": "c",
+   "explanation": "Page 314: the spherical plug gives precise control of flow and provides a tight shut-off when closed.",
+   "why": {
+    "a": "No internal lubrication is required.",
+    "b": "The text explicitly credits it with precise flow control.",
+    "d": "The text says the torque to rotate the ball is negligible."
+   },
+   "reference": null,
+   "safetyCritical": false
+  },
+  "q0318-0320-Q11": {
+   "stem": "Which statement about ball valve operation is FALSE?",
+   "options": [
+    {
+     "label": "a",
+     "text": "No internal lubrication is required"
+    },
+    {
+     "label": "b",
+     "text": "Grease must be injected for the ball to turn"
+    },
+    {
+     "label": "c",
+     "text": "The torque needed to rotate the ball is negligible"
+    },
+    {
+     "label": "d",
+     "text": "It may be operated by a powered actuator"
+    }
+   ],
+   "correct": "b",
+   "explanation": "Ball valves are designed so that no internal lubrication is required and the rotation torque is negligible (p.314). Grease injection is a plug valve feature (Figure 6).",
+   "why": {
+    "a": "True per the text.",
+    "c": "True per the text.",
+    "d": "True: a lever or an automatic/powered actuator may be used."
+   },
+   "reference": null,
+   "safetyCritical": false
+  },
+  "q0318-0320-Q12": {
+   "stem": "For large sizes and high-pressure ratings, a ball valve is constructed with:",
+   "options": [
+    {
+     "label": "a",
+     "text": "A single stem on bearings, with packing boxes at both ends"
+    },
+    {
+     "label": "b",
+     "text": "A double stem on bushings, with O-ring seals at both ends"
+    },
+    {
+     "label": "c",
+     "text": "A floating ball on a single stem with a lubricated gland"
+    },
+    {
+     "label": "d",
+     "text": "A double stem on bearings, a seal at one end, packing box at other"
+    }
+   ],
+   "correct": "d",
+   "explanation": "Page 314: large/high-pressure balls have a double stem supported by bearings. This requires a seal for one end of the stem and a packing box for the other.",
+   "why": {
+    "a": "Wrong stem count and wrong sealing arrangement.",
+    "b": "The text specifies bearings and one seal plus one packing box.",
+    "c": "Describes no feature given in the text for large valves."
+   },
+   "reference": null,
+   "safetyCritical": false
+  },
+  "q0318-0320-Q13": {
+   "stem": "In instrumentation, ball valves are often used as instrument ________ block valves.",
+   "options": [
+    {
+     "label": "a",
+     "text": "steam"
+    },
+    {
+     "label": "b",
+     "text": "water"
+    },
+    {
+     "label": "c",
+     "text": "air"
+    },
+    {
+     "label": "d",
+     "text": "oil"
+    }
+   ],
+   "correct": "c",
+   "explanation": "Page 314: in instrumentation, ball valves are often used for instrument air block valves.",
+   "why": {
+    "a": "Not the stated instrumentation use.",
+    "b": "Not the stated instrumentation use.",
+    "d": "Not the stated instrumentation use."
+   },
+   "reference": null,
+   "safetyCritical": false
+  },
+  "q0318-0320-Q14": {
+   "stem": "Why do ball valves have wide application in paper mills, chemical plants and sewage treatment plants?",
+   "options": [
+    {
+     "label": "a",
+     "text": "They give the highest head loss for throttling"
+    },
+    {
+     "label": "b",
+     "text": "They suit slurries and fluids with high solid content"
+    },
+    {
+     "label": "c",
+     "text": "Their seats are continuously grease-lubricated"
+    },
+    {
+     "label": "d",
+     "text": "They can be fitted only where space is limited"
+    }
+   ],
+   "correct": "b",
+   "explanation": "Page 314: ball valves are suitable for slurries and high-solids fluids, and for this reason have wide applications in those industries.",
+   "why": {
+    "a": "Highest head loss is the globe valve's trait.",
+    "c": "Ball valves need no internal lubrication.",
+    "d": "'Where space is a consideration' is a plug valve service in the text."
+   },
+   "reference": null,
+   "safetyCritical": false
+  },
+  "q0318-0320-Q15": {
+   "stem": "In a plug valve, what holds the plug in place, and what prevents leakage along the stem?",
+   "options": [
+    {
+     "label": "a",
+     "text": "A retainer nut; O-rings in a stem cartridge"
+    },
+    {
+     "label": "b",
+     "text": "The yoke; a bonnet bushing around the stem"
+    },
+    {
+     "label": "c",
+     "text": "The valve cover; gland-held packing in a stuffing box"
+    },
+    {
+     "label": "d",
+     "text": "A union ring; a grease seal on the plug face"
+    }
+   ],
+   "correct": "c",
+   "explanation": "Page 315: the plug fits snugly in the housing and is held by the valve cover. A stuffing box in the cover contains packing, held in place by a gland, to prevent leakage along the stem.",
+   "why": {
+    "a": "Retainer nut and cartridge O-rings are ball valve (Figure 5) parts.",
+    "b": "Yoke and bonnet bushing are gate valve parts.",
+    "d": "Union rings are globe bonnet parts; the stem seal is gland packing."
+   },
+   "reference": null,
+   "safetyCritical": false
+  },
+  "q0318-0320-Q16": {
+   "stem": "Fluid passes through a plug valve when the plug's ______ opening lines up with the housing axis, and a ______ turn of the lever fully opens or closes it.",
+   "options": [
+    {
+     "label": "a",
+     "text": "round; half"
+    },
+    {
+     "label": "b",
+     "text": "obround; quarter"
+    },
+    {
+     "label": "c",
+     "text": "obround; full"
+    },
+    {
+     "label": "d",
+     "text": "tapered; quarter"
+    }
+   ],
+   "correct": "b",
+   "explanation": "Page 315: an obround opening passes fluid when in line with the housing axis, and one quarter turn of the lever completely closes or opens the valve.",
+   "why": {
+    "a": "The port is obround, and a half turn would realign it open.",
+    "c": "A full turn returns the plug to its starting position.",
+    "d": "'Tapered' describes the plug, not the opening."
+   },
+   "reference": null,
+   "safetyCritical": false
+  },
+  "q0318-0320-Q17": {
+   "stem": "Which set of labels matches the plug valve shown in Figure 6?",
+   "options": [
+    {
+     "label": "a",
+     "text": "Body, ball, seat ring, lever handle"
+    },
+    {
+     "label": "b",
+     "text": "Wheel, yoke, gate, body seat rings"
+    },
+    {
+     "label": "c",
+     "text": "Wheel, stem, disc, body seat ring"
+    },
+    {
+     "label": "d",
+     "text": "Valve housing, tapered plug, grease injection fitting, valve cover"
+    }
+   ],
+   "correct": "d",
+   "explanation": "Figure 6 labels exactly: valve housing, tapered plug, grease injection fitting, valve cover.",
+   "why": {
+    "a": "These are ball valve (Figure 5) labels.",
+    "b": "These are gate valve labels.",
+    "c": "These are globe valve (Figure 4) labels."
+   },
+   "reference": null,
+   "safetyCritical": false
+  },
+  "q0318-0320-Q18": {
+   "stem": "Plug valves, which are simple, compact and quick acting, are also called ________ valves.",
+   "options": [
+    {
+     "label": "a",
+     "text": "needle or angle"
+    },
+    {
+     "label": "b",
+     "text": "cock or petcock"
+    },
+    {
+     "label": "c",
+     "text": "gate or sluice"
+    },
+    {
+     "label": "d",
+     "text": "butterfly or wafer"
+    }
+   ],
+   "correct": "b",
+   "explanation": "Page 315: plug valves are also called cock or petcock valves.",
+   "why": {
+    "a": "Needle and angle are globe-family patterns.",
+    "c": "These are linear-motion gate types.",
+    "d": "Butterfly is a separate rotary valve type."
+   },
+   "reference": null,
+   "safetyCritical": false
+  },
+  "q0318-0320-Q19": {
+   "stem": "Plug valves have all of the following characteristics EXCEPT:",
+   "options": [
+    {
+     "label": "a",
+     "text": "They are primarily open-close valves"
+    },
+    {
+     "label": "b",
+     "text": "They can be used for throttling"
+    },
+    {
+     "label": "c",
+     "text": "They cannot be automatically controlled"
+    },
+    {
+     "label": "d",
+     "text": "They offer positive closure"
+    }
+   ],
+   "correct": "c",
+   "explanation": "Page 315: plug valves are primarily open-close but can throttle. They are easy to operate, offer positive closure, and CAN be automatically controlled.",
+   "why": {
+    "a": "True per the text.",
+    "b": "True: they can be used for flow control or throttling.",
+    "d": "True per the text."
+   },
+   "reference": null,
+   "safetyCritical": false
+  },
+  "q0318-0320-Q20": {
+   "stem": "Which services does the textbook list for plug valves?\n1) Clear-liquid systems\n2) Gas and air systems\n3) Quick opening valves in gas supply lines\n4) Instrument air block valves",
+   "options": [
+    {
+     "label": "a",
+     "text": "1, 2, 3"
+    },
+    {
+     "label": "b",
+     "text": "1, 2, 4"
+    },
+    {
+     "label": "c",
+     "text": "2, 3, 4"
+    },
+    {
+     "label": "d",
+     "text": "1, 3, 4"
+    }
+   ],
+   "correct": "a",
+   "explanation": "Page 315 lists clear-liquid, gas and air systems, space-limited locations, and quick opening valves in gas supply lines or low-pressure steam and process lines. Instrument air block valves are listed for ball valves (p.314).",
+   "why": {
+    "b": "Item 4 is a ball valve application; it also omits gas supply lines.",
+    "c": "Includes the ball valve item and drops clear-liquid systems.",
+    "d": "Includes the ball valve item and drops gas and air systems."
+   },
+   "reference": null,
+   "safetyCritical": false
+  }
+ }
+}
