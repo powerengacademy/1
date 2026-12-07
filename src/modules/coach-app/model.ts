@@ -149,13 +149,52 @@ export function minutesLabel(seconds: number): string {
 
 const PLAN = { ...PILOT_PLAN, dayOf: localDay };
 
+/** The smallest session offered once the day's target is met ("keep going"). */
+const MIN_SESSION_MINUTES = 10;
+
+/** Today's session: sized to what's left of the day's target (all of it before any study). */
 export function todayPlan(p: Progress, now: number): Plan {
-  return planSession(course, p.state, now, PLAN);
+  const left = p.state.dailyMinutes - studyMinutes(p, now);
+  return planSession(course, p.state, now, { ...PLAN, minutes: Math.max(MIN_SESSION_MINUTES, left) });
 }
 
 export function studiedToday(p: Progress, now: number): SessionLog[] {
   const k = dayKey(now);
   return p.sessions.filter((s) => dayKey(s.at) === k);
+}
+
+/**
+ * Seconds a session log may claim: generous per answer and per lesson. New logs count active
+ * time only (active-time.ts); this keeps older logs, which counted a screen left open, honest.
+ */
+function logSeconds(s: SessionLog): number {
+  return Math.min(s.seconds, 60 + s.answered * 240 + s.learned * 900);
+}
+
+/** Seconds actually spent on questions and lessons on one local day: sessions, practice, exams. */
+export function studySeconds(p: Progress, key: string): number {
+  const sessions = p.sessions.filter((s) => dayKey(s.at) === key).reduce((n, s) => n + logSeconds(s), 0);
+  const exams = p.exams
+    .filter((e) => dayKey(e.startedAt) === key)
+    .reduce((n, e) => n + Math.min(e.endsAt - e.startedAt, Object.values(e.answers).reduce((m, a) => m + a.ms, 0)) / 1000, 0);
+  return Math.round(sessions + exams);
+}
+
+/** Days in a row with some study, ending today (or yesterday, if today hasn't started yet). */
+export function streakDays(p: Progress, now: number): number {
+  let n = 0;
+  let at = startOfDay(now);
+  if (!studySeconds(p, dayKey(at))) at = startOfDay(at - 12 * 3600_000);
+  while (n < 3650 && studySeconds(p, dayKey(at)) > 0) {
+    n++;
+    at = startOfDay(at - 12 * 3600_000);
+  }
+  return n;
+}
+
+/** Whole minutes studied today. */
+export function studyMinutes(p: Progress, now: number): number {
+  return Math.round(studySeconds(p, dayKey(now)) / 60);
 }
 
 /** Why today's session is what it is, in one plain sentence. */
@@ -216,8 +255,7 @@ export function lastWeek(p: Progress, now: number): { at: number; key: string; m
   return Array.from({ length: 7 }, (_, i) => {
     const at = startOfDay(now) - (6 - i) * DAY_MS;
     const key = dayKey(at);
-    const seconds = p.sessions.filter((s) => dayKey(s.at) === key).reduce((n, s) => n + s.seconds, 0);
-    return { at, key, minutes: Math.round(seconds / 60) };
+    return { at, key, minutes: Math.floor(studySeconds(p, key) / 60) };
   });
 }
 

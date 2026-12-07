@@ -1,111 +1,148 @@
 'use client';
 /**
- * Today. One primary action (the session the engine planned), the paper at a glance,
- * what's locked in, and the week. Nothing else competes for attention.
+ * Today. One panel: days to the target date, time actually studied against the daily target,
+ * the session the engine planned (one primary action) and the week, which folds away to
+ * the essentials. Then the paper at a glance and what's locked in.
  */
 import Link from 'next/link';
-import { motion } from 'framer-motion';
-import { ArrowRight, CheckCircle2, Coffee } from 'lucide-react';
-import { useMemo, useState } from 'react';
-import { DAY_MS } from '@/coach/fsrs';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { ArrowRight, CheckCircle2, ChevronDown, Coffee } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
 import { course } from '../content';
 import {
-  chapterViews, daysUntil, fmtDate, fmtLong, greeting, lastWeek, lockedIn, minutesLabel, planReason,
-  studiedToday, todayPlan, tomorrowPlan,
+  chapterViews, dayKey, daysUntil, fmtDate, fmtLong, greeting, lastWeek, lockedIn, minutesLabel, planReason,
+  streakDays, studyMinutes, studySeconds, todayPlan, tomorrowPlan,
 } from '../model';
 import { useCoach } from '../provider';
 import { Annunciator, Legend, Ticker, ease } from '../ui';
 import { PageHead } from './shell';
 
+const FOLD_KEY = 'cx.today.folded';
+
 export function Today() {
   const { progress, name } = useCoach();
   const [now] = useState(() => Date.now());
+  const reduce = useReducedMotion();
+  const [open, setOpen] = useState(true);
+  useEffect(() => {
+    if (localStorage.getItem(FOLD_KEY) === '1') setOpen(false);
+  }, []);
+  const toggle = () => {
+    setOpen((o) => {
+      localStorage.setItem(FOLD_KEY, o ? '1' : '0');
+      return !o;
+    });
+  };
+
   const v = useMemo(() => {
     const plan = todayPlan(progress, now);
     const chapters = chapterViews(progress, now);
     const first = plan.cards[0];
     const nextId = first ? course.beats.find((b) => b.id === first.beatId)?.chapterId ?? null : null;
-    const done = studiedToday(progress, now).filter((s) => s.kind === 'daily');
-    const tomorrow = tomorrowPlan(progress, now);
-    return { plan, chapters, nextId, done, tomorrow, locked: lockedIn(chapters), week: lastWeek(progress, now) };
+    return {
+      plan, chapters, nextId, tomorrow: tomorrowPlan(progress, now), locked: lockedIn(chapters),
+      week: lastWeek(progress, now), minutes: studyMinutes(progress, now), streak: streakDays(progress, now),
+      begun: studySeconds(progress, dayKey(now)) > 0,
+    };
   }, [progress, now]);
 
-  const { plan, chapters, nextId, done, tomorrow, locked, week } = v;
+  const { plan, chapters, nextId, tomorrow, locked, week, minutes, streak, begun } = v;
   const examAt = progress.state.examAt!;
-  const days = daysUntil(examAt, now);
-  const practiceFrom = examAt - 14 * DAY_MS;
+  const days = Math.max(0, daysUntil(examAt, now));
   const goal = progress.state.dailyMinutes;
-  const doneToday = done.length > 0;
+  const met = minutes >= goal;
   const total = plan.traps + plan.recalls + plan.newBeats || 1;
-  const todayDone = done.reduce((a, s) => ({ seconds: a.seconds + s.seconds, answered: a.answered + s.answered, learned: a.learned + s.learned }), { seconds: 0, answered: 0, learned: 0 });
+  const sessionLen = minutesLabel(plan.seconds);
+  const startLabel = begun ? 'Continue studying' : 'Start session';
 
-  const session = (
-    <motion.section className="card session-card" aria-labelledby="today-session" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={ease}>
-      {!doneToday && plan.cards.length ? (
-        <>
-          <p className="t-label" id="today-session">Today’s session</p>
-          <div className="big num">{Math.max(1, Math.round(plan.seconds / 60))}<small>min</small></div>
-          <div className="mix" aria-hidden>
-            {plan.traps ? <i className="m-trap" style={{ width: `${(100 * plan.traps) / total}%` }} /> : null}
-            {plan.recalls ? <i className="m-recall" style={{ width: `${(100 * plan.recalls) / total}%` }} /> : null}
-            {plan.newBeats ? <i className="m-new" style={{ width: `${(100 * plan.newBeats) / total}%` }} /> : null}
-          </div>
-          <div className="mix-key">
-            {plan.traps ? <span><i className="dot" style={{ background: 'var(--warn-fill)' }} /><b>{plan.traps}</b> missed to clear</span> : null}
-            {plan.recalls ? <span><i className="dot" style={{ background: 'var(--ink-3)' }} /><b>{plan.recalls}</b> to recall</span> : null}
-            {plan.newBeats ? <span><i className="dot" style={{ background: 'var(--act)' }} /><b>{plan.newBeats}</b> new</span> : null}
-          </div>
-          <p className="why">{planReason(plan)}</p>
-          <Link href="/coach/session" className="btn btn-primary btn-block">Start session <ArrowRight size={19} /></Link>
-        </>
-      ) : doneToday ? (
-        <>
-          <p className="t-label" id="today-session">Today’s session</p>
-          <h2 className="t-title" style={{ display: 'flex', gap: 10, alignItems: 'center' }}><CheckCircle2 size={26} color="var(--ok)" /> Done for today</h2>
-          <p className="t-body">
-            {minutesLabel(todayDone.seconds)} · {todayDone.answered} answered{todayDone.learned ? ` · ${todayDone.learned} new topic${todayDone.learned === 1 ? '' : 's'}` : ''}.{' '}
-            {tomorrow.cards.length ? `Tomorrow: about ${minutesLabel(tomorrow.seconds)}, ${tomorrow.recalls + tomorrow.traps} to recall.` : 'Nothing is due tomorrow yet.'}
-          </p>
-          {plan.cards.length ? <Link href="/coach/session" className="btn btn-quiet btn-block">Keep going · {minutesLabel(plan.seconds)}</Link> : null}
-        </>
-      ) : (
-        <>
-          <p className="t-label" id="today-session">Today’s session</p>
-          <h2 className="t-title" style={{ display: 'flex', gap: 10, alignItems: 'center' }}><Coffee size={24} color="var(--ink-3)" /> You’re caught up</h2>
-          <p className="t-body">Everything you’ve learned is holding, and there’s nothing new in this pilot yet. Topics come back as they near fading.</p>
-          <Link href="/coach/review" className="btn btn-quiet btn-block">Practise anyway</Link>
-        </>
-      )}
-    </motion.section>
+  const action = plan.cards.length ? (
+    <Link href="/coach/session" className={`btn ${met ? 'btn-quiet' : 'btn-primary'} btn-block`}>
+      {met ? `Keep going · about ${sessionLen}` : <>{startLabel} <ArrowRight size={19} /></>}
+    </Link>
+  ) : (
+    <Link href="/coach/review" className="btn btn-quiet btn-block">Practise questions</Link>
   );
 
-  const exam = (
-    <section className="well" style={{ padding: 16, display: 'flex', alignItems: 'center', gap: 16 }} aria-label="Exam countdown">
-      <div style={{ font: '700 40px/1 var(--display)', letterSpacing: '-.02em', minWidth: 64 }} className="num">{Math.max(0, days)}</div>
-      <div style={{ display: 'grid', gap: 2 }}>
-        <p style={{ margin: 0, fontWeight: 700 }}>{days === 1 ? 'day' : 'days'} to your {progress.examBooked ? 'exam' : 'target date'}</p>
-        <p className="t-small">{fmtDate(examAt)} · {days > 14 ? `exam practice from ${fmtDate(practiceFrom)}` : 'exam practice phase'}</p>
+  const goalBar = (
+    <div className="goal">
+      <div className="goal-row">
+        <span className="goal-num num">{minutes}<small> of {goal} min today</small></span>
+        {met ? <span className="chip chip-ok"><CheckCircle2 size={15} aria-hidden /> Target met</span> : null}
       </div>
-    </section>
+      <div className="goal-bar" role="progressbar" aria-label="Study time today" aria-valuemin={0} aria-valuemax={goal} aria-valuenow={Math.min(minutes, goal)}>
+        <motion.i className={met ? 'ok' : ''} initial={false} animate={{ width: `${Math.min(100, (100 * minutes) / Math.max(1, goal))}%` }} transition={ease} />
+      </div>
+    </div>
   );
 
-  const weekCard = (
-    <section className="card card-pad" aria-labelledby="week-h" style={{ display: 'grid', gap: 14 }}>
-      <div className="kv"><h2 className="t-label" id="week-h">This week</h2><span className="t-small">Goal {goal} min a day</span></div>
-      <div className="week">
-        {week.map((d) => {
-          const pct = Math.min(100, (100 * d.minutes) / Math.max(1, goal));
-          const isToday = d.key === week.at(-1)!.key;
-          return (
-            <div key={d.key} className={`d ${isToday ? 'today' : ''}`} aria-label={`${new Date(d.at).toLocaleDateString('en-CA', { weekday: 'long' })}: ${d.minutes} minutes`}>
-              <div className={`col ${d.minutes >= goal ? 'hit' : ''}`}>
-                <motion.i initial={{ height: 0 }} animate={{ height: `${pct}%` }} transition={{ ...ease, delay: 0.1 }} />
-              </div>
-              {new Date(d.at).toLocaleDateString('en-CA', { weekday: 'narrow' })}
-            </div>
-          );
-        })}
+  const next = plan.cards.length ? (
+    <div className="tp-next">
+      <p className="t-label" id="today-session">{met ? 'More if you want it' : begun ? 'Next up' : 'Today’s session'}<span className="t-small" style={{ textTransform: 'none', letterSpacing: 0 }}> · about {sessionLen}</span></p>
+      <div className="mix" aria-hidden>
+        {plan.traps ? <i className="m-trap" style={{ width: `${(100 * plan.traps) / total}%` }} /> : null}
+        {plan.recalls ? <i className="m-recall" style={{ width: `${(100 * plan.recalls) / total}%` }} /> : null}
+        {plan.newBeats ? <i className="m-new" style={{ width: `${(100 * plan.newBeats) / total}%` }} /> : null}
       </div>
+      <div className="mix-key">
+        {plan.traps ? <span><i className="dot" style={{ background: 'var(--warn-fill)' }} /><b>{plan.traps}</b> missed to clear</span> : null}
+        {plan.recalls ? <span><i className="dot" style={{ background: 'var(--ink-3)' }} /><b>{plan.recalls}</b> to recall</span> : null}
+        {plan.newBeats ? <span><i className="dot" style={{ background: 'var(--act)' }} /><b>{plan.newBeats}</b> new</span> : null}
+      </div>
+      <p className="why">{planReason(plan)}</p>
+    </div>
+  ) : (
+    <div className="tp-next">
+      <p className="t-label" id="today-session">Today’s session</p>
+      <p className="t-body" style={{ display: 'flex', gap: 10, alignItems: 'flex-start' }}>
+        <Coffee size={22} color="var(--ink-3)" style={{ flex: 'none', marginTop: 2 }} aria-hidden />
+        <span>
+          Nothing is due right now, and you’ve started every topic built so far.
+          {tomorrow.cards.length ? ` Tomorrow: about ${minutesLabel(tomorrow.seconds)}, ${tomorrow.recalls + tomorrow.traps} to recall.` : ''}
+        </span>
+      </p>
+    </div>
+  );
+
+  const strip = (
+    <div className="tp-week">
+      <span className="t-small">{streak ? <><b className="num t-ink">{streak}</b>-day streak</> : 'No streak yet'}</span>
+      <div className="pips" role="img" aria-label={`Last 7 days: ${week.map((d) => `${new Date(d.at).toLocaleDateString('en-CA', { weekday: 'short' })} ${d.minutes} min`).join(', ')}`}>
+        {week.map((d, i) => (
+          <span key={d.key} className={`pip ${d.minutes >= goal ? 'hit' : d.minutes > 0 ? 'some' : ''} ${i === week.length - 1 ? 'today' : ''}`}>
+            <i />
+            {new Date(d.at).toLocaleDateString('en-CA', { weekday: 'narrow' })}
+          </span>
+        ))}
+      </div>
+    </div>
+  );
+
+  const panel = (
+    <section className="card today-panel" aria-label="Today">
+      <button type="button" className="tp-head" onClick={toggle} aria-expanded={open} aria-controls="tp-body">
+        <span className="tp-days num">{days}</span>
+        <span className="tp-when">
+          <span className="tp-what">{days === 1 ? 'day' : 'days'} to your {progress.examBooked ? 'exam' : 'target date'}</span>
+          <span className="t-small">{progress.examBooked ? 'Exam date' : 'Target ready date'}: {fmtDate(examAt)}</span>
+        </span>
+        <ChevronDown className="tp-chev" size={22} aria-hidden style={{ transform: open ? 'rotate(180deg)' : undefined }} />
+        <span className="sr">{open ? 'Collapse' : 'Expand'} today’s summary</span>
+      </button>
+      {goalBar}
+      <AnimatePresence initial={false}>
+        {open ? (
+          <motion.div
+            id="tp-body" key="body" className="tp-body"
+            initial={reduce ? { opacity: 0 } : { opacity: 0, height: 0 }}
+            animate={reduce ? { opacity: 1 } : { opacity: 1, height: 'auto' }}
+            exit={reduce ? { opacity: 0 } : { opacity: 0, height: 0 }}
+            transition={ease}
+          >
+            <div className="tp-inner">{next}{strip}</div>
+          </motion.div>
+        ) : null}
+      </AnimatePresence>
+      {action}
     </section>
   );
 
@@ -129,7 +166,7 @@ export function Today() {
     <div className="page page-wide">
       <PageHead label={fmtLong(now)} title={`${greeting(now)}${name ? `, ${name}` : ''}.`} />
       <div className="today-grid">
-        <div className="stack">{session}{exam}{weekCard}</div>
+        <div className="stack">{panel}</div>
         {paper}
       </div>
     </div>

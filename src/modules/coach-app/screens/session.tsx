@@ -25,6 +25,7 @@ import {
   REREAD, beatDueAt, cardContext, chapterViews, dayKey, daysUntil, fmtDay, learnPlan, minutesLabel, questionById, recordAnswer,
   reviewItems, todayPlan, tomorrowPlan, type ChapterView, type SessionLog,
 } from '../model';
+import { useActiveTime } from '../active-time';
 import { useCoach } from '../provider';
 import { Prose, QuestionFigures } from '../prose';
 import { Confirm, LadderMeter, Sheet, ease, rungName, spring } from '../ui';
@@ -101,7 +102,7 @@ export function Session({ scope }: { scope: SessionScope }) {
   const shownAt = useRef(performance.now());
   const hiddenMs = useRef(0);
   const hiddenSince = useRef<number | null>(null);
-  const sessionHidden = useRef(0);
+  const active = useActiveTime();
   const peeked = useRef(false);
   const retries = useRef(0);
   const used = useRef(new Set<string>(queue.flatMap((c) => (c.questionId ? [c.questionId] : []))));
@@ -113,7 +114,6 @@ export function Session({ scope }: { scope: SessionScope }) {
       else if (hiddenSince.current !== null) {
         const d = performance.now() - hiddenSince.current;
         hiddenMs.current += d;
-        sessionHidden.current += d;
         hiddenSince.current = null;
       }
     };
@@ -144,7 +144,7 @@ export function Session({ scope }: { scope: SessionScope }) {
     logged.current = true;
     const at = Date.now();
     const log: SessionLog = {
-      at: startedAt, seconds: Math.max(1, Math.round((at - startedAt - sessionHidden.current) / 1000)),
+      at: startedAt, seconds: Math.max(1, Math.round(active() / 1000)),
       answered: tally.answered, right: tally.right, learned: tally.learned, kind: scope.kind,
     };
     update((p) => ({
@@ -152,7 +152,7 @@ export function Session({ scope }: { scope: SessionScope }) {
       sessions: [...p.sessions, log],
       state: p.state.sessionDays.includes(dayKey(at)) ? p.state : { ...p.state, sessionDays: [...p.state.sessionDays, dayKey(at)] },
     }));
-  }, [tally, startedAt, scope.kind, update]);
+  }, [tally, startedAt, scope.kind, update, active]);
 
   useEffect(() => {
     if (finished && queue.length) logSession();
@@ -266,7 +266,7 @@ export function Session({ scope }: { scope: SessionScope }) {
     );
   }
 
-  if (finished) return <SessionEnd before={before} tally={tally} startedAt={startedAt} hidden={sessionHidden.current} kind={scope.kind} />;
+  if (finished) return <SessionEnd before={before} tally={tally} active={active} kind={scope.kind} />;
 
   const isLearn = card!.type === 'learn';
   const nextIsCheck = isLearn && queue[idx + 1]?.type === 'check' && queue[idx + 1]?.beatId === card!.beatId;
@@ -361,7 +361,7 @@ export function Session({ scope }: { scope: SessionScope }) {
   );
 }
 
-function SessionEnd({ before, tally, startedAt, hidden, kind }: { before: ChapterView[]; tally: { answered: number; right: number; learned: number }; startedAt: number; hidden: number; kind: SessionScope['kind'] }) {
+function SessionEnd({ before, tally, active, kind }: { before: ChapterView[]; tally: { answered: number; right: number; learned: number }; active: () => number; kind: SessionScope['kind'] }) {
   const { progress } = useCoach();
   const [now] = useState(() => Date.now());
   const after = useMemo(() => chapterViews(progress, now), [progress, now]);
@@ -370,7 +370,7 @@ function SessionEnd({ before, tally, startedAt, hidden, kind }: { before: Chapte
     const b = before.find((x) => x.id === a.id);
     return b && (b.pct !== a.pct || b.beats.new !== a.beats.new || b.traps !== a.traps);
   });
-  const seconds = Math.max(1, Math.round((now - startedAt - hidden) / 1000));
+  const [seconds] = useState(() => Math.max(1, Math.round(active() / 1000)));
   return (
     <div className="focus">
       <main className="focus-body" style={{ display: 'grid', gap: 18, paddingTop: 36 }}>

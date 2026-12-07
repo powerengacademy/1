@@ -79,7 +79,7 @@ export function Shell({ children }: { children: ReactNode }) {
         <div className="foot">
           {examAt && days !== null ? (
             <div className="well" style={{ padding: 14, display: 'grid', gap: 4 }}>
-              <p className="t-label">{progress.examBooked ? '3A2 exam' : 'Target date'}</p>
+              <p className="t-label">{progress.examBooked ? '3A2 exam' : 'Target ready date'}</p>
               <p style={{ margin: 0, font: '700 26px/1 var(--display)' }}>{days > 0 ? `${days} days` : days === 0 ? 'Today' : 'Passed'}</p>
               <p className="t-small">{fmtDate(examAt)}</p>
             </div>

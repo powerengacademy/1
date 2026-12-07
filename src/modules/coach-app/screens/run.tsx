@@ -14,6 +14,7 @@ import { ArrowRight, BookOpen, Check, CheckCircle2, Layers, RotateCcw, Shuffle, 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { beatText, chapterTitle, chaptersWithContent, course, questionText } from '../content';
 import { dayKey, minutesLabel, questionById, recordAnswer, type SessionLog } from '../model';
+import { useActiveTime } from '../active-time';
 import { useCoach } from '../provider';
 import { Prose, QuestionFigures } from '../prose';
 import { Sheet, Switch, ease, spring } from '../ui';
@@ -79,7 +80,10 @@ export function Run({ chapterId, from }: { chapterId: string | null; from: 'exam
   const [includeSealed, setIncludeSealed] = useState(false);
   const [verdict, setVerdict] = useState<{ picked: string; correct: boolean } | null>(null);
   const [lesson, setLesson] = useState<string | null>(null);
-  const sitting = useRef({ answered: 0, right: 0, startedAt: Date.now() });
+  const active = useActiveTime();
+  // One sitting = what gets logged as a session: answers since the last log, and the active
+  // time (not the wall clock) they took.
+  const sitting = useRef({ answered: 0, right: 0, startedAt: Date.now(), activeFrom: 0 });
 
   const sealed = useMemo(() => new Set(progress.state.sealed), [progress.state.sealed]);
   const inScope = useMemo(() => course.questions.filter((q) => {
@@ -134,14 +138,15 @@ export function Run({ chapterId, from }: { chapterId: string | null; from: 'exam
     const s = sitting.current;
     if (!s.answered) return;
     const at = Date.now();
-    const log: SessionLog = { at: s.startedAt, seconds: Math.max(1, Math.round((at - s.startedAt) / 1000)), answered: s.answered, right: s.right, learned: 0, kind: 'review' };
-    sitting.current = { answered: 0, right: 0, startedAt: at };
+    const ms = active();
+    const log: SessionLog = { at: s.startedAt, seconds: Math.max(1, Math.round((ms - s.activeFrom) / 1000)), answered: s.answered, right: s.right, learned: 0, kind: 'review' };
+    sitting.current = { answered: 0, right: 0, startedAt: at, activeFrom: ms };
     update((p) => ({
       ...p,
       sessions: [...p.sessions, log],
       state: p.state.sessionDays.includes(dayKey(at)) ? p.state : { ...p.state, sessionDays: [...p.state.sessionDays, dayKey(at)] },
     }));
-  }, [update]);
+  }, [update, active]);
 
   const start = (fresh: boolean) => {
     if (!fresh && saved) {
@@ -155,7 +160,7 @@ export function Run({ chapterId, from }: { chapterId: string | null; from: 'exam
       setRun(r);
       persist(r);
     }
-    sitting.current = { answered: 0, right: 0, startedAt: Date.now() };
+    sitting.current = { answered: 0, right: 0, startedAt: Date.now(), activeFrom: active() };
   };
 
   const answer = (label: string) => {

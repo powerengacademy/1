@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { course } from '../content';
-import { CALIBRATION_MIN, CORE_SHARE, PASS_LINE_SHARE, bestGrade, fitCalibration, merge, newProgress, newToYou, questionById, recordAnswer, retention, type Exam, type Progress } from '../model';
+import { CALIBRATION_MIN, CORE_SHARE, PASS_LINE_SHARE, bestGrade, fitCalibration, merge, newProgress, newToYou, questionById, recordAnswer, retention, streakDays, studyMinutes, todayPlan, type Exam, type Progress, type SessionLog } from '../model';
 
 const DAY = 86_400_000;
 const T0 = Date.UTC(2026, 11, 1, 15);
@@ -111,5 +111,35 @@ describe('newToYou', () => {
     expect(newToYou(p, e)).toBe(2);
     const later = answer(p, 1, T0 + 2 * DAY); // answered after the exam started: still new at the time
     expect(newToYou(later, e)).toBe(2);
+  });
+});
+
+describe('study time (founder: count only real time on questions and lessons)', () => {
+  const log = (at: number, seconds: number, answered = 5, learned = 1): SessionLog => ({ at, seconds, answered, right: answered, learned, kind: 'daily' });
+  const base = (): Progress => ({ ...newProgress('u', T0), setupAt: T0, state: { ...newProgress('u', T0).state, dailyMinutes: 180 } });
+
+  it('adds every kind of study today and caps a log that counted a screen left open', () => {
+    const p = { ...base(), sessions: [log(T0, 4 * 60), { ...log(T0 + 1000, 3 * 60), kind: 'review' as const }, log(T0 + 2000, 5 * 3600, 2, 0)] };
+    // 4 + 3 min, and the 5-hour log of 2 answers counts at most 60 + 2 × 240 s = 9 min.
+    expect(studyMinutes(p, T0 + 3000)).toBe(16);
+  });
+
+  it('counts exam time (time on the questions, never beyond the clock)', () => {
+    const e: Exam = { id: 'e', number: 1, chapterIds: [], questionIds: ['a', 'b'], startedAt: T0, endsAt: T0 + 27 * 60_000, answers: { a: { label: 'a', ms: 90_000 }, b: { label: 'b', ms: 30_000 } }, flagged: [], finishedAt: T0 + 3 * 60_000, score: 50 };
+    expect(studyMinutes({ ...base(), exams: [e] }, T0 + 4 * 60_000)).toBe(2);
+  });
+
+  it('today’s session is sized to what’s left of the daily target', () => {
+    const fresh = todayPlan(base(), T0);
+    const nearlyDone = todayPlan({ ...base(), sessions: [log(T0 - 1000, 175 * 60, 60, 10)] }, T0);
+    expect(nearlyDone.seconds).toBeLessThan(fresh.seconds);
+    expect(nearlyDone.seconds).toBeLessThanOrEqual(10 * 60);
+  });
+
+  it('a streak counts consecutive days and survives until today is studied', () => {
+    const p = { ...base(), sessions: [log(T0 - 2 * DAY, 300), log(T0 - DAY, 300)] };
+    expect(streakDays(p, T0)).toBe(2);
+    expect(streakDays({ ...p, sessions: [...p.sessions, log(T0, 300)] }, T0)).toBe(3);
+    expect(streakDays({ ...p, sessions: [log(T0 - 3 * DAY, 300)] }, T0)).toBe(0);
   });
 });
