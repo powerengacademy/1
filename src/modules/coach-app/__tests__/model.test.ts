@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { course } from '../content';
-import { CALIBRATION_MIN, CORE_SHARE, PASS_LINE_SHARE, bestGrade, fitCalibration, merge, newProgress, newToYou, questionById, recordAnswer, retention, streakDays, studyMinutes, todayPlan, misses, missTree, redoOrder, newExam, paperBlueprint, examMinutes, PAPER_QUESTIONS, type Exam, type Miss, type Progress, type SessionLog } from '../model';
+import { CALIBRATION_MIN, CORE_SHARE, PASS_LINE_SHARE, bestGrade, fitCalibration, merge, newProgress, newToYou, questionById, recordAnswer, retention, streakDays, studyMinutes, todayPlan, misses, missTree, redoOrder, newExam, paperBlueprint, examMinutes, PAPER_QUESTIONS, topicPace, bookTopics, type Exam, type Miss, type Progress, type SessionLog } from '../model';
 
 const DAY = 86_400_000;
 const T0 = Date.UTC(2026, 11, 1, 15);
@@ -188,5 +188,20 @@ describe('mock exam = the real 100-question paper', () => {
     expect(e.questionIds.length).toBe(built.reduce((n, c) => n + c.supplied, 0));
     expect(e.endsAt - e.startedAt).toBe(examMinutes(e.questionIds.length) * 60_000);
     expect(examMinutes(100)).toBe(180);
+  });
+});
+
+describe('daily topic pace (Today: "learn N new topics today to stay on track")', () => {
+  it('spreads the whole book over the days before exam practice and counts down as you learn', () => {
+    const p0 = { ...newProgress('u', T0), setupAt: T0, state: { ...newProgress('u', T0).state, examAt: T0 + 121 * DAY } };
+    const a = topicPace(p0, T0)!;
+    expect(a.perDay).toBe(Math.ceil(bookTopics() / (121 - 14)));
+    expect(a.left).toBe(a.perDay);
+    const p1 = answer(answer(p0, 0, T0 + 1000), 5, T0 + 2000);
+    const b = topicPace(p1, T0 + 3000)!;
+    expect(b.perDay).toBe(a.perDay); // fixed for the day
+    expect(b.learnedToday).toBe(new Set([qs[0]!.beatId, qs[5]!.beatId]).size);
+    expect(b.left).toBe(a.perDay - b.learnedToday);
+    expect(b.available).toBe(a.available - b.learnedToday);
   });
 });

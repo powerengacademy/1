@@ -204,11 +204,15 @@ export function studyMinutes(p: Progress, now: number): number {
 }
 
 /** Why today's session is what it is, in one plain sentence. */
-export function planReason(plan: Plan): string {
+export function planReason(plan: Plan, opts: { lastBuilt?: boolean } = {}): string {
   const parts: string[] = [];
   if (plan.traps) parts.push(`${plan.traps} question${plan.traps > 1 ? 's' : ''} you missed come back first`);
   if (plan.recalls) parts.push(`${plan.recalls} topic${plan.recalls > 1 ? 's are' : ' is'} due for recall before ${plan.recalls > 1 ? 'they fade' : 'it fades'}`);
-  if (plan.newBeats) parts.push(`${plan.newBeats} new topic${plan.newBeats > 1 ? 's' : ''} in book order`);
+  if (plan.newBeats) {
+    parts.push(opts.lastBuilt
+      ? `the ${plan.newBeats === 1 ? 'last new topic' : `${plan.newBeats} new topics`} built so far, in book order. The rest unlock as chapters are released`
+      : `${plan.newBeats} new topic${plan.newBeats > 1 ? 's' : ''} in book order`);
+  }
   if (!parts.length) return 'A short top-up on topics that are close to fading.';
   const s = parts.length > 1 ? `${parts.slice(0, -1).join(', ')}, then ${parts.at(-1)}` : parts[0]!;
   return `${s[0]!.toUpperCase()}${s.slice(1)}.`;
@@ -277,6 +281,49 @@ export function wholeBookNeed(examAt: number, minutes: number, now: number) {
   const learner = { ...newLearner(fullPaper, 'estimate', examAt, minutes), sealed: [] };
   const f = feasibility(fullPaper, learner, now);
   return { fits: f.fits, neededMinutes: f.neededMinutes ?? minutes, topics: fullPaper.beats.length };
+}
+
+/** Topics in the whole 3A2 book (the model of it the workload check uses). */
+export function bookTopics(): number {
+  fullPaper ??= syntheticCourse({ pages: PAGES_3A2, seed: 7 });
+  return fullPaper.beats.length;
+}
+
+export interface TopicPace {
+  /** New topics a day the whole book needs to be learned before the last two weeks (exam practice). */
+  perDay: number;
+  learnedToday: number;
+  /** Still to learn today to stay on track. */
+  left: number;
+  /** Topics built so far that haven't been started (what a session can teach right now). */
+  available: number;
+  built: number;
+}
+
+/**
+ * "Learn N new topics today to stay on track": the whole book's remaining topics, as they
+ * stood this morning, spread over the days before exam practice begins (the last 14 days are
+ * for practice and recall, so nothing new). Fixed for the day, so it counts down as you learn.
+ */
+export function topicPace(p: Progress, now: number): TopicPace | null {
+  const examAt = p.state.examAt;
+  if (!examAt) return null;
+  const today = startOfDay(now);
+  const qBeat = new Map(course.questions.map((q) => [q.id, q.beatId]));
+  const firstSeen = new Map<Id, number>();
+  for (const a of p.attempts) {
+    const b = qBeat.get(a.questionId);
+    if (b && (firstSeen.get(b) ?? Infinity) > a.at) firstSeen.set(b, a.at);
+  }
+  const learnedToday = [...firstSeen.values()].filter((t) => t >= today).length;
+  const learnedBefore = firstSeen.size - learnedToday;
+  const remaining = Math.max(0, bookTopics() - learnedBefore);
+  const days = daysUntil(examAt, now);
+  const learnDays = days - EXAM_MODE_DAYS;
+  const perDay = remaining === 0 ? 0 : learnDays <= 0 ? remaining : Math.ceil(remaining / learnDays);
+  const built = course.beats.length;
+  const available = course.beats.filter((b) => !p.state.memory[b.id]).length;
+  return { perDay, learnedToday, left: Math.max(0, perDay - learnedToday), available, built };
 }
 
 /* --------------------------------------------------------------- session context */

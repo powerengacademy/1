@@ -6,12 +6,12 @@
  */
 import Link from 'next/link';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { ArrowRight, CheckCircle2, ChevronDown, Coffee } from 'lucide-react';
+import { ArrowRight, CheckCircle2, ChevronDown } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { course } from '../content';
 import {
   chapterViews, dayKey, daysUntil, missedQuestionIds, fmtDate, fmtLong, greeting, lastWeek, lockedIn, minutesLabel, planReason,
-  streakDays, studyMinutes, studySeconds, todayPlan, tomorrowPlan,
+  streakDays, studyMinutes, studySeconds, topicPace, todayPlan, tomorrowPlan,
 } from '../model';
 import { useCoach } from '../provider';
 import { Annunciator, Legend, Ticker, ease } from '../ui';
@@ -42,18 +42,33 @@ export function Today() {
     return {
       plan, chapters, nextId, tomorrow: tomorrowPlan(progress, now), locked: lockedIn(chapters),
       week: lastWeek(progress, now), minutes: studyMinutes(progress, now), streak: streakDays(progress, now),
-      begun: studySeconds(progress, dayKey(now)) > 0, toRedo: missedQuestionIds(progress).length,
+      begun: studySeconds(progress, dayKey(now)) > 0, toRedo: missedQuestionIds(progress).length, pace: topicPace(progress, now),
     };
   }, [progress, now]);
 
-  const { plan, chapters, nextId, tomorrow, locked, week, minutes, streak, begun, toRedo } = v;
+  const { plan, chapters, nextId, tomorrow, locked, week, minutes, streak, begun, toRedo, pace } = v;
   const examAt = progress.state.examAt!;
   const days = Math.max(0, daysUntil(examAt, now));
   const goal = progress.state.dailyMinutes;
   const met = minutes >= goal;
   const total = plan.traps + plan.recalls + plan.newBeats || 1;
   const sessionLen = minutesLabel(plan.seconds);
-  const startLabel = begun ? 'Continue studying' : 'Start session';
+  const lessonFirst = plan.cards[0]?.type === 'learn';
+  const startLabel = begun ? 'Continue studying' : lessonFirst ? 'Start lesson' : 'Start session';
+  const topics = (n: number) => `${n} new topic${n === 1 ? '' : 's'}`;
+  // The headline: what today asks for, in topics (the daily pace for the whole book).
+  const headline = !pace ? null
+    : pace.left > 0 && pace.available > 0 ? `Learn ${topics(pace.left)} today to stay on track`
+      : pace.left > 0 ? `You’ve learned all ${pace.built} topics built so far`
+        : pace.perDay > 0 ? `Today’s ${topics(pace.perDay)} learned`
+          : null;
+  // When fewer topics are built than the pace asks for, say so plainly.
+  const builtNote = !pace || pace.left === 0 ? null
+    : pace.available === 0 ? `Staying on track takes about ${topics(pace.perDay)} a day. More unlock here as chapters are released.`
+      : null;
+  // When the session takes every topic built so far, the reason says so once.
+  const lastBuilt = !!pace && pace.left > pace.available && plan.newBeats > 0 && plan.newBeats >= pace.available;
+  const mixed = plan.traps + plan.recalls + plan.newBeats > 0;
 
   const action = plan.cards.length ? (
     <Link href="/coach/session" className={`btn ${met ? 'btn-quiet' : 'btn-primary'} btn-block`}>
@@ -77,31 +92,34 @@ export function Today() {
     </div>
   );
 
-  const next = plan.cards.length ? (
+  const next = (
     <div className="tp-next">
-      <p className="t-label" id="today-session">{met ? 'More if you want it' : begun ? 'Next up' : 'Today’s session'}<span className="t-small" style={{ textTransform: 'none', letterSpacing: 0 }}> · about {sessionLen}</span></p>
-      <div className="mix" aria-hidden>
-        {plan.traps ? <i className="m-trap" style={{ width: `${(100 * plan.traps) / total}%` }} /> : null}
-        {plan.recalls ? <i className="m-recall" style={{ width: `${(100 * plan.recalls) / total}%` }} /> : null}
-        {plan.newBeats ? <i className="m-new" style={{ width: `${(100 * plan.newBeats) / total}%` }} /> : null}
-      </div>
-      <div className="mix-key">
-        {plan.traps ? <span><i className="dot" style={{ background: 'var(--warn-fill)' }} /><b>{plan.traps}</b> missed to clear</span> : null}
-        {plan.recalls ? <span><i className="dot" style={{ background: 'var(--ink-3)' }} /><b>{plan.recalls}</b> to recall</span> : null}
-        {plan.newBeats ? <span><i className="dot" style={{ background: 'var(--act)' }} /><b>{plan.newBeats}</b> new</span> : null}
-      </div>
-      <p className="why">{planReason(plan)}</p>
-    </div>
-  ) : (
-    <div className="tp-next">
-      <p className="t-label" id="today-session">Today’s session</p>
-      <p className="t-body" style={{ display: 'flex', gap: 10, alignItems: 'flex-start' }}>
-        <Coffee size={22} color="var(--ink-3)" style={{ flex: 'none', marginTop: 2 }} aria-hidden />
-        <span>
-          Nothing is due right now, and you’ve started every topic built so far.
-          {tomorrow.cards.length ? ` Tomorrow: about ${minutesLabel(tomorrow.seconds)}, ${tomorrow.recalls + tomorrow.traps} to recall.` : ''}
-        </span>
+      <p className="t-label" id="today-session">
+        {met ? 'More if you want it' : begun ? 'Next up' : 'Today’s session'}
+        {plan.cards.length ? <span className="t-small" style={{ textTransform: 'none', letterSpacing: 0 }}> · about {sessionLen}</span> : null}
       </p>
+      {headline ? <h2 className="tp-title">{headline}</h2> : null}
+      {plan.cards.length ? (
+        <>
+          {mixed ? <div className="mix" aria-hidden>
+            {plan.traps ? <i className="m-trap" style={{ width: `${(100 * plan.traps) / total}%` }} /> : null}
+            {plan.recalls ? <i className="m-recall" style={{ width: `${(100 * plan.recalls) / total}%` }} /> : null}
+            {plan.newBeats ? <i className="m-new" style={{ width: `${(100 * plan.newBeats) / total}%` }} /> : null}
+          </div> : null}
+          <div className="mix-key">
+            {plan.traps ? <span><i className="dot" style={{ background: 'var(--warn-fill)' }} /><b>{plan.traps}</b> missed to redo</span> : null}
+            {plan.recalls ? <span><i className="dot" style={{ background: 'var(--ink-3)' }} /><b>{plan.recalls}</b> to recall</span> : null}
+            {plan.newBeats ? <span><i className="dot" style={{ background: 'var(--act)' }} /><b>{plan.newBeats}</b> new</span> : null}
+          </div>
+          <p className="why">{planReason(plan, { lastBuilt })}{builtNote ? ` ${builtNote}` : ''}</p>
+        </>
+      ) : (
+        <p className="why">
+          {builtNote ?? 'Nothing else is due today.'}
+          {' '}{tomorrow.cards.length ? `Tomorrow: ${tomorrow.recalls + tomorrow.traps} to recall${tomorrow.newBeats ? ` and ${topics(tomorrow.newBeats)}` : ''}, about ${minutesLabel(tomorrow.seconds)}.` : ''}
+          {toRedo ? ' Meanwhile, redo your misses.' : ' Meanwhile, a mock exam shows where you stand.'}
+        </p>
+      )}
     </div>
   );
 

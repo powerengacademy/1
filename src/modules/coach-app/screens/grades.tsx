@@ -1,8 +1,8 @@
 'use client';
 /**
  * Grades (founder direction 2026-12-07): two numbers, each with a plain bar and one sentence.
- *  - GRADE: the best attempt at every question, exams included, weighted by the paper.
- *    What you've shown you know. It never goes down.
+ *  - GRADE: your best score in each chapter (best attempt at each question, exams included),
+ *    averaged by the marks each chapter carries. It never goes down.
  *  - RETENTION: what you'd still recall a week from now, read on the learner's own calibrated
  *    forgetting curve. What will still be there. It's the number the sessions work on.
  * Then exam results, and both numbers by chapter.
@@ -54,20 +54,13 @@ export function Grades() {
             <h2 className="t-label" id="grade-h">Grade</h2>
             <p className="score-big num">{grade.pct}<small>%</small></p>
             <Bar pct={grade.pct} tone={passed ? 'ok' : undefined} label={`Grade ${grade.pct}%`} />
-            <p className="score-lede">What you’ve shown you know.</p>
-            <p className="t-small">
-              Your best answer on every question so far, exams included. Topics that carry more marks on the exam count for more.
-              {' '}{grade.right} of {grade.pool} questions answered right at least once. The pass mark is {PASS}%.
-            </p>
+            <p className="t-small">Your best score in each chapter, averaged by the marks it carries on the exam.</p>
           </section>
           <section className="card card-pad score-tile" aria-labelledby="ret-h">
             <h2 className="t-label" id="ret-h">Retention</h2>
             <p className="score-big num">{r.pct}<small>%</small></p>
             <Bar pct={r.pct} label={`Retention ${r.pct}%`} />
-            <p className="score-lede">What will still be there in a week.</p>
-            <p className="t-small">
-              How much of the material you’d still recall a week from now if you stopped studying today. Your sessions raise it; time away lowers it.
-            </p>
+            <p className="t-small">How much you’d still recall a week from now if you stopped studying today.</p>
             <details className="g-more">
               <summary>How it’s worked out <ChevronDown size={16} aria-hidden /></summary>
               <p className="t-small">
