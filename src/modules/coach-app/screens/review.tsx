@@ -1,14 +1,15 @@
 'use client';
 /**
- * Review: redo what you missed (founder direction 2026-12-07). One list, every question whose
- * last answer was wrong, from sessions and mock exams alike; narrow it to a chapter or one of
- * its topics if you want, then redo. Get one right and it leaves the list.
+ * Review (founder direction 2026-12-07): only wrong answers, spaced until they're baked in.
+ * A wrong answer anywhere (lesson, practice, exam) comes back the next day, then after 3 and
+ * 7 days; three right in a row and it's baked in. Narrow today's to a chapter or topic if
+ * you want.
  */
 import Link from 'next/link';
 import { ArrowRight, CheckCircle2, ChevronDown } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { beatText } from '../content';
-import { missTree } from '../model';
+import { fmtDay, reviewSummary, reviewTree } from '../model';
 import { useCoach } from '../provider';
 import { PageHead } from './shell';
 
@@ -16,7 +17,9 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
 
 export function Review() {
   const { progress } = useCoach();
-  const tree = useMemo(() => missTree(progress), [progress]);
+  const [now] = useState(() => Date.now());
+  const tree = useMemo(() => reviewTree(progress, now), [progress, now]);
+  const summary = useMemo(() => reviewSummary(progress, now), [progress, now]);
   const [chapterId, setChapterId] = useState('');
   const [beatId, setBeatId] = useState('');
 
@@ -26,24 +29,27 @@ export function Review() {
   const topic = chapter?.topics.find((t) => t.beatId === beatId) ?? null;
   const count = topic?.count ?? chapter?.count ?? total;
   const topicTitle = (id: string) => beatText(id)?.title ?? id;
-  const href = topic ? `/coach/session?review=missed&topic=${topic.beatId}`
-    : chapter ? `/coach/session?review=missed&chapter=${chapter.chapterId}`
-      : '/coach/session?review=missed';
+  const href = topic ? `/coach/session?review=due&topic=${topic.beatId}`
+    : chapter ? `/coach/session?review=due&chapter=${chapter.chapterId}`
+      : '/coach/session?review=due';
+  const waiting = summary.waiting
+    ? `${summary.waiting} more ${summary.waiting === 1 ? 'is' : 'are'} being baked in, next back ${fmtDay(summary.nextAt!)}.`
+    : null;
   const scopeLabel = topic ? topicTitle(topic.beatId) : chapter ? chapter.title : null;
 
   return (
     <div className="page">
-      <PageHead title="Review" label="Redo what you missed" />
+      <PageHead title="Review" label="Wrong answers, baked in" />
       {total ? (
         <section className="card card-pad redo" aria-labelledby="redo-h">
           <div className="redo-count">
             <span className="num">{count}</span>
             <h2 id="redo-h">
-              {count === 1 ? 'question to redo' : 'questions to redo'}
+              {count === 1 ? 'wrong answer due today' : 'wrong answers due today'}
               {scopeLabel ? <span className="t-small">in {scopeLabel}</span> : null}
             </h2>
           </div>
-          <p className="t-small">Your last answer to each was wrong, in a session or a mock exam. Get one right and it leaves the list; miss it again and it stays.</p>
+          <p className="t-small">Each comes back the day after you got it wrong, then after 3 and 7 days. Three right in a row and it’s baked in.</p>
 
           <div className="narrow" role="group" aria-label="Narrow down">
             <label className="field">
@@ -68,17 +74,16 @@ export function Review() {
             </label>
           </div>
 
-          <Link href={href} className="btn btn-primary btn-block">Redo {plural(count, 'miss', 'misses')} <ArrowRight size={19} /></Link>
-          <p className="t-small redo-note">Oldest miss first, never two from the same topic in a row. The lesson is a tap away on every question.</p>
+          <Link href={href} className="btn btn-primary btn-block">Review {plural(count, 'question', 'questions')} <ArrowRight size={19} /></Link>
+          {waiting ? <p className="t-small redo-note">{waiting}</p> : null}
         </section>
       ) : (
         <section className="card card-pad redo" aria-labelledby="redo-h">
           <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
             <CheckCircle2 size={28} color="var(--ok)" aria-hidden />
-            <h2 className="t-title" id="redo-h">Nothing to redo</h2>
+            <h2 className="t-title" id="redo-h">Nothing due today</h2>
           </div>
-          <p className="t-body">Your last answer to every question you’ve met was right. Anything you miss in a session or a mock exam lands here.</p>
-          <Link href="/coach/exams" className="btn btn-quiet btn-block">Take a mock exam</Link>
+          <p className="t-body">{waiting ?? 'Get a question wrong anywhere and it comes back here the next day, then after 3 and 7 days, until it’s baked in.'}</p>
         </section>
       )}
     </div>

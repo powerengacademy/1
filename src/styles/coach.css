@@ -321,13 +321,17 @@ body:has(.cx[data-theme='dark']) { --cx-body: #11171e; }
 
 /* one panel: days to target, time studied vs. target, the planned session, the week */
 .cx .today-panel { padding: 8px 20px 20px; display: grid; gap: 14px; }
-.cx .tp-head { all: unset; box-sizing: border-box; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 14px; padding: 12px 0 4px; cursor: pointer; border-radius: 12px; }
+.cx .tp-head { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 14px; padding: 12px 0 4px; }
 .cx .tp-head:focus-visible { outline: 2px solid var(--act); outline-offset: 4px; }
 .cx .tp-days { font: 700 46px/1 var(--display); letter-spacing: -.02em; min-width: 56px; }
 .cx .tp-when { display: grid; gap: 3px; }
 .cx .tp-what { font-weight: 700; font-size: 16.5px; color: var(--ink); }
-.cx .tp-chev { color: var(--ink-3); transition: transform .24s cubic-bezier(.2,.7,.2,1); }
-.cx .tp-head:hover .tp-chev { color: var(--ink); }
+/* today: pace + the next lesson */
+.cx .pace { display: grid; gap: 10px; padding-top: 14px; border-top: 1px solid var(--hair-2); }
+.cx .pace-title { margin: 0; font: 600 18px/1.3 var(--body); color: var(--ink); }
+.cx .pace-title b { font-weight: 700; }
+.cx .next-up { display: grid; gap: 4px; padding-top: 14px; border-top: 1px solid var(--hair-2); }
+.cx .next-up .title { margin: 0 0 10px; font: 700 19px/1.25 var(--display); color: var(--ink); }
 .cx .goal { display: grid; gap: 8px; padding-top: 14px; border-top: 1px solid var(--hair-2); }
 .cx .goal-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .cx .goal-num { font: 700 28px/1 var(--display); letter-spacing: -.01em; }
@@ -623,6 +627,12 @@ body:has(.cx[data-theme='dark']) { --cx-body: #11171e; }
 .cx .path-step.part .path-node { color: var(--act); box-shadow: inset 0 0 0 2px var(--act); }
 .cx .path-step.done .path-node { background: var(--ok-fill); color: #fff; box-shadow: none; }
 .cx .path-step.exam.ready .path-node { background: var(--act); color: var(--card); box-shadow: none; }
+.cx .path-current { display: grid; gap: 12px; box-shadow: var(--shadow-2), inset 0 0 0 1.5px var(--act-line); }
+.cx .path-row { display: flex; align-items: center; gap: 14px; }
+.cx .path-note { margin: 0 0 0 50px; }
+.cx .path-step.current .path-node { color: var(--act); box-shadow: inset 0 0 0 2px var(--act); }
+.cx .row .badge-row { min-width: 26px; height: 24px; border-radius: 12px; font-size: 13px; }
+.cx .t-ink-3 { color: var(--ink-3); }
 .cx .path-step.exam.locked .path-card { background: var(--bg-2); box-shadow: inset 0 0 0 1px var(--hair-2); }
 .cx .path-bar { display: block; height: 4px; border-radius: 2px; background: var(--sunk); overflow: hidden; }
 .cx .path-bar i { display: block; height: 100%; background: var(--act); border-radius: 2px; }

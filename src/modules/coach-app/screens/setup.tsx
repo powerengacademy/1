@@ -1,15 +1,15 @@
 'use client';
-/** First run: welcome → paper → exam date → minutes → your plan. One question per screen. */
+/** First run: welcome → paper → exam date → your plan. One question per screen. */
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { ArrowLeft, BookOpen, ClipboardCheck, RefreshCcw } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
-import { PAPER_ID, fmtLong, daysUntil, minutesLabel, todayPlan } from '../model';
+import { PAPER_ID, bookTopics, daysUntil, fmtLong, startPace } from '../model';
 import { useCoach } from '../provider';
 import { Mark, ease } from '../ui';
-import { ExamDatePicker, MinutesPicker, addMonths } from './plan-controls';
+import { ExamDatePicker, addMonths } from './plan-controls';
 
-const STEPS = ['welcome', 'paper', 'date', 'time', 'plan'] as const;
+const STEPS = ['welcome', 'paper', 'date', 'plan'] as const;
 type Step = (typeof STEPS)[number];
 
 const PAPERS = [
@@ -28,7 +28,6 @@ export function Setup() {
   const [dir, setDir] = useState(1);
   const [examAt, setExamAt] = useState(() => addMonths(now, 4));
   const [booked, setBooked] = useState(false);
-  const [minutes, setMinutes] = useState(45);
   const [busy, setBusy] = useState(false);
   const i = STEPS.indexOf(step);
 
@@ -43,14 +42,13 @@ export function Setup() {
     window.scrollTo({ top: 0 });
   };
 
-  const draft = useMemo(() => ({ ...progress, state: { ...progress.state, examAt, dailyMinutes: minutes } }), [progress, examAt, minutes]);
-  const first = useMemo(() => todayPlan(draft, now), [draft, now]);
+  const perDay = useMemo(() => startPace(examAt, now), [examAt, now]);
 
   const finish = async (to: '/coach') => {
     if (busy) return;
     setBusy(true);
     const t = Date.now();
-    update((p) => ({ ...p, setupAt: t, settingsAt: t, examBooked: booked, state: { ...p.state, examAt, dailyMinutes: minutes } }));
+    update((p) => ({ ...p, setupAt: t, settingsAt: t, examBooked: booked, state: { ...p.state, examAt } }));
     await flush();
     router.replace(to);
   };
@@ -58,8 +56,7 @@ export function Setup() {
   const primary: Record<Step, { label: string; onClick: () => void }> = {
     welcome: { label: 'Build my plan', onClick: () => go('paper') },
     paper: { label: 'Continue', onClick: () => go('date') },
-    date: { label: 'Continue', onClick: () => go('time') },
-    time: { label: 'See my plan', onClick: () => go('plan') },
+    date: { label: 'See my plan', onClick: () => go('plan') },
     plan: { label: 'Open my plan', onClick: () => void finish('/coach') },
   };
 
@@ -89,9 +86,9 @@ export function Setup() {
               <p className="t-body">Two minutes to set your plan. Here’s how studying works:</p>
               <div className="card" style={{ padding: 6 }}>
                 {[
-                  { Icon: BookOpen, t: 'Learn in short pieces', d: 'A few facts and the textbook figure, then a question straight away.' },
-                  { Icon: RefreshCcw, t: 'Kept, not crammed', d: 'Every topic comes back just before you’d forget it, so it’s still there on exam day.' },
-                  { Icon: ClipboardCheck, t: 'Tested cold', d: 'Exams are built from questions you’ve never seen, at the real paper’s pace.' },
+                  { Icon: BookOpen, t: 'Learn in lessons', d: 'Each topic taught in short steps with the textbook figure, then a question straight away.' },
+                  { Icon: RefreshCcw, t: 'Wrong answers, baked in', d: 'Anything you get wrong comes back the next day, then after 3 and 7 days, until it sticks.' },
+                  { Icon: ClipboardCheck, t: 'Kept on pace', d: 'You’ll see how many topics a day get you ready by your date, and whether you’re on track.' },
                 ].map(({ Icon, t, d }) => (
                   <div key={t} className="row" style={{ alignItems: 'flex-start' }}>
                     <span style={{ width: 40, height: 40, borderRadius: 12, display: 'grid', placeItems: 'center', background: 'var(--act-wash)', color: 'var(--act)', flex: 'none' }}><Icon size={20} /></span>
@@ -122,12 +119,6 @@ export function Setup() {
               <h1 className="t-hero">When do you write?</h1>
               <ExamDatePicker examAt={examAt} booked={booked} now={now} onChange={(t, b) => { setExamAt(t); setBooked(b); }} />
             </>
-          ) : step === 'time' ? (
-            <>
-              <h1 className="t-hero">How long on a normal day?</h1>
-              <p className="t-body">Be realistic: a plan you keep beats a plan you don’t.</p>
-              <MinutesPicker minutes={minutes} onChange={setMinutes} examAt={examAt} now={now} />
-            </>
           ) : (
             <>
               <h1 className="t-hero">Your plan</h1>
@@ -135,8 +126,7 @@ export function Setup() {
                 {[
                   ['Paper', '3A2'],
                   [booked ? 'Exam' : 'Target', `${fmtLong(examAt)} · ${daysUntil(examAt, now)} days`],
-                  ['Each day', `${minutes} min`],
-                  ['First session', first.cards.length ? `${minutesLabel(first.seconds)} · ${first.newBeats} new topic${first.newBeats === 1 ? '' : 's'}` : 'Ready when you are'],
+                  ['Each day', `Learn ${perDay} topic${perDay === 1 ? '' : 's'}`],
                 ].map(([k, v]) => (
                   <div key={k} className="row" style={{ minHeight: 56 }}>
                     <span className="grow"><span className="sub">{k}</span></span>
@@ -144,7 +134,7 @@ export function Setup() {
                   </div>
                 ))}
               </div>
-              <p className="t-small">Each day’s session is planned fresh: misses first, then topics about to fade, then new material. Change any of this in Account.</p>
+              <p className="t-small">That covers all {bookTopics().toLocaleString('en-CA')} topics in the book with two weeks to spare for exams. Change your date any time in Account.</p>
             </>
           )}
         </motion.div>

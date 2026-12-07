@@ -1,7 +1,7 @@
 'use client';
 /**
  * The app frame. Phones: four tabs at the thumb (Today, Review, Exams, Grades; Review shows
- * how many misses are waiting), the account
+ * how many wrong answers are due back today), the account
  * behind the avatar. Desktop: a side rail with the exam countdown and save status.
  */
 import Link from 'next/link';
@@ -9,7 +9,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useMemo, type ReactNode } from 'react';
 import { motion } from 'framer-motion';
 import { BarChart3, ClipboardCheck, Gauge, RotateCcw, UserRound } from 'lucide-react';
-import { daysUntil, fmtDate, missedQuestionIds } from '../model';
+import { daysUntil, dueReviews, fmtDate } from '../model';
 import { useCoach } from '../provider';
 import { Wordmark, spring } from '../ui';
 
@@ -65,8 +65,8 @@ export function Shell({ children }: { children: ReactNode }) {
   const { progress } = useCoach();
   const examAt = progress.state.examAt;
   const days = examAt ? daysUntil(examAt, Date.now()) : null;
-  const toRedo = useMemo(() => missedQuestionIds(progress).length, [progress]);
-  const badge = (href: string) => (href === '/coach/review' && toRedo ? <span className="badge" aria-label={`${toRedo} to redo`}>{toRedo > 99 ? '99+' : toRedo}</span> : null);
+  const toRedo = useMemo(() => dueReviews(progress, Date.now()).length, [progress]);
+  const badge = (href: string) => (href === '/coach/review' && toRedo ? <span className="badge" aria-label={`${toRedo} due for review`}>{toRedo > 99 ? '99+' : toRedo}</span> : null);
   return (
     <div className="shell">
       <nav className="rail" aria-label="Main">

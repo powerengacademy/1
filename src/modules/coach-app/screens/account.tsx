@@ -7,7 +7,7 @@ import { coachSetPassword, coachSignOut, resetProgress } from '../actions';
 import { PAPER_ID, daysUntil, fmtDate, newProgress, type Theme } from '../model';
 import { useCoach } from '../provider';
 import { Confirm, Segmented, Sheet, Switch } from '../ui';
-import { ExamDatePicker, MinutesPicker } from './plan-controls';
+import { ExamDatePicker } from './plan-controls';
 import { PageHead, SyncNote } from './shell';
 
 export function Account() {
@@ -15,11 +15,10 @@ export function Account() {
   const router = useRouter();
   const params = useSearchParams();
   const [now] = useState(() => Date.now());
-  const [sheet, setSheet] = useState<'date' | 'minutes' | 'password' | null>(null);
+  const [sheet, setSheet] = useState<'date' | 'password' | null>(null);
   const [confirmReset, setConfirmReset] = useState(false);
   const [examAt, setExamAt] = useState(progress.state.examAt ?? now);
   const [booked, setBooked] = useState(progress.examBooked);
-  const [minutes, setMinutes] = useState(progress.state.dailyMinutes);
   const [pw, setPw] = useState('');
   const [pwErr, setPwErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -30,7 +29,6 @@ export function Account() {
 
   useEffect(() => {
     if (sheet === 'date') { setExamAt(progress.state.examAt ?? now); setBooked(progress.examBooked); }
-    if (sheet === 'minutes') setMinutes(progress.state.dailyMinutes);
     if (sheet === 'password') { setPw(''); setPwErr(null); }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- seed the sheet when it opens
   }, [sheet]);
@@ -42,11 +40,6 @@ export function Account() {
     update((p) => ({ ...p, settingsAt: Date.now(), examBooked: booked, state: { ...p.state, examAt } }));
     setSheet(null);
     toast('Exam date updated. Your plan follows it from today.');
-  };
-  const saveMinutes = () => {
-    update((p) => ({ ...p, settingsAt: Date.now(), state: { ...p.state, dailyMinutes: minutes } }));
-    setSheet(null);
-    toast(`Daily sessions now plan for ${minutes} minutes.`);
   };
   const savePassword = async () => {
     setBusy(true);
@@ -92,7 +85,6 @@ export function Account() {
           <h2 className="t-label" id="plan-h">Your plan · 3A2</h2>
           <div className="card rows" style={{ overflow: 'hidden' }}>
             <Row label={progress.examBooked ? 'Exam' : 'Target date'} value={`${fmtDate(exam)} · ${daysUntil(exam, now)} days`} onClick={() => setSheet('date')} />
-            <Row label="Each day" value={`${progress.state.dailyMinutes} minutes`} onClick={() => setSheet('minutes')} />
           </div>
         </section>
 
@@ -132,10 +124,6 @@ export function Account() {
       <Sheet open={sheet === 'date'} onOpenChange={(o) => setSheet(o ? 'date' : null)} title="When do you write?">
         <ExamDatePicker examAt={examAt} booked={booked} now={now} onChange={(t, b) => { setExamAt(t); setBooked(b); }} />
         <button className="btn btn-primary btn-block" style={{ marginTop: 20 }} onClick={saveDate}>Save</button>
-      </Sheet>
-      <Sheet open={sheet === 'minutes'} onOpenChange={(o) => setSheet(o ? 'minutes' : null)} title="Minutes a day">
-        <MinutesPicker minutes={minutes} onChange={setMinutes} examAt={exam} now={now} />
-        <button className="btn btn-primary btn-block" style={{ marginTop: 20 }} onClick={saveMinutes}>Save</button>
       </Sheet>
       <Sheet open={sheet === 'password'} onOpenChange={(o) => setSheet(o ? 'password' : null)} title="Set a new password">
         <form onSubmit={(e) => { e.preventDefault(); void savePassword(); }} style={{ display: 'grid', gap: 14 }}>

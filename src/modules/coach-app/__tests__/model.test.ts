@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { course, lessons } from '../content';
-import { CALIBRATION_MIN, CORE_SHARE, PASS_LINE_SHARE, bestGrade, fitCalibration, merge, newProgress, newToYou, questionById, recordAnswer, retention, streakDays, studyMinutes, todayPlan, misses, missTree, redoOrder, newExam, paperBlueprint, examMinutes, PAPER_QUESTIONS, topicPace, bookTopics, lessonPlan, lessonViews, chapterExamInfo, newChapterExam, examName, WARMUP, MIXED_IN, type Exam, type Miss, type Progress, type SessionLog } from '../model';
+import { BAKE_GAPS, baking, bestGrade, chapterViews, dueReviews, lockedIn, merge, newProgress, newToYou, practiceQuestions, questionById, recordAnswer, reviewSummary, reviewTree, studyMinutes, redoOrder, newExam, paperBlueprint, examMinutes, PAPER_QUESTIONS, topicPace, bookTopics, startPace, lessonPlan, lessonViews, nextLesson, chapterExamInfo, newChapterExam, examName, REREAD, type Exam, type Miss, type Progress, type SessionLog } from '../model';
 
 const DAY = 86_400_000;
 const T0 = Date.UTC(2026, 11, 1, 15);
@@ -49,45 +49,6 @@ describe('merge (two devices)', () => {
   });
 });
 
-describe('retention (the Grades chart)', () => {
-  it('puts the pass line at 1.5x the points a 65% rests on', () => {
-    // 0.95r + 0.25(1 - r) = 0.65
-    expect(0.95 * CORE_SHARE + 0.25 * (1 - CORE_SHARE)).toBeCloseTo(0.65, 10);
-    expect(PASS_LINE_SHARE).toBeCloseTo(1.5 * CORE_SHARE, 10);
-    const r = retention(newProgress('u', T0), T0);
-    expect(r.series).toHaveLength(0);
-    expect(r.line).toBe(Math.ceil(PASS_LINE_SHARE * r.total));
-    expect(r.line).toBeLessThanOrEqual(r.total);
-  });
-
-  it('reads one point per day; points rise with spaced recalls and fade without them', () => {
-    const q = qs[0]!;
-    const right = (p: Progress, at: number): Progress => recordAnswer(p, { questionId: q.id, correct: true, ms: 0.8 * 1000 * questionById(q.id)!.expectedSeconds, at, context: 'recall' });
-    let p: Progress = { ...newProgress('u', T0), setupAt: T0 };
-    p = right(p, T0);
-    const once = retention(p, T0 + 1000);
-    expect(once.series).toHaveLength(1);
-    expect(once.points).toBeGreaterThan(0); // one topic, partly held a week out
-    expect(once.points).toBeLessThan(once.line);
-    p = right(right(p, T0 + DAY), T0 + 4 * DAY); // spaced recalls after 1 and 3 days
-    const spaced = retention(p, T0 + 4 * DAY + 1000);
-    expect(spaced.points).toBeGreaterThan(once.points);
-    const r = retention(p, T0 + 60 * DAY);
-    expect(r.series.length).toBeGreaterThanOrEqual(60);
-    expect(r.series.length).toBeLessThanOrEqual(62);
-    expect(r.points).toBeLessThan(spaced.points); // two months unreviewed: fading
-    expect(r.series.at(-1)!.at).toBe(T0 + 60 * DAY);
-    for (let i = 1; i < r.series.length; i++) expect(r.series[i]!.at).toBeGreaterThan(r.series[i - 1]!.at);
-  });
-
-  it('calibrates to the learner: forgets faster than standard → k < 1, holds longer → k > 1', () => {
-    const probes = (correct: boolean) => Array.from({ length: 12 }, (_, i) => ({ days: 3 + (i % 3), s: 3, correct }));
-    expect(fitCalibration(probes(false)).k).toBeLessThan(0.6);
-    expect(fitCalibration(probes(true)).k).toBeGreaterThan(1.2);
-    expect(fitCalibration(probes(true).slice(0, CALIBRATION_MIN - 1)).k).toBe(1); // too little evidence
-  });
-});
-
 describe('grade (founder: average of your best score on chapter exams)', () => {
   it('is empty until a chapter exam, then the best score per chapter, weighted by marks', () => {
     let p: Progress = { ...newProgress('u', T0), setupAt: T0 };
@@ -129,44 +90,65 @@ describe('study time (founder: count only real time on questions and lessons)', 
     expect(studyMinutes({ ...base(), exams: [e] }, T0 + 4 * 60_000)).toBe(2);
   });
 
-  it('today’s session is sized to what’s left of the daily target', () => {
-    const fresh = todayPlan(base(), T0);
-    const nearlyDone = todayPlan({ ...base(), sessions: [log(T0 - 1000, 175 * 60, 60, 10)] }, T0);
-    expect(nearlyDone.seconds).toBeLessThan(fresh.seconds);
-    expect(nearlyDone.seconds).toBeLessThanOrEqual(10 * 60);
-  });
-
-  it('a streak counts consecutive days and survives until today is studied', () => {
-    const p = { ...base(), sessions: [log(T0 - 2 * DAY, 300), log(T0 - DAY, 300)] };
-    expect(streakDays(p, T0)).toBe(2);
-    expect(streakDays({ ...p, sessions: [...p.sessions, log(T0, 300)] }, T0)).toBe(3);
-    expect(streakDays({ ...p, sessions: [log(T0 - 3 * DAY, 300)] }, T0)).toBe(0);
-  });
 });
 
-describe('misses (Review: redo what you missed)', () => {
+describe('review = only wrong answers, spaced until baked in (founder 2026-12-07)', () => {
   const base = (): Progress => ({ ...newProgress('u', T0), setupAt: T0 });
+  const at = (p: Progress, i: number, t: number, correct: boolean, context: 'check' | 'review' | 'mock' | 'recall' = 'review') =>
+    recordAnswer(p, { questionId: qs[i]!.id, correct, ms: 9000, at: t, context });
 
-  it('a wrong answer joins the list, a right one takes it off, from any context', () => {
-    let p = answer(base(), 0, T0, false);
-    p = recordAnswer(p, { questionId: qs[1]!.id, correct: false, ms: 9000, at: T0 + 1, context: 'mock' });
-    expect(misses(p).map((m) => m.questionId).sort()).toEqual([qs[0]!.id, qs[1]!.id].sort());
-    p = recordAnswer(p, { questionId: qs[1]!.id, correct: true, ms: 9000, at: T0 + 2, context: 'review' });
-    expect(misses(p).map((m) => m.questionId)).toEqual([qs[0]!.id]);
+  it('a right answer is never scheduled; a wrong one comes back the next day', () => {
+    let p = at(base(), 0, T0, true, 'check');
+    expect(baking(p)).toHaveLength(0);
+    p = at(p, 1, T0, false, 'check');
+    expect(baking(p).map((b) => b.questionId)).toEqual([qs[1]!.id]);
+    expect(dueReviews(p, T0)).toHaveLength(0); // not today
+    expect(dueReviews(p, T0 + DAY)).toHaveLength(1); // tomorrow
   });
 
-  it('narrows to a chapter or a topic', () => {
+  it('goes 1 → 3 → 7 days, then is baked in; a right answer early changes nothing', () => {
+    expect([...BAKE_GAPS]).toEqual([1, 3, 7]);
+    let p = at(base(), 0, T0, false, 'check');
+    p = at(p, 0, T0 + 3600_000, true, 'recall'); // same day: early
+    expect(baking(p)[0]!.step).toBe(0);
+    p = at(p, 0, T0 + DAY, true);
+    expect(baking(p)[0]).toMatchObject({ step: 1 });
+    expect(dueReviews(p, T0 + 3 * DAY)).toHaveLength(0);
+    expect(dueReviews(p, T0 + 4 * DAY)).toHaveLength(1);
+    p = at(p, 0, T0 + 4 * DAY, true);
+    expect(baking(p)[0]).toMatchObject({ step: 2 });
+    p = at(p, 0, T0 + 11 * DAY, true);
+    expect(baking(p)).toHaveLength(0); // baked in
+  });
+
+  it('wrong again at any point starts it over, and exam answers count too', () => {
+    let p = at(base(), 0, T0, false, 'mock');
+    p = at(p, 0, T0 + DAY, true);
+    p = at(p, 0, T0 + 4 * DAY, false);
+    expect(baking(p)[0]).toMatchObject({ step: 0 });
+    expect(dueReviews(p, T0 + 5 * DAY)).toHaveLength(1);
+  });
+
+  it('narrows to a chapter or topic, and sums what is waiting', () => {
     let p = base();
-    for (let i = 0; i < 6; i++) p = answer(p, i, T0 + i, false);
-    const beat = qs[0]!.beatId;
-    expect(misses(p, { beatId: beat }).every((m) => m.beatId === beat)).toBe(true);
-    const tree = missTree(p);
+    for (let i = 0; i < 6; i++) p = at(p, i, T0 + i, false, 'check');
+    const tree = reviewTree(p, T0 + DAY);
     expect(tree.reduce((n, c) => n + c.count, 0)).toBe(6);
-    expect(tree.every((c) => c.topics.reduce((n, t) => n + t.count, 0) === c.count)).toBe(true);
-    expect(misses(p, { chapterId: tree[0]!.chapterId })).toHaveLength(tree[0]!.count);
+    expect(dueReviews(p, T0 + DAY, { beatId: qs[0]!.beatId }).every((b) => b.beatId === qs[0]!.beatId)).toBe(true);
+    expect(reviewSummary(p, T0)).toMatchObject({ due: 0, waiting: 6 });
+    expect(reviewSummary(p, T0 + DAY)).toMatchObject({ due: 6, waiting: 0 });
   });
 
-  it('redoes the oldest first, never two from one topic in a row while another waits', () => {
+  it('a topic with a wrong answer being baked in has its facts out of "locked in"', () => {
+    let p = at(base(), 0, T0, true, 'check');
+    const before = lockedIn(chapterViews(p)).locked;
+    expect(before).toBeGreaterThan(0);
+    const other = course.questions.find((q) => q.beatId === qs[0]!.beatId && q.id !== qs[0]!.id)!;
+    p = recordAnswer(p, { questionId: other.id, correct: false, ms: 9000, at: T0 + 1, context: 'recall' });
+    expect(lockedIn(chapterViews(p)).locked).toBeLessThan(before);
+  });
+
+  it('reviews the oldest first, never two from one topic in a row while another waits', () => {
     const m = (id: string, beatId: string, lastSeen: number): Miss => ({ questionId: id, beatId, chapterId: 'c', lastSeen });
     const order = redoOrder([m('a1', 'A', 1), m('a2', 'A', 2), m('a3', 'A', 3), m('b1', 'B', 4), m('c1', 'C', 5)]);
     expect(order[0]).toBe('a1');
@@ -203,6 +185,7 @@ describe('daily topic pace (Today: "learn N new topics today to stay on track")'
     expect(b.learnedToday).toBe(new Set([qs[0]!.beatId, qs[5]!.beatId]).size);
     expect(b.left).toBe(a.perDay - b.learnedToday);
     expect(b.available).toBe(a.available - b.learnedToday);
+    expect(startPace(T0 + 121 * DAY, T0)).toBe(a.perDay);
   });
 });
 
@@ -216,24 +199,28 @@ describe('lessons (a chapter taught as a course)', () => {
     expect(l.intro).toBeTruthy();
   });
 
-  it('teaches each new topic then checks it, and mixes an earlier one back in every third topic', () => {
-    const cards = lessonPlan(base(), l.id, T0);
-    const learnIds = cards.filter((c) => c.type === 'learn').map((c) => c.beatId);
-    expect(learnIds).toEqual(l.beatIds);
-    cards.forEach((c, i) => { if (c.type === 'learn' && cards[i + 1]) expect(['check', 'learn']).toContain(cards[i + 1]!.type); });
-    const mixed = cards.filter((c) => c.reason === MIXED_IN);
-    expect(mixed.length).toBe(Math.floor(l.beatIds.length / 3));
-    expect(mixed[0]!.beatId).toBe(l.beatIds[0]); // topic 1 comes back after topic 3
+  it('is just teach then check, topic by topic: no warm-ups, nothing mixed in', () => {
+    const cards = lessonPlan(base(), l.id);
+    expect(cards.filter((c) => c.type === 'learn').map((c) => c.beatId)).toEqual(l.beatIds);
+    expect(cards.every((c) => c.type === 'learn' || c.type === 'check')).toBe(true);
+    cards.forEach((c, i) => { if (c.type === 'check') expect(cards[i - 1]).toMatchObject({ type: 'learn', beatId: c.beatId }); });
   });
 
-  it('resumes at the next topic with a warm-up on the last one learned', () => {
+  it('resumes at the next topic; a finished lesson goes through every topic again', () => {
     let p = base();
     const first = course.questions.find((q) => q.beatId === l.beatIds[0] && !p.state.sealed.includes(q.id))!;
     p = recordAnswer(p, { questionId: first.id, correct: true, ms: 9000, at: T0, context: 'check' });
-    const cards = lessonPlan(p, l.id, T0 + 60_000);
-    expect(cards[0]).toMatchObject({ reason: WARMUP, beatId: l.beatIds[0] });
-    expect(cards.find((c) => c.type === 'learn')!.beatId).toBe(l.beatIds[1]);
-    expect(lessonViews(p, l.chapterId, T0)[0]).toMatchObject({ learned: 1, state: 'part', nextBeatId: l.beatIds[1] });
+    expect(lessonPlan(p, l.id)[0]).toMatchObject({ type: 'learn', beatId: l.beatIds[1] });
+    expect(lessonViews(p, l.chapterId)[0]).toMatchObject({ learned: 1, state: 'part', nextBeatId: l.beatIds[1] });
+    expect(nextLesson(p)?.lesson.id).toBe(l.id);
+    expect(practiceQuestions(p, l.chapterId).every((id) => questionById(id)!.beatId === l.beatIds[0])).toBe(true);
+    for (const id of l.beatIds.slice(1)) {
+      const q = course.questions.find((x) => x.beatId === id && !p.state.sealed.includes(x.id))!;
+      p = recordAnswer(p, { questionId: q.id, correct: true, ms: 9000, at: T0, context: 'check' });
+    }
+    const again = lessonPlan(p, l.id);
+    expect(again.filter((c) => c.type === 'learn').every((c) => c.reason === REREAD)).toBe(true);
+    expect(nextLesson(p)?.lesson.id).not.toBe(l.id);
   });
 });
 

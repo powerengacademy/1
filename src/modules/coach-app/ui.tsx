@@ -152,7 +152,7 @@ export function Ticker({ value, format = (n: number) => Math.round(n).toLocaleSt
   return <span className="num">{text.get()}</span>;
 }
 
-const TONE_LABEL: Record<ChapterView['tone'], string> = { none: 'not started', part: 'learning', ok: 'locked in', warn: 'needs attention' };
+const TONE_LABEL: Record<ChapterView['tone'], string> = { none: 'not started', part: 'in progress', ok: 'every topic learned' };
 
 /** The whole paper: one window per chapter. */
 export function Annunciator({ chapters, nextId, linked = true, compact = false }: { chapters: ChapterView[]; nextId?: string | null; linked?: boolean; compact?: boolean }) {
@@ -160,20 +160,18 @@ export function Annunciator({ chapters, nextId, linked = true, compact = false }
   return (
     <ol className={`annun ${compact ? 'compact' : ''}`} aria-label="Chapters of the 3A2 paper">
       {chapters.map((c, i) => {
-        const cls = `win ${c.tone === 'ok' ? 'ok' : c.tone === 'warn' ? 'warn' : c.tone === 'part' ? 'part' : ''} ${c.id === nextId ? 'next' : ''} ${!c.hasContent ? 'soon' : ''}`;
-        const status = !c.hasContent ? 'content arrives in a later release' : `${TONE_LABEL[c.tone]}${c.started ? `, ${c.pct}% locked in` : ''}${c.traps ? `, ${c.traps} missed to clear` : ''}`;
+        const cls = `win ${c.tone === 'ok' ? 'ok' : c.tone === 'part' ? 'part' : ''} ${c.id === nextId ? 'next' : ''} ${!c.hasContent ? 'soon' : ''}`;
+        const status = !c.hasContent ? 'content arrives in a later release' : `${TONE_LABEL[c.tone]}, ${c.learned} of ${c.total} topics learned`;
         const inner = compact ? null : (
           <>
             <span className="n" aria-hidden><span>{String(c.order).padStart(2, '0')}</span>{c.id === nextId ? <span>next</span> : null}</span>
             <span className="t" aria-hidden>{c.title}</span>
             <span className="v" aria-hidden>
               <span>{!c.hasContent ? 'soon' : c.started ? `${c.pct}%` : '—'}</span>
-              {c.traps ? <span>▲{c.traps}</span> : null}
             </span>
             {c.started ? (
               <span className="bar" aria-hidden>
-                <i style={{ width: `${(100 * c.beats.durable) / c.total}%`, background: 'currentColor', opacity: 0.9 }} />
-                <i style={{ width: `${(100 * (c.beats.learning + c.beats.shaky)) / c.total}%`, background: 'currentColor', opacity: 0.35 }} />
+                <i style={{ width: `${c.pct}%`, background: 'currentColor', opacity: 0.9 }} />
               </span>
             ) : null}
           </>
@@ -190,44 +188,5 @@ export function Annunciator({ chapters, nextId, linked = true, compact = false }
         );
       })}
     </ol>
-  );
-}
-
-export function Legend() {
-  return (
-    <div className="legend" aria-hidden>
-      <span><i style={{ background: 'var(--win-ok)', boxShadow: 'inset 0 0 0 1px var(--ok-line)' }} />Locked in</span>
-      <span><i style={{ background: 'var(--win-part)', boxShadow: 'inset 0 0 0 1px var(--hair)' }} />Learning</span>
-      <span><i style={{ background: 'var(--win-warn)', boxShadow: 'inset 0 0 0 1px var(--warn-line)' }} />▲ Missed to clear</span>
-      <span><i style={{ background: 'var(--win)' }} />Not started</span>
-    </div>
-  );
-}
-
-export function StackBar({ beats }: { beats: Record<'new' | 'learning' | 'shaky' | 'durable', number> }) {
-  const total = beats.new + beats.learning + beats.shaky + beats.durable || 1;
-  return (
-    <div className="stackbar" aria-hidden>
-      {(['durable', 'learning', 'shaky'] as const).map((k) => (beats[k] ? <i key={k} className={`s-${k}`} style={{ width: `${(100 * beats[k]) / total}%` }} /> : null))}
-    </div>
-  );
-}
-
-const RUNG_NAMES = ['1 day', '3 days', '1 week', '2 weeks', '1 month', '2 months', '4 months'];
-export const rungName = (step: number) => RUNG_NAMES[Math.max(0, Math.min(RUNG_NAMES.length - 1, step))]!;
-
-/**
- * A topic's place on the review ladder: one segment per gap (1 day → 4 months). Filled up to
- * the current gap; green once it's locked in (the one-week gap and beyond).
- */
-export function LadderMeter({ step, lockedFrom = 2 }: { step: number | null; lockedFrom?: number }) {
-  const s = step ?? -1;
-  return (
-    <div className={`ladder ${s >= lockedFrom ? 'ok' : ''}`} role="img" aria-label={step === null ? 'Not started' : `Review gap: ${rungName(s)}, step ${s + 1} of ${RUNG_NAMES.length}`}>
-      <div className="ladder-bar" aria-hidden>
-        {RUNG_NAMES.map((n, i) => <i key={n} className={`${i <= s ? 'on' : ''} ${i === s ? 'cur' : ''}`} />)}
-      </div>
-      <div className="ladder-key" aria-hidden><span>1 day</span><span>1 week</span><span>1 month</span><span>4 months</span></div>
-    </div>
   );
 }
