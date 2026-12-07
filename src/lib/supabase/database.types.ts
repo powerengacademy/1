@@ -1313,6 +1313,42 @@ export type Database = {
           },
         ];
       };
+      coach_progress: {
+        // Hand-added for migration 0041 (new learner app). Mirrors the migration exactly.
+        Row: {
+          user_id: string;
+          paper_id: string;
+          data: Json;
+          version: number;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          user_id: string;
+          paper_id: string;
+          data: Json;
+          version?: number;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          user_id?: string;
+          paper_id?: string;
+          data?: Json;
+          version?: number;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "coach_progress_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       referrals: {
         Row: {
           id: string;
