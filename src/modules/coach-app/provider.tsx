@@ -12,7 +12,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { useRouter } from 'next/navigation';
 import { AnimatePresence, motion } from 'framer-motion';
 import { saveProgress } from './actions';
-import { isProgress, merge, newProgress, trim, type Progress, type Theme } from './model';
+import { isProgress, merge, newProgress, trim, upgrade, type Progress, type Theme } from './model';
 
 export type SyncState = 'saved' | 'saving' | 'offline' | 'signed-out';
 
@@ -48,7 +48,7 @@ function readPending(userId: string): Pending | null {
     const raw = window.localStorage.getItem(pendingKey(userId));
     if (!raw) return null;
     const p = JSON.parse(raw) as Pending;
-    return isProgress(p.data) ? p : null;
+    return isProgress(p.data) ? { ...p, data: upgrade(p.data) } : null;
   } catch {
     return null;
   }
@@ -86,7 +86,7 @@ export function CoachProvider({
 }) {
   const router = useRouter();
   const [mounted, setMounted] = useState(false);
-  const [progress, setProgress] = useState<Progress>(() => initial ?? newProgress(userId, Date.now()));
+  const [progress, setProgress] = useState<Progress>(() => (initial ? upgrade(initial) : newProgress(userId, Date.now())));
   const [sync, setSyncState] = useState<SyncState>('saved');
   const syncRef = useRef<SyncState>('saved');
   const setSync = useCallback((s: SyncState) => { syncRef.current = s; setSyncState(s); }, []);

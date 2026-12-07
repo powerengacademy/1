@@ -3,14 +3,15 @@
  * A learner's saved progress for one paper, and the read-outs every screen is built from.
  * Pure functions over the coach engine (src/coach): no React, no I/O.
  */
-import { DAY_MS, recallAt } from '@/coach/fsrs';
-import { applyAttempt, isCold, newLearner } from '@/coach/learner';
+import { DAY_MS, recallAt, retrievability } from '@/coach/fsrs';
+import { gapDays, type DayOf } from '@/coach/ladder';
+import { ENGINE_VERSION, applyAttempt, isCold, isDue, newLearner } from '@/coach/learner';
 import { buildMock } from '@/coach/mocks';
-import { feasibility, planSession, type Plan } from '@/coach/planner';
-import { beatStatus, grades as engineGrades, progressByChapter, type AnswerRecord, type BeatStatus, type MockRecord } from '@/coach/progress';
+import { EXAM_MODE_DAYS, feasibility, planSession, type Plan } from '@/coach/planner';
+import { beatStatus, pCorrect, grades as engineGrades, progressByChapter, type AnswerRecord, type BeatStatus, type MockRecord } from '@/coach/progress';
 import { reviewQueue, type ReviewItem } from '@/coach/review';
 import { PAGES_3A2, syntheticCourse } from '@/coach/sim';
-import type { Attempt, Card, Id, LearnerState, Question } from '@/coach/types';
+import type { Attempt, Card, Course, Id, LearnerState, Question } from '@/coach/types';
 import { PILOT_PLAN, course } from './content';
 
 export const PAPER_ID = '3A2';
@@ -30,7 +31,7 @@ export interface SessionLog {
   answered: number;
   right: number;
   learned: number;
-  kind: 'daily' | 'review';
+  kind: 'daily' | 'review' | 'learn';
 }
 
 export interface ExamAnswer {
@@ -84,7 +85,7 @@ export function newProgress(userId: string, now: number): Progress {
     setupAt: null,
     settingsAt: now,
     examBooked: false,
-    state: newLearner(course, userId, now + 120 * DAY_MS, 45),
+    state: { ...newLearner(course, userId, now + 120 * DAY_MS, 45), engine: ENGINE_VERSION },
     attempts: [],
     sessions: [],
     exams: [],
@@ -119,6 +120,16 @@ export function startOfDay(at: number): number {
   d.setHours(0, 0, 0, 0);
   return d.getTime();
 }
+/** The learner's calendar day number (local zone): the review ladder counts these. */
+export const localDay: DayOf = (t) => {
+  const d = new Date(t);
+  return Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / DAY_MS);
+};
+/** Local midnight that starts a calendar day number. */
+export function dayStart(day: number): number {
+  const u = new Date(day * DAY_MS);
+  return new Date(u.getUTCFullYear(), u.getUTCMonth(), u.getUTCDate()).getTime();
+}
 export function daysUntil(at: number, now: number): number {
   return Math.round((startOfDay(at) - startOfDay(now)) / DAY_MS);
 }
@@ -136,8 +147,10 @@ export function minutesLabel(seconds: number): string {
 
 /* --------------------------------------------------------------- today */
 
+const PLAN = { ...PILOT_PLAN, dayOf: localDay };
+
 export function todayPlan(p: Progress, now: number): Plan {
-  return planSession(course, p.state, now, PILOT_PLAN);
+  return planSession(course, p.state, now, PLAN);
 }
 
 export function studiedToday(p: Progress, now: number): SessionLog[] {
@@ -237,7 +250,7 @@ export function cardContext(p: Progress, card: Card, now: number): CardContext {
     return d <= 0 ? 'today' : d === 1 ? 'yesterday' : `${d} days ago`;
   };
   switch (card.type) {
-    case 'learn': return { eyebrow: 'New topic', detail: null };
+    case 'learn': return card.reason === REREAD ? { eyebrow: 'Read it again', detail: null } : { eyebrow: 'New topic', detail: null };
     case 'check': return { eyebrow: 'Check', detail: 'on what you just read' };
     case 'trap': {
       const e = card.questionId ? p.state.exposure[card.questionId] : undefined;
@@ -251,7 +264,7 @@ export function cardContext(p: Progress, card: Card, now: number): CardContext {
 
 /** Plan for tomorrow morning (what the learner should expect). */
 export function tomorrowPlan(p: Progress, now: number): Plan {
-  return planSession(course, p.state, startOfDay(now) + DAY_MS + 7 * 3600_000, PILOT_PLAN);
+  return planSession(course, p.state, startOfDay(now) + DAY_MS + 7 * 3600_000, PLAN);
 }
 
 /* --------------------------------------------------------------- review */
@@ -286,10 +299,25 @@ export function beatStatusOf(p: Progress, beatId: Id, now: number): BeatStatus {
   return beatStatus(p.state, beatId, now);
 }
 
-/** When a beat is next due (recall drops to 90%), as epoch ms; null if never learned. */
+/**
+ * The start of the day a topic is next due, or null if never learned. Its rung sets the day;
+ * in the last two weeks before the exam, anything that wouldn't hold to exam day is due then.
+ */
 export function beatDueAt(p: Progress, beatId: Id): number | null {
   const m = p.state.memory[beatId];
-  return m ? m.last + m.s * DAY_MS : null;
+  if (!m) return null;
+  let due = m.dueDay;
+  const examAt = p.state.examAt;
+  if (examAt) {
+    const examMode = localDay(examAt - EXAM_MODE_DAYS * DAY_MS);
+    if (examMode < due && recallAt(m, examAt) <= 0.9) due = Math.max(localDay(m.last) + 1, examMode);
+  }
+  return dayStart(due);
+}
+
+/** Rung of a topic on the review ladder (null if never learned). */
+export function beatStep(p: Progress, beatId: Id): number | null {
+  return p.state.memory[beatId]?.step ?? null;
 }
 
 /* --------------------------------------------------------------- exams */
@@ -333,12 +361,16 @@ export function grades(p: Progress, correctOf: (id: Id) => string | undefined, n
 /* --------------------------------------------------------------- retention (Grades chart) */
 
 /**
- * A point is RETAINED when the engine expects you'd still recall it (90%, FSRS's target)
- * a week after the reading, without seeing it again. "Right now" would read 100% the moment
- * you answer, so a single cram could fake the line; a week out needs a real memory: a spaced
- * recall, or a quick, sure answer the first time you saw it.
+ * RETENTION: of the exam-weighted points in the chapters built so far, how many you'd still
+ * recall a week from now if you stopped studying today. "Right now" would read 100% the moment
+ * you answer, so a single cram could fake it; a week out needs memories that have been spaced.
+ *
+ * Each topic's recall follows the forgetting curve for its rung on the review ladder, stretched
+ * or shrunk by the learner's own memory: every spaced recall (an answer on a later day than the
+ * topic's last one) is a test of the curve, and the stretch factor `k` that best explains the
+ * learner's right and wrong answers is fitted to them (with a pull toward 1 while there's little
+ * evidence). Someone who forgets faster than the standard curve sees a lower score, honestly.
  */
-export const RETAINED_R = 0.9;
 export const RETAINED_AHEAD_DAYS = 7;
 /**
  * Share of the exam-weighted points you need retained to SCORE the pass mark, given the
@@ -349,8 +381,20 @@ export const CORE_SHARE = (PASS / 100 - 0.25) / (0.95 - 0.25);
 /** Founder rule (2026-12-07): the pass line sits at 1.5× the core ideas, for a safety margin. */
 export const PASS_LINE_FACTOR = 1.5;
 export const PASS_LINE_SHARE = Math.min(1, CORE_SHARE * PASS_LINE_FACTOR);
+/** Spaced recalls needed before the engine says anything about the learner's own memory. */
+export const CALIBRATION_MIN = 8;
 
 export interface RetentionPoint { at: number; points: number }
+export interface Calibration {
+  /** Memory stretch factor: 1 = the standard curve; 2 = memories last twice as long. */
+  k: number;
+  /** Spaced recalls it was fitted on. */
+  n: number;
+  /** Share of those answered right. */
+  observed: number;
+  /** Share the standard curve expected right. */
+  expected: number;
+}
 export interface Retention {
   /** Every point (fact) in the chapters built so far. */
   total: number;
@@ -358,43 +402,219 @@ export interface Retention {
   line: number;
   /** Points needed just to score the pass mark (the line is 1.5× this). */
   core: number;
+  /** Retained points now (the last reading), and as a % of total. */
+  points: number;
+  pct: number;
   /** End-of-day readings from the first answer to now (the last one is now). */
   series: RetentionPoint[];
+  calibration: Calibration;
   now: number;
 }
 
 const totalWeight = course.beats.reduce((s, b) => s + b.weight, 0) || 1;
 const TOTAL_POINTS = course.beats.reduce((s, b) => s + b.factIds.length, 0);
 
-/** Exam-weighted points retained at `at`: each topic counts by how much of the paper it carries. */
-function retainedPoints(state: LearnerState, at: number): number {
-  let w = 0;
-  const ahead = at + RETAINED_AHEAD_DAYS * DAY_MS;
-  for (const b of course.beats) if (recallAt(state.memory[b.id], ahead) >= RETAINED_R) w += b.weight;
-  return (w / totalWeight) * TOTAL_POINTS;
+/** Expected recall of one topic a week after `at`, on the learner's calibrated curve. */
+function heldAhead(state: LearnerState, beatId: Id, at: number, k: number): number {
+  const m = state.memory[beatId];
+  if (!m) return 0;
+  return retrievability((at + RETAINED_AHEAD_DAYS * DAY_MS - m.last) / DAY_MS, m.s * k);
 }
 
-/** Replays the answer log once and reads retention at the end of every day. */
+/** Exam-weighted points retained at `at`: each topic counts by how much of the paper it carries. */
+function retainedPoints(state: LearnerState, at: number, k: number, beats = course.beats): number {
+  let w = 0;
+  let all = 0;
+  for (const b of beats) {
+    w += b.weight * heldAhead(state, b.id, at, k);
+    all += b.weight;
+  }
+  return all ? (w / all) * beats.reduce((s, b) => s + b.factIds.length, 0) : 0;
+}
+
+interface Probe { days: number; s: number; correct: boolean }
+
+const K_GRID = Array.from({ length: 49 }, (_, i) => Math.exp(Math.log(0.25) + (i * Math.log(16)) / 48));
+
+/** The stretch factor that best explains the learner's spaced recalls (MAP, log-normal prior). */
+export function fitCalibration(probes: Probe[]): Calibration {
+  const n = probes.length;
+  const p = (x: Probe, k: number) => pCorrect(retrievability(x.days, x.s * k));
+  const observed = n ? probes.filter((x) => x.correct).length / n : 0;
+  const expected = n ? probes.reduce((s, x) => s + p(x, 1), 0) / n : 0;
+  if (n < CALIBRATION_MIN) return { k: 1, n, observed, expected };
+  let best = 1;
+  let bestLl = -Infinity;
+  for (const k of K_GRID) {
+    let ll = -(Math.log(k) ** 2) / (2 * 0.6 ** 2);
+    for (const x of probes) {
+      const q = Math.min(0.999, Math.max(0.001, p(x, k)));
+      ll += Math.log(x.correct ? q : 1 - q);
+    }
+    if (ll > bestLl) { bestLl = ll; best = k; }
+  }
+  return { k: best, n, observed, expected };
+}
+
+/** A blank memory, for replaying the answer log. */
+function blank(state: LearnerState): LearnerState {
+  const { pace: _pace, ...rest } = state;
+  return { ...rest, memory: {}, exposure: {}, traps: [], engine: ENGINE_VERSION };
+}
+
+/** Replays the answer log once: calibrates, then reads retention at the end of every day. */
 export function retention(p: Progress, now: number): Retention {
   const total = TOTAL_POINTS;
-  const out: Retention = { total, line: Math.ceil(PASS_LINE_SHARE * total), core: Math.ceil(CORE_SHARE * total), series: [], now };
   const attempts = [...p.attempts].filter((a) => a.at <= now).sort((a, b) => a.at - b.at);
-  if (!attempts.length) return out;
-  let state: LearnerState = { ...p.state, memory: {}, exposure: {}, traps: [] };
+  const probes: Probe[] = [];
+  const states: { at: number; state: LearnerState }[] = [];
+  let state = blank(p.state);
   let i = 0;
   // Local midnights (DST-safe: a day is 23 to 25 hours), reading each day at its end, today at now.
   const nextMidnight = (t: number) => startOfDay(t + DAY_MS + 3 * 3600_000);
-  for (let day = startOfDay(attempts[0]!.at); day <= now; day = nextMidnight(day)) {
-    const end = Math.min(now, nextMidnight(day) - 1);
-    while (i < attempts.length && attempts[i]!.at <= end) {
-      const q = qIndex.get(attempts[i]!.questionId);
-      if (q) state = applyAttempt(state, q, attempts[i]!);
-      i++;
+  if (attempts.length) {
+    for (let day = startOfDay(attempts[0]!.at); day <= now; day = nextMidnight(day)) {
+      const end = Math.min(now, nextMidnight(day) - 1);
+      while (i < attempts.length && attempts[i]!.at <= end) {
+        const a = attempts[i]!;
+        const q = qIndex.get(a.questionId);
+        if (q) {
+          const m = state.memory[q.beatId];
+          if (m && !a.assisted && localDay(a.at) > localDay(m.last)) probes.push({ days: (a.at - m.last) / DAY_MS, s: m.s, correct: a.correct });
+          state = applyAttempt(state, q, a, localDay);
+        }
+        i++;
+      }
+      states.push({ at: end, state });
     }
-    out.series.push({ at: end, points: Math.round(retainedPoints(state, end) * 10) / 10 });
   }
-  return out;
+  const calibration = fitCalibration(probes);
+  const series = states.map((x) => ({ at: x.at, points: Math.round(retainedPoints(x.state, x.at, calibration.k) * 10) / 10 }));
+  const points = series.at(-1)?.points ?? 0;
+  return {
+    total, line: Math.ceil(PASS_LINE_SHARE * total), core: Math.ceil(CORE_SHARE * total),
+    points, pct: Math.round((100 * points) / Math.max(1, total)), series, calibration, now,
+  };
 }
+
+/** Retention % for one chapter, on the same calibrated curve. */
+export function chapterRetention(p: Progress, chapterId: Id, now: number, k: number): number | null {
+  const beats = course.beats.filter((b) => b.chapterId === chapterId);
+  if (!beats.length) return null;
+  const total = beats.reduce((s, b) => s + b.factIds.length, 0);
+  return Math.round((100 * retainedPoints(p.state, now, k, beats)) / Math.max(1, total));
+}
+
+/* --------------------------------------------------------------- grade */
+
+/**
+ * GRADE: your best attempt at every question, weighted by the paper. Each topic scores the
+ * share of its questions you have ever answered right (exams included); topics count by how
+ * many marks they carry. Questions held back for exams count once they've been in one of your
+ * exams. Unanswered questions count as wrong. It never falls: retention is the score that does.
+ */
+export interface GradeRow { chapterId: Id; pct: number; right: number; pool: number }
+export interface Grade { pct: number; right: number; pool: number; chapters: GradeRow[] }
+
+export function bestGrade(p: Progress): Grade {
+  const sealed = new Set(p.state.sealed);
+  const examined = new Set(p.exams.filter((e) => e.finishedAt).flatMap((e) => e.questionIds));
+  const right = new Set(p.attempts.filter((a) => a.correct).map((a) => a.questionId));
+  const byBeat = new Map<Id, { right: number; pool: number }>();
+  for (const q of course.questions) {
+    if (sealed.has(q.id) && !examined.has(q.id)) continue;
+    const x = byBeat.get(q.beatId) ?? { right: 0, pool: 0 };
+    x.pool++;
+    if (right.has(q.id)) x.right++;
+    byBeat.set(q.beatId, x);
+  }
+  const score = (beats: typeof course.beats) => {
+    let w = 0;
+    let all = 0;
+    let r = 0;
+    let n = 0;
+    for (const b of beats) {
+      const x = byBeat.get(b.id);
+      all += b.weight;
+      if (!x?.pool) continue;
+      w += (b.weight * x.right) / x.pool;
+      r += x.right;
+      n += x.pool;
+    }
+    return { pct: all ? Math.round((100 * w) / all) : 0, right: r, pool: n };
+  };
+  const chapterIds = [...new Set(course.beats.map((b) => b.chapterId))];
+  return {
+    ...score(course.beats),
+    chapters: chapterIds.map((id) => ({ chapterId: id, ...score(course.beats.filter((b) => b.chapterId === id)) })),
+  };
+}
+
+/* --------------------------------------------------------------- guided learning */
+
+/** Practice questions for a topic, least recently seen first (never the exam-reserved ones). */
+function topicQuestions(p: Progress, beatId: Id): Question[] {
+  const sealed = new Set(p.state.sealed);
+  return course.questions
+    .filter((q) => q.beatId === beatId && !sealed.has(q.id))
+    .sort((a, b) => (p.state.exposure[a.id]?.lastSeen ?? -1) - (p.state.exposure[b.id]?.lastSeen ?? -1) || a.id.localeCompare(b.id));
+}
+
+export const REREAD = 'read it again';
+
+/**
+ * A guided session on one topic or one chapter: teach, recall, space.
+ *  - New topic: the lesson, then a check on it.
+ *  - Learned topic: recall first (retrieval before re-reading strengthens memory more), then
+ *    the lesson again, then a different question on it.
+ *  - Chapter: what's due in it (misses first), then its next topics in book order, lesson then
+ *    check; if nothing is due or new, the weakest learned topics, recalled early.
+ */
+export function learnPlan(p: Progress, scope: { chapterId?: Id; beatId?: Id }, now: number): Card[] {
+  const card = (type: Card['type'], q: Question, reason: string): Card => ({ type, beatId: q.beatId, questionId: q.id, seconds: q.expectedSeconds, reason });
+  if (scope.beatId) {
+    const b = course.beats.find((x) => x.id === scope.beatId);
+    if (!b) return [];
+    const qs = topicQuestions(p, b.id);
+    const learn: Card = { type: 'learn', beatId: b.id, seconds: b.learnSeconds, reason: 'next in the book' };
+    if (!p.state.memory[b.id]) return qs[0] ? [learn, card('check', qs[0], 'check what was just taught')] : [learn];
+    const out: Card[] = [];
+    if (qs[0]) out.push(card('recall', qs[0], 'recall before re-reading'));
+    out.push({ ...learn, reason: REREAD });
+    if (qs[1]) out.push(card('recall', qs[1], 'recall after re-reading'));
+    return out;
+  }
+  if (!scope.chapterId) return [];
+  const beats = course.beats.filter((b) => b.chapterId === scope.chapterId);
+  if (!beats.length) return [];
+  const ids = new Set(beats.map((b) => b.id));
+  const sub: Course = { ...course, beats, questions: course.questions.filter((q) => ids.has(q.beatId)) };
+  const minutes = Math.min(25, p.state.dailyMinutes);
+  const plan = planSession(sub, { ...p.state, examAt: null }, now, { ...PLAN, minutes });
+  if (plan.cards.length) return plan.cards;
+  // Everything learned and nothing due: recall the weakest early (it can only catch a slip).
+  return beats
+    .filter((b) => p.state.memory[b.id])
+    .sort((a, b) => (p.state.memory[a.id]!.step - p.state.memory[b.id]!.step) || recallAt(p.state.memory[a.id], now) - recallAt(p.state.memory[b.id], now))
+    .slice(0, 6)
+    .flatMap((b) => {
+      const q = topicQuestions(p, b.id)[0];
+      return q ? [card('recall', q, 'strengthen the weakest')] : [];
+    });
+}
+
+/** What a chapter's guided session would hold right now (for its button). */
+export function chapterNext(p: Progress, chapterId: Id, now: number): { due: number; nextTitleId: Id | null; started: boolean } {
+  const beats = course.beats.filter((b) => b.chapterId === chapterId).sort((a, b) => a.order - b.order);
+  const ids = new Set(beats.map((b) => b.id));
+  const today = localDay(now);
+  const due = beats.filter((b) => isDue(p.state, b.id, now, localDay)).length
+    + p.state.traps.filter((t) => ids.has(t.beatId) && localDay(t.dueAt) <= today).length;
+  return { due, nextTitleId: beats.find((b) => !p.state.memory[b.id])?.id ?? null, started: beats.some((b) => p.state.memory[b.id]) };
+}
+
+/** Days until a rung's gap, for copy. */
+export const stepGap = gapDays;
 
 /** How many of an exam's questions were new to you when it started. */
 export function newToYou(p: Progress, e: Exam): number {
@@ -413,20 +633,25 @@ export function recordAnswer(p: Progress, a: Attempt): Progress {
   const q = qIndex.get(a.questionId);
   if (!q) return p;
   const cold = isCold(p.state, q.id, a.at);
-  return { ...p, state: applyAttempt(p.state, q, a), attempts: [...p.attempts, { ...a, cold }] };
+  return { ...p, state: applyAttempt(p.state, q, a, localDay), attempts: [...p.attempts, { ...a, cold }] };
 }
 
 /** Rebuild memory from the attempt log (after a merge). Settings are kept. */
 export function rebuild(p: Progress): Progress {
-  let state: LearnerState = { ...p.state, memory: {}, exposure: {}, traps: [] };
+  let state: LearnerState = blank(p.state);
   const attempts: StoredAttempt[] = [];
   for (const a of [...p.attempts].sort((x, y) => x.at - y.at)) {
     const q = qIndex.get(a.questionId);
     if (!q) continue;
     attempts.push({ ...a, cold: isCold(state, q.id, a.at) });
-    state = applyAttempt(state, q, a);
+    state = applyAttempt(state, q, a, localDay);
   }
   return { ...p, state, attempts };
+}
+
+/** Saves built by older memory rules are rebuilt from their answer log (nothing is lost). */
+export function upgrade(p: Progress): Progress {
+  return p.state.engine === ENGINE_VERSION ? p : rebuild(p);
 }
 
 /**

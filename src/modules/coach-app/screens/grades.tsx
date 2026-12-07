@@ -1,18 +1,19 @@
 'use client';
 /**
- * Grades. The chart is points RETAINED over time (founder rule 2026-12-07) against a pass
- * line set at 1.5× the core ideas a 65% rests on. Below it: exam results, and per chapter
- * the last exam and first-try accuracy in practice (cold reads only).
+ * Grades (founder direction 2026-12-07): two scores, kept simple.
+ *  - GRADE: the best attempt at every question, exams included, weighted by the paper.
+ *  - RETENTION: what you'd still recall a week from now, the number the engine works on,
+ *    read on the learner's own calibrated forgetting curve; charted over time against a pass
+ *    line at 1.5× the core ideas a 65% rests on.
+ * Then exam results, and both scores by chapter.
  */
 import Link from 'next/link';
 import { ChevronRight } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { questionText } from '../content';
-import { CORE_SHARE, PASS, PASS_LINE_FACTOR, PASS_LINE_SHARE, chapterViews, fmtDate, grades, retention, type Retention } from '../model';
+import { CALIBRATION_MIN, CORE_SHARE, PASS, PASS_LINE_FACTOR, PASS_LINE_SHARE, bestGrade, chapterRetention, chapterViews, fmtDate, retention, type Calibration, type Retention } from '../model';
 import { useCoach } from '../provider';
 import { PageHead } from './shell';
 
-const correctOf = (id: string) => questionText(id)?.correct;
 const short = (at: number) => new Date(at).toLocaleDateString('en-CA', { month: 'short', day: 'numeric' });
 
 function RetentionChart({ r, examAt }: { r: Retention; examAt: number | null }) {
@@ -103,22 +104,60 @@ function RetentionChart({ r, examAt }: { r: Retention; examAt: number | null }) 
   );
 }
 
+function ScoreTile({ id, title, pct, mark, markLabel, children }: { id: string; title: string; pct: number; mark: number; markLabel: string; children: React.ReactNode }) {
+  const over = pct >= mark;
+  return (
+    <section className="card card-pad score-tile" aria-labelledby={id}>
+      <h2 className="t-label" id={id}>{title}</h2>
+      <p className="score-big num">{pct}<small>%</small></p>
+      <div className="score-bar" role="img" aria-label={`${pct}% against ${markLabel} ${mark}%`}>
+        <i className={over ? 'ok' : ''} style={{ width: `${Math.min(100, pct)}%` }} />
+        <b style={{ left: `${mark}%` }} />
+      </div>
+      <p className="score-mark t-small"><span>{markLabel} {mark}%</span><span>{over ? 'Above it' : `${mark - pct} to go`}</span></p>
+      <p className="t-small">{children}</p>
+    </section>
+  );
+}
+
+function calibrationNote(c: Calibration): string {
+  if (c.n < CALIBRATION_MIN) {
+    return `Until it has ${CALIBRATION_MIN} of your spaced recalls to learn from (it has ${c.n}), the engine reads your memory on the standard forgetting curve.`;
+  }
+  const obs = Math.round(c.observed * 100);
+  const exp = Math.round(c.expected * 100);
+  const tail = c.k > 1.08 ? `so it reads your memories as lasting longer than standard, about ${c.k.toFixed(1)}×.`
+    : c.k < 0.92 ? `so it reads your memories as fading faster than standard: they last about ${c.k.toFixed(1)}× as long.`
+      : 'which matches the standard curve.';
+  return `Fitted to your ${c.n} spaced recalls: you got ${obs}% right where the standard curve expected ${exp}%, ${tail}`;
+}
+
 export function Grades() {
   const { progress } = useCoach();
   const [now] = useState(() => Date.now());
-  const g = useMemo(() => grades(progress, correctOf, now), [progress, now]);
   const views = useMemo(() => chapterViews(progress, now), [progress, now]);
   const r = useMemo(() => retention(progress, now), [progress, now]);
+  const grade = useMemo(() => bestGrade(progress), [progress]);
   const exams = progress.exams.filter((e) => e.finishedAt).sort((a, b) => b.number - a.number);
-  const withContent = new Set(views.filter((v) => v.hasContent).map((v) => v.id));
-  const nowPts = Math.round(r.series.at(-1)?.points ?? 0);
+  const live = views.filter((v) => v.hasContent);
+  const nowPts = Math.round(r.points);
   const toGo = Math.max(0, r.line - nowPts);
-  const builtChapters = views.filter((v) => v.hasContent).map((v) => v.title);
+  const linePct = Math.round(PASS_LINE_SHARE * 100);
+  const best = exams.reduce<number | null>((m, e) => (e.score === null ? m : Math.max(m ?? 0, e.score)), null);
 
   return (
     <div className="page">
       <PageHead title="Grades" label="Measured, not guessed" />
       <div className="stack-lg">
+        <div className="score-pair">
+          <ScoreTile id="grade-h" title="Grade" pct={grade.pct} mark={PASS} markLabel="Pass mark">
+            Your best attempt at every question, exams included, weighted by the marks each topic carries. {grade.right} of {grade.pool} questions answered right at least once.
+          </ScoreTile>
+          <ScoreTile id="ret-tile-h" title="Retention" pct={r.pct} mark={linePct} markLabel="Pass line">
+            What you’d still recall a week from now if you stopped studying today. This is the number your sessions are built to raise.
+          </ScoreTile>
+        </div>
+
         <section className="card card-pad" style={{ display: 'grid', gap: 14 }} aria-labelledby="ret-h">
           <div className="kv" style={{ alignItems: 'flex-start' }}>
             <div style={{ display: 'grid', gap: 6 }}>
@@ -132,15 +171,16 @@ export function Grades() {
           </div>
           <RetentionChart r={r} examAt={progress.state.examAt} />
           <p className="t-small">
-            A point counts once you’d still recall it a week from now without looking. One right answer usually isn’t enough: it takes a spaced recall, and points drop off again as they fade.
+            Each topic’s points count by the chance you’d recall it a week from now. That chance rises each time you recall the topic after a longer gap (1 day, 3 days, a week, 2 weeks…) and falls as time passes without one.
             Scoring {PASS}% takes about {Math.round(CORE_SHARE * 100)}% of the exam-weighted points (you’d guess some of the rest on a four-option paper).
-            The pass line asks for {PASS_LINE_FACTOR}× that: {Math.round(PASS_LINE_SHARE * 100)}%, so a bad day still passes.
-            It counts the {r.total} points in the chapters built so far ({builtChapters.join(', ')}) and rises as chapters are added.
+            The pass line asks for {PASS_LINE_FACTOR}× that, {linePct}%, so a bad day still passes.
           </p>
+          <p className="t-small">{calibrationNote(r.calibration)}</p>
+          <p className="t-small">Counts the {r.total} points in the chapters built so far ({live.map((v) => v.title).join(', ')}). The total rises as chapters are added.</p>
         </section>
 
         <section aria-labelledby="ex-h" style={{ display: 'grid', gap: 10 }}>
-          <h2 className="t-label" id="ex-h">Exam results</h2>
+          <div className="kv"><h2 className="t-label" id="ex-h">Exam results</h2>{best !== null ? <span className="t-small">Best {best}%</span> : null}</div>
           {exams.length ? (
             <div className="card rows" style={{ overflow: 'hidden' }}>
               {exams.slice(0, 5).map((e) => {
@@ -168,23 +208,23 @@ export function Grades() {
           <div className="card" style={{ overflow: 'hidden' }}>
             <div className="row" style={{ minHeight: 40, paddingTop: 10, paddingBottom: 8 }}>
               <span className="grow t-label" style={{ fontSize: 11.5 }}>Chapter</span>
-              <span className="t-label" style={{ fontSize: 11.5, width: 64, textAlign: 'right' }}>Exam</span>
-              <span className="t-label" style={{ fontSize: 11.5, width: 84, textAlign: 'right' }}>First try</span>
+              <span className="t-label" style={{ fontSize: 11.5, width: 64, textAlign: 'right' }}>Grade</span>
+              <span className="t-label" style={{ fontSize: 11.5, width: 84, textAlign: 'right' }}>Retention</span>
             </div>
             <div className="rows">
-              {g.chapters.map((c) => {
-                const live = withContent.has(c.chapterId);
+              {views.map((v) => {
+                const g = grade.chapters.find((c) => c.chapterId === v.id);
+                const ret = v.hasContent ? chapterRetention(progress, v.id, now, r.calibration.k) : null;
                 return (
-                  <div key={c.chapterId} className="row" style={{ minHeight: 50, opacity: live ? 1 : 0.5 }}>
-                    <span className="grow"><span className="title" style={{ fontSize: 15.5 }}>{c.title}</span>{live && c.coldAccuracy === null ? <span className="sub">{c.coldAnswers ? `${5 - c.coldAnswers} more first-try answers to grade` : 'Graded after 5 first-try answers'}</span> : !live ? <span className="sub">In production</span> : null}</span>
-                    <span className="num" style={{ width: 64, textAlign: 'right', fontWeight: 600, color: c.lastMock === null ? 'var(--ink-4)' : c.lastMock >= PASS ? 'var(--ok)' : 'var(--warn)' }}>{c.lastMock === null ? '—' : `${Math.round(c.lastMock)}%`}</span>
-                    <span className="num" style={{ width: 84, textAlign: 'right', fontWeight: 600, color: c.coldAccuracy === null ? 'var(--ink-4)' : 'var(--ink)' }}>{c.coldAccuracy === null ? '—' : `${Math.round(c.coldAccuracy)}%`}</span>
+                  <div key={v.id} className="row" style={{ minHeight: 50, opacity: v.hasContent ? 1 : 0.5 }}>
+                    <span className="grow"><span className="title" style={{ fontSize: 15.5 }}>{v.title}</span>{!v.hasContent ? <span className="sub">In production</span> : null}</span>
+                    <span className="num" style={{ width: 64, textAlign: 'right', fontWeight: 600, color: !g ? 'var(--ink-4)' : g.pct >= PASS ? 'var(--ok)' : 'var(--ink)' }}>{g ? `${g.pct}%` : '—'}</span>
+                    <span className="num" style={{ width: 84, textAlign: 'right', fontWeight: 600, color: ret === null ? 'var(--ink-4)' : ret >= linePct ? 'var(--ok)' : 'var(--ink)' }}>{ret === null ? '—' : `${ret}%`}</span>
                   </div>
                 );
               })}
             </div>
           </div>
-          <p className="t-small"><b className="t-ink">First try</b> counts only questions you hadn’t seen in 30 days, over the last 60 days, so it reflects what you’d do on the paper, not what you’ve just been shown.</p>
         </section>
       </div>
     </div>

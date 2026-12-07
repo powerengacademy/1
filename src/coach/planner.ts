@@ -17,7 +17,8 @@
  * mix, but a Learn card is always followed directly by its own Check.
  */
 import { DAY_MS, recallAt, retrievability } from './fsrs';
-import { isCold, unit } from './learner';
+import { isCold, isDue, unit } from './learner';
+import { utcDay, type DayOf } from './ladder';
 import type { Beat, Card, Course, Id, LearnerState, Question, SessionPlan, Tier } from './types';
 
 const TIER_RANK: Record<Tier, number> = { core: 0, likely: 1, peripheral: 2 };
@@ -54,6 +55,8 @@ export interface PlanOptions {
   /** Epoch ms of the last mock taken (exam mode suggests one every MOCK_EVERY_DAYS). */
   lastMockAt?: number | null;
   tuning?: Partial<Tuning>;
+  /** The learner's calendar day (local zone); "due tomorrow" means tomorrow's session. */
+  dayOf?: DayOf;
 }
 
 export interface Plan extends SessionPlan {
@@ -125,10 +128,12 @@ export function planSession(course: Course, state: LearnerState, at: number, opt
   const RECALL_SHARE = opts.tuning?.recallShare ?? (behind ? BEHIND_RECALL_SHARE : tune.recallShare);
   const used = new Set<Id>();
   let spent = 0;
+  const dayOf = opts.dayOf ?? utcDay;
+  const today = dayOf(at);
 
   // ---- 1. traps
   const trapCards: Card[] = [];
-  const traps = state.traps.filter((t) => t.dueAt <= at).sort((a, b) => Number(b.confident) - Number(a.confident) || a.dueAt - b.dueAt);
+  const traps = state.traps.filter((t) => dayOf(t.dueAt) <= today).sort((a, b) => Number(b.confident) - Number(a.confident) || a.dueAt - b.dueAt);
   for (const t of traps) {
     const q = ix.qById.get(t.questionId);
     if (!q || spent + q.expectedSeconds > budget * TRAP_SHARE) continue;
@@ -149,8 +154,9 @@ export function planSession(course: Course, state: LearnerState, at: number, opt
       if (!b || !m) return null;
       const rNow = recallAt(m, at);
       const rJudge = examMode ? recallAt(m, judgeAt) : rNow;
-      const isDue = rJudge <= DESIRED_RETENTION && (at - m.last) > DAY_MS / 2;
-      return isDue ? { b, rNow, risk: b.weight * (1 - rJudge) } : null;
+      // Due on its rung's day; in exam mode also anything that wouldn't hold to exam day.
+      const due = isDue(state, id, at, dayOf) || (examMode && rJudge <= DESIRED_RETENTION && dayOf(m.last) < today);
+      return due ? { b, rNow, risk: b.weight * (1 - rJudge) } : null;
     })
     .filter((x): x is { b: Beat; rNow: number; risk: number } => !!x)
     .sort((a, b) => b.risk - a.risk);

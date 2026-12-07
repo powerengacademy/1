@@ -2,8 +2,9 @@
  * @module coach/learner
  * Learner state transitions. Pure: every function returns a new state.
  */
-import { DAY_MS, recallAt, review } from './fsrs';
-import { inferGrade, isConfidentError } from './grade';
+import { DAY_MS, recallAt } from './fsrs';
+import { isConfidentError } from './grade';
+import { climb, gapDays, isHesitant, updatePace, utcDay, type DayOf } from './ladder';
 import type { Attempt, Course, Id, LearnerState, Question, Trap } from './types';
 
 /** Share of each beat's questions reserved for this learner's mocks. */
@@ -77,20 +78,30 @@ export function isCold(state: LearnerState, questionId: Id, at: number): boolean
   return !e || at - e.lastSeen > COLD_AFTER_DAYS * DAY_MS;
 }
 
-/** Record one answer: memory (FSRS, implicit grade), exposure, traps. */
-export function applyAttempt(state: LearnerState, q: Question, a: Attempt): LearnerState {
+/** Version of the memory rules below; saved state built by older rules is rebuilt. */
+export const ENGINE_VERSION = 2;
+
+/**
+ * Record one answer: the topic's rung on the review ladder, exposure, traps, personal pace.
+ * `dayOf` gives the learner's calendar day (local zone in the app; UTC by default).
+ */
+export function applyAttempt(state: LearnerState, q: Question, a: Attempt, dayOf: DayOf = utcDay): LearnerState {
   const exp = state.exposure[q.id];
-  const seenBefore = !!exp;
-  const gin = { correct: a.correct, ms: a.ms, expectedSeconds: q.expectedSeconds, seenBefore };
-  const g = inferGrade(gin);
+  const gin = { correct: a.correct, ms: a.ms, expectedSeconds: q.expectedSeconds, seenBefore: !!exp };
   const prev = state.memory[q.beatId];
-  const mem = review(prev ? { s: prev.s, d: prev.d, last: prev.last } : null, g, a.at);
+  const hesitant = !!a.assisted || isHesitant(state.pace, a.ms, q.expectedSeconds);
+  const { rung, move } = climb(prev ? { step: prev.step ?? 0, last: prev.last, dueDay: prev.dueDay ?? 0 } : null, a.correct, hesitant, a.at, dayOf);
+  const lapses = (prev?.lapses ?? 0) + (move === 'down' ? 1 : 0);
   const memory = {
     ...state.memory,
     [q.beatId]: {
-      ...mem,
+      s: gapDays(rung.step),
+      d: Math.min(10, 4 + lapses),
+      last: rung.last,
+      step: rung.step,
+      dueDay: rung.dueDay,
       reps: (prev?.reps ?? 0) + 1,
-      lapses: (prev?.lapses ?? 0) + (g === 1 && prev ? 1 : 0),
+      lapses,
       introduced: prev?.introduced ?? a.at,
     },
   };
@@ -98,17 +109,23 @@ export function applyAttempt(state: LearnerState, q: Question, a: Attempt): Lear
     ...state.exposure,
     [q.id]: { seen: (exp?.seen ?? 0) + 1, lastSeen: a.at, lastCorrect: a.correct },
   };
+  const pace = a.correct && !a.assisted ? updatePace(state.pace, a.ms, q.expectedSeconds) : state.pace;
 
-  // Traps: a miss comes back (sooner if it was a confident error); a right answer on a
-  // trapped question clears it.
+  // Traps: a missed question itself comes back tomorrow (confident errors first); a right
+  // answer on it clears it. Exam misses don't trap (the exam is a test, and its own review
+  // page lists them), but the topic still drops to the bottom rung, so it is back tomorrow.
   let traps = state.traps.filter((t) => t.questionId !== q.id || !a.correct);
   if (!a.correct && a.context !== 'mock') {
-    const confident = isConfidentError(gin);
-    const dueAt = a.at + (confident ? 1 : 2) * DAY_MS;
-    const t: Trap = { questionId: q.id, beatId: q.beatId, dueAt, confident };
+    const t: Trap = { questionId: q.id, beatId: q.beatId, dueAt: a.at + DAY_MS, confident: isConfidentError(gin) };
     traps = [...traps.filter((x) => x.questionId !== q.id), t];
   }
-  return { ...state, memory, exposure, traps };
+  return { ...state, memory, exposure, traps, ...(pace ? { pace } : {}), engine: ENGINE_VERSION };
+}
+
+/** Is a topic due for recall on `at`'s calendar day? */
+export function isDue(state: LearnerState, beatId: Id, at: number, dayOf: DayOf = utcDay): boolean {
+  const m = state.memory[beatId];
+  return !!m && dayOf(at) >= (m.dueDay ?? 0);
 }
 
 /** Recall probability of a beat at time `at` (0 if never taught). */

@@ -15,22 +15,23 @@ import type { Course, Id, LearnerState } from './types';
 export const GUESS = 0.25;
 /** Chance of slipping on a question about something you do know. */
 export const SLIP = 0.05;
-/** A beat is DURABLE when recall on exam day (or this many days out) is at least DURABLE_R. */
-export const DURABLE_HORIZON_DAYS = 21;
+/**
+ * A beat is DURABLE ("locked in") once it has climbed to the one-week rung of the review
+ * ladder (right after a 1-day gap, then after a 3-day gap: recall a week out is expected to
+ * be 90%), and only while its recalls are kept up: overdue by more than a day, it isn't.
+ */
+export const DURABLE_STEP = 2;
 export const DURABLE_R = 0.9;
 
 export type BeatStatus = 'new' | 'learning' | 'shaky' | 'durable';
 
-/** The date durability is judged at: exam day, or 3 weeks out when there's no date. */
-function horizon(state: LearnerState, at: number): number {
-  return state.examAt && state.examAt > at ? state.examAt : at + DURABLE_HORIZON_DAYS * DAY_MS;
-}
-
 export function beatStatus(state: LearnerState, beatId: Id, at: number): BeatStatus {
   const m = state.memory[beatId];
   if (!m) return 'new';
-  if (beatRecall(state, beatId, horizon(state, at)) >= DURABLE_R) return 'durable';
-  const shaky = state.traps.some((t) => t.beatId === beatId) || (m.lapses > 0 && beatRecall(state, beatId, at) < 0.8);
+  const trapped = state.traps.some((t) => t.beatId === beatId);
+  const overdue = at > m.last + (m.s + 1) * DAY_MS;
+  if (!trapped && (m.step ?? 0) >= DURABLE_STEP && !overdue) return 'durable';
+  const shaky = trapped || (m.lapses > 0 && (m.step ?? 0) === 0) || (m.lapses > 0 && beatRecall(state, beatId, at) < 0.8);
   return shaky ? 'shaky' : 'learning';
 }
 

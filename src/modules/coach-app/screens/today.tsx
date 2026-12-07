@@ -1,7 +1,7 @@
 'use client';
 /**
  * Today. One primary action (the session the engine planned), the paper at a glance,
- * what's locked in for exam day, and the week. Nothing else competes for attention.
+ * what's locked in, and the week. Nothing else competes for attention.
  */
 import Link from 'next/link';
 import { motion } from 'framer-motion';
@@ -116,11 +116,11 @@ export function Today() {
       <Legend />
       <div className="card card-pad" style={{ display: 'grid', gap: 10, marginTop: 6 }}>
         <div className="kv">
-          <span className="k">Facts you’ll still know on exam day</span>
+          <span className="k">Facts locked in</span>
           <span className="v"><Ticker value={locked.durable} /> <small>/ {locked.facts.toLocaleString('en-CA')}</small></span>
         </div>
         <div className="stackbar" aria-hidden><i className="s-durable" style={{ width: `${(100 * locked.durable) / Math.max(1, locked.facts)}%` }} /></div>
-        <p className="t-small">A fact counts once the engine expects you to recall it on exam day without seeing it again. It takes a few spaced recalls.</p>
+        <p className="t-small">A fact locks in once you’ve recalled its topic after a 1-day gap and again after a 3-day gap, and stays locked in while its recalls are kept up.</p>
       </div>
     </section>
   );

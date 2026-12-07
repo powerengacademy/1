@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { course } from '../content';
-import { CORE_SHARE, PASS_LINE_SHARE, merge, newProgress, newToYou, questionById, recordAnswer, retention, type Exam, type Progress } from '../model';
+import { CALIBRATION_MIN, CORE_SHARE, PASS_LINE_SHARE, bestGrade, fitCalibration, merge, newProgress, newToYou, questionById, recordAnswer, retention, type Exam, type Progress } from '../model';
 
 const DAY = 86_400_000;
 const T0 = Date.UTC(2026, 11, 1, 15);
@@ -60,22 +60,46 @@ describe('retention (the Grades chart)', () => {
     expect(r.line).toBeLessThanOrEqual(r.total);
   });
 
-  it('reads one point per day; a merely-right answer needs a spaced recall to count, and points fade', () => {
-    const slow = (p: Progress, i: number, at: number): Progress =>
-      recordAnswer(p, { questionId: qs[i]!.id, correct: true, ms: 1000 * (questionById(qs[i]!.id)!.expectedSeconds), at, context: 'check' });
+  it('reads one point per day; points rise with spaced recalls and fade without them', () => {
+    const q = qs[0]!;
+    const right = (p: Progress, at: number): Progress => recordAnswer(p, { questionId: q.id, correct: true, ms: 0.8 * 1000 * questionById(q.id)!.expectedSeconds, at, context: 'recall' });
     let p: Progress = { ...newProgress('u', T0), setupAt: T0 };
-    p = slow(p, 0, T0);
+    p = right(p, T0);
     const once = retention(p, T0 + 1000);
     expect(once.series).toHaveLength(1);
-    expect(once.series[0]!.points).toBe(0); // right once at a normal pace: not yet retained a week out
-    p = slow(p, 0, T0 + 3 * DAY); // a spaced recall
+    expect(once.points).toBeGreaterThan(0); // one topic, partly held a week out
+    expect(once.points).toBeLessThan(once.line);
+    p = right(right(p, T0 + DAY), T0 + 4 * DAY); // spaced recalls after 1 and 3 days
+    const spaced = retention(p, T0 + 4 * DAY + 1000);
+    expect(spaced.points).toBeGreaterThan(once.points);
     const r = retention(p, T0 + 60 * DAY);
     expect(r.series.length).toBeGreaterThanOrEqual(60);
     expect(r.series.length).toBeLessThanOrEqual(62);
-    expect(Math.max(...r.series.map((x) => x.points))).toBeGreaterThan(0);
-    expect(r.series.at(-1)!.points).toBe(0); // two months unreviewed: faded
+    expect(r.points).toBeLessThan(spaced.points); // two months unreviewed: fading
     expect(r.series.at(-1)!.at).toBe(T0 + 60 * DAY);
     for (let i = 1; i < r.series.length; i++) expect(r.series[i]!.at).toBeGreaterThan(r.series[i - 1]!.at);
+  });
+
+  it('calibrates to the learner: forgets faster than standard → k < 1, holds longer → k > 1', () => {
+    const probes = (correct: boolean) => Array.from({ length: 12 }, (_, i) => ({ days: 3 + (i % 3), s: 3, correct }));
+    expect(fitCalibration(probes(false)).k).toBeLessThan(0.6);
+    expect(fitCalibration(probes(true)).k).toBeGreaterThan(1.2);
+    expect(fitCalibration(probes(true).slice(0, CALIBRATION_MIN - 1)).k).toBe(1); // too little evidence
+  });
+});
+
+describe('grade (best attempt)', () => {
+  it('counts a question once it has ever been answered right; exam-reserved questions only once examined', () => {
+    let p: Progress = { ...newProgress('u', T0), setupAt: T0 };
+    const open = course.questions.filter((q) => !p.state.sealed.includes(q.id));
+    expect(bestGrade(p).pct).toBe(0);
+    expect(bestGrade(p).pool).toBe(open.length);
+    p = recordAnswer(p, { questionId: open[0]!.id, correct: false, ms: 9000, at: T0, context: 'check' });
+    p = recordAnswer(p, { questionId: open[0]!.id, correct: true, ms: 9000, at: T0 + DAY, context: 'recall' });
+    p = recordAnswer(p, { questionId: open[0]!.id, correct: false, ms: 9000, at: T0 + 2 * DAY, context: 'recall' });
+    const g = bestGrade(p);
+    expect(g.right).toBe(1); // the best attempt stands
+    expect(g.pct).toBeGreaterThan(0);
   });
 });
 

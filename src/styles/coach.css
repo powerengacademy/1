@@ -395,7 +395,8 @@ body:has(.cx[data-theme='dark']) { --cx-body: #11171e; }
 .cx-sheet .grip { width: 38px; height: 5px; border-radius: 3px; background: var(--hair); margin: 4px auto 14px; }
 .cx-sheet .sheet-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
 @media (min-width: 760px) {
-  .cx-sheet { left: 50%; right: auto; bottom: auto; top: 50%; width: min(640px, calc(100vw - 48px)); max-height: 86dvh; border-radius: 20px; transform: translate(-50%, -50%); padding: 22px 26px 26px; }
+  /* Centred with margins, not a transform: the open animation writes its own transform inline. */
+  .cx-sheet { inset: 0; margin: auto; width: min(640px, calc(100vw - 48px)); height: fit-content; max-height: 86dvh; border-radius: 20px; padding: 22px 26px 26px; }
   .cx-sheet .grip { display: none; }
 }
 .cx-dialog {
@@ -524,3 +525,33 @@ body:has(.cx[data-theme='dark']) { --cx-body: #11171e; }
 /* a figure the question names, shown with the question */
 .cx .q-figs { display: grid; gap: 12px; margin: 14px 0 4px; }
 .cx .q-figs .plate img { max-height: 300px; }
+
+/* Review ladder: one segment per gap, filled to the current one, green once locked in. */
+.cx .ladder { display: grid; gap: 6px; }
+.cx .ladder-bar { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; align-items: center; height: 14px; }
+.cx .ladder-bar i { height: 8px; border-radius: 3px; background: var(--hair-2); box-shadow: inset 0 0 0 1px var(--hair); }
+.cx .ladder-bar i.on { background: var(--ink-3); box-shadow: none; }
+.cx .ladder.ok .ladder-bar i.on { background: var(--ok-fill); }
+.cx .ladder-bar i.cur { height: 14px; }
+.cx .ladder-key { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; font: 600 11.5px/1 var(--data); color: var(--ink-3); letter-spacing: .01em; white-space: nowrap; }
+.cx .ladder-key span:nth-child(1) { grid-column: 1; }
+.cx .ladder-key span:nth-child(2) { grid-column: 3; }
+.cx .ladder-key span:nth-child(3) { grid-column: 5; }
+.cx .ladder-key span:nth-child(4) { grid-column: 7; justify-self: end; }
+.cx .verdict .ladder { margin-top: 2px; max-width: 420px; }
+.cx .chip-wrap { white-space: normal; line-height: 1.35; padding: 7px 10px; }
+.cx .practice-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-top: 12px; }
+.cx .practice-row .btn { gap: 8px; }
+.cx .sheet-dock { position: sticky; bottom: calc(-28px - env(safe-area-inset-bottom)); display: grid; gap: 10px; padding: 16px 0 4px; background: linear-gradient(to top, var(--bg) 78%, transparent); }
+
+/* Grades: Grade + Retention side by side */
+.cx .score-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+.cx .score-tile { display: grid; gap: 10px; align-content: start; }
+.cx .score-big { margin: 0; font: 700 52px/.9 var(--display); letter-spacing: -.02em; }
+.cx .score-big small { font: 600 20px/1 var(--display); color: var(--ink-3); margin-left: 3px; letter-spacing: 0; }
+.cx .score-bar { position: relative; height: 10px; border-radius: 5px; background: var(--hair-2); box-shadow: inset 0 0 0 1px var(--hair); margin-top: 4px; }
+.cx .score-bar i { position: absolute; inset: 0 auto 0 0; border-radius: 5px; background: var(--ink-2); transition: width .6s cubic-bezier(.2,.7,.2,1); }
+.cx .score-bar i.ok { background: var(--ok-fill); }
+.cx .score-bar b { position: absolute; top: -5px; bottom: -5px; width: 2px; margin-left: -1px; background: var(--ink); border-radius: 1px; }
+.cx .score-mark { display: flex; justify-content: space-between; margin: 0; font-family: var(--data); font-size: 12.5px; }
+@media (min-width: 760px) { .cx .sheet-dock { bottom: -26px; } }

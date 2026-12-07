@@ -8,6 +8,8 @@
  * measure it); coverage is counted per FACT ("every point in the book").
  */
 
+import type { Pace } from './ladder';
+
 export type Id = string;
 
 /** Kinds of question; each has a typical answer time (see grade.ts). */
@@ -78,16 +80,22 @@ export interface Attempt {
   /** Epoch milliseconds when answered. */
   at: number;
   context: AttemptContext;
+  /** The learner opened the lesson before answering: a right answer then holds its rung. */
+  assisted?: boolean;
 }
 
-/** FSRS memory state of one beat for one learner. */
+/** Memory of one beat (topic) for one learner: its rung on the review ladder (coach/ladder). */
 export interface BeatMemory {
-  /** Stability in days: the interval at which recall falls to 90%. */
+  /** Days until recall is expected to fall to 90%: the current rung's gap. */
   s: number;
-  /** Difficulty 1..10. */
+  /** Difficulty 1..10 (rises with lapses). */
   d: number;
-  /** Epoch ms of the last graded review (null until the first answer). */
+  /** Epoch ms of the answer that set the current gap. */
   last: number;
+  /** Rung on the ladder (0 = next day). */
+  step: number;
+  /** Calendar day (learner's zone) the next recall is due. */
+  dueDay: number;
   reps: number;
   lapses: number;
   /** Epoch ms the beat was first taught. */
@@ -123,6 +131,10 @@ export interface LearnerState {
   sealed: Id[];
   /** Day keys (YYYY-MM-DD, learner's zone) with a completed session. */
   sessionDays: string[];
+  /** The learner's usual answer pace (coach/ladder), for telling hesitation from reading speed. */
+  pace?: Pace;
+  /** Version of the rules that built `memory` (older saves are rebuilt from the answer log). */
+  engine?: number;
 }
 
 export type CardType = 'learn' | 'check' | 'recall' | 'trap' | 'lookup' | 'exam';

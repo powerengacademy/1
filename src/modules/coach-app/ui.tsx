@@ -161,7 +161,7 @@ export function Annunciator({ chapters, nextId, linked = true, compact = false }
     <ol className={`annun ${compact ? 'compact' : ''}`} aria-label="Chapters of the 3A2 paper">
       {chapters.map((c, i) => {
         const cls = `win ${c.tone === 'ok' ? 'ok' : c.tone === 'warn' ? 'warn' : c.tone === 'part' ? 'part' : ''} ${c.id === nextId ? 'next' : ''} ${!c.hasContent ? 'soon' : ''}`;
-        const status = !c.hasContent ? 'content arrives in a later release' : `${TONE_LABEL[c.tone]}${c.started ? `, ${c.pct}% locked in for exam day` : ''}${c.traps ? `, ${c.traps} missed to clear` : ''}`;
+        const status = !c.hasContent ? 'content arrives in a later release' : `${TONE_LABEL[c.tone]}${c.started ? `, ${c.pct}% locked in` : ''}${c.traps ? `, ${c.traps} missed to clear` : ''}`;
         const inner = compact ? null : (
           <>
             <span className="n" aria-hidden><span>{String(c.order).padStart(2, '0')}</span>{c.id === nextId ? <span>next</span> : null}</span>
@@ -209,6 +209,25 @@ export function StackBar({ beats }: { beats: Record<'new' | 'learning' | 'shaky'
   return (
     <div className="stackbar" aria-hidden>
       {(['durable', 'learning', 'shaky'] as const).map((k) => (beats[k] ? <i key={k} className={`s-${k}`} style={{ width: `${(100 * beats[k]) / total}%` }} /> : null))}
+    </div>
+  );
+}
+
+const RUNG_NAMES = ['1 day', '3 days', '1 week', '2 weeks', '1 month', '2 months', '4 months'];
+export const rungName = (step: number) => RUNG_NAMES[Math.max(0, Math.min(RUNG_NAMES.length - 1, step))]!;
+
+/**
+ * A topic's place on the review ladder: one segment per gap (1 day → 4 months). Filled up to
+ * the current gap; green once it's locked in (the one-week gap and beyond).
+ */
+export function LadderMeter({ step, lockedFrom = 2 }: { step: number | null; lockedFrom?: number }) {
+  const s = step ?? -1;
+  return (
+    <div className={`ladder ${s >= lockedFrom ? 'ok' : ''}`} role="img" aria-label={step === null ? 'Not started' : `Review gap: ${rungName(s)}, step ${s + 1} of ${RUNG_NAMES.length}`}>
+      <div className="ladder-bar" aria-hidden>
+        {RUNG_NAMES.map((n, i) => <i key={n} className={`${i <= s ? 'on' : ''} ${i === s ? 'cur' : ''}`} />)}
+      </div>
+      <div className="ladder-key" aria-hidden><span>1 day</span><span>1 week</span><span>1 month</span><span>4 months</span></div>
     </div>
   );
 }

@@ -1,11 +1,14 @@
 'use client';
 /**
- * A study session (daily, or a review of a chapter / topic / your misses).
+ * A study session: daily, guided learning of one chapter or topic, or a review of a chapter /
+ * topic / your misses.
  *
  * - Learn cards lead straight into a check on what was just read.
  * - Pick an answer, then Check (no accidental commits on a phone).
- * - No confidence tap: certainty is read from answer time against the question's expected
- *   time. Time with the app in the background doesn't count; peeking at the lesson does.
+ * - No confidence tap. Every topic sits on the review ladder (1 day → 3 → 7 → 14 → 30 → 60 →
+ *   120); a right answer after the gap moves it up one step, a miss sends it back to tomorrow,
+ *   and a right answer that was slow for this learner, or given after peeking at the lesson,
+ *   repeats the same gap. Time with the app in the background doesn't count.
  * - A miss gets one retry later in the session (never a retry of a retry; capped).
  * - The end shows what moved: chapters before → after, and what tomorrow holds.
  */
@@ -14,24 +17,31 @@ import { useRouter } from 'next/navigation';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { ArrowRight, BookOpen, Check, CheckCircle2, X, XCircle } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { inferGrade, isConfidentError, TIMING } from '@/coach/grade';
+import { isConfidentError } from '@/coach/grade';
 import { followUp } from '@/coach/planner';
 import type { AttemptContext, Card } from '@/coach/types';
 import { beatText, chapterTitle, course, questionText } from '../content';
 import {
-  cardContext, chapterViews, dayKey, minutesLabel, questionById, recordAnswer, reviewItems, todayPlan, tomorrowPlan,
-  type ChapterView, type SessionLog,
+  REREAD, beatDueAt, cardContext, chapterViews, dayKey, daysUntil, fmtDay, learnPlan, minutesLabel, questionById, recordAnswer,
+  reviewItems, todayPlan, tomorrowPlan, type ChapterView, type SessionLog,
 } from '../model';
 import { useCoach } from '../provider';
 import { Prose, QuestionFigures } from '../prose';
-import { Confirm, Sheet, ease, spring } from '../ui';
+import { Confirm, LadderMeter, Sheet, ease, rungName, spring } from '../ui';
 
 const RETRY = 'retry after a miss'; // the reason followUp() sets (src/coach/planner.ts)
 const CONTEXT: Record<Card['type'], AttemptContext> = { learn: 'check', check: 'check', recall: 'recall', trap: 'trap', lookup: 'recall', exam: 'exam-card' };
 
-export interface SessionScope { kind: 'daily' | 'review'; chapterId?: string; beatId?: string; missed?: boolean; examId?: string }
+export interface SessionScope { kind: 'daily' | 'review' | 'learn'; chapterId?: string; beatId?: string; missed?: boolean; examId?: string }
 
-interface Verdict { correct: boolean; picked: string; chips: { tone: 'ok' | 'warn' | 'plain'; text: string }[] }
+interface Verdict { correct: boolean; picked: string; chips: { tone: 'ok' | 'warn' | 'plain'; text: string }[]; step: number | null }
+
+/** "tomorrow" / "in 3 days (Thu, Dec 10)" */
+function whenLabel(at: number | null, now: number): string {
+  if (at === null) return '';
+  const d = daysUntil(at, now);
+  return d <= 0 ? 'today' : d === 1 ? 'tomorrow' : `in ${d} days (${fmtDay(at)})`;
+}
 
 function Stem({ text }: { text: string }) {
   const lines = text.split('\n').map((l) => l.trim()).filter(Boolean);
@@ -62,6 +72,7 @@ export function Session({ scope }: { scope: SessionScope }) {
   // ---- the queue, planned once
   const [queue, setQueue] = useState<Card[]>(() => {
     if (scope.kind === 'daily') return todayPlan(progress, startedAt).cards;
+    if (scope.kind === 'learn') return learnPlan(progress, { chapterId: scope.chapterId, beatId: scope.beatId }, startedAt);
     let questionIds: string[] | undefined;
     if (scope.examId) {
       const e = progress.exams.find((x) => x.id === scope.examId);
@@ -148,7 +159,7 @@ export function Session({ scope }: { scope: SessionScope }) {
   }, [finished, queue.length, logSession]);
 
   const next = useCallback(() => {
-    if (card?.type === 'learn') setTally((t) => ({ ...t, learned: t.learned + 1 }));
+    if (card?.type === 'learn' && card.reason !== REREAD) setTally((t) => ({ ...t, learned: t.learned + 1 }));
     setIdx((i) => i + 1);
   }, [card]);
 
@@ -156,14 +167,18 @@ export function Session({ scope }: { scope: SessionScope }) {
     if (!card || !q || !qt || !selected || verdict) return;
     const now = Date.now();
     let ms = performance.now() - shownAt.current - hiddenMs.current - (hiddenSince.current !== null ? performance.now() - hiddenSince.current : 0);
-    if (peeked.current) ms = Math.max(ms, q.expectedSeconds * 1000 * (TIMING.SLOW + 0.01));
     ms = Math.max(300, ms);
     const correct = selected === qt.correct;
-    const seenBefore = !!progress.state.exposure[q.id];
-    const gin = { correct, ms, expectedSeconds: q.expectedSeconds, seenBefore };
-    const grade = inferGrade(gin);
-    const attempt = { questionId: q.id, correct, ms, at: now, context: scope.kind === 'review' ? 'review' as const : CONTEXT[card.type] };
+    const assisted = peeked.current;
+    const gin = { correct, ms, expectedSeconds: q.expectedSeconds, seenBefore: !!progress.state.exposure[q.id] };
+    const attempt = {
+      questionId: q.id, correct, ms, at: now, ...(assisted ? { assisted: true } : {}),
+      context: scope.kind === 'review' ? 'review' as const : CONTEXT[card.type],
+    };
+    const before = progress.state.memory[q.beatId];
     const preview = recordAnswer(progress, attempt);
+    const after = preview.state.memory[q.beatId];
+    const due = beatDueAt(preview, q.beatId);
     const chips: Verdict['chips'] = [];
     if (!correct) {
       const canRetry = card.reason !== RETRY && retries.current < Math.max(3, Math.round(planned.current * 0.2));
@@ -177,19 +192,20 @@ export function Session({ scope }: { scope: SessionScope }) {
         });
         chips.push({ tone: 'warn', text: 'Comes back later this session' });
       }
-      chips.push({ tone: 'warn', text: isConfidentError(gin) ? 'Back tomorrow: you answered quickly and sure' : 'Back in two days' });
-    } else {
-      const m = preview.state.memory[q.beatId];
-      const days = m ? Math.max(1, Math.round(m.s)) : null;
-      if (peeked.current) chips.push({ tone: 'plain', text: 'You checked the lesson, so it comes back sooner' });
-      else if (grade === 2) chips.push({ tone: 'plain', text: 'Right, but slow: it comes back sooner' });
-      else if (grade === 4) chips.push({ tone: 'ok', text: 'Quick and right' });
-      if (days) chips.push({ tone: 'plain', text: `Next recall in about ${days} day${days === 1 ? '' : 's'}` });
+      chips.push({ tone: 'warn', text: isConfidentError(gin) ? 'Back tomorrow, first thing: you answered quickly and sure' : 'Back tomorrow: a miss always restarts the topic at one day' });
+    } else if (!before) {
+      chips.push({ tone: 'plain', text: 'Next recall tomorrow: right after the lesson is short-term memory, so the first gap is always one day' });
+    } else if (after && after.last === before.last) {
+      chips.push({ tone: 'plain', text: `Early review: the schedule stays. Next recall ${whenLabel(due, now)}` });
+    } else if (after && after.step > before.step) {
+      chips.push({ tone: 'ok', text: `Up a step: next recall ${whenLabel(due, now)}` });
+    } else if (after) {
+      chips.push({ tone: 'plain', text: `${assisted ? 'You checked the lesson first' : 'Right, but slower than your usual pace'}: same ${rungName(after.step)} gap again, next recall ${whenLabel(due, now)}` });
     }
     update((p) => recordAnswer(p, attempt));
     buzz(correct ? 'right' : 'wrong');
     setTally((t) => ({ answered: t.answered + 1, right: t.right + (correct && card.reason !== RETRY ? 1 : 0), learned: t.learned }));
-    setVerdict({ correct, picked: selected, chips });
+    setVerdict({ correct, picked: selected, chips, step: after?.step ?? null });
     requestAnimationFrame(() => verdictRef.current?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'nearest' }));
   }, [card, q, qt, selected, verdict, progress, scope.kind, update, buzz, idx, reduce]);
 
@@ -242,8 +258,8 @@ export function Session({ scope }: { scope: SessionScope }) {
       <div className="focus">
         {bar}
         <div className="focus-body" style={{ display: 'grid', gap: 14, paddingTop: 40 }}>
-          <h1 className="t-hero">Nothing to practise here yet</h1>
-          <p className="t-body">{scope.kind === 'daily' ? 'Everything you’ve learned is holding. Topics come back as they near fading.' : scope.missed || scope.examId ? 'No misses to clear. Nice.' : 'Learn this material in a daily session first; then it can be reviewed here.'}</p>
+          <h1 className="t-hero">{scope.kind === 'learn' ? 'Nothing to learn here yet' : 'Nothing to practise here yet'}</h1>
+          <p className="t-body">{scope.kind === 'daily' ? 'Everything you’ve learned is holding. Topics come back as they near fading.' : scope.kind === 'learn' ? 'This chapter’s lessons are still in production.' : scope.missed || scope.examId ? 'No misses to clear. Nice.' : 'Learn this material first; then it can be practised here.'}</p>
           <Link href="/coach" className="btn btn-primary" style={{ justifySelf: 'start' }}>Back to Today</Link>
         </div>
       </div>
@@ -306,8 +322,9 @@ export function Session({ scope }: { scope: SessionScope }) {
                     <p><b>{verdict.correct ? 'Why' : `Why ${qt.correct.toUpperCase()}`}:</b> {qt.explanation}</p>
                     {qt.reference ? <p><b>Code book:</b> {qt.reference}</p> : null}
                     <div className="chips">
-                      {verdict.chips.map((c) => <span key={c.text} className={`chip chip-${c.tone}`}>{c.text}</span>)}
+                      {verdict.chips.map((c) => <span key={c.text} className={`chip chip-${c.tone} chip-wrap`}>{c.text}</span>)}
                     </div>
+                    <LadderMeter step={verdict.step} />
                     <button type="button" className="btn-text" style={{ justifySelf: 'start', border: 0, padding: 0, minHeight: 32, display: 'inline-flex', gap: 6, alignItems: 'center' }} onClick={() => setLesson(true)}>
                       <BookOpen size={17} /> Show me the lesson
                     </button>
@@ -344,7 +361,7 @@ export function Session({ scope }: { scope: SessionScope }) {
   );
 }
 
-function SessionEnd({ before, tally, startedAt, hidden, kind }: { before: ChapterView[]; tally: { answered: number; right: number; learned: number }; startedAt: number; hidden: number; kind: 'daily' | 'review' }) {
+function SessionEnd({ before, tally, startedAt, hidden, kind }: { before: ChapterView[]; tally: { answered: number; right: number; learned: number }; startedAt: number; hidden: number; kind: SessionScope['kind'] }) {
   const { progress } = useCoach();
   const [now] = useState(() => Date.now());
   const after = useMemo(() => chapterViews(progress, now), [progress, now]);
@@ -360,7 +377,7 @@ function SessionEnd({ before, tally, startedAt, hidden, kind }: { before: Chapte
         <motion.div initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', stiffness: 380, damping: 22 }} style={{ width: 64, height: 64, borderRadius: 20, display: 'grid', placeItems: 'center', background: 'var(--ok-wash)', color: 'var(--ok)' }}>
           <Check size={34} strokeWidth={2.6} />
         </motion.div>
-        <h1 className="t-hero">{kind === 'daily' ? 'Session complete' : 'Review complete'}</h1>
+        <h1 className="t-hero">{kind === 'review' ? 'Practice complete' : 'Session complete'}</h1>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 10 }}>
           {[
             [minutesLabel(seconds), 'studied'],
