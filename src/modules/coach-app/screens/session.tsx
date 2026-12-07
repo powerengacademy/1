@@ -1,9 +1,9 @@
 'use client';
 /**
- * A study session: daily, guided learning of one chapter or topic, or a review of a chapter /
- * topic / your misses.
+ * A study session: daily, a lesson, guided learning of one topic, or redoing misses.
  *
- * - Learn cards lead straight into a check on what was just read.
+ * - A lesson opens on its introduction and your place in it, then teaches topic by topic.
+ * - Each topic is taught in short steps revealed one at a time, then checked straight away.
  * - Pick an answer, then Check (no accidental commits on a phone).
  * - No confidence tap. Every topic sits on the review ladder (1 day → 3 → 7 → 14 → 30 → 60 →
  *   120); a right answer after the gap moves it up one step, a miss sends it back to tomorrow,
@@ -20,21 +20,24 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { isConfidentError } from '@/coach/grade';
 import { followUp } from '@/coach/planner';
 import type { AttemptContext, Card } from '@/coach/types';
-import { beatText, chapterTitle, course, questionText } from '../content';
+import { beatText, chapterLessons, chapterTitle, course, lessonById, lessonOfBeat, questionText } from '../content';
 import {
-  REREAD, beatDueAt, cardContext, chapterViews, dayKey, daysUntil, fmtDay, learnPlan, minutesLabel, questionById, recordAnswer,
+  REREAD, beatDueAt, cardContext, chapterExamInfo, chapterViews, dayKey, daysUntil, fmtDay, learnPlan, lessonPlan, lessonViews, minutesLabel, questionById, recordAnswer,
   misses, redoOrder, todayPlan, tomorrowPlan, type ChapterView, type SessionLog,
 } from '../model';
 import { useActiveTime } from '../active-time';
 import { useCoach } from '../provider';
-import { Prose, QuestionFigures } from '../prose';
+import { Prose, QuestionFigures, StepProse, lessonSteps } from '../prose';
 import { Confirm, LadderMeter, Sheet, ease, rungName, spring } from '../ui';
 
 const RETRY = 'retry after a miss'; // the reason followUp() sets (src/coach/planner.ts)
 const CONTEXT: Record<Card['type'], AttemptContext> = { learn: 'check', check: 'check', recall: 'recall', trap: 'trap', lookup: 'recall', exam: 'exam-card' };
 
-/** daily: today's plan · learn: guided learning of a chapter or topic · review: redo misses (all, a chapter's, a topic's, or one exam's). */
-export interface SessionScope { kind: 'daily' | 'review' | 'learn'; chapterId?: string; beatId?: string; examId?: string }
+/**
+ * daily: today's plan · lesson: one lesson of a chapter · learn: guided learning of a chapter or
+ * topic · review: redo misses (all, a chapter's, a topic's, or one exam's).
+ */
+export interface SessionScope { kind: 'daily' | 'review' | 'learn' | 'lesson'; chapterId?: string; beatId?: string; examId?: string; lessonId?: string }
 
 interface Verdict { correct: boolean; picked: string; chips: { tone: 'ok' | 'warn' | 'plain'; text: string }[]; step: number | null }
 
@@ -75,6 +78,7 @@ export function Session({ scope }: { scope: SessionScope }) {
   const [queue, setQueue] = useState<Card[]>(() => {
     if (scope.kind === 'daily') return todayPlan(progress, startedAt).cards;
     if (scope.kind === 'learn') return learnPlan(progress, { chapterId: scope.chapterId, beatId: scope.beatId }, startedAt);
+    if (scope.kind === 'lesson') return lessonPlan(progress, scope.lessonId ?? '', startedAt);
     // Review = redo misses: all of them, one chapter's or one topic's, or one exam's.
     const missedNow = misses(progress, { chapterId: scope.chapterId, beatId: scope.beatId });
     let list = missedNow;
@@ -93,6 +97,9 @@ export function Session({ scope }: { scope: SessionScope }) {
   const [before] = useState<ChapterView[]>(() => chapterViews(progress, startedAt));
 
   const [idx, setIdx] = useState(0);
+  const [begun, setBegun] = useState(scope.kind !== 'lesson');
+  /** Steps of the current lesson card revealed so far. */
+  const [shown, setShown] = useState(1);
   const [selected, setSelected] = useState<string | null>(null);
   const [verdict, setVerdict] = useState<Verdict | null>(null);
   const [lesson, setLesson] = useState(false);
@@ -130,12 +137,23 @@ export function Session({ scope }: { scope: SessionScope }) {
   const bt = card ? beatText(card.beatId) : undefined;
   const chapterId = card ? course.beats.find((b) => b.id === card.beatId)?.chapterId ?? '' : '';
   const ctx = useMemo(() => (card ? cardContext(progress, card, startedAt) : null), [card, progress, startedAt]);
+  // A lesson card is taught in steps; in a lesson, its section's introduction was on the opening screen.
+  const steps = useMemo(
+    () => (card?.type === 'learn' && bt ? lessonSteps(bt, scope.kind !== 'lesson' && card.reason !== REREAD) : []),
+    [card, bt, scope.kind],
+  );
+  const where = useMemo(() => {
+    if (!card || card.type !== 'learn') return null;
+    const l = lessonOfBeat(card.beatId);
+    return l ? `Lesson ${l.order} · topic ${l.beatIds.indexOf(card.beatId) + 1} of ${l.beatIds.length}` : null;
+  }, [card]);
 
   // New card: reset timing and state.
   useEffect(() => {
     shownAt.current = performance.now();
     hiddenMs.current = 0;
     peeked.current = false;
+    setShown(1);
     setSelected(null);
     setVerdict(null);
     window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
@@ -161,9 +179,14 @@ export function Session({ scope }: { scope: SessionScope }) {
   }, [finished, queue.length, logSession]);
 
   const next = useCallback(() => {
+    if (card?.type === 'learn' && shown < steps.length) {
+      setShown((n) => n + 1);
+      requestAnimationFrame(() => document.querySelector('.step-new')?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' }));
+      return;
+    }
     if (card?.type === 'learn' && card.reason !== REREAD) setTally((t) => ({ ...t, learned: t.learned + 1 }));
     setIdx((i) => i + 1);
-  }, [card]);
+  }, [card, shown, steps.length, reduce]);
 
   const check = useCallback(() => {
     if (!card || !q || !qt || !selected || verdict) return;
@@ -214,7 +237,7 @@ export function Session({ scope }: { scope: SessionScope }) {
   // Keyboard: A–D / 1–4 choose, Enter checks / continues.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (lesson || quit || e.metaKey || e.ctrlKey || e.altKey || finished || !card) return;
+      if (lesson || quit || !begun || e.metaKey || e.ctrlKey || e.altKey || finished || !card) return;
       const tag = (e.target as HTMLElement | null)?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
       if (e.key === 'Enter') {
@@ -231,15 +254,17 @@ export function Session({ scope }: { scope: SessionScope }) {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [lesson, quit, finished, card, verdict, selected, qt, next, check, buzz]);
+  }, [lesson, quit, begun, finished, card, verdict, selected, qt, next, check, buzz]);
 
   const leave = async () => {
     logSession();
     await flush();
-    router.push(scope.kind === 'review' ? '/coach/review' : '/coach');
+    const ch = scope.lessonId ? lessonById(scope.lessonId)?.chapterId : null;
+    router.push(scope.kind === 'review' ? '/coach/review' : ch ? `/coach/chapters/${ch}` : '/coach');
   };
 
-  const progressPct = queue.length ? (Math.min(idx + (verdict || card?.type === 'learn' ? 0.5 : 0), queue.length) / queue.length) * 100 : 0;
+  const within = card?.type === 'learn' ? (shown / Math.max(1, steps.length)) * 0.9 : verdict ? 0.5 : 0;
+  const progressPct = queue.length ? (Math.min(idx + within, queue.length) / queue.length) * 100 : 0;
   const swap = reduce ? { initial: { opacity: 0 }, animate: { opacity: 1 }, exit: { opacity: 0 } } : { initial: { opacity: 0, x: 24 }, animate: { opacity: 1, x: 0 }, exit: { opacity: 0, x: -24 } };
 
   const bar = (
@@ -260,7 +285,7 @@ export function Session({ scope }: { scope: SessionScope }) {
       <div className="focus">
         {bar}
         <div className="focus-body" style={{ display: 'grid', gap: 14, paddingTop: 40 }}>
-          <h1 className="t-hero">{scope.kind === 'learn' ? 'Nothing to learn here yet' : scope.kind === 'review' ? 'No misses to redo' : 'Nothing due right now'}</h1>
+          <h1 className="t-hero">{scope.kind === 'learn' || scope.kind === 'lesson' ? 'Nothing to learn here yet' : scope.kind === 'review' ? 'No misses to redo' : 'Nothing due right now'}</h1>
           <p className="t-body">{scope.kind === 'daily' ? 'Everything you’ve learned is holding. Topics come back as they near fading.' : scope.kind === 'learn' ? 'This chapter’s lessons are still in production.' : 'Your last answer to every one of these was right.'}</p>
           <Link href={scope.kind === 'review' ? '/coach/review' : '/coach'} className="btn btn-primary" style={{ justifySelf: 'start' }}>{scope.kind === 'review' ? 'Back to Review' : 'Back to Today'}</Link>
         </div>
@@ -268,7 +293,8 @@ export function Session({ scope }: { scope: SessionScope }) {
     );
   }
 
-  if (finished) return <SessionEnd before={before} tally={tally} active={active} kind={scope.kind} redo={redo} />;
+  if (!begun && scope.lessonId) return <LessonIntro lessonId={scope.lessonId} queue={queue} onStart={() => { setBegun(true); shownAt.current = performance.now(); }} onExit={() => void leave()} />;
+  if (finished) return <SessionEnd before={before} tally={tally} active={active} kind={scope.kind} redo={redo} lessonId={scope.lessonId} />;
 
   const isLearn = card!.type === 'learn';
   const nextIsCheck = isLearn && queue[idx + 1]?.type === 'check' && queue[idx + 1]?.beatId === card!.beatId;
@@ -280,13 +306,19 @@ export function Session({ scope }: { scope: SessionScope }) {
         <motion.main key={idx} className="focus-body" {...swap} transition={ease}>
           <p className="t-label" style={{ marginBottom: 10, display: 'flex', gap: 8, flexWrap: 'wrap' }}>
             <span style={{ color: card!.type === 'trap' ? 'var(--warn)' : isLearn ? 'var(--act)' : undefined }}>{ctx?.eyebrow}</span>
-            <span aria-hidden>·</span><span>{chapterTitle(chapterId)}</span>
+            <span aria-hidden>·</span><span>{where ?? chapterTitle(chapterId)}</span>
           </p>
           {isLearn && bt ? (
             <>
-              <h1 className="t-hero" style={{ marginBottom: 18 }}>{bt.title}</h1>
-              <Prose beat={bt} intro />
-              <p className="t-small" style={{ marginTop: 18, fontSize: 13 }}>Draft lesson, awaiting review by a certified power engineer.</p>
+              <h1 className="t-hero" style={{ marginBottom: steps.length > 1 ? 10 : 18 }}>{bt.title}</h1>
+              {steps.length > 1 ? (
+                <div className="step-meter" aria-label={`Step ${shown} of ${steps.length}`}>
+                  {steps.map((_, i) => <i key={i} className={i < shown ? 'on' : ''} />)}
+                  <span>Step {shown} of {steps.length}</span>
+                </div>
+              ) : null}
+              <StepProse steps={steps} shown={shown} introFirst={scope.kind !== 'lesson' && !!bt.intro && card!.reason !== REREAD} />
+              {shown >= steps.length ? <p className="t-small" style={{ marginTop: 18, fontSize: 13 }}>Draft lesson, awaiting review by a certified power engineer.</p> : null}
             </>
           ) : qt ? (
             <>
@@ -341,7 +373,7 @@ export function Session({ scope }: { scope: SessionScope }) {
 
       <div className="focus-dock">
         {isLearn ? (
-          <button className="btn btn-primary btn-block" onClick={next}>{nextIsCheck ? 'Check it' : 'Continue'} <ArrowRight size={19} /></button>
+          <button className="btn btn-primary btn-block" onClick={next}>{shown < steps.length ? 'Continue' : nextIsCheck ? 'Check it' : 'Continue'} <ArrowRight size={19} /></button>
         ) : verdict ? (
           <button className="btn btn-primary btn-block" onClick={next} autoFocus>{idx + 1 >= queue.length ? 'Finish' : 'Continue'} <ArrowRight size={19} /></button>
         ) : (
@@ -363,7 +395,78 @@ export function Session({ scope }: { scope: SessionScope }) {
   );
 }
 
-function SessionEnd({ before, tally, active, kind, redo }: { before: ChapterView[]; tally: { answered: number; right: number; learned: number }; active: () => number; kind: SessionScope['kind']; redo: string[] }) {
+/** The opening of a lesson: what it covers, where you are in it, what this sitting holds. */
+function LessonIntro({ lessonId, queue, onStart, onExit }: { lessonId: string; queue: Card[]; onStart: () => void; onExit: () => void }) {
+  const { progress } = useCoach();
+  const l = lessonById(lessonId);
+  if (!l) return null;
+  const count = chapterLessons(l.chapterId).length;
+  const learned = l.beatIds.filter((id) => progress.state.memory[id]).length;
+  const total = l.beatIds.length;
+  const teach = queue.filter((c) => c.type === 'learn').length;
+  const warm = queue.filter((c) => c.reason === 'warm-up').length;
+  const mixed = queue.filter((c) => c.reason === 'mixed in').length;
+  const again = !teach && !warm;
+  const nextId = l.beatIds.find((id) => !progress.state.memory[id]) ?? null;
+  const resuming = learned > 0 && !!nextId;
+  const mins = minutesLabel(queue.reduce((n, c) => n + c.seconds, 0) * 1.15);
+  const plan = [
+    warm ? `Warm-up: recall ${warm === 1 ? 'a topic' : `${warm} topics`} you learned before` : '',
+    teach ? `${teach} topic${teach === 1 ? '' : 's'}, each taught in short steps, then a question on it straight away` : '',
+    mixed ? `Every third topic, an earlier one comes back mixed in (${mixed} in all)` : '',
+    again ? `Recall each of its ${total} topics, weakest first` : '',
+    'Miss one and it comes back later in the lesson, and again tomorrow',
+  ].filter(Boolean);
+
+  return (
+    <div className="focus">
+      <div className="focus-bar">
+        <button className="bar-exit" onClick={onExit}><X size={20} aria-hidden />Exit</button>
+        <span style={{ flex: 1 }} />
+      </div>
+      <main className="focus-body lesson-intro">
+        <p className="t-label">{chapterTitle(l.chapterId)} · Lesson {l.order} of {count}</p>
+        <h1 className="t-hero">{l.title}</h1>
+        <div style={{ display: 'grid', gap: 8 }}>
+          <div className="goal-bar"><i className={learned === total ? 'ok' : ''} style={{ width: `${(100 * learned) / Math.max(1, total)}%` }} /></div>
+          <p className="t-small">{learned === 0 ? `${total} topics` : `${learned} of ${total} topics learned`} · pages {l.pages.split('-').map(Number).join('–')}</p>
+        </div>
+        {resuming && nextId ? (
+          <p className="t-body">Picking up where you left off, at <b>{beatText(nextId)?.title}</b>.</p>
+        ) : !learned && l.intro ? (
+          <StepProse steps={[l.intro]} shown={1} />
+        ) : null}
+        <section className="card card-pad" style={{ display: 'grid', gap: 10 }} aria-labelledby="sitting-h">
+          <h2 className="t-label" id="sitting-h">This sitting · about {mins}</h2>
+          <ul className="sitting">{plan.map((x) => <li key={x}>{x}</li>)}</ul>
+          <p className="t-small">Stop whenever you like. Your place is kept.</p>
+        </section>
+        <section aria-labelledby="topics-h" style={{ display: 'grid', gap: 8 }}>
+          <h2 className="t-label" id="topics-h">Topics</h2>
+          <ol className="lesson-topics">
+            {l.beatIds.map((id, i) => {
+              const done = !!progress.state.memory[id];
+              return (
+                <li key={id} className={done ? 'done' : id === nextId ? 'next' : ''}>
+                  <span className="n num" aria-hidden>{done ? <Check size={14} strokeWidth={3} /> : i + 1}</span>
+                  <span>{beatText(id)?.title ?? id}</span>
+                  <span className="sr">{done ? ' (learned)' : id === nextId ? ' (next)' : ''}</span>
+                </li>
+              );
+            })}
+          </ol>
+        </section>
+      </main>
+      <div className="focus-dock">
+        <button className="btn btn-primary btn-block" onClick={onStart} disabled={!queue.length}>
+          {again ? 'Go through it again' : resuming ? 'Resume lesson' : 'Start lesson'} <ArrowRight size={19} />
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function SessionEnd({ before, tally, active, kind, redo, lessonId }: { before: ChapterView[]; tally: { answered: number; right: number; learned: number }; active: () => number; kind: SessionScope['kind']; redo: string[]; lessonId?: string }) {
   const { progress } = useCoach();
   const [now] = useState(() => Date.now());
   const after = useMemo(() => chapterViews(progress, now), [progress, now]);
@@ -377,13 +480,29 @@ function SessionEnd({ before, tally, active, kind, redo }: { before: ChapterView
   const stillMissed = useMemo(() => new Set(misses(progress).map((m) => m.questionId)), [progress]);
   const cleared = redo.filter((id) => !stillMissed.has(id)).length;
   const left = stillMissed.size;
+  // A lesson: where it leaves the chapter, and the one next step (next lesson, or the chapter exam).
+  const lesson = lessonId ? lessonById(lessonId) ?? null : null;
+  const lv = lesson ? lessonViews(progress, lesson.chapterId, now) : [];
+  const thisLesson = lv.find((x) => x.lesson.id === lessonId);
+  const nextLesson = lv.find((x) => x.state !== 'done' && x.lesson.id !== lessonId) ?? null;
+  const exam = lesson ? chapterExamInfo(progress, lesson.chapterId) : null;
+  const home = lesson ? `/coach/chapters/${lesson.chapterId}` : kind === 'review' ? '/coach/review' : '/coach';
+  const title = kind === 'review' ? (cleared === redo.length ? 'All cleared' : 'Redo complete')
+    : lesson ? (thisLesson?.state === 'done' ? `Lesson ${lesson.order} complete` : 'Progress saved') : 'Session complete';
   return (
     <div className="focus">
       <main className="focus-body" style={{ display: 'grid', gap: 18, paddingTop: 36 }}>
         <motion.div initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', stiffness: 380, damping: 22 }} style={{ width: 64, height: 64, borderRadius: 20, display: 'grid', placeItems: 'center', background: 'var(--ok-wash)', color: 'var(--ok)' }}>
           <Check size={34} strokeWidth={2.6} />
         </motion.div>
-        <h1 className="t-hero">{kind === 'review' ? (cleared === redo.length ? 'All cleared' : 'Redo complete') : 'Session complete'}</h1>
+        <h1 className="t-hero">{title}</h1>
+        {lesson && thisLesson ? (
+          <section className="card card-pad" style={{ display: 'grid', gap: 10 }} aria-label="Lesson progress">
+            <div className="kv"><span style={{ fontWeight: 700 }}>{lesson.title}</span><span className="num t-small">{thisLesson.learned} of {thisLesson.total} topics</span></div>
+            <div className="goal-bar"><motion.i className={thisLesson.state === 'done' ? 'ok' : ''} initial={{ width: 0 }} animate={{ width: `${(100 * thisLesson.learned) / Math.max(1, thisLesson.total)}%` }} transition={{ ...ease, duration: 0.8 }} /></div>
+            <p className="t-small">Each topic comes back for recall tomorrow, then after 3 days, a week and longer, in your daily sessions.</p>
+          </section>
+        ) : null}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 10 }}>
           {(kind === 'review' ? [
             [`${cleared}/${redo.length}`, 'misses cleared'],
@@ -400,7 +519,7 @@ function SessionEnd({ before, tally, active, kind, redo }: { before: ChapterView
             </div>
           ))}
         </div>
-        {changed.length ? (
+        {!lesson && changed.length ? (
           <section className="card card-pad" style={{ display: 'grid', gap: 14 }} aria-labelledby="moved-h">
             <h2 className="t-label" id="moved-h">What moved</h2>
             {changed.map((a) => {
@@ -427,7 +546,14 @@ function SessionEnd({ before, tally, active, kind, redo }: { before: ChapterView
           </p>
         </section>
       </main>
-      <div className="focus-dock"><Link href={kind === 'review' ? '/coach/review' : '/coach'} className="btn btn-primary btn-block">Done</Link></div>
+      <div className="focus-dock" style={{ display: 'grid', gap: 10 }}>
+        {lesson && nextLesson ? (
+          <Link href={`/coach/session?lesson=${nextLesson.lesson.id}`} className="btn btn-primary btn-block">{nextLesson.state === 'part' ? 'Resume' : 'Next'}: Lesson {nextLesson.lesson.order} <ArrowRight size={19} /></Link>
+        ) : lesson && exam?.ready && exam.best === null ? (
+          <Link href={`/coach/chapters/${lesson.chapterId}#exam`} className="btn btn-primary btn-block">Take the chapter exam <ArrowRight size={19} /></Link>
+        ) : null}
+        <Link href={home} className={`btn ${lesson && (nextLesson || (exam?.ready && exam.best === null)) ? 'btn-quiet' : 'btn-primary'} btn-block`}>{lesson ? 'Back to the chapter' : 'Done'}</Link>
+      </div>
     </div>
   );
 }

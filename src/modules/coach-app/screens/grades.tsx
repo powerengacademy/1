@@ -1,8 +1,8 @@
 'use client';
 /**
  * Grades (founder direction 2026-12-07): two numbers, each with a plain bar and one sentence.
- *  - GRADE: your best score in each chapter (best attempt at each question, exams included),
- *    averaged by the marks each chapter carries. It never goes down.
+ *  - GRADE: the average of your best score on each chapter exam (weighted by the marks each
+ *    chapter carries). It never goes down.
  *  - RETENTION: what you'd still recall a week from now, read on the learner's own calibrated
  *    forgetting curve. What will still be there. It's the number the sessions work on.
  * Then exam results, and both numbers by chapter.
@@ -10,7 +10,7 @@
 import Link from 'next/link';
 import { ChevronDown, ChevronRight } from 'lucide-react';
 import { useMemo, useState } from 'react';
-import { CALIBRATION_MIN, PASS, bestGrade, chapterRetention, chapterViews, fmtDate, retention, type Calibration } from '../model';
+import { CALIBRATION_MIN, PASS, bestGrade, examName, chapterRetention, chapterViews, fmtDate, retention, type Calibration } from '../model';
 import { useCoach } from '../provider';
 import { PageHead } from './shell';
 
@@ -43,7 +43,7 @@ export function Grades() {
   const exams = progress.exams.filter((e) => e.finishedAt).sort((a, b) => b.number - a.number);
   const live = views.filter((v) => v.hasContent);
   const best = exams.reduce<number | null>((m, e) => (e.score === null ? m : Math.max(m ?? 0, e.score)), null);
-  const passed = grade.pct >= PASS;
+  const passed = grade.pct !== null && grade.pct >= PASS;
 
   return (
     <div className="page">
@@ -52,9 +52,9 @@ export function Grades() {
         <div className="score-pair">
           <section className="card card-pad score-tile" aria-labelledby="grade-h">
             <h2 className="t-label" id="grade-h">Grade</h2>
-            <p className="score-big num">{grade.pct}<small>%</small></p>
-            <Bar pct={grade.pct} tone={passed ? 'ok' : undefined} label={`Grade ${grade.pct}%`} />
-            <p className="t-small">Your best score in each chapter, averaged by the marks it carries on the exam.</p>
+            <p className="score-big num">{grade.pct ?? '—'}{grade.pct !== null ? <small>%</small> : null}</p>
+            <Bar pct={grade.pct ?? 0} tone={passed ? 'ok' : undefined} label={grade.pct === null ? 'No grade yet' : `Grade ${grade.pct}%`} />
+            <p className="t-small">{grade.pct === null ? 'Your average best score on chapter exams. Finish a chapter’s lessons to take its exam.' : 'Your average best score on chapter exams.'}</p>
           </section>
           <section className="card card-pad score-tile" aria-labelledby="ret-h">
             <h2 className="t-label" id="ret-h">Retention</h2>
@@ -81,7 +81,7 @@ export function Grades() {
                 return (
                   <Link key={e.id} href={`/coach/exams/${e.id}`} className="row" style={{ minHeight: 56 }}>
                     <span className="num" style={{ font: '700 22px/1 var(--display)', width: 50 }}>{e.score}<span style={{ fontSize: 13, color: 'var(--ink-3)' }}>%</span></span>
-                    <span className="grow"><span className="title" style={{ fontSize: 16 }}>Exam {e.number}</span><span className="sub">{fmtDate(e.finishedAt!)}</span></span>
+                    <span className="grow"><span className="title" style={{ fontSize: 16 }}>{examName(progress, e)}</span><span className="sub">{fmtDate(e.finishedAt!)}</span></span>
                     <span className={`chip ${pass ? 'chip-ok' : 'chip-bad'}`}>{pass ? 'Pass' : `Below ${PASS}`}</span>
                     <ChevronRight className="chev" size={20} aria-hidden />
                   </Link>
@@ -102,13 +102,13 @@ export function Grades() {
             {live.map((v) => {
               const g = grade.chapters.find((c) => c.chapterId === v.id);
               const ret = chapterRetention(progress, v.id, now, r.calibration.k) ?? 0;
-              const gp = g?.pct ?? 0;
+              const gp = g?.pct ?? null;
               return (
                 <Link key={v.id} href={`/coach/chapters/${v.id}`} className="row g-row">
                   <span className="grow" style={{ display: 'grid', gap: 10 }}>
                     <span className="title" style={{ fontSize: 16 }}>{v.title}</span>
                     <span className="g-pair">
-                      <span className="g-cell"><span className="t-small">Grade</span><b className="num">{gp}%</b><Bar pct={gp} tone={gp >= PASS ? 'ok' : undefined} label={`Grade ${gp}%`} /></span>
+                      <span className="g-cell"><span className="t-small">Grade</span><b className="num">{gp === null ? '—' : `${gp}%`}</b><Bar pct={gp ?? 0} tone={gp !== null && gp >= PASS ? 'ok' : undefined} label={gp === null ? 'No chapter exam yet' : `Grade ${gp}%`} /></span>
                       <span className="g-cell"><span className="t-small">Retention</span><b className="num">{ret}%</b><Bar pct={ret} label={`Retention ${ret}%`} /></span>
                     </span>
                   </span>

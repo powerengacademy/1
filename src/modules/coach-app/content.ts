@@ -45,3 +45,56 @@ export const chaptersWithContent = new Set(course.beats.map((b) => b.chapterId))
  * with the whole book in it.
  */
 export const PILOT_PLAN: PlanOptions = { tuning: { aheadFactor: 40 } };
+
+/**
+ * Lessons: a chapter is taught as lessons, one per textbook section (the pages a set of topics
+ * comes from), in book order. A lesson opens with its section's introduction and teaches its
+ * topics one by one. Titles for the pilot's sections; any other section is named by its pages.
+ */
+export interface Lesson {
+  id: Id;
+  chapterId: Id;
+  /** 1-based within the chapter. */
+  order: number;
+  title: string;
+  pages: string;
+  intro: string | null;
+  beatIds: Id[];
+}
+
+const LESSON_TITLES: Record<string, string> = {
+  '0315-0317': 'Choosing a valve, and the gate valve',
+  '0318-0320': 'Globe, ball and plug valves',
+};
+
+const pageLabel = (pages: string) => {
+  const [a, b] = pages.split('-').map((x) => String(Number(x)));
+  return b && b !== a ? `Pages ${a}–${b}` : `Page ${a}`;
+};
+
+export const lessons: Lesson[] = (() => {
+  const out: Lesson[] = [];
+  const sorted = [...course.beats].sort((a, b) => {
+    const ca = course.chapters.find((c) => c.id === a.chapterId)?.order ?? 0;
+    const cb = course.chapters.find((c) => c.id === b.chapterId)?.order ?? 0;
+    return ca - cb || (pilot.beats[a.id]?.pages ?? '').localeCompare(pilot.beats[b.id]?.pages ?? '') || a.order - b.order;
+  });
+  for (const b of sorted) {
+    const pages = pilot.beats[b.id]?.pages ?? '';
+    let l = out.find((x) => x.chapterId === b.chapterId && x.pages === pages);
+    if (!l) {
+      l = {
+        id: `${b.chapterId}-${pages}`, chapterId: b.chapterId, order: out.filter((x) => x.chapterId === b.chapterId).length + 1,
+        title: LESSON_TITLES[pages] ?? pageLabel(pages), pages, intro: null, beatIds: [],
+      };
+      out.push(l);
+    }
+    l.beatIds.push(b.id);
+    l.intro ??= pilot.beats[b.id]?.intro ?? null;
+  }
+  return out;
+})();
+
+export const lessonById = (id: Id): Lesson | undefined => lessons.find((l) => l.id === id);
+export const lessonOfBeat = (beatId: Id): Lesson | undefined => lessons.find((l) => l.beatIds.includes(beatId));
+export const chapterLessons = (chapterId: Id): Lesson[] => lessons.filter((l) => l.chapterId === chapterId);

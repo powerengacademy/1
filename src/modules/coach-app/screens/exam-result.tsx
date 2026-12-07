@@ -4,8 +4,8 @@ import Link from 'next/link';
 import { motion } from 'framer-motion';
 import { ArrowLeft, Check, ChevronDown, RotateCcw, X } from 'lucide-react';
 import { useMemo, useState } from 'react';
-import { beatText, course, questionText } from '../content';
-import { PASS, fmtDate, minutesLabel, missedQuestionIds, newToYou } from '../model';
+import { beatText, chapterTitle, course, questionText } from '../content';
+import { PASS, examName, fmtDate, minutesLabel, missedQuestionIds, newToYou } from '../model';
 import { useCoach } from '../provider';
 import { QuestionFigures } from '../prose';
 import { ease } from '../ui';
@@ -49,13 +49,16 @@ export function ExamResult({ id }: { id: string }) {
   const toRedo = exam.questionIds.filter((q) => stillMissed.has(q)).length;
   const took = Math.min(exam.finishedAt!, exam.endsAt) - exam.startedAt;
   const fresh = newToYou(progress, exam);
-  const prev = progress.exams.filter((e) => e.finishedAt && e.number < exam.number).sort((a, b) => b.number - a.number)[0];
+  // The previous exam of the same kind (and for a chapter exam, the same chapter).
+  const prev = progress.exams
+    .filter((e) => e.finishedAt && e.number < exam.number && (e.kind === 'chapter') === (exam.kind === 'chapter') && (exam.kind !== 'chapter' || e.chapterIds[0] === exam.chapterIds[0]))
+    .sort((a, b) => b.number - a.number)[0];
 
   return (
     <div className="page">
-      <Link href="/coach/exams" className="btn-text" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, textDecoration: 'none', marginLeft: -6 }}><ArrowLeft size={18} /> Exams</Link>
+      <Link href={exam.kind === 'chapter' ? `/coach/chapters/${exam.chapterIds[0]}` : '/coach/exams'} className="btn-text" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, textDecoration: 'none', marginLeft: -6 }}><ArrowLeft size={18} /> {exam.kind === 'chapter' ? chapterTitle(exam.chapterIds[0] ?? '') : 'Exams'}</Link>
       <header style={{ display: 'grid', gap: 6, margin: '10px 0 18px' }}>
-        <p className="t-label">Exam {exam.number} · {fmtDate(exam.finishedAt!)}</p>
+        <p className="t-label">{examName(progress, exam)} · {fmtDate(exam.finishedAt!)}</p>
         <h1 className="t-hero">{pass ? 'Passed' : 'Not yet'}</h1>
       </header>
 
@@ -71,7 +74,7 @@ export function ExamResult({ id }: { id: string }) {
         </div>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
           <span className="chip chip-plain">{minutesLabel(took / 1000)} used</span>
-          {prev ? <span className="chip chip-plain">Exam {prev.number}: {prev.score}%</span> : <span className="chip chip-plain">Your baseline</span>}
+          {prev ? <span className="chip chip-plain">Last time: {prev.score}%</span> : <span className="chip chip-plain">Your baseline</span>}
           <span className="chip chip-plain">{fresh === exam.questionIds.length ? 'All new to you' : `${fresh} of ${exam.questionIds.length} new to you`}</span>
         </div>
         {toRedo ? (

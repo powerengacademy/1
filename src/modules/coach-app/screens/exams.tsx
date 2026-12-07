@@ -9,7 +9,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ChevronDown, ChevronRight, Clock, ListChecks, Lock, Play, Shuffle } from 'lucide-react';
 import { useMemo, useState } from 'react';
-import { PAPER_MINUTES, PAPER_QUESTIONS, PASS, examMinutes, fmtDate, newExam, paperBlueprint } from '../model';
+import { PAPER_MINUTES, PAPER_QUESTIONS, PASS, examMinutes, examName, fmtDate, newExam, paperBlueprint } from '../model';
 import { useCoach } from '../provider';
 import { Confirm } from '../ui';
 import { PageHead } from './shell';
@@ -51,14 +51,14 @@ export function Exams() {
         {active ? (
           <section className="card card-pad" style={{ display: 'grid', gap: 14, boxShadow: 'inset 0 0 0 2px var(--act), var(--shadow-2)' }}>
             <p className="t-label" style={{ color: 'var(--act)' }}>In progress</p>
-            <h2 className="t-title">Exam {active.number}</h2>
+            <h2 className="t-title">{examName(progress, active)}</h2>
             <p className="t-body">{answered} of {active.questionIds.length} answered · {left > 0 ? `${left} min left` : 'time is up'}</p>
             <Link href="/coach/exam" className="btn btn-primary btn-block"><Play size={18} /> Resume exam</Link>
           </section>
         ) : (
           <section className="card card-pad" style={{ display: 'grid', gap: 16 }} aria-labelledby="mock-h">
             <div style={{ display: 'grid', gap: 4 }}>
-              <p className="t-label">Mock exam · Exam {progress.exams.length + 1}</p>
+              <p className="t-label">Mock exam {progress.exams.filter((e) => e.kind !== 'chapter').length + 1}</p>
               <h2 className="t-title" id="mock-h">The 3A2 paper</h2>
             </div>
 
@@ -116,7 +116,7 @@ export function Exams() {
                 return (
                   <Link key={e.id} href={`/coach/exams/${e.id}`} className="row">
                     <span className="num" style={{ font: '700 26px/1 var(--display)', width: 54 }}>{e.score}<span style={{ fontSize: 14, color: 'var(--ink-3)' }}>%</span></span>
-                    <span className="grow"><span className="title">Exam {e.number}</span><span className="sub">{fmtDate(e.finishedAt!)} · {e.questionIds.length} questions</span></span>
+                    <span className="grow"><span className="title">{examName(progress, e)}</span><span className="sub">{fmtDate(e.finishedAt!)} · {e.questionIds.length} questions</span></span>
                     <span className={`chip ${pass ? 'chip-ok' : 'chip-bad'}`}>{pass ? 'Pass' : `Below ${PASS}`}</span>
                     <ChevronRight className="chev" size={20} aria-hidden />
                   </Link>

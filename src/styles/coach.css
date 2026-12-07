@@ -589,6 +589,45 @@ body:has(.cx[data-theme='dark']) { --cx-body: #11171e; }
 .cx .split li.on { color: var(--ink); font-weight: 600; }
 .cx .split li.on b { color: var(--act); }
 
+/* lessons: steps, the opening screen */
+.cx .step-meter { display: flex; align-items: center; gap: 4px; margin-bottom: 16px; }
+.cx .step-meter i { width: 22px; height: 4px; border-radius: 2px; background: var(--hair); }
+.cx .step-meter i.on { background: var(--act); }
+.cx .step-meter span { margin-left: 8px; font: 500 12.5px/1 var(--data); color: var(--ink-3); }
+.cx .steps { display: grid; gap: 0; }
+.cx .steps .step + .step { margin-top: 18px; padding-top: 18px; border-top: 1px dashed var(--hair); }
+.cx .steps .step > * + * { margin-top: 12px; }
+.cx .steps .step-new { animation: cx-step-in .38s cubic-bezier(.2,.7,.2,1) both; scroll-margin-top: 84px; }
+@keyframes cx-step-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .cx .steps .step-new { animation: none; } }
+.cx .lesson-intro { display: grid; gap: 18px; padding-top: 22px; }
+.cx .sitting { margin: 0; padding: 0 0 0 18px; display: grid; gap: 6px; font-size: 15.5px; line-height: 1.4; color: var(--ink-2); }
+.cx .lesson-topics { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.cx .lesson-topics li { display: flex; align-items: center; gap: 12px; padding: 8px 4px; font-size: 15.5px; color: var(--ink-3); }
+.cx .lesson-topics .n { width: 24px; height: 24px; flex: none; border-radius: 12px; display: grid; place-items: center; font-size: 12px; box-shadow: inset 0 0 0 1.5px var(--hair); }
+.cx .lesson-topics li.done { color: var(--ink-2); }
+.cx .lesson-topics li.done .n { background: var(--ok-fill); color: #fff; box-shadow: none; }
+.cx .lesson-topics li.next { color: var(--ink); font-weight: 700; }
+.cx .lesson-topics li.next .n { box-shadow: inset 0 0 0 2px var(--act); color: var(--act); }
+
+/* chapter: lessons as a path that ends in the chapter exam */
+.cx .path { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; position: relative; }
+.cx .path::before { content: ''; position: absolute; left: 33px; top: 30px; bottom: 30px; width: 2px; background: var(--hair); }
+.cx .path-step { position: relative; }
+.cx .path-card { display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-radius: var(--r-card); background: var(--card); box-shadow: var(--shadow-1), inset 0 0 0 1px var(--hair-2); text-decoration: none; color: inherit; }
+.cx a.path-card:hover { box-shadow: var(--shadow-2), inset 0 0 0 1px var(--act-line); }
+.cx .path-card .grow { display: grid; gap: 6px; min-width: 0; }
+.cx .path-card .title { font-weight: 700; font-size: 16px; }
+.cx .path-card .sub { font-size: 14px; color: var(--ink-3); }
+.cx .path-node { position: relative; z-index: 1; width: 36px; height: 36px; flex: none; border-radius: 18px; display: grid; place-items: center; font: 700 15px/1 var(--data); background: var(--card); color: var(--ink-3); box-shadow: inset 0 0 0 2px var(--hair); }
+.cx .path-step.part .path-node { color: var(--act); box-shadow: inset 0 0 0 2px var(--act); }
+.cx .path-step.done .path-node { background: var(--ok-fill); color: #fff; box-shadow: none; }
+.cx .path-step.exam.ready .path-node { background: var(--act); color: var(--card); box-shadow: none; }
+.cx .path-step.exam.locked .path-card { background: var(--bg-2); box-shadow: inset 0 0 0 1px var(--hair-2); }
+.cx .path-bar { display: block; height: 4px; border-radius: 2px; background: var(--sunk); overflow: hidden; }
+.cx .path-bar i { display: block; height: 100%; background: var(--act); border-radius: 2px; }
+.cx .path-step.done .path-bar i { background: var(--ok-fill); }
+
 /* review: redo misses */
 .cx .redo { display: grid; gap: 14px; }
 .cx .redo-count { display: flex; align-items: flex-end; gap: 12px; }

@@ -1,18 +1,19 @@
 'use client';
 /**
- * One chapter: guided learning (teach → recall → spaced recalls until locked in), and every
- * topic in book order with its place on the review ladder. Open a topic to read it and learn
- * it, or go through it again. Misses are redone from Review; mocks live in Exams.
+ * One chapter, taught as a course: its lessons in book order (start, resume, or go through
+ * again), then the chapter exam once every topic is learned. Below, every topic with its
+ * place on the review ladder; open one to read it or learn it on its own.
  */
 import Link from 'next/link';
-import { ArrowLeft, ArrowRight, ChevronRight, GraduationCap } from 'lucide-react';
+import { useRouter } from 'next/navigation';
+import { ArrowLeft, ArrowRight, Check, ChevronRight, ClipboardCheck, GraduationCap, Lock } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import type { BeatStatus } from '@/coach/progress';
 import { beatText, course } from '../content';
-import { beatDueAt, beatStatusOf, beatStep, chapterNext, chapterViews, daysUntil, fmtDay } from '../model';
+import { PASS, beatDueAt, beatStatusOf, beatStep, chapterExamInfo, chapterViews, currentLesson, daysUntil, examName, fmtDay, lessonViews, newChapterExam } from '../model';
 import { useCoach } from '../provider';
 import { Prose } from '../prose';
-import { LadderMeter, Sheet, StackBar, rungName } from '../ui';
+import { Confirm, LadderMeter, Sheet, StackBar, rungName } from '../ui';
 
 const STATUS: Record<BeatStatus, { label: string; color: string }> = {
   durable: { label: 'Locked in', color: 'var(--ok-fill)' },
@@ -28,11 +29,16 @@ function when(at: number | null, now: number): string {
 }
 
 export function Chapter({ id }: { id: string }) {
-  const { progress } = useCoach();
+  const { progress, update, userId, flush } = useCoach();
+  const router = useRouter();
   const [now] = useState(() => Date.now());
   const [open, setOpen] = useState<string | null>(null);
+  const [confirm, setConfirm] = useState(false);
+  const [busy, setBusy] = useState(false);
   const view = useMemo(() => chapterViews(progress, now).find((c) => c.id === id), [progress, now, id]);
-  const next = useMemo(() => chapterNext(progress, id, now), [progress, id, now]);
+  const lessonList = useMemo(() => lessonViews(progress, id, now), [progress, id, now]);
+  const current = useMemo(() => currentLesson(progress, id, now), [progress, id, now]);
+  const exam = useMemo(() => chapterExamInfo(progress, id), [progress, id]);
   const beats = useMemo(() => course.beats.filter((b) => b.chapterId === id).sort((a, b) => a.order - b.order), [id]);
 
   if (!view) {
@@ -53,17 +59,31 @@ export function Chapter({ id }: { id: string }) {
     return `${STATUS[st].label} · ${rungName(step)} gap · ${when(beatDueAt(progress, beatId), now)}`;
   };
 
-  const nextTitle = next.nextTitleId ? beatText(next.nextTitleId)?.title ?? null : null;
-  const learned = beats.length - view.beats.new;
-  const guide = !next.started
-    ? { head: `Start with ${nextTitle ?? 'the first topic'}`, body: 'Each topic is a short lesson, then a question on it straight away. After that it comes back for recall after 1 day, 3 days, a week and longer, until it’s locked in. Miss one and it starts again tomorrow.', cta: 'Start learning' }
-    : next.due || nextTitle
+  const startExam = async () => {
+    if (busy) return;
+    setBusy(true);
+    const e = newChapterExam(progress, userId, id, Date.now());
+    update((p) => ({ ...p, exams: [...p.exams, e] }));
+    await flush();
+    router.push('/coach/exam');
+  };
+
+  // The one next step in this chapter.
+  const allLearned = exam.ready;
+  const lead = !current ? null
+    : !allLearned
       ? {
-        head: [next.due ? `${next.due} due for recall` : '', nextTitle ? `${next.due ? 'then' : 'Next:'} ${nextTitle}` : ''].filter(Boolean).join(', '),
-        body: next.due ? 'Recalls first, while they’re due, then the next topics in book order.' : 'Everything learned so far is on schedule. On to the next topics in book order.',
-        cta: 'Continue learning',
+        label: `Lesson ${current.lesson.order} of ${lessonList.length}`,
+        head: current.lesson.title,
+        body: current.state === 'new'
+          ? `${current.total} topics, each taught in short steps with a question straight after. Earlier topics come back mixed in, and everything returns for recall on a schedule until it’s locked in.`
+          : `${current.learned} of ${current.total} topics learned. Picking up at ${beatText(current.nextBeatId ?? '')?.title ?? 'the next topic'}.`,
+        cta: current.state === 'new' ? 'Start lesson' : 'Resume lesson',
+        href: `/coach/session?lesson=${current.lesson.id}`,
       }
-      : { head: `All ${learned} topics learned, nothing due`, body: 'Each topic comes back on its own schedule. You can recall the weakest ones early. That won’t lengthen their gaps, but a miss still sends a topic back to tomorrow.', cta: 'Recall the weakest topics' };
+      : exam.best === null
+        ? { label: 'Chapter exam', head: 'Every topic learned. Time for the chapter exam', body: `${exam.questions} questions, one per topic, cold and timed (${exam.minutes} min). Your best score here is your grade for the chapter.`, cta: 'Take the chapter exam', href: null }
+        : null;
 
   const openBeat = open ? beatText(open) : undefined;
   const openStatus = open ? beatStatusOf(progress, open, now) : 'new';
@@ -77,12 +97,59 @@ export function Chapter({ id }: { id: string }) {
         <h1 className="t-hero">{view.title}</h1>
       </header>
 
-      {view.hasContent ? (
+      {view.hasContent && lead ? (
         <section className="card session-card" aria-labelledby="learn-h" style={{ marginBottom: 14 }}>
-          <p className="t-label" id="learn-h" style={{ display: 'flex', alignItems: 'center', gap: 8 }}><GraduationCap size={17} aria-hidden /> Guided learning</p>
-          <h2 className="t-title">{guide.head}</h2>
-          <p className="why" style={{ marginTop: 0 }}>{guide.body}</p>
-          <Link href={`/coach/session?learn=chapter&id=${id}`} className="btn btn-primary btn-block">{guide.cta} <ArrowRight size={19} /></Link>
+          <p className="t-label" id="learn-h" style={{ display: 'flex', alignItems: 'center', gap: 8 }}><GraduationCap size={17} aria-hidden /> {lead.label}</p>
+          <h2 className="t-title">{lead.head}</h2>
+          <p className="why" style={{ marginTop: 0 }}>{lead.body}</p>
+          {lead.href ? (
+            <Link href={lead.href} className="btn btn-primary btn-block">{lead.cta} <ArrowRight size={19} /></Link>
+          ) : exam.active ? (
+            <Link href="/coach/exam" className="btn btn-primary btn-block">Finish {examName(progress, exam.active)} first <ArrowRight size={19} /></Link>
+          ) : (
+            <button type="button" className="btn btn-primary btn-block" onClick={() => setConfirm(true)}>{lead.cta} <ArrowRight size={19} /></button>
+          )}
+        </section>
+      ) : null}
+
+      {view.hasContent ? (
+        <section aria-labelledby="course-h" style={{ display: 'grid', gap: 10, marginBottom: 22 }}>
+          <h2 className="t-label" id="course-h">The chapter</h2>
+          <ol className="path">
+            {lessonList.map((lv) => (
+              <li key={lv.lesson.id} className={`path-step ${lv.state}`}>
+                <Link href={`/coach/session?lesson=${lv.lesson.id}`} className="path-card">
+                  <span className="path-node" aria-hidden>{lv.state === 'done' ? <Check size={16} strokeWidth={3} /> : lv.lesson.order}</span>
+                  <span className="grow">
+                    <span className="title">Lesson {lv.lesson.order} · {lv.lesson.title}</span>
+                    <span className="path-bar" aria-hidden><i style={{ width: `${(100 * lv.learned) / Math.max(1, lv.total)}%` }} /></span>
+                    <span className="sub">
+                      {lv.state === 'new' ? `${lv.total} topics` : lv.state === 'part' ? `${lv.learned} of ${lv.total} topics · resume` : `All ${lv.total} topics learned${lv.due ? ` · ${lv.due} due for recall` : ' · go through again'}`}
+                    </span>
+                  </span>
+                  <ChevronRight className="chev" size={20} aria-hidden />
+                </Link>
+              </li>
+            ))}
+            <li id="exam" className={`path-step exam ${exam.ready ? 'ready' : 'locked'}`}>
+              <div className="path-card">
+                <span className="path-node" aria-hidden>{exam.ready ? <ClipboardCheck size={16} /> : <Lock size={15} />}</span>
+                <span className="grow">
+                  <span className="title">Chapter exam</span>
+                  <span className="sub">
+                    {!exam.ready
+                      ? `Unlocks when all ${exam.total} topics are learned (${exam.learned} so far)`
+                      : exam.best === null
+                        ? `${exam.questions} questions · ${exam.minutes} min · cold and timed`
+                        : `Best ${exam.best}%${exam.best >= PASS ? ' · pass' : ` · ${PASS}% passes`} · ${exam.tries} ${exam.tries === 1 ? 'try' : 'tries'}`}
+                  </span>
+                </span>
+                {exam.ready && !exam.active ? (
+                  <button type="button" className="btn btn-quiet btn-sm" onClick={() => setConfirm(true)}>{exam.best === null ? 'Start' : 'Retake'}</button>
+                ) : null}
+              </div>
+            </li>
+          </ol>
         </section>
       ) : null}
 
@@ -113,6 +180,12 @@ export function Chapter({ id }: { id: string }) {
           );
         })}
       </div>
+
+      <Confirm
+        open={confirm} onOpenChange={setConfirm} title={`Start the ${view.title} chapter exam?`}
+        body={`${exam.questions} questions in ${exam.minutes} minutes, one per topic. No answers until you submit; ${PASS}% passes. The clock keeps running if you leave, and your answers are saved as you go.`}
+        confirm="Start the clock" onConfirm={() => void startExam()}
+      />
 
       {openBeat && open ? (
         <Sheet open={!!open} onOpenChange={(o) => !o && setOpen(null)} label={`${view.title} · ${STATUS[openStatus].label}`} title={openBeat.title}>

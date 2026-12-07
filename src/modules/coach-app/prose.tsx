@@ -74,6 +74,102 @@ export function Prose({ beat, intro = false }: { beat: BeatText; intro?: boolean
   );
 }
 
+/* ------------------------------------------------------------------ teaching in steps */
+
+type BlockKind = 'text' | 'visual' | 'callout';
+const STEP_WORDS = 50;
+
+/** Markdown blocks (blank-line separated, code fences kept whole). */
+function blocks(md: string): { kind: BlockKind; md: string; words: number }[] {
+  const out: string[] = [];
+  let cur: string[] = [];
+  let fence = false;
+  for (const line of md.split('\n')) {
+    if (/^\s*```/.test(line)) fence = !fence;
+    if (!fence && !line.trim()) {
+      if (cur.length) out.push(cur.join('\n'));
+      cur = [];
+    } else cur.push(line);
+  }
+  if (cur.length) out.push(cur.join('\n'));
+  // A long bulleted list splits between items into ~STEP_WORDS pieces (an item keeps its lines).
+  const pieces = out.flatMap((b) => {
+    if (!/^- /.test(b.trim()) || b.split(/\s+/).length <= STEP_WORDS * 1.3) return [b];
+    const items: string[] = [];
+    for (const line of b.split('\n')) {
+      if (/^- /.test(line) || !items.length) items.push(line);
+      else items[items.length - 1] += '\n' + line;
+    }
+    const groups: string[] = [];
+    let g: string[] = [];
+    let w = 0;
+    for (const it of items) {
+      if (g.length && w >= STEP_WORDS) { groups.push(g.join('\n')); g = []; w = 0; }
+      g.push(it);
+      w += it.split(/\s+/).length;
+    }
+    if (g.length) groups.push(g.join('\n'));
+    return groups;
+  });
+  return pieces.map((b) => {
+    const t = b.trim();
+    const kind: BlockKind = /^```/.test(t) || /^!\[/.test(t) ? 'visual' : /^>/.test(t) ? 'callout' : 'text';
+    return { kind, md: b, words: kind === 'text' ? t.split(/\s+/).length : 0 };
+  });
+}
+
+/**
+ * A topic taught in short steps (worked through one at a time, not a wall of text): about
+ * 50 words of text a step; a figure or diagram starts a step of its own with the text that
+ * explains it; a plant-floor note or exam focus stays with what it comments on.
+ */
+export function lessonSteps(beat: BeatText, withIntro = false): string[] {
+  const steps: string[][] = [];
+  let cur: string[] = [];
+  let words = 0;
+  let visual = false;
+  let lastKind: BlockKind | null = null;
+  const close = () => {
+    if (cur.length) steps.push(cur);
+    cur = [];
+    words = 0;
+    visual = false;
+    lastKind = null;
+  };
+  for (const b of blocks(beat.body)) {
+    if (b.kind === 'visual' && cur.length && !visual) close();
+    // Text past ~50 words, or a plant-floor note / exam trap after a full step, starts the next step.
+    if (b.kind !== 'visual' && cur.length && words >= STEP_WORDS && !(b.kind === 'callout' && lastKind === 'callout')) close();
+    cur.push(b.md);
+    words += b.words;
+    lastKind = b.kind;
+    if (b.kind === 'visual') visual = true;
+  }
+  close();
+  // A scrap of a list left over (under ~25 words, not a note of its own) rejoins the step before.
+  const merged: string[][] = [];
+  for (const st of steps) {
+    const w = st.join(' ').split(/\s+/).length;
+    if (merged.length && w < 25 && !/^>/.test(st[0]!.trim())) merged[merged.length - 1]!.push(...st);
+    else merged.push(st);
+  }
+  const out = merged.map((x) => x.join('\n\n'));
+  return withIntro && beat.intro ? [beat.intro, ...out] : out;
+}
+
+/** The steps revealed so far; the newest slides in. The first step of an intro reads as a lead. */
+export function StepProse({ steps, shown, introFirst = false }: { steps: string[]; shown: number; introFirst?: boolean }) {
+  return (
+    <div className="prose steps">
+      {steps.slice(0, shown).map((md, i) => (
+        <section key={i} className={`step ${i === shown - 1 && i > 0 ? 'step-new' : ''} ${introFirst && i === 0 ? 'lead' : ''}`} data-step={i + 1}>
+          <ReactMarkdown remarkPlugins={[remarkGfm]} components={components}>{md}</ReactMarkdown>
+        </section>
+      ))}
+    </div>
+  );
+}
+
 const qBeat = new Map(course.questions.map((q) => [q.id, q.beatId]));
 
 /**

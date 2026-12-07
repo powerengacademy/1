@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { course } from '../content';
-import { CALIBRATION_MIN, CORE_SHARE, PASS_LINE_SHARE, bestGrade, fitCalibration, merge, newProgress, newToYou, questionById, recordAnswer, retention, streakDays, studyMinutes, todayPlan, misses, missTree, redoOrder, newExam, paperBlueprint, examMinutes, PAPER_QUESTIONS, topicPace, bookTopics, type Exam, type Miss, type Progress, type SessionLog } from '../model';
+import { course, lessons } from '../content';
+import { CALIBRATION_MIN, CORE_SHARE, PASS_LINE_SHARE, bestGrade, fitCalibration, merge, newProgress, newToYou, questionById, recordAnswer, retention, streakDays, studyMinutes, todayPlan, misses, missTree, redoOrder, newExam, paperBlueprint, examMinutes, PAPER_QUESTIONS, topicPace, bookTopics, lessonPlan, lessonViews, chapterExamInfo, newChapterExam, examName, WARMUP, MIXED_IN, type Exam, type Miss, type Progress, type SessionLog } from '../model';
 
 const DAY = 86_400_000;
 const T0 = Date.UTC(2026, 11, 1, 15);
@@ -88,18 +88,18 @@ describe('retention (the Grades chart)', () => {
   });
 });
 
-describe('grade (best attempt)', () => {
-  it('counts a question once it has ever been answered right; exam-reserved questions only once examined', () => {
+describe('grade (founder: average of your best score on chapter exams)', () => {
+  it('is empty until a chapter exam, then the best score per chapter, weighted by marks', () => {
     let p: Progress = { ...newProgress('u', T0), setupAt: T0 };
-    const open = course.questions.filter((q) => !p.state.sealed.includes(q.id));
-    expect(bestGrade(p).pct).toBe(0);
-    expect(bestGrade(p).pool).toBe(open.length);
-    p = recordAnswer(p, { questionId: open[0]!.id, correct: false, ms: 9000, at: T0, context: 'check' });
-    p = recordAnswer(p, { questionId: open[0]!.id, correct: true, ms: 9000, at: T0 + DAY, context: 'recall' });
-    p = recordAnswer(p, { questionId: open[0]!.id, correct: false, ms: 9000, at: T0 + 2 * DAY, context: 'recall' });
-    const g = bestGrade(p);
-    expect(g.right).toBe(1); // the best attempt stands
-    expect(g.pct).toBeGreaterThan(0);
+    expect(bestGrade(p).pct).toBeNull();
+    const ch = course.chapters.find((c) => course.beats.some((b) => b.chapterId === c.id))!;
+    const done = (score: number, n: number): Exam => ({ id: `c${n}`, kind: 'chapter', number: n, chapterIds: [ch.id], questionIds: [], startedAt: T0, endsAt: T0 + 1, answers: {}, flagged: [], finishedAt: T0 + n, score });
+    p = { ...p, exams: [done(60, 1), done(80, 2), done(70, 3)] };
+    expect(bestGrade(p).pct).toBe(80); // the best stands
+    expect(bestGrade(p).chapters.find((c) => c.chapterId === ch.id)).toMatchObject({ pct: 80, tries: 3 });
+    // A mock never counts toward the grade.
+    p = { ...p, exams: [...p.exams, { ...done(100, 4), kind: 'mock' }] };
+    expect(bestGrade(p).pct).toBe(80);
   });
 });
 
@@ -203,5 +203,55 @@ describe('daily topic pace (Today: "learn N new topics today to stay on track")'
     expect(b.learnedToday).toBe(new Set([qs[0]!.beatId, qs[5]!.beatId]).size);
     expect(b.left).toBe(a.perDay - b.learnedToday);
     expect(b.available).toBe(a.available - b.learnedToday);
+  });
+});
+
+describe('lessons (a chapter taught as a course)', () => {
+  const base = (): Progress => ({ ...newProgress('u', T0), setupAt: T0 });
+  const l = lessons[0]!;
+
+  it('groups every topic into lessons by textbook section, in book order', () => {
+    expect(lessons.flatMap((x) => x.beatIds).sort()).toEqual(course.beats.map((b) => b.id).sort());
+    expect(l.order).toBe(1);
+    expect(l.intro).toBeTruthy();
+  });
+
+  it('teaches each new topic then checks it, and mixes an earlier one back in every third topic', () => {
+    const cards = lessonPlan(base(), l.id, T0);
+    const learnIds = cards.filter((c) => c.type === 'learn').map((c) => c.beatId);
+    expect(learnIds).toEqual(l.beatIds);
+    cards.forEach((c, i) => { if (c.type === 'learn' && cards[i + 1]) expect(['check', 'learn']).toContain(cards[i + 1]!.type); });
+    const mixed = cards.filter((c) => c.reason === MIXED_IN);
+    expect(mixed.length).toBe(Math.floor(l.beatIds.length / 3));
+    expect(mixed[0]!.beatId).toBe(l.beatIds[0]); // topic 1 comes back after topic 3
+  });
+
+  it('resumes at the next topic with a warm-up on the last one learned', () => {
+    let p = base();
+    const first = course.questions.find((q) => q.beatId === l.beatIds[0] && !p.state.sealed.includes(q.id))!;
+    p = recordAnswer(p, { questionId: first.id, correct: true, ms: 9000, at: T0, context: 'check' });
+    const cards = lessonPlan(p, l.id, T0 + 60_000);
+    expect(cards[0]).toMatchObject({ reason: WARMUP, beatId: l.beatIds[0] });
+    expect(cards.find((c) => c.type === 'learn')!.beatId).toBe(l.beatIds[1]);
+    expect(lessonViews(p, l.chapterId, T0)[0]).toMatchObject({ learned: 1, state: 'part', nextBeatId: l.beatIds[1] });
+  });
+});
+
+describe('chapter exam', () => {
+  it('unlocks once every topic is learned and asks one question per topic, cold and timed', () => {
+    let p: Progress = { ...newProgress('u', T0), setupAt: T0 };
+    const chId = lessons[0]!.chapterId;
+    expect(chapterExamInfo(p, chId).ready).toBe(false);
+    for (const b of course.beats.filter((x) => x.chapterId === chId)) {
+      const q = course.questions.find((x) => x.beatId === b.id && !p.state.sealed.includes(x.id))!;
+      p = recordAnswer(p, { questionId: q.id, correct: true, ms: 9000, at: T0, context: 'check' });
+    }
+    const info = chapterExamInfo(p, chId);
+    expect(info.ready).toBe(true);
+    const e = newChapterExam(p, 'u', chId, T0);
+    expect(e.kind).toBe('chapter');
+    expect(e.questionIds.length).toBe(info.questions);
+    expect(new Set(e.questionIds.map((id) => questionById(id)!.beatId)).size).toBe(e.questionIds.length);
+    expect(examName({ ...p, exams: [e] }, e)).toMatch(/chapter exam$/);
   });
 });

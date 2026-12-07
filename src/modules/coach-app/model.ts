@@ -12,7 +12,7 @@ import { beatStatus, pCorrect, grades as engineGrades, progressByChapter, type A
 import { reviewQueue, type ReviewItem } from '@/coach/review';
 import { PAGES_3A2, syntheticCourse } from '@/coach/sim';
 import type { Attempt, Card, Course, Id, LearnerState, Question } from '@/coach/types';
-import { PILOT_PLAN, course } from './content';
+import { PILOT_PLAN, chapterLessons, course, lessonById, type Lesson } from './content';
 
 export const PAPER_ID = '3A2';
 /**
@@ -37,7 +37,7 @@ export interface SessionLog {
   answered: number;
   right: number;
   learned: number;
-  kind: 'daily' | 'review' | 'learn';
+  kind: 'daily' | 'review' | 'learn' | 'lesson';
 }
 
 export interface ExamAnswer {
@@ -48,6 +48,8 @@ export interface ExamAnswer {
 
 export interface Exam {
   id: string;
+  /** A mock is the whole paper; a chapter exam closes a chapter (absent on older saves = mock). */
+  kind?: 'mock' | 'chapter';
   number: number;
   chapterIds: Id[];
   questionIds: Id[];
@@ -345,11 +347,14 @@ export function cardContext(p: Progress, card: Card, now: number): CardContext {
     case 'check': return { eyebrow: 'Check', detail: 'on what you just read' };
     case 'trap': {
       const e = card.questionId ? p.state.exposure[card.questionId] : undefined;
-      return { eyebrow: 'Redo a miss', detail: e ? `you missed this ${ago(e.lastSeen)}` : null };
+      return { eyebrow: card.reason === WARMUP ? 'Warm-up · redo a miss' : 'Redo a miss', detail: e ? `you missed this ${ago(e.lastSeen)}` : null };
     }
     case 'lookup': return { eyebrow: 'Code book', detail: 'find it the way you will in the exam' };
     case 'exam': return { eyebrow: 'Exam practice', detail: 'a question you have not seen in a while' };
-    default: return { eyebrow: 'Recall', detail: mem ? `last seen ${ago(mem.last)}` : null };
+    default:
+      if (card.reason === WARMUP) return { eyebrow: 'Warm-up', detail: mem ? `recall a topic from ${ago(mem.last)}` : null };
+      if (card.reason === MIXED_IN) return { eyebrow: 'Mixed in', detail: 'a topic from a few minutes ago, now that other material has come between' };
+      return { eyebrow: 'Recall', detail: mem ? `last seen ${ago(mem.last)}` : null };
   }
 }
 
@@ -485,7 +490,7 @@ export function newExam(p: Progress, userId: string, now: number): Exam {
   const mock = buildMock(course, p.state, { learnerKey: userId, number, length: PAPER_QUESTIONS, usedInMocks: used });
   const chapterIds = Object.entries(mock.byChapter).filter(([, n]) => n > 0).map(([id]) => id);
   return {
-    id: `e${number}-${now.toString(36)}`, number, chapterIds, questionIds: mock.questionIds,
+    id: `e${number}-${now.toString(36)}`, kind: 'mock', number, chapterIds, questionIds: mock.questionIds,
     startedAt: now, endsAt: now + examMinutes(mock.questionIds.length) * 60_000, answers: {}, flagged: [], finishedAt: null, score: null,
   };
 }
@@ -675,46 +680,22 @@ export function chapterRetention(p: Progress, chapterId: Id, now: number, k: num
 /* --------------------------------------------------------------- grade */
 
 /**
- * GRADE: your best attempt at every question, weighted by the paper. Each topic scores the
- * share of its questions you have ever answered right (exams included); topics count by how
- * many marks they carry. Questions held back for exams count once they've been in one of your
- * exams. Unanswered questions count as wrong. It never falls: retention is the score that does.
+ * GRADE (founder, 2026-12-07): the average of your best score on each chapter exam, weighted
+ * by the marks each chapter carries. Chapters without a chapter exam yet don't count; with
+ * none at all there's no grade.
  */
-export interface GradeRow { chapterId: Id; pct: number; right: number; pool: number }
-export interface Grade { pct: number; right: number; pool: number; chapters: GradeRow[] }
+export interface GradeRow { chapterId: Id; pct: number | null; tries: number }
+export interface Grade { pct: number | null; chapters: GradeRow[]; graded: number }
 
 export function bestGrade(p: Progress): Grade {
-  const sealed = new Set(p.state.sealed);
-  const examined = new Set(p.exams.filter((e) => e.finishedAt).flatMap((e) => e.questionIds));
-  const right = new Set(p.attempts.filter((a) => a.correct).map((a) => a.questionId));
-  const byBeat = new Map<Id, { right: number; pool: number }>();
-  for (const q of course.questions) {
-    if (sealed.has(q.id) && !examined.has(q.id)) continue;
-    const x = byBeat.get(q.beatId) ?? { right: 0, pool: 0 };
-    x.pool++;
-    if (right.has(q.id)) x.right++;
-    byBeat.set(q.beatId, x);
-  }
-  const score = (beats: typeof course.beats) => {
-    let w = 0;
-    let all = 0;
-    let r = 0;
-    let n = 0;
-    for (const b of beats) {
-      const x = byBeat.get(b.id);
-      all += b.weight;
-      if (!x?.pool) continue;
-      w += (b.weight * x.right) / x.pool;
-      r += x.right;
-      n += x.pool;
-    }
-    return { pct: all ? Math.round((100 * w) / all) : 0, right: r, pool: n };
-  };
-  const chapterIds = [...new Set(course.beats.map((b) => b.chapterId))];
-  return {
-    ...score(course.beats),
-    chapters: chapterIds.map((id) => ({ chapterId: id, ...score(course.beats.filter((b) => b.chapterId === id)) })),
-  };
+  const chapters = course.chapters.map((c) => {
+    const done = p.exams.filter((e) => e.kind === 'chapter' && e.finishedAt && e.chapterIds[0] === c.id && e.score !== null);
+    return { chapterId: c.id, pct: done.length ? Math.max(...done.map((e) => e.score!)) : null, tries: done.length, weight: c.weight };
+  });
+  const graded = chapters.filter((c) => c.pct !== null);
+  const w = graded.reduce((n, c) => n + c.weight, 0);
+  const pct = graded.length ? Math.round(graded.reduce((n, c) => n + c.weight * c.pct!, 0) / w) : null;
+  return { pct, graded: graded.length, chapters: chapters.map(({ chapterId, pct: x, tries }) => ({ chapterId, pct: x, tries })) };
 }
 
 /* --------------------------------------------------------------- guided learning */
@@ -778,6 +759,147 @@ export function chapterNext(p: Progress, chapterId: Id, now: number): { due: num
   const due = beats.filter((b) => isDue(p.state, b.id, now, localDay)).length
     + p.state.traps.filter((t) => ids.has(t.beatId) && localDay(t.dueAt) <= today).length;
   return { due, nextTitleId: beats.find((b) => !p.state.memory[b.id])?.id ?? null, started: beats.some((b) => p.state.memory[b.id]) };
+}
+
+/* --------------------------------------------------------------- lessons */
+
+/** Card reasons a lesson uses (cardContext labels them). */
+export const WARMUP = 'warm-up';
+export const MIXED_IN = 'mixed in';
+export const AGAIN = 'go through again';
+
+export interface LessonView {
+  lesson: Lesson;
+  total: number;
+  learned: number;
+  /** Topics in it due for recall today (misses included). */
+  due: number;
+  /** The next topic to teach (null once all are learned). */
+  nextBeatId: Id | null;
+  state: 'new' | 'part' | 'done';
+}
+
+export function lessonViews(p: Progress, chapterId: Id, now: number): LessonView[] {
+  const today = localDay(now);
+  const trapped = new Set(p.state.traps.filter((t) => localDay(t.dueAt) <= today).map((t) => t.beatId));
+  return chapterLessons(chapterId).map((lesson) => {
+    const learned = lesson.beatIds.filter((id) => p.state.memory[id]).length;
+    const due = lesson.beatIds.filter((id) => p.state.memory[id] && (trapped.has(id) || isDue(p.state, id, now, localDay))).length;
+    const nextBeatId = lesson.beatIds.find((id) => !p.state.memory[id]) ?? null;
+    return { lesson, total: lesson.beatIds.length, learned, due, nextBeatId, state: learned === 0 ? 'new' : learned < lesson.beatIds.length ? 'part' : 'done' };
+  });
+}
+
+/** The lesson to open next in a chapter: the first one not finished, else the first. */
+export function currentLesson(p: Progress, chapterId: Id, now: number): LessonView | null {
+  const v = lessonViews(p, chapterId, now);
+  return v.find((x) => x.state !== 'done') ?? v[0] ?? null;
+}
+
+/**
+ * One lesson, taught the way memory works:
+ *  1. Warm-up: anything in this lesson due for recall (misses first); on a resume with nothing
+ *     due, the last topic you learned here, so the new material lands on something active.
+ *  2. Each new topic in book order: taught in short steps, then checked straight away.
+ *  3. Every third new topic, one taught two topics back comes back mixed in, so it's recalled
+ *     after other material has pushed it out of short-term memory.
+ *  4. A finished lesson, gone through again: recall each topic, weakest first.
+ * A miss also gets a retry later in the lesson (the session adds it).
+ */
+export function lessonPlan(p: Progress, lessonId: Id, now: number): Card[] {
+  const l = lessonById(lessonId);
+  if (!l) return [];
+  const beat = new Map(course.beats.map((b) => [b.id, b]));
+  const card = (type: Card['type'], q: Question, reason: string): Card => ({ type, beatId: q.beatId, questionId: q.id, seconds: q.expectedSeconds, reason });
+  const today = localDay(now);
+  const trapped = new Set(p.state.traps.filter((t) => localDay(t.dueAt) <= today).map((t) => t.beatId));
+  const out: Card[] = [];
+  const used = new Set<Id>();
+  const ask = (id: Id) => topicQuestions(p, id).find((q) => !used.has(q.id)) ?? topicQuestions(p, id)[0];
+
+  const learned = l.beatIds.filter((id) => p.state.memory[id]);
+  const fresh = l.beatIds.filter((id) => !p.state.memory[id]);
+  const due = learned.filter((id) => trapped.has(id) || isDue(p.state, id, now, localDay))
+    .sort((a, b) => Number(trapped.has(b)) - Number(trapped.has(a))).slice(0, 3);
+  const warm = due.length ? due : fresh.length && learned.length
+    ? [learned.reduce((x, y) => ((p.state.memory[y]!.last > p.state.memory[x]!.last) ? y : x))] : [];
+  for (const id of warm) {
+    const q = ask(id);
+    if (q) { used.add(q.id); out.push(card(trapped.has(id) ? 'trap' : 'recall', q, WARMUP)); }
+  }
+
+  const taught: Id[] = [];
+  for (const id of fresh) {
+    const b = beat.get(id);
+    if (!b) continue;
+    out.push({ type: 'learn', beatId: id, seconds: b.learnSeconds, reason: 'next in the book' });
+    const q = ask(id);
+    if (q) { used.add(q.id); out.push(card('check', q, 'check what was just taught')); }
+    taught.push(id);
+    if (taught.length % 3 === 0) {
+      const back = taught[taught.length - 3]!;
+      const rq = topicQuestions(p, back).find((x) => !used.has(x.id)) ?? topicQuestions(p, back)[0];
+      if (rq) { used.add(rq.id); out.push(card('recall', rq, MIXED_IN)); }
+    }
+  }
+
+  if (!fresh.length && !due.length) {
+    const weakest = [...learned].sort((a, b) => (p.state.memory[a]!.step - p.state.memory[b]!.step) || recallAt(p.state.memory[a], now) - recallAt(p.state.memory[b], now));
+    for (const id of weakest) {
+      const q = ask(id);
+      if (q) { used.add(q.id); out.push(card('recall', q, AGAIN)); }
+    }
+  }
+  return out;
+}
+
+/* --------------------------------------------------------------- chapter exam */
+
+/** A chapter exam asks one question per topic (the topics drawn by their weight if there are many). */
+export const CHAPTER_EXAM_MAX = 30;
+
+export interface ChapterExamInfo {
+  /** Every topic in the chapter has been learned. */
+  ready: boolean;
+  learned: number;
+  total: number;
+  questions: number;
+  minutes: number;
+  best: number | null;
+  tries: number;
+  /** An exam (of either kind) in progress: finish it first. */
+  active: Exam | null;
+}
+
+export function chapterExamInfo(p: Progress, chapterId: Id): ChapterExamInfo {
+  const beats = course.beats.filter((b) => b.chapterId === chapterId);
+  const withQs = new Set(course.questions.map((q) => q.beatId));
+  const questions = Math.min(CHAPTER_EXAM_MAX, beats.filter((b) => withQs.has(b.id)).length);
+  const learned = beats.filter((b) => p.state.memory[b.id]).length;
+  const done = p.exams.filter((e) => e.kind === 'chapter' && e.finishedAt && e.chapterIds[0] === chapterId && e.score !== null);
+  return {
+    ready: beats.length > 0 && learned === beats.length, learned, total: beats.length, questions, minutes: examMinutes(questions),
+    best: done.length ? Math.max(...done.map((e) => e.score!)) : null, tries: done.length,
+    active: p.exams.find((e) => e.finishedAt === null) ?? null,
+  };
+}
+
+export function newChapterExam(p: Progress, userId: string, chapterId: Id, now: number): Exam {
+  const number = p.exams.length + 1;
+  const used = p.exams.flatMap((e) => e.questionIds);
+  const { questions } = chapterExamInfo(p, chapterId);
+  const mock = buildMock(course, p.state, { learnerKey: userId, number, length: questions, usedInMocks: used, chapterIds: [chapterId] });
+  return {
+    id: `c${number}-${now.toString(36)}`, kind: 'chapter', number, chapterIds: [chapterId], questionIds: mock.questionIds,
+    startedAt: now, endsAt: now + examMinutes(mock.questionIds.length) * 60_000, answers: {}, flagged: [], finishedAt: null, score: null,
+  };
+}
+
+/** "Valves chapter exam" / "Mock exam 2" (mocks numbered among mocks). */
+export function examName(p: Progress, e: Exam): string {
+  if (e.kind === 'chapter') return `${course.chapters.find((c) => c.id === e.chapterIds[0])?.title ?? 'Chapter'} chapter exam`;
+  const n = p.exams.filter((x) => x.kind !== 'chapter' && x.number <= e.number).length;
+  return `Mock exam ${n}`;
 }
 
 /** Days until a rung's gap, for copy. */
