@@ -499,3 +499,28 @@ body:has(.cx[data-theme='dark']) { --cx-body: #11171e; }
 @media (min-width: 1024px) { .cx .mobile-only { display: none; } }
 .cx .desk-only { display: none; }
 @media (min-width: 1024px) { .cx .desk-only { display: block; } }
+
+/* chart hover readout */
+.cx .chart-tip {
+  position: absolute; transform: translateX(-50%); pointer-events: none; white-space: nowrap;
+  padding: 6px 10px; border-radius: 9px; background: var(--ink); color: var(--bg);
+  font: 500 13px/1.2 var(--body); box-shadow: var(--shadow-2);
+}
+.cx .chart-tip b { font: 600 14px/1 var(--data); }
+
+/* the way out of a focus screen: labelled, never just an icon */
+.cx .bar-exit {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px 0 10px; border: 0;
+  border-radius: 22px; background: var(--card); color: var(--ink); font: 600 15px/1 var(--body);
+  box-shadow: inset 0 0 0 1px var(--hair), var(--shadow-1); flex: none;
+}
+.cx .bar-exit:hover { box-shadow: inset 0 0 0 1px var(--act-line), var(--shadow-1); }
+
+/* "Every question" entry card */
+.cx .run-card { display: flex; align-items: center; gap: 14px; text-decoration: none; color: inherit; transition: box-shadow .15s ease; }
+.cx .run-card:hover { box-shadow: inset 0 0 0 1px var(--act-line), var(--shadow-2); }
+.cx .run-card .run-ico { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; background: var(--act-wash); color: var(--act); flex: none; }
+
+/* a figure the question names, shown with the question */
+.cx .q-figs { display: grid; gap: 12px; margin: 14px 0 4px; }
+.cx .q-figs .plate img { max-height: 300px; }

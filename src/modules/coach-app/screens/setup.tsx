@@ -46,7 +46,7 @@ export function Setup() {
   const draft = useMemo(() => ({ ...progress, state: { ...progress.state, examAt, dailyMinutes: minutes } }), [progress, examAt, minutes]);
   const first = useMemo(() => todayPlan(draft, now), [draft, now]);
 
-  const finish = async (to: '/coach/session' | '/coach') => {
+  const finish = async (to: '/coach') => {
     if (busy) return;
     setBusy(true);
     const t = Date.now();
@@ -60,7 +60,7 @@ export function Setup() {
     paper: { label: 'Continue', onClick: () => go('date') },
     date: { label: 'Continue', onClick: () => go('time') },
     time: { label: 'See my plan', onClick: () => go('plan') },
-    plan: { label: 'Start my first session', onClick: () => void finish('/coach/session') },
+    plan: { label: 'Open my plan', onClick: () => void finish('/coach') },
   };
 
   const slide = reduce ? { initial: { opacity: 0 }, animate: { opacity: 1 }, exit: { opacity: 0 } } : {
@@ -154,7 +154,6 @@ export function Setup() {
         <button className="btn btn-primary btn-block" onClick={primary[step].onClick} disabled={busy}>
           {busy ? <span className="spin" /> : null}{primary[step].label}
         </button>
-        {step === 'plan' ? <button className="btn btn-text" style={{ alignSelf: 'center', border: 0 }} onClick={() => void finish('/coach')} disabled={busy}>Look around first</button> : null}
       </div>
     </div>
   );

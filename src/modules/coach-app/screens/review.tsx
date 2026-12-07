@@ -1,7 +1,7 @@
 'use client';
 /** Review: work any chapter or topic on demand, or clear what you've missed. */
 import Link from 'next/link';
-import { ChevronRight, RotateCcw, Target } from 'lucide-react';
+import { ChevronRight, Layers, RotateCcw, Target } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { recallAt } from '@/coach/fsrs';
 import { course } from '../content';
@@ -50,6 +50,15 @@ export function Review() {
           </div>
           {v.missed.length ? <Link href="/coach/session?review=missed" className="btn btn-primary btn-block">Clear my misses</Link> : null}
         </section>
+
+        <Link href="/coach/run?from=review" className="card card-pad run-card">
+          <span className="run-ico" aria-hidden><Layers size={22} /></span>
+          <span style={{ display: 'grid', gap: 3, flex: 1 }}>
+            <span className="t-head" style={{ fontSize: 19 }}>Every question</span>
+            <span className="t-small">The whole bank, shuffled and marked as you go. Misses come back until you’ve got them all.</span>
+          </span>
+          <ChevronRight className="chev" size={20} aria-hidden />
+        </Link>
 
         <section aria-labelledby="ch-h" style={{ display: 'grid', gap: 10 }}>
           <h2 className="t-label" id="ch-h">By chapter</h2>

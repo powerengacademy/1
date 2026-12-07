@@ -330,6 +330,79 @@ export function grades(p: Progress, correctOf: (id: Id) => string | undefined, n
   return engineGrades(course, practiceRecords(p), examRecords(p, correctOf), now);
 }
 
+/* --------------------------------------------------------------- retention (Grades chart) */
+
+/**
+ * A point is RETAINED when the engine expects you'd still recall it (90%, FSRS's target)
+ * a week after the reading, without seeing it again. "Right now" would read 100% the moment
+ * you answer, so a single cram could fake the line; a week out needs a real memory: a spaced
+ * recall, or a quick, sure answer the first time you saw it.
+ */
+export const RETAINED_R = 0.9;
+export const RETAINED_AHEAD_DAYS = 7;
+/**
+ * Share of the exam-weighted points you need retained to SCORE the pass mark, given the
+ * engine's exam model (you still slip 5% on what you know; you guess 1 in 4 on what you don't):
+ * 0.95r + 0.25(1 - r) = 0.65  →  r ≈ 57%. These are the "core ideas" a pass rests on.
+ */
+export const CORE_SHARE = (PASS / 100 - 0.25) / (0.95 - 0.25);
+/** Founder rule (2026-12-07): the pass line sits at 1.5× the core ideas, for a safety margin. */
+export const PASS_LINE_FACTOR = 1.5;
+export const PASS_LINE_SHARE = Math.min(1, CORE_SHARE * PASS_LINE_FACTOR);
+
+export interface RetentionPoint { at: number; points: number }
+export interface Retention {
+  /** Every point (fact) in the chapters built so far. */
+  total: number;
+  /** Points to retain for the pass line. */
+  line: number;
+  /** Points needed just to score the pass mark (the line is 1.5× this). */
+  core: number;
+  /** End-of-day readings from the first answer to now (the last one is now). */
+  series: RetentionPoint[];
+  now: number;
+}
+
+const totalWeight = course.beats.reduce((s, b) => s + b.weight, 0) || 1;
+const TOTAL_POINTS = course.beats.reduce((s, b) => s + b.factIds.length, 0);
+
+/** Exam-weighted points retained at `at`: each topic counts by how much of the paper it carries. */
+function retainedPoints(state: LearnerState, at: number): number {
+  let w = 0;
+  const ahead = at + RETAINED_AHEAD_DAYS * DAY_MS;
+  for (const b of course.beats) if (recallAt(state.memory[b.id], ahead) >= RETAINED_R) w += b.weight;
+  return (w / totalWeight) * TOTAL_POINTS;
+}
+
+/** Replays the answer log once and reads retention at the end of every day. */
+export function retention(p: Progress, now: number): Retention {
+  const total = TOTAL_POINTS;
+  const out: Retention = { total, line: Math.ceil(PASS_LINE_SHARE * total), core: Math.ceil(CORE_SHARE * total), series: [], now };
+  const attempts = [...p.attempts].filter((a) => a.at <= now).sort((a, b) => a.at - b.at);
+  if (!attempts.length) return out;
+  let state: LearnerState = { ...p.state, memory: {}, exposure: {}, traps: [] };
+  let i = 0;
+  // Local midnights (DST-safe: a day is 23 to 25 hours), reading each day at its end, today at now.
+  const nextMidnight = (t: number) => startOfDay(t + DAY_MS + 3 * 3600_000);
+  for (let day = startOfDay(attempts[0]!.at); day <= now; day = nextMidnight(day)) {
+    const end = Math.min(now, nextMidnight(day) - 1);
+    while (i < attempts.length && attempts[i]!.at <= end) {
+      const q = qIndex.get(attempts[i]!.questionId);
+      if (q) state = applyAttempt(state, q, attempts[i]!);
+      i++;
+    }
+    out.series.push({ at: end, points: Math.round(retainedPoints(state, end) * 10) / 10 });
+  }
+  return out;
+}
+
+/** How many of an exam's questions were new to you when it started. */
+export function newToYou(p: Progress, e: Exam): number {
+  const seen = new Set(p.attempts.filter((a) => a.at < e.startedAt && a.context !== 'mock').map((a) => a.questionId));
+  for (const x of p.exams) if (x.id !== e.id && x.startedAt < e.startedAt) for (const id of x.questionIds) if (x.answers[id]?.label) seen.add(id);
+  return e.questionIds.filter((id) => !seen.has(id)).length;
+}
+
 /* --------------------------------------------------------------- answering & merging */
 
 const qIndex = new Map(course.questions.map((q) => [q.id, q]));

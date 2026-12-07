@@ -63,12 +63,17 @@ export function Chapter({ id }: { id: string }) {
           <span><i className="dot" style={{ background: 'var(--warn-fill)' }} /><b>{view.beats.shaky}</b> need attention</span>
           <span><i className="dot" style={{ background: 'var(--hair)' }} /><b>{view.beats.new}</b> not started</span>
         </div>
-        {view.started ? (
-          <Link href={`/coach/session?review=chapter&id=${id}`} className="btn btn-primary btn-block" style={{ marginTop: 4 }}>
-            <RotateCcw size={18} /> Review this chapter
-          </Link>
-        ) : view.hasContent ? (
-          <Link href="/coach/session" className="btn btn-primary btn-block" style={{ marginTop: 4 }}>Start learning it</Link>
+        {view.hasContent ? (
+          <>
+            {view.started ? (
+              <Link href={`/coach/session?review=chapter&id=${id}`} className="btn btn-primary btn-block" style={{ marginTop: 4 }}>
+                <RotateCcw size={18} /> Review this chapter
+              </Link>
+            ) : (
+              <Link href="/coach/session" className="btn btn-primary btn-block" style={{ marginTop: 4 }}>Start learning it</Link>
+            )}
+            <Link href={`/coach/run?chapter=${id}&from=chapter`} className="btn btn-quiet btn-block">Run every question in it</Link>
+          </>
         ) : (
           <p className="t-small">This chapter’s lessons are in production. Read ahead below once they arrive.</p>
         )}

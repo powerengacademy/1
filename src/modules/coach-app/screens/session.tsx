@@ -23,7 +23,7 @@ import {
   type ChapterView, type SessionLog,
 } from '../model';
 import { useCoach } from '../provider';
-import { Prose } from '../prose';
+import { Prose, QuestionFigures } from '../prose';
 import { Confirm, Sheet, ease, spring } from '../ui';
 
 const RETRY = 'retry after a miss'; // the reason followUp() sets (src/coach/planner.ts)
@@ -226,7 +226,7 @@ export function Session({ scope }: { scope: SessionScope }) {
 
   const bar = (
     <div className="focus-bar">
-      <button className="icon-btn" aria-label="End session" onClick={() => (tally.answered > 0 && !finished ? setQuit(true) : void leave())}><X size={24} /></button>
+      <button className="bar-exit" onClick={() => (tally.answered > 0 && !finished ? setQuit(true) : void leave())}><X size={20} aria-hidden />Exit</button>
       <div className="meter" role="progressbar" aria-label="Session progress" aria-valuemin={0} aria-valuemax={queue.length} aria-valuenow={Math.min(idx, queue.length)}>
         <motion.i initial={false} animate={{ width: `${finished ? 100 : progressPct}%` }} transition={spring} />
       </div>
@@ -274,6 +274,7 @@ export function Session({ scope }: { scope: SessionScope }) {
             <>
               {ctx?.detail ? <p className="t-small" style={{ marginTop: -4, marginBottom: 12 }}>{ctx.detail}</p> : null}
               <Stem text={qt.stem} />
+              {card!.questionId ? <QuestionFigures questionId={card!.questionId} /> : null}
               <div className="opts" role="radiogroup" aria-label="Answers">
                 {qt.options.map((o) => {
                   const state = verdict

@@ -4,7 +4,7 @@
  */
 import ReactMarkdown, { type Components } from 'react-markdown';
 import remarkGfm from 'remark-gfm';
-import type { BeatText } from './content';
+import { beatText, course, questionText, type BeatText } from './content';
 
 type HastNode = { type: string; tagName?: string; value?: string; children?: HastNode[] };
 
@@ -70,6 +70,39 @@ export function Prose({ beat, intro = false }: { beat: BeatText; intro?: boolean
         </div>
       ) : null}
       <ReactMarkdown remarkPlugins={[remarkGfm]} components={components}>{beat.body}</ReactMarkdown>
+    </div>
+  );
+}
+
+const qBeat = new Map(course.questions.map((q) => [q.id, q.beatId]));
+
+/**
+ * The figures a question names ("According to Figure 2 ..."). In a daily session the lesson
+ * comes first, but in a run, an exam or a review the question stands alone, so it carries its
+ * own figure. Looked up in the question's topic first, then anywhere in the course.
+ */
+export function QuestionFigures({ questionId }: { questionId: string }) {
+  const stem = questionText(questionId)?.stem ?? '';
+  const nums = [...new Set([...stem.matchAll(/\bFig(?:ure|\.)\s*(\d+)/gi)].map((m) => m[1]!))];
+  if (!nums.length) return null;
+  const own = beatText(qBeat.get(questionId) ?? '')?.figures ?? [];
+  const all = [own, ...course.beats.map((b) => beatText(b.id)?.figures ?? [])].flat();
+  const figs = nums.flatMap((n) => {
+    const f = all.find((x) => new RegExp(`^Figure\\s+${n}\\b`, 'i').test(x.caption));
+    return f ? [f] : [];
+  });
+  if (!figs.length) return null;
+  return (
+    <div className="q-figs">
+      {figs.map((f) => (
+        <figure key={f.src} className="plate">
+          <div className="frame">
+            {/* eslint-disable-next-line @next/next/no-img-element -- textbook plates: static PNGs of varied size */}
+            <img src={f.src} alt={f.caption} decoding="async" />
+          </div>
+          <Caption alt={f.caption} />
+        </figure>
+      ))}
     </div>
   );
 }

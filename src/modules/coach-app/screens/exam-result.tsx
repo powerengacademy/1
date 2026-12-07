@@ -5,8 +5,9 @@ import { motion } from 'framer-motion';
 import { ArrowLeft, Check, ChevronDown, RotateCcw, X } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { beatText, course, questionText } from '../content';
-import { PASS, fmtDate, minutesLabel } from '../model';
+import { PASS, fmtDate, minutesLabel, newToYou } from '../model';
 import { useCoach } from '../provider';
+import { QuestionFigures } from '../prose';
 import { ease } from '../ui';
 
 export function ExamResult({ id }: { id: string }) {
@@ -44,6 +45,7 @@ export function ExamResult({ id }: { id: string }) {
   const right = exam.questionIds.filter((q) => exam.answers[q]?.label === questionText(q)?.correct).length;
   const missed = exam.questionIds.length - right;
   const took = Math.min(exam.finishedAt!, exam.endsAt) - exam.startedAt;
+  const fresh = newToYou(progress, exam);
   const prev = progress.exams.filter((e) => e.finishedAt && e.number < exam.number).sort((a, b) => b.number - a.number)[0];
 
   return (
@@ -67,7 +69,7 @@ export function ExamResult({ id }: { id: string }) {
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
           <span className="chip chip-plain">{minutesLabel(took / 1000)} used</span>
           {prev ? <span className="chip chip-plain">Exam {prev.number}: {prev.score}%</span> : <span className="chip chip-plain">Your baseline</span>}
-          <span className="chip chip-plain">All questions new to you</span>
+          <span className="chip chip-plain">{fresh === exam.questionIds.length ? 'All new to you' : `${fresh} of ${exam.questionIds.length} new to you`}</span>
         </div>
         {missed ? (
           <Link href={`/coach/session?review=exam&id=${exam.id}`} className="btn btn-primary btn-block"><RotateCcw size={18} /> Review the {missed} you missed</Link>
@@ -104,6 +106,7 @@ export function ExamResult({ id }: { id: string }) {
               </button>
               {isOpen ? (
                 <motion.div initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} transition={ease} style={{ padding: '0 16px 16px 58px', display: 'grid', gap: 10 }}>
+                  <QuestionFigures questionId={qid} />
                   <div style={{ display: 'grid', gap: 6 }}>
                     {qt.options.map((o) => (
                       <p key={o.label} style={{ margin: 0, fontSize: 15.5, color: o.label === qt.correct ? 'var(--ok)' : o.label === mine ? 'var(--bad)' : 'var(--ink-2)', fontWeight: o.label === qt.correct || o.label === mine ? 700 : 400 }}>

@@ -5,11 +5,12 @@
  */
 import { useRouter } from 'next/navigation';
 import { motion, useReducedMotion } from 'framer-motion';
-import { ArrowLeft, ArrowRight, Flag, Grid3x3 } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Flag, Grid3x3, X } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { questionText } from '../content';
 import { examScore, recordAnswer, type Exam } from '../model';
 import { useCoach } from '../provider';
+import { QuestionFigures } from '../prose';
 import { Confirm, Sheet, ease } from '../ui';
 
 function clock(ms: number): string {
@@ -31,6 +32,7 @@ export function ExamRun() {
   const [now, setNow] = useState(() => Date.now());
   const [map, setMap] = useState(false);
   const [submit, setSubmit] = useState(false);
+  const [leaving, setLeaving] = useState(false);
   const shown = useRef(performance.now());
   const submitted = useRef(false);
 
@@ -119,6 +121,7 @@ export function ExamRun() {
   return (
     <div className="focus">
       <div className="focus-bar">
+        <button className="bar-exit" onClick={() => setLeaving(true)}><X size={20} aria-hidden />Exit</button>
         <button className="icon-btn" aria-label="Question map" onClick={() => { bank(); setMap(true); }}><Grid3x3 size={22} /></button>
         <div className="meter" aria-hidden><motion.i initial={false} animate={{ width: `${(answered / exam.questionIds.length) * 100}%` }} transition={ease} /></div>
         <span className="meter-count">{i + 1} of {exam.questionIds.length}</span>
@@ -142,6 +145,7 @@ export function ExamRun() {
               })}
             </ol>
           ) : null}
+          <QuestionFigures questionId={qid} />
           <div className="opts" role="radiogroup" aria-label="Answers">
             {qt?.options.map((o) => (
               <motion.button key={o.label} type="button" role="radio" aria-checked={picked === o.label} className={`opt ${picked === o.label ? 'sel' : ''}`} onClick={() => choose(o.label)} whileTap={reduce ? undefined : { scale: 0.985 }}>
@@ -181,6 +185,12 @@ export function ExamRun() {
         title={unanswered ? `${unanswered} question${unanswered === 1 ? '' : 's'} unanswered` : 'Submit your exam?'}
         body={unanswered ? 'Unanswered questions count as wrong, as they do on the real paper. Submit anyway?' : `All ${exam.questionIds.length} answered${exam.flagged.length ? `, ${exam.flagged.length} flagged` : ''}. You’ll see your score and every answer straight away.`}
         confirm="Submit" cancel={unanswered ? 'Keep working' : 'Not yet'} onConfirm={() => void finish()}
+      />
+      <Confirm
+        open={leaving} onOpenChange={setLeaving}
+        title="Leave the exam for now?"
+        body={`Your answers are saved, but the clock keeps running, as it would in the exam hall: ${clock(remaining)} left. Resume it from Exams.`}
+        confirm="Leave for now" cancel="Stay" onConfirm={() => { bank(); void flush().then(() => router.push('/coach/exams')); }}
       />
     </div>
   );
