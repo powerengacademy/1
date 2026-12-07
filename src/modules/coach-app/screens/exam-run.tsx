@@ -6,11 +6,12 @@
 import { useRouter } from 'next/navigation';
 import { motion, useReducedMotion } from 'framer-motion';
 import { ArrowLeft, ArrowRight, Flag, Grid3x3, X } from 'lucide-react';
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { questionText } from '../content';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { correctOf, questionText } from '../content';
 import { examScore, recordAnswer, type Exam } from '../model';
 import { useCoach } from '../provider';
 import { QuestionFigures } from '../prose';
+import { TextGate } from '../text-gate';
 import { Confirm, Sheet, ease } from '../ui';
 
 function clock(ms: number): string {
@@ -21,9 +22,14 @@ function clock(ms: number): string {
   return h ? `${h}:${String(m).padStart(2, '0')}:${ss}` : `${m}:${ss}`;
 }
 
-const correctOf = (id: string) => questionText(id)?.correct;
-
 export function ExamRun() {
+  const { progress } = useCoach();
+  const ids = progress.exams.find((e) => e.finishedAt === null)?.questionIds;
+  const need = useMemo(() => ({ questions: ids ?? [] }), [ids]);
+  return <TextGate need={need} focus>{() => <ExamRunBody />}</TextGate>;
+}
+
+function ExamRunBody() {
   const { progress, update, buzz, flush } = useCoach();
   const router = useRouter();
   const reduce = useReducedMotion();

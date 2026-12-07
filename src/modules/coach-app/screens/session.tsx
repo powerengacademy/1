@@ -13,7 +13,7 @@ import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { ArrowRight, BookOpen, Check, CheckCircle2, X, XCircle } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { AttemptContext, Card } from '@/coach/types';
-import { beatText, chapterLessons, chapterTitle, course, lessonById, lessonOfBeat, questionText } from '../content';
+import { beatText, chapterLessons, chapterTitle, course, lessonById, lessonIntro, lessonOfBeat, questionText } from '../content';
 import {
   BAKE_GAPS, REREAD, baking, chapterExamInfo, dayKey, daysUntil, dueReviews, fmtDay, lessonPlan, lessonViews, minutesLabel,
   practiceQuestions, questionById, recordAnswer, redoOrder, type SessionLog,
@@ -21,6 +21,7 @@ import {
 import { useActiveTime } from '../active-time';
 import { useCoach } from '../provider';
 import { Prose, QuestionFigures, StepProse, lessonSteps } from '../prose';
+import { TextGate } from '../text-gate';
 import { Confirm, Sheet, ease, spring } from '../ui';
 
 export interface SessionScope { kind: 'lesson' | 'review' | 'practice'; lessonId?: string; chapterId?: string; beatId?: string }
@@ -67,11 +68,24 @@ function planFor(progress: Parameters<typeof lessonPlan>[0], scope: SessionScope
 }
 
 export function Session({ scope }: { scope: SessionScope }) {
+  const { progress } = useCoach();
+  // The plan is fixed when the session opens; its text is fetched before it starts.
+  const [plan] = useState(() => {
+    const startedAt = Date.now();
+    return { startedAt, queue: planFor(progress, scope, startedAt) };
+  });
+  const need = useMemo(() => ({
+    beats: plan.queue.map((c) => c.beatId),
+    questions: plan.queue.flatMap((c) => (c.questionId ? [c.questionId] : [])),
+    lessons: scope.lessonId ? [scope.lessonId] : [],
+  }), [plan, scope.lessonId]);
+  return <TextGate need={need} focus>{() => <SessionRun scope={scope} startedAt={plan.startedAt} queue={plan.queue} />}</TextGate>;
+}
+
+function SessionRun({ scope, startedAt, queue }: { scope: SessionScope; startedAt: number; queue: Card[] }) {
   const { progress, update, buzz, flush } = useCoach();
   const router = useRouter();
   const reduce = useReducedMotion();
-  const [startedAt] = useState(() => Date.now());
-  const [queue] = useState<Card[]>(() => planFor(progress, scope, startedAt));
   const [asked] = useState(() => queue.flatMap((c) => (c.questionId ? [c.questionId] : [])));
 
   const [idx, setIdx] = useState(0);
@@ -374,8 +388,8 @@ function LessonIntro({ lessonId, onStart, onExit }: { lessonId: string; onStart:
           <p className="t-body">You’ve learned every topic here. Go through it again to refresh it.</p>
         ) : learned > 0 ? (
           <p className="t-body">Picking up at <b>{beatText(nextId)?.title}</b>.</p>
-        ) : l.intro ? (
-          <StepProse steps={[l.intro]} shown={1} />
+        ) : lessonIntro(l.id) ? (
+          <StepProse steps={[lessonIntro(l.id)!]} shown={1} />
         ) : null}
         <ol className="lesson-topics" aria-label="Topics">
           {l.beatIds.map((id, i) => {

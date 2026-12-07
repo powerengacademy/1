@@ -1,12 +1,18 @@
 /**
  * @module coach-app/content
- * Pilot content for the new learner app: 3A2 Chapter 6 (Valves), two textbook chunks.
- * Built by scripts/build-coach-pilot.py from the _mastery batch output. Every item is a
- * DRAFT that has not been human-verified, and the UI says so.
+ * The 3A2 course for the learner app, built by scripts/build-coach-content.py from the _mastery
+ * batch output. Every item is a DRAFT that has not been verified by a certified power engineer,
+ * and the UI says so.
+ *
+ * Two parts:
+ *  - the index (this import): every chapter, lesson, topic and question by id, with titles,
+ *    figures and answer keys. Small; the model and every screen read it synchronously.
+ *  - the text (topic bodies, lesson introductions, questions): fetched from /api/coach/text
+ *    for the ids a screen is about to show (signed-in learners only) and kept for the visit.
+ *    Screens wait on useText(...) (./use-text) before reading beatText().body or questionText().
  */
 import type { Course, Id } from '@/coach/types';
-import type { PlanOptions } from '@/coach/planner';
-import raw from './data/3A2-pilot.json';
+import raw from './data/3A2/index.json';
 
 export interface Figure { caption: string; src: string }
 export interface BeatText { title: string; body: string; figures: Figure[]; intro: string | null; pages: string }
@@ -21,35 +27,10 @@ export interface QuestionText {
   safetyCritical: boolean;
 }
 
-interface PilotFile {
-  status: string;
-  course: Course;
-  beats: Record<Id, BeatText>;
-  questions: Record<Id, QuestionText>;
-}
-
-const pilot = raw as unknown as PilotFile;
-
-export const course: Course = pilot.course;
-export const contentStatus = pilot.status;
-export const beatText = (id: Id): BeatText | undefined => pilot.beats[id];
-export const questionText = (id: Id): QuestionText | undefined => pilot.questions[id];
-export const chapterTitle = (id: Id): string => course.chapters.find((c) => c.id === id)?.title ?? '';
-export const beatChapter = (beatId: Id): Id => course.beats.find((b) => b.id === beatId)?.chapterId ?? '';
-/** Chapters that have content in this build (others show as not started and can't be studied yet). */
-export const chaptersWithContent = new Set(course.beats.map((b) => b.chapterId));
-
-/**
- * The pilot holds 17 of the paper's ~2,600 beats, so pacing new beats to the exam date
- * would teach one a day. Let the session fill the learner's minutes instead, as it would
- * with the whole book in it.
- */
-export const PILOT_PLAN: PlanOptions = { tuning: { aheadFactor: 40 } };
-
 /**
  * Lessons: a chapter is taught as lessons, one per textbook section (the pages a set of topics
  * comes from), in book order. A lesson opens with its section's introduction and teaches its
- * topics one by one. Titles for the pilot's sections; any other section is named by its pages.
+ * topics one by one.
  */
 export interface Lesson {
   id: Id;
@@ -57,44 +38,109 @@ export interface Lesson {
   /** 1-based within the chapter. */
   order: number;
   title: string;
+  /** PDF pages, "315-317". */
   pages: string;
-  intro: string | null;
   beatIds: Id[];
 }
 
-const LESSON_TITLES: Record<string, string> = {
-  '0315-0317': 'Choosing a valve, and the gate valve',
-  '0318-0320': 'Globe, ball and plug valves',
-};
+interface IndexFile {
+  status: string;
+  paperId: string;
+  versions: Record<Id, string>;
+  course: Course;
+  beatTitles: Record<Id, string>;
+  figures: Record<Id, Figure[]>;
+  answers: Record<Id, string>;
+  lessons: Lesson[];
+}
 
-const pageLabel = (pages: string) => {
-  const [a, b] = pages.split('-').map((x) => String(Number(x)));
-  return b && b !== a ? `Pages ${a}–${b}` : `Page ${a}`;
-};
+const index = raw as unknown as IndexFile;
 
-export const lessons: Lesson[] = (() => {
-  const out: Lesson[] = [];
-  const sorted = [...course.beats].sort((a, b) => {
-    const ca = course.chapters.find((c) => c.id === a.chapterId)?.order ?? 0;
-    const cb = course.chapters.find((c) => c.id === b.chapterId)?.order ?? 0;
-    return ca - cb || (pilot.beats[a.id]?.pages ?? '').localeCompare(pilot.beats[b.id]?.pages ?? '') || a.order - b.order;
-  });
-  for (const b of sorted) {
-    const pages = pilot.beats[b.id]?.pages ?? '';
-    let l = out.find((x) => x.chapterId === b.chapterId && x.pages === pages);
-    if (!l) {
-      l = {
-        id: `${b.chapterId}-${pages}`, chapterId: b.chapterId, order: out.filter((x) => x.chapterId === b.chapterId).length + 1,
-        title: LESSON_TITLES[pages] ?? pageLabel(pages), pages, intro: null, beatIds: [],
-      };
-      out.push(l);
-    }
-    l.beatIds.push(b.id);
-    l.intro ??= pilot.beats[b.id]?.intro ?? null;
-  }
-  return out;
-})();
+export const course: Course = index.course;
+export const contentStatus = index.status;
+export const lessons: Lesson[] = index.lessons;
+export const chapterTitle = (id: Id): string => course.chapters.find((c) => c.id === id)?.title ?? '';
+const beatById = new Map(course.beats.map((b) => [b.id, b]));
+const questionBeat = new Map(course.questions.map((q) => [q.id, q.beatId]));
+export const beatChapter = (beatId: Id): Id => beatById.get(beatId)?.chapterId ?? '';
+/** Chapters that have content in this build (others show as not started and can't be studied yet). */
+export const chaptersWithContent = new Set(course.beats.map((b) => b.chapterId));
+/** The right option's label, for marking an answer without the question's text. */
+export const correctOf = (questionId: Id): string | undefined => index.answers[questionId];
 
 export const lessonById = (id: Id): Lesson | undefined => lessons.find((l) => l.id === id);
-export const lessonOfBeat = (beatId: Id): Lesson | undefined => lessons.find((l) => l.beatIds.includes(beatId));
+const lessonByBeat = new Map(lessons.flatMap((l) => l.beatIds.map((b) => [b, l] as const)));
+export const lessonOfBeat = (beatId: Id): Lesson | undefined => lessonByBeat.get(beatId);
 export const chapterLessons = (chapterId: Id): Lesson[] => lessons.filter((l) => l.chapterId === chapterId);
+
+// ----------------------------------------------------------------------------- text
+
+/** What a screen needs the text of. */
+export interface TextNeed { beats?: Id[]; questions?: Id[]; lessons?: Id[] }
+
+const bodies = new Map<Id, string>();
+const intros = new Map<Id, string | null>();
+const qtexts = new Map<Id, QuestionText>();
+let inflight: Promise<void> | null = null;
+
+/** The ids in `need` whose text isn't here yet. */
+function missing(need: TextNeed): Required<TextNeed> {
+  return {
+    beats: [...new Set(need.beats ?? [])].filter((id) => beatById.has(id) && !bodies.has(id)),
+    questions: [...new Set(need.questions ?? [])].filter((id) => questionBeat.has(id) && !qtexts.has(id)),
+    lessons: [...new Set(need.lessons ?? [])].filter((id) => !!lessonById(id) && !intros.has(id)),
+  };
+}
+
+export const hasText = (need: TextNeed): boolean => {
+  const m = missing(need);
+  return !m.beats.length && !m.questions.length && !m.lessons.length;
+};
+
+interface TextReply { beats: Record<Id, string>; intros: Record<Id, string | null>; questions: Record<Id, QuestionText> }
+
+/** Fetch the text of `need` (in parts of at most 300 ids) and keep it for the visit. */
+export async function loadText(need: TextNeed): Promise<void> {
+  // One request at a time keeps two screens from fetching the same ids.
+  while (inflight) await inflight.catch(() => undefined);
+  const m = missing(need);
+  if (!m.beats.length && !m.questions.length && !m.lessons.length) return;
+  inflight = (async () => {
+    const ids = [
+      ...m.beats.map((id) => ['beats', id] as const),
+      ...m.questions.map((id) => ['questions', id] as const),
+      ...m.lessons.map((id) => ['lessons', id] as const),
+    ];
+    for (let i = 0; i < ids.length; i += 300) {
+      const part: Required<TextNeed> = { beats: [], questions: [], lessons: [] };
+      for (const [k, id] of ids.slice(i, i + 300)) part[k].push(id);
+      const res = await fetch('/api/coach/text', {
+        method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(part), credentials: 'same-origin',
+      });
+      if (!res.ok) throw new Error(`text ${res.status}`);
+      const r = (await res.json()) as TextReply;
+      for (const [id, t] of Object.entries(r.beats)) bodies.set(id, t);
+      for (const id of part.lessons) intros.set(id, r.intros[id] ?? null);
+      for (const [id, t] of Object.entries(r.questions)) qtexts.set(id, t);
+    }
+  })();
+  try {
+    await inflight;
+  } finally {
+    inflight = null;
+  }
+}
+
+/** A topic: title and figures always; body (and its lesson's introduction, on the lesson's first
+ *  topic) once loaded, empty until then. */
+export const beatText = (id: Id): BeatText | undefined => {
+  const title = index.beatTitles[id];
+  if (title === undefined) return undefined;
+  const l = lessonByBeat.get(id);
+  return {
+    title, body: bodies.get(id) ?? '', figures: index.figures[id] ?? [],
+    intro: l && l.beatIds[0] === id ? intros.get(l.id) ?? null : null, pages: l?.pages ?? '',
+  };
+};
+export const lessonIntro = (lessonId: Id): string | null => intros.get(lessonId) ?? null;
+export const questionText = (id: Id): QuestionText | undefined => qtexts.get(id);

@@ -4,13 +4,21 @@ import Link from 'next/link';
 import { motion } from 'framer-motion';
 import { ArrowLeft, Check, ChevronDown, X } from 'lucide-react';
 import { useMemo, useState } from 'react';
-import { beatText, chapterTitle, course, questionText } from '../content';
+import { beatText, chapterTitle, correctOf, course, questionText } from '../content';
 import { PASS, baking, examName, fmtDate, minutesLabel, newToYou } from '../model';
 import { useCoach } from '../provider';
 import { QuestionFigures } from '../prose';
+import { TextGate } from '../text-gate';
 import { ease } from '../ui';
 
 export function ExamResult({ id }: { id: string }) {
+  const { progress } = useCoach();
+  const ids = progress.exams.find((e) => e.id === id && e.finishedAt)?.questionIds;
+  const need = useMemo(() => ({ questions: ids ?? [] }), [ids]);
+  return <TextGate need={need}>{() => <ExamResultBody id={id} />}</TextGate>;
+}
+
+function ExamResultBody({ id }: { id: string }) {
   const { progress } = useCoach();
   const exam = progress.exams.find((e) => e.id === id && e.finishedAt);
   const [open, setOpen] = useState<string | null>(null);
@@ -23,7 +31,7 @@ export function ExamResult({ id }: { id: string }) {
       if (!q) continue;
       const r = byBeat.get(q.beatId) ?? { right: 0, total: 0 };
       r.total++;
-      if (exam.answers[qid]?.label === questionText(qid)?.correct) r.right++;
+      if (exam.answers[qid]?.label === correctOf(qid)) r.right++;
       byBeat.set(q.beatId, r);
     }
     return [...byBeat.entries()]
@@ -42,7 +50,7 @@ export function ExamResult({ id }: { id: string }) {
 
   const score = exam.score ?? 0;
   const pass = score >= PASS;
-  const right = exam.questionIds.filter((q) => exam.answers[q]?.label === questionText(q)?.correct).length;
+  const right = exam.questionIds.filter((q) => exam.answers[q]?.label === correctOf(q)).length;
   const missed = exam.questionIds.length - right;
   // This exam's wrong answers that are still being baked in, in Review.
   const inReview = new Set(baking(progress).map((b) => b.questionId));

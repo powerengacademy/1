@@ -196,7 +196,8 @@ describe('lessons (a chapter taught as a course)', () => {
   it('groups every topic into lessons by textbook section, in book order', () => {
     expect(lessons.flatMap((x) => x.beatIds).sort()).toEqual(course.beats.map((b) => b.id).sort());
     expect(l.order).toBe(1);
-    expect(l.intro).toBeTruthy();
+    expect(l.title).toBeTruthy();
+    expect(l.pages).toMatch(/^\d+-\d+$/);
   });
 
   it('is just teach then check, topic by topic: no warm-ups, nothing mixed in', () => {
