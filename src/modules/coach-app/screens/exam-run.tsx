@@ -8,7 +8,7 @@ import { motion, useReducedMotion } from 'framer-motion';
 import { ArrowLeft, ArrowRight, Flag, Grid3x3, X } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { correctOf, questionText } from '../content';
-import { examScore, recordAnswer, type Exam } from '../model';
+import { finishExam, type Exam } from '../model';
 import { useCoach } from '../provider';
 import { QuestionFigures } from '../prose';
 import { TextGate } from '../text-gate';
@@ -76,19 +76,7 @@ function ExamRunBody() {
     submitted.current = true;
     bank();
     const at = Date.now();
-    update((p) => {
-      const e = p.exams.find((x) => x.id === exam.id);
-      if (!e) return p;
-      const done: Exam = { ...e, finishedAt: at, score: examScore(e, correctOf) };
-      let next = { ...p, exams: p.exams.map((x) => (x.id === e.id ? done : x)) };
-      // Exam answers are real evidence of memory (cold reads); unanswered ones aren't.
-      for (const qid of e.questionIds) {
-        const a = e.answers[qid];
-        if (!a?.label) continue;
-        next = recordAnswer(next, { questionId: qid, correct: a.label === correctOf(qid), ms: Math.max(1000, a.ms), at, context: 'mock' });
-      }
-      return next;
-    });
+    update((p) => finishExam(p, exam.id, at));
     await flush();
     router.replace(`/coach/exams/${exam.id}`);
   }, [exam, bank, update, flush, router]);

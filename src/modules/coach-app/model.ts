@@ -10,7 +10,7 @@ import { apportion, buildMock } from '@/coach/mocks';
 import { EXAM_MODE_DAYS } from '@/coach/planner';
 import { PAGES_3A2, syntheticCourse } from '@/coach/sim';
 import type { Attempt, Card, Id, LearnerState, Question } from '@/coach/types';
-import { chapterLessons, course, lessonById, type Lesson } from './content';
+import { chapterLessons, correctOf, course, lessonById, type Lesson } from './content';
 
 export const PAPER_ID = '3A2';
 /**
@@ -193,7 +193,8 @@ export interface ChapterView {
 }
 
 export function chapterViews(p: Progress, _now?: number): ChapterView[] {
-  const open = new Set(baking(p).map((b) => b.beatId));
+  // Exam misses go to Review but never take learned facts out of "locked in" (founder 2026-12-08).
+  const open = new Set(baking(p, {}, { exams: false }).map((b) => b.beatId));
   return [...course.chapters].sort((a, b) => a.order - b.order).map((ch) => {
     const beats = course.beats.filter((b) => b.chapterId === ch.id);
     const learnedBeats = beats.filter((b) => p.state.memory[b.id]);
@@ -253,6 +254,7 @@ export function topicPace(p: Progress, now: number): TopicPace | null {
   const qBeat = new Map(course.questions.map((q) => [q.id, q.beatId]));
   const firstSeen = new Map<Id, number>();
   for (const a of p.attempts) {
+    if (a.context === 'mock') continue;
     const b = qBeat.get(a.questionId);
     if (b && (firstSeen.get(b) ?? Infinity) > a.at) firstSeen.set(b, a.at);
   }
@@ -290,10 +292,33 @@ export interface Bake extends Miss {
   dueAt: number;
 }
 
-export function baking(p: Progress, scope: MissScope = {}): Bake[] {
+/** An answer Review learns from: the learning log (never exam context) and finished exams. */
+interface ReviewEvent { questionId: Id; correct: boolean; at: number }
+
+function reviewEvents(p: Progress, exams: boolean): ReviewEvent[] {
+  const out: ReviewEvent[] = p.attempts
+    .filter((a) => a.context !== 'mock')
+    .map((a) => ({ questionId: a.questionId, correct: a.correct, at: a.at }));
+  if (exams) {
+    for (const e of p.exams) {
+      if (!e.finishedAt) continue;
+      for (const id of e.questionIds) {
+        const label = e.answers[id]?.label;
+        if (label) out.push({ questionId: id, correct: label === correctOf(id), at: e.finishedAt });
+      }
+    }
+  }
+  return out.sort((x, y) => x.at - y.at);
+}
+
+/**
+ * `exams: false` leaves out misses made in mocks and chapter exams: they are reviewed like any
+ * other, but they never count against course progress (founder 2026-12-08).
+ */
+export function baking(p: Progress, scope: MissScope = {}, opts: { exams?: boolean } = {}): Bake[] {
   const beatCh = new Map(course.beats.map((b) => [b.id, b.chapterId]));
   const live = new Map<Id, Bake>();
-  for (const a of [...p.attempts].sort((x, y) => x.at - y.at)) {
+  for (const a of reviewEvents(p, opts.exams ?? true)) {
     const q = qIndex.get(a.questionId);
     if (!q) continue;
     const day = localDay(a.at);
@@ -392,6 +417,14 @@ export function paperBlueprint(e: Exam): { chapterId: Id; title: string; share: 
   return course.chapters.map((c) => ({ chapterId: c.id, title: c.title, share: shares[c.id] ?? 0, supplied: supplied.get(c.id) ?? 0 }));
 }
 
+
+/**
+ * Submit an exam: its finish time and score are recorded, and that's all. Its answers stay in
+ * the exam: they feed Review (wrong ones) and Grades, never course progress (founder 2026-12-08).
+ */
+export function finishExam(p: Progress, examId: string, at: number): Progress {
+  return { ...p, exams: p.exams.map((e) => (e.id === examId && !e.finishedAt ? { ...e, finishedAt: at, score: examScore(e, correctOf) } : e)) };
+}
 
 export function examScore(e: Exam, correctOf: (id: Id) => string | undefined): number {
   const right = e.questionIds.filter((id) => e.answers[id]?.label && e.answers[id]!.label === correctOf(id)).length;
@@ -546,12 +579,20 @@ export function newToYou(p: Progress, e: Exam): number {
 const qIndex = new Map(course.questions.map((q) => [q.id, q]));
 export const questionById = (id: Id): Question | undefined => qIndex.get(id);
 
+/**
+ * Only a lesson teaches a topic. A Review or practice answer on a topic no lesson has taught yet
+ * (a missed mock question, say) is logged, so Review still schedules it, but it doesn't count
+ * the topic as learned (founder 2026-12-08: exams never move course progress).
+ */
+const teaches = (state: LearnerState, q: Question, a: Attempt) => !!state.memory[q.beatId] || a.context === 'check';
+
 /** Record one answer: memory, exposure and traps move; the attempt is logged. */
 export function recordAnswer(p: Progress, a: Attempt): Progress {
   const q = qIndex.get(a.questionId);
   if (!q) return p;
   const cold = isCold(p.state, q.id, a.at);
-  return { ...p, state: applyAttempt(p.state, q, a, localDay), attempts: [...p.attempts, { ...a, cold }] };
+  const state = teaches(p.state, q, a) ? applyAttempt(p.state, q, a, localDay) : p.state;
+  return { ...p, state, attempts: [...p.attempts, { ...a, cold }] };
 }
 
 function blank(state: LearnerState): LearnerState {
@@ -565,16 +606,21 @@ export function rebuild(p: Progress): Progress {
   const attempts: StoredAttempt[] = [];
   for (const a of [...p.attempts].sort((x, y) => x.at - y.at)) {
     const q = qIndex.get(a.questionId);
-    if (!q) continue;
+    // Exam answers live in their exam, never in the learning log (founder 2026-12-08).
+    if (!q || a.context === 'mock') continue;
     attempts.push({ ...a, cold: isCold(state, q.id, a.at) });
-    state = applyAttempt(state, q, a, localDay);
+    if (teaches(state, q, a)) state = applyAttempt(state, q, a, localDay);
   }
   return { ...p, state, attempts };
 }
 
-/** Saves built by older memory rules are rebuilt from their answer log (nothing is lost). */
+/**
+ * Saves built by older memory rules are rebuilt from their answer log (nothing is lost). So are
+ * saves from before 2026-12-08 that copied exam answers into the learning log: the rebuild drops
+ * them (each exam keeps its own answers), so a mock stops counting as lessons learned.
+ */
 export function upgrade(p: Progress): Progress {
-  return p.state.engine === ENGINE_VERSION ? p : rebuild(p);
+  return p.state.engine === ENGINE_VERSION && !p.attempts.some((a) => a.context === 'mock') ? p : rebuild(p);
 }
 
 /**

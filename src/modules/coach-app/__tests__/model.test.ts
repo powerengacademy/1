@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { course, lessons } from '../content';
-import { BAKE_GAPS, baking, bestGrade, chapterViews, dueReviews, lockedIn, merge, newProgress, newToYou, practiceQuestions, questionById, recordAnswer, reviewSummary, reviewTree, studyMinutes, redoOrder, newExam, paperBlueprint, examMinutes, PAPER_QUESTIONS, topicPace, bookTopics, startPace, lessonPlan, lessonViews, nextLesson, chapterExamInfo, newChapterExam, examName, REREAD, type Exam, type Miss, type Progress, type SessionLog } from '../model';
+import { correctOf, course, lessons } from '../content';
+import { BAKE_GAPS, baking, finishExam, upgrade, rebuild, bestGrade, chapterViews, dueReviews, lockedIn, merge, newProgress, newToYou, practiceQuestions, questionById, recordAnswer, reviewSummary, reviewTree, studyMinutes, redoOrder, newExam, paperBlueprint, examMinutes, PAPER_QUESTIONS, topicPace, bookTopics, startPace, lessonPlan, lessonViews, nextLesson, chapterExamInfo, newChapterExam, examName, REREAD, type Exam, type Miss, type Progress, type SessionLog } from '../model';
 
 const DAY = 86_400_000;
 const T0 = Date.UTC(2026, 11, 1, 15);
@@ -121,12 +121,16 @@ describe('review = only wrong answers, spaced until baked in (founder 2026-12-07
     expect(baking(p)).toHaveLength(0); // baked in
   });
 
-  it('wrong again at any point starts it over, and exam answers count too', () => {
-    let p = at(base(), 0, T0, false, 'mock');
-    p = at(p, 0, T0 + DAY, true);
-    p = at(p, 0, T0 + 4 * DAY, false);
-    expect(baking(p)[0]).toMatchObject({ step: 0 });
-    expect(dueReviews(p, T0 + 5 * DAY)).toHaveLength(1);
+  it('wrong again at any point starts it over, and exam misses count too', () => {
+    const e = newExam(base(), 'u', T0);
+    const qid = e.questionIds[0]!;
+    const wrong = ['a', 'b', 'c', 'd'].find((l) => l !== correctOf(qid))!;
+    let p = finishExam({ ...base(), exams: [{ ...e, answers: { [qid]: { label: wrong, ms: 9000 } } }] }, e.id, T0);
+    const r = (t: number, correct: boolean) => (p = recordAnswer(p, { questionId: qid, correct, ms: 9000, at: t, context: 'review' }));
+    r(T0 + DAY, true);
+    r(T0 + 4 * DAY, false);
+    expect(baking(p).find((b) => b.questionId === qid)).toMatchObject({ step: 0 });
+    expect(dueReviews(p, T0 + 5 * DAY).some((b) => b.questionId === qid)).toBe(true);
   });
 
   it('narrows to a chapter or topic, and sums what is waiting', () => {
@@ -241,5 +245,63 @@ describe('chapter exam', () => {
     expect(e.questionIds.length).toBe(info.questions);
     expect(new Set(e.questionIds.map((id) => questionById(id)!.beatId)).size).toBe(e.questionIds.length);
     expect(examName({ ...p, exams: [e] }, e)).toMatch(/chapter exam$/);
+  });
+});
+
+describe('exams never move course progress (founder 2026-12-08)', () => {
+  const base = (): Progress => ({ ...newProgress('u', T0), setupAt: T0 });
+  const sit = (p: Progress, right: boolean, at = T0): Progress => {
+    const e = newExam(p, 'u', at);
+    const answers = Object.fromEntries(e.questionIds.map((id) => {
+      const key = correctOf(id)!;
+      const wrong = ['a', 'b', 'c', 'd'].find((l) => l !== key)!;
+      return [id, { label: right ? key : wrong, ms: 9000 }];
+    }));
+    return finishExam({ ...p, exams: [...p.exams, { ...e, answers }] }, e.id, at + 1000);
+  };
+
+  it('a mock answered fully right leaves every chapter at 0% and locks nothing in', () => {
+    const p = sit(base(), true);
+    expect(p.exams[0]!.score).toBe(100);
+    expect(chapterViews(p).every((c) => c.learned === 0 && c.pct === 0)).toBe(true);
+    expect(lockedIn(chapterViews(p)).locked).toBe(0);
+    expect(Object.keys(p.state.memory)).toHaveLength(0);
+  });
+
+  it('a wrong mock answer goes to Review the next day but changes no chapter %', () => {
+    const p = sit(base(), false);
+    expect(dueReviews(p, T0 + DAY).length).toBe(p.exams[0]!.questionIds.length);
+    expect(chapterViews(p).every((c) => c.pct === 0)).toBe(true);
+  });
+
+  it('a wrong mock answer does not take learned facts out of "locked in"', () => {
+    let p = recordAnswer(base(), { questionId: qs[0]!.id, correct: true, ms: 9000, at: T0, context: 'check' });
+    const before = lockedIn(chapterViews(p)).locked;
+    p = sit(p, false, T0 + 5000);
+    expect(lockedIn(chapterViews(p)).locked).toBe(before);
+  });
+
+  it('reviewing a mock miss on an untaught topic does not count it as learned', () => {
+    let p = sit(base(), false);
+    const qid = p.exams[0]!.questionIds[0]!;
+    p = recordAnswer(p, { questionId: qid, correct: true, ms: 9000, at: T0 + DAY, context: 'review' });
+    expect(chapterViews(p).every((c) => c.learned === 0)).toBe(true);
+    expect(baking(p).find((b) => b.questionId === qid)).toMatchObject({ step: 1 }); // still moves on in Review
+    expect(chapterViews(rebuild(p)).every((c) => c.learned === 0)).toBe(true);
+  });
+
+  it('the topic pace ignores exam answers', () => {
+    const p0 = { ...base(), state: { ...base().state, examAt: T0 + 121 * DAY } };
+    expect(topicPace(sit(p0, true), T0 + 2000)!.learnedToday).toBe(0);
+  });
+
+  it('old saves with mock attempts are rebuilt without them', () => {
+    // A save from before the fix: the mock answer was copied into the log and taught the topic.
+    const taught = recordAnswer(base(), { questionId: qs[0]!.id, correct: true, ms: 9000, at: T0, context: 'check' });
+    const old: Progress = { ...taught, attempts: taught.attempts.map((x) => ({ ...x, context: 'mock' as const })) };
+    expect(Object.keys(old.state.memory)).toHaveLength(1);
+    const fixed = upgrade(old);
+    expect(fixed.attempts).toHaveLength(0);
+    expect(Object.keys(fixed.state.memory)).toHaveLength(0);
   });
 });
