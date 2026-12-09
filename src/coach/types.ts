@@ -41,6 +41,8 @@ export interface Beat {
   weight: number;
   /** Seconds to read the Learn card. */
   learnSeconds: number;
+  /** The SOPEEC syllabus sub-points this beat's facts belong to ("11.a.ii"), once mapped. */
+  subpoints?: string[];
   /**
    * How likely SOPEEC is to examine this beat. Changes the ORDER of teaching, never what is
    * taught: every beat is still taught and tested. Absent = 'likely'.
@@ -59,6 +61,12 @@ export interface Question {
   expectedSeconds: number;
   /** True when the answer is found in a permitted code book (drives Lookup cards). */
   lookup?: boolean;
+  /**
+   * The way this question asks its fact (docs/CONTENT_DESIGN.md §4.2): "name", "purpose",
+   * "cause-effect", "calc", ... Questions on one fact with different angles prove it from
+   * different sides. Absent on content written before the family pass.
+   */
+  angle?: string;
 }
 
 export interface Course {

@@ -162,6 +162,9 @@ def main() -> None:
         if d.get("lesson_errors"):
             md = apply_corrections(md, d["lesson_errors"], log, f.stem)
         intro = md.split("\n## ", 1)[0].strip() if "\n## " in md else None
+        # Each fact's SOPEEC syllabus sub-point (scripts/data/blueprints/3A2.json), once the family
+        # pass has mapped it.
+        sub = {i["id"]: i["subpoint"] for i in d.get("topic_inventory", []) if i.get("subpoint")}
         beat_ids = []
         for n, (title, body) in enumerate(sections(md), start=1):
             bid = f"b{key}-{n:02d}"
@@ -170,9 +173,11 @@ def main() -> None:
             figs = [{"caption": c, "src": s} for c, s in IMG.findall(body)]
             body_text = fold_figure_notes(REF.sub("", body)).strip()
             words = len(IMG.sub("", body_text).split())
+            subpoints = sorted({sub[x.split(":")[1]] for x in facts if sub.get(x.split(":")[1])})
             beats.append({
                 "id": bid, "chapterId": ch, "objectiveId": lesson_id, "order": len(beats) + 1,
                 "factIds": facts, "weight": 0, "learnSeconds": max(30, round(words / 200 * 60) + 10 * len(figs)),
+                **({"subpoints": subpoints} if subpoints else {}),
             })
             beat_titles[bid] = title
             if figs:
@@ -201,6 +206,7 @@ def main() -> None:
             questions.append({
                 "id": qid, "beatId": bid, "factIds": [f"{key}:{x}" for x in q["inventory_ids"]],
                 "kind": kind, "expectedSeconds": EXPECTED[kind], **({"lookup": True} if kind == "lookup" else {}),
+                **({"angle": q["angle"]} if q.get("angle") else {}),
             })
             t["questions"][qid] = {
                 "stem": q["stem"], "options": [{"label": o["label"], "text": o["text"]} for o in q["options"]],

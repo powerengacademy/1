@@ -115,7 +115,7 @@ The blueprint is:
 The chunk fields:
 - `topic_inventory[i].subpoint`: a blueprint id
 - `topic_inventory[i].concept`: one of
-  `component | cause | sequence | value | calc | comparison | figure`
+  `component | cause | sequence | value | calc | comparison | figure | rule`
 - `blooms_assignments[j].angle`: from the angle list in `docs/CONTENT_DESIGN.md` §4.2
 
 - [ ] Test: `index.json` questions carry `angle` when the chunk has it, and old chunks still build.
@@ -135,7 +135,7 @@ other session's `generate_mastery_course.py`.
 | S8 | a fact without a `subpoint` that is in the blueprint, or without a `concept` | BLOCK |
 | S8 | a question without an `angle` | BLOCK |
 | S8 | a fact with fewer than 3 questions, or fewer than 3 distinct angles | BLOCK |
-| S9 | the key is the uniquely longest option in more than 35% of a chunk's questions | WARN |
+| S9 | the key is the uniquely longest option in more than 25% of a chunk's questions | WARN |
 
 S9 is also counted per chapter by the report.
 
@@ -189,7 +189,7 @@ Order by exam weight:
 - [ ] Run `python scripts/build-coach-content.py`, then `npx vitest run`, then the walk
   `node workbench/scratch/cx/access-walk.mjs full 3a2 1280` (no errors).
 - [ ] Done when: every fact in the chapter has at least 3 questions from at least 3 angles; no sub-point is
-  flagged; S9 is at or under 35% for the chapter.
+  flagged; S9 is at or under 25% for the chapter.
 - [ ] Commit: "3A2 chN: every fact from every angle". Push, and confirm the deploy.
 
 ---

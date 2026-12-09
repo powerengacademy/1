@@ -203,6 +203,7 @@ lesson put it. The angles depend on the concept's type:
 | Calculation | fresh numbers from a template; solve for a different variable; the unit and gauge/absolute traps; what the answer means |
 | Comparison | advantages and disadvantages both ways; which suits a given service |
 | Figure | label it; trace the flow; recognise it from the sketch |
+| Rule / requirement | who is responsible; what it requires; when it applies; the consequence |
 
 - **Teach:** one short lesson chunk (we have these). Calculation concepts get a worked example, then a
   faded example, then a solo problem.
@@ -223,7 +224,7 @@ lesson put it. The angles depend on the concept's type:
 - **S2** No numbered-statement combos. Convert them to single-fact items (WARN on existing items until
   they are converted).
 - **S3** Length tell: the key may not be more than 1.3× the average distractor length. Across the whole
-  bank, the longest option is the key for no more than 30% of items.
+  bank, the uniquely longest option is the key for no more than 25% of items.
 - **S4** Exactly 4 options, A–D. No "all of the above" or "none of the above".
 - **S5** "NOT / EXCEPT" stems: at most 3% of a paper, with the word in capitals.
 - **S6** Every calculation distractor has its mistake named in `why`.
