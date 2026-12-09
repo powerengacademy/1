@@ -14,4 +14,5 @@ export const CHAPTER_FILES: Record<string, { lessons: () => Promise<{ default: u
   ch12: { lessons: () => import('./ch12.lessons.json'), questions: () => import('./ch12.questions.json') },
   ch13: { lessons: () => import('./ch13.lessons.json'), questions: () => import('./ch13.questions.json') },
   ch14: { lessons: () => import('./ch14.lessons.json'), questions: () => import('./ch14.questions.json') },
+  ch15: { lessons: () => import('./ch15.lessons.json'), questions: () => import('./ch15.questions.json') },
 };
