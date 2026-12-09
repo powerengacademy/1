@@ -4,12 +4,12 @@ import Link from 'next/link';
 import { motion } from 'framer-motion';
 import { ArrowLeft, Check, ChevronDown, X } from 'lucide-react';
 import { useMemo, useState } from 'react';
-import { beatText, chapterTitle, correctOf, course, questionText } from '../content';
 import { PASS, baking, examName, fmtDate, minutesLabel, newToYou } from '../model';
 import { useCoach } from '../provider';
 import { QuestionFigures } from '../prose';
 import { TextGate } from '../text-gate';
 import { ease } from '../ui';
+import { useTo, usePaper } from '../paper-provider';
 
 export function ExamResult({ id }: { id: string }) {
   const { progress } = useCoach();
@@ -19,6 +19,8 @@ export function ExamResult({ id }: { id: string }) {
 }
 
 function ExamResultBody({ id }: { id: string }) {
+  const { beatText, chapterTitle, correctOf, course, questionText } = usePaper();
+  const to = useTo();
   const { progress } = useCoach();
   const exam = progress.exams.find((e) => e.id === id && e.finishedAt);
   const [open, setOpen] = useState<string | null>(null);
@@ -43,7 +45,7 @@ function ExamResultBody({ id }: { id: string }) {
     return (
       <div className="page">
         <h1 className="t-hero">Result not found</h1>
-        <Link href="/coach/exams" className="btn btn-primary" style={{ marginTop: 16 }}>Back to Exams</Link>
+        <Link href={to('/exams')} className="btn btn-primary" style={{ marginTop: 16 }}>Back to Exams</Link>
       </div>
     );
   }
@@ -64,7 +66,7 @@ function ExamResultBody({ id }: { id: string }) {
 
   return (
     <div className="page">
-      <Link href={exam.kind === 'chapter' ? `/coach/chapters/${exam.chapterIds[0]}` : '/coach/exams'} className="btn-text" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, textDecoration: 'none', marginLeft: -6 }}><ArrowLeft size={18} /> {exam.kind === 'chapter' ? chapterTitle(exam.chapterIds[0] ?? '') : 'Exams'}</Link>
+      <Link href={exam.kind === 'chapter' ? to(`/chapters/${exam.chapterIds[0]}`) : to('/exams')} className="btn-text" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, textDecoration: 'none', marginLeft: -6 }}><ArrowLeft size={18} /> {exam.kind === 'chapter' ? chapterTitle(exam.chapterIds[0] ?? '') : 'Exams'}</Link>
       <header style={{ display: 'grid', gap: 6, margin: '10px 0 18px' }}>
         <p className="t-label">{examName(progress, exam)} · {fmtDate(exam.finishedAt!)}</p>
         <h1 className="t-hero">{pass ? 'Passed' : 'Not yet'}</h1>

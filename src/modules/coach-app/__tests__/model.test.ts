@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { correctOf, course, lessons } from '../content';
+import { paper3A2 } from './setup-3a2';
 import { BAKE_GAPS, baking, finishExam, upgrade, rebuild, bestGrade, chapterViews, dueReviews, lockedIn, merge, newProgress, newToYou, practiceQuestions, questionById, recordAnswer, reviewSummary, reviewTree, studyMinutes, redoOrder, newExam, paperBlueprint, examMinutes, PAPER_QUESTIONS, topicPace, bookTopics, startPace, lessonPlan, lessonViews, nextLesson, chapterExamInfo, newChapterExam, examName, REREAD, type Exam, type Miss, type Progress, type SessionLog } from '../model';
 
+const { correctOf, course, lessons } = paper3A2;
 const DAY = 86_400_000;
 const T0 = Date.UTC(2026, 11, 1, 15);
 const qs = course.questions.slice(0, 6);
@@ -10,7 +11,7 @@ const answer = (p: Progress, i: number, at: number, correct = true): Progress =>
 
 describe('merge (two devices)', () => {
   it('keeps every answer from both devices, once', () => {
-    const base = { ...newProgress('u', T0), setupAt: T0 };
+    const base = { ...newProgress('u', T0, '3A2'), setupAt: T0 };
     const a = answer(answer(base, 0, T0 + 1000), 1, T0 + 2000);
     const b = answer(answer(base, 2, T0 + 1500), 1, T0 + 2000); // same answer as on A
     const m = merge(a, b);
@@ -20,17 +21,17 @@ describe('merge (two devices)', () => {
   });
 
   it('newer settings win and the earliest setup is kept', () => {
-    const a = { ...newProgress('u', T0), setupAt: T0, settingsAt: T0 + 10, state: { ...newProgress('u', T0).state, dailyMinutes: 30 } };
-    const b = { ...newProgress('u', T0), setupAt: T0 + 50, settingsAt: T0 + 99, state: { ...newProgress('u', T0).state, dailyMinutes: 90 } };
+    const a = { ...newProgress('u', T0, '3A2'), setupAt: T0, settingsAt: T0 + 10, state: { ...newProgress('u', T0, '3A2').state, dailyMinutes: 30 } };
+    const b = { ...newProgress('u', T0, '3A2'), setupAt: T0 + 50, settingsAt: T0 + 99, state: { ...newProgress('u', T0, '3A2').state, dailyMinutes: 90 } };
     const m = merge(a, b);
     expect(m.state.dailyMinutes).toBe(90);
     expect(m.setupAt).toBe(T0);
   });
 
   it('a reset on one device erases the other device’s older answers', () => {
-    const stale = answer(answer({ ...newProgress('u', T0), setupAt: T0 }, 0, T0 + 1000, false), 1, T0 + 2000);
+    const stale = answer(answer({ ...newProgress('u', T0, '3A2'), setupAt: T0 }, 0, T0 + 1000, false), 1, T0 + 2000);
     const resetAt = T0 + DAY;
-    const fresh: Progress = { ...newProgress('u', resetAt), resetAt };
+    const fresh: Progress = { ...newProgress('u', resetAt, '3A2'), resetAt };
     for (const m of [merge(stale, fresh), merge(fresh, stale)]) {
       expect(m.attempts).toHaveLength(0);
       expect(m.sessions).toHaveLength(0);
@@ -44,14 +45,14 @@ describe('merge (two devices)', () => {
   });
 
   it('no reset: nothing is written for resetAt', () => {
-    const p = { ...newProgress('u', T0), setupAt: T0 };
+    const p = { ...newProgress('u', T0, '3A2'), setupAt: T0 };
     expect('resetAt' in merge(p, p)).toBe(false);
   });
 });
 
 describe('grade (founder: average of your best score on chapter exams)', () => {
   it('is empty until a chapter exam, then the best score per chapter, weighted by marks', () => {
-    let p: Progress = { ...newProgress('u', T0), setupAt: T0 };
+    let p: Progress = { ...newProgress('u', T0, '3A2'), setupAt: T0 };
     expect(bestGrade(p).pct).toBeNull();
     const ch = course.chapters.find((c) => course.beats.some((b) => b.chapterId === c.id))!;
     const done = (score: number, n: number): Exam => ({ id: `c${n}`, kind: 'chapter', number: n, chapterIds: [ch.id], questionIds: [], startedAt: T0, endsAt: T0 + 1, answers: {}, flagged: [], finishedAt: T0 + n, score });
@@ -66,7 +67,7 @@ describe('grade (founder: average of your best score on chapter exams)', () => {
 
 describe('newToYou', () => {
   it('counts exam questions never answered before the exam started', () => {
-    let p: Progress = { ...newProgress('u', T0), setupAt: T0 };
+    let p: Progress = { ...newProgress('u', T0, '3A2'), setupAt: T0 };
     p = answer(p, 0, T0);
     const e: Exam = { id: 'e1', number: 1, chapterIds: [], questionIds: [qs[0]!.id, qs[1]!.id, qs[2]!.id], startedAt: T0 + DAY, endsAt: T0 + DAY + 1, answers: {}, flagged: [], finishedAt: null, score: null };
     expect(newToYou(p, e)).toBe(2);
@@ -77,7 +78,7 @@ describe('newToYou', () => {
 
 describe('study time (founder: count only real time on questions and lessons)', () => {
   const log = (at: number, seconds: number, answered = 5, learned = 1): SessionLog => ({ at, seconds, answered, right: answered, learned, kind: 'daily' });
-  const base = (): Progress => ({ ...newProgress('u', T0), setupAt: T0, state: { ...newProgress('u', T0).state, dailyMinutes: 180 } });
+  const base = (): Progress => ({ ...newProgress('u', T0, '3A2'), setupAt: T0, state: { ...newProgress('u', T0, '3A2').state, dailyMinutes: 180 } });
 
   it('adds every kind of study today and caps a log that counted a screen left open', () => {
     const p = { ...base(), sessions: [log(T0, 4 * 60), { ...log(T0 + 1000, 3 * 60), kind: 'review' as const }, log(T0 + 2000, 5 * 3600, 2, 0)] };
@@ -93,7 +94,7 @@ describe('study time (founder: count only real time on questions and lessons)', 
 });
 
 describe('review = only wrong answers, spaced until baked in (founder 2026-12-07)', () => {
-  const base = (): Progress => ({ ...newProgress('u', T0), setupAt: T0 });
+  const base = (): Progress => ({ ...newProgress('u', T0, '3A2'), setupAt: T0 });
   const at = (p: Progress, i: number, t: number, correct: boolean, context: 'check' | 'review' | 'mock' | 'recall' = 'review') =>
     recordAnswer(p, { questionId: qs[i]!.id, correct, ms: 9000, at: t, context });
 
@@ -164,9 +165,9 @@ describe('review = only wrong answers, spaced until baked in (founder 2026-12-07
 
 describe('mock exam = the real 100-question paper', () => {
   it('draws each built chapter at its share of the 100, timed at the real pace', () => {
-    const p = { ...newProgress('u', T0), setupAt: T0 };
+    const p = { ...newProgress('u', T0, '3A2'), setupAt: T0 };
     const e = newExam(p, 'u', T0);
-    const bp = paperBlueprint(e);
+    const bp = paperBlueprint(p, e);
     expect(bp.reduce((n, c) => n + c.share, 0)).toBe(PAPER_QUESTIONS);
     for (const c of bp) expect(c.supplied).toBeLessThanOrEqual(c.share);
     const built = bp.filter((c) => c.supplied > 0);
@@ -179,9 +180,9 @@ describe('mock exam = the real 100-question paper', () => {
 
 describe('daily topic pace (Today: "learn N new topics today to stay on track")', () => {
   it('spreads the whole book over the days before exam practice and counts down as you learn', () => {
-    const p0 = { ...newProgress('u', T0), setupAt: T0, state: { ...newProgress('u', T0).state, examAt: T0 + 121 * DAY } };
+    const p0 = { ...newProgress('u', T0, '3A2'), setupAt: T0, state: { ...newProgress('u', T0, '3A2').state, examAt: T0 + 121 * DAY } };
     const a = topicPace(p0, T0)!;
-    expect(a.perDay).toBe(Math.ceil(bookTopics() / (121 - 14)));
+    expect(a.perDay).toBe(Math.ceil(bookTopics('3A2') / (121 - 14)));
     expect(a.left).toBe(a.perDay);
     const p1 = answer(answer(p0, 0, T0 + 1000), 5, T0 + 2000);
     const b = topicPace(p1, T0 + 3000)!;
@@ -189,12 +190,12 @@ describe('daily topic pace (Today: "learn N new topics today to stay on track")'
     expect(b.learnedToday).toBe(new Set([qs[0]!.beatId, qs[5]!.beatId]).size);
     expect(b.left).toBe(a.perDay - b.learnedToday);
     expect(b.available).toBe(a.available - b.learnedToday);
-    expect(startPace(T0 + 121 * DAY, T0)).toBe(a.perDay);
+    expect(startPace('3A2', T0 + 121 * DAY, T0)).toBe(a.perDay);
   });
 });
 
 describe('lessons (a chapter taught as a course)', () => {
-  const base = (): Progress => ({ ...newProgress('u', T0), setupAt: T0 });
+  const base = (): Progress => ({ ...newProgress('u', T0, '3A2'), setupAt: T0 });
   const l = lessons[0]!;
 
   it('groups every topic into lessons by textbook section, in book order', () => {
@@ -218,7 +219,7 @@ describe('lessons (a chapter taught as a course)', () => {
     expect(lessonPlan(p, l.id)[0]).toMatchObject({ type: 'learn', beatId: l.beatIds[1] });
     expect(lessonViews(p, l.chapterId)[0]).toMatchObject({ learned: 1, state: 'part', nextBeatId: l.beatIds[1] });
     expect(nextLesson(p)?.lesson.id).toBe(l.id);
-    expect(practiceQuestions(p, l.chapterId).every((id) => questionById(id)!.beatId === l.beatIds[0])).toBe(true);
+    expect(practiceQuestions(p, l.chapterId).every((id) => questionById('3A2', id)!.beatId === l.beatIds[0])).toBe(true);
     for (const id of l.beatIds.slice(1)) {
       const q = course.questions.find((x) => x.beatId === id && !p.state.sealed.includes(x.id))!;
       p = recordAnswer(p, { questionId: q.id, correct: true, ms: 9000, at: T0, context: 'check' });
@@ -231,7 +232,7 @@ describe('lessons (a chapter taught as a course)', () => {
 
 describe('chapter exam', () => {
   it('unlocks once every topic is learned and asks one question per topic, cold and timed', () => {
-    let p: Progress = { ...newProgress('u', T0), setupAt: T0 };
+    let p: Progress = { ...newProgress('u', T0, '3A2'), setupAt: T0 };
     const chId = lessons[0]!.chapterId;
     expect(chapterExamInfo(p, chId).ready).toBe(false);
     for (const b of course.beats.filter((x) => x.chapterId === chId)) {
@@ -243,13 +244,13 @@ describe('chapter exam', () => {
     const e = newChapterExam(p, 'u', chId, T0);
     expect(e.kind).toBe('chapter');
     expect(e.questionIds.length).toBe(info.questions);
-    expect(new Set(e.questionIds.map((id) => questionById(id)!.beatId)).size).toBe(e.questionIds.length);
+    expect(new Set(e.questionIds.map((id) => questionById('3A2', id)!.beatId)).size).toBe(e.questionIds.length);
     expect(examName({ ...p, exams: [e] }, e)).toMatch(/chapter exam$/);
   });
 });
 
 describe('exams never move course progress (founder 2026-12-08)', () => {
-  const base = (): Progress => ({ ...newProgress('u', T0), setupAt: T0 });
+  const base = (): Progress => ({ ...newProgress('u', T0, '3A2'), setupAt: T0 });
   const sit = (p: Progress, right: boolean, at = T0): Progress => {
     const e = newExam(p, 'u', at);
     const answers = Object.fromEntries(e.questionIds.map((id) => {

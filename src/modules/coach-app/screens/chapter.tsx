@@ -8,14 +8,16 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ArrowLeft, ArrowRight, Check, ChevronRight, ClipboardCheck, Lock } from 'lucide-react';
 import { useMemo, useState } from 'react';
-import { beatText } from '../content';
 import {
   PASS, chapterExamInfo, chapterViews, currentLesson, examName, fmtDay, lessonViews, newChapterExam, practiceQuestions, reviewSummary,
 } from '../model';
 import { useCoach } from '../provider';
 import { Confirm } from '../ui';
+import { useTo, usePaper } from '../paper-provider';
 
 export function Chapter({ id }: { id: string }) {
+  const { beatText } = usePaper();
+  const to = useTo();
   const { progress, update, userId, flush } = useCoach();
   const router = useRouter();
   const [now] = useState(() => Date.now());
@@ -32,7 +34,7 @@ export function Chapter({ id }: { id: string }) {
     return (
       <div className="page">
         <h1 className="t-hero">Chapter not found</h1>
-        <Link href="/coach" className="btn btn-primary" style={{ marginTop: 16 }}>Back to Today</Link>
+        <Link href={to()} className="btn btn-primary" style={{ marginTop: 16 }}>Back to Today</Link>
       </div>
     );
   }
@@ -43,14 +45,14 @@ export function Chapter({ id }: { id: string }) {
     const e = newChapterExam(progress, userId, id, Date.now());
     update((p) => ({ ...p, exams: [...p.exams, e] }));
     await flush();
-    router.push('/coach/exam');
+    router.push(to('/exam'));
   };
   // The exam is the next step once every lesson is done and it hasn't been passed yet.
   const examIsNext = !current && exam.ready && (exam.best === null || exam.best < PASS);
 
   return (
     <div className="page">
-      <Link href="/coach" className="btn-text" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, textDecoration: 'none', marginLeft: -6 }}><ArrowLeft size={18} /> Today</Link>
+      <Link href={to()} className="btn-text" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, textDecoration: 'none', marginLeft: -6 }}><ArrowLeft size={18} /> Today</Link>
       <header style={{ display: 'grid', gap: 8, margin: '10px 0 22px' }}>
         <p className="t-label">Chapter {view.order}</p>
         <h1 className="t-hero">{view.title}</h1>
@@ -90,10 +92,10 @@ export function Chapter({ id }: { id: string }) {
                       <div className="path-card path-current">
                         <div className="path-row">{body}</div>
                         {lv.state === 'part' && lv.nextBeatId ? <p className="t-small path-note">Next: {beatText(lv.nextBeatId)?.title}</p> : null}
-                        <Link href={`/coach/session?lesson=${lv.lesson.id}`} className="btn btn-primary btn-block">{lv.state === 'new' ? 'Start lesson' : 'Resume lesson'} <ArrowRight size={19} /></Link>
+                        <Link href={to(`/session?lesson=${lv.lesson.id}`)} className="btn btn-primary btn-block">{lv.state === 'new' ? 'Start lesson' : 'Resume lesson'} <ArrowRight size={19} /></Link>
                       </div>
                     ) : (
-                      <Link href={`/coach/session?lesson=${lv.lesson.id}`} className="path-card">
+                      <Link href={to(`/session?lesson=${lv.lesson.id}`)} className="path-card">
                         {body}
                         <ChevronRight className="chev" size={20} aria-hidden />
                       </Link>
@@ -121,7 +123,7 @@ export function Chapter({ id }: { id: string }) {
                   </div>
                   {examIsNext ? (
                     exam.active ? (
-                      <Link href="/coach/exam" className="btn btn-primary btn-block">Finish {examName(progress, exam.active)} first <ArrowRight size={19} /></Link>
+                      <Link href={to('/exam')} className="btn btn-primary btn-block">Finish {examName(progress, exam.active)} first <ArrowRight size={19} /></Link>
                     ) : (
                       <button type="button" className="btn btn-primary btn-block" onClick={() => setConfirm(true)}>{exam.best === null ? 'Take the chapter exam' : 'Retake the chapter exam'} <ArrowRight size={19} /></button>
                     )
@@ -135,7 +137,7 @@ export function Chapter({ id }: { id: string }) {
             <h2 className="t-label" id="qs-h">Questions</h2>
             <div className="card rows" style={{ overflow: 'hidden' }}>
               {practice ? (
-                <Link href={`/coach/session?practice=${id}`} className="row">
+                <Link href={to(`/session?practice=${id}`)} className="row">
                   <span className="grow"><span className="title">Practise</span><span className="sub">{practice} question{practice === 1 ? '' : 's'} on the topics you’ve learned</span></span>
                   <ChevronRight className="chev" size={20} aria-hidden />
                 </Link>
@@ -145,7 +147,7 @@ export function Chapter({ id }: { id: string }) {
                 </div>
               )}
               {review.due ? (
-                <Link href={`/coach/session?review=due&chapter=${id}`} className="row">
+                <Link href={to(`/session?review=due&chapter=${id}`)} className="row">
                   <span className="grow"><span className="title">Review</span><span className="sub">Wrong answers due back today</span></span>
                   <span className="badge badge-row" aria-hidden>{review.due}</span>
                   <ChevronRight className="chev" size={20} aria-hidden />

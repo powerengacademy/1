@@ -10,7 +10,7 @@ export const metadata: Metadata = { title: 'Session' };
  * ?practice=<chapterId> = every question on the topics you've learned in a chapter.
  * Anything else goes to Today.
  */
-export default function SessionPage({ searchParams }: { searchParams: Record<string, string | string[] | undefined> }) {
+export default function SessionPage({ params, searchParams }: { params: { paper: string }; searchParams: Record<string, string | string[] | undefined> }) {
   const str = (x: unknown) => (typeof x === 'string' && x ? x : undefined);
   const lesson = str(searchParams.lesson);
   const review = str(searchParams.review);
@@ -22,6 +22,6 @@ export default function SessionPage({ searchParams }: { searchParams: Record<str
     : review ? { kind: 'review', chapterId: chapter, beatId: topic }
     : practice ? { kind: 'practice', chapterId: practice }
     : null;
-  if (!scope) redirect('/coach');
+  if (!scope) redirect(`/app/${params.paper}`);
   return <Session key={`${scope.kind}:${lesson ?? practice ?? ''}:${chapter ?? ''}:${topic ?? ''}`} scope={scope} />;
 }

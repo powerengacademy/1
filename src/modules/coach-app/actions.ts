@@ -19,7 +19,7 @@ import { overwriteProgress, writeProgress, type WriteResult } from './server';
 
 export type AuthResult = { ok: false; error: string; field?: 'email' | 'password' | 'name' } | { ok: true; message?: string };
 
-const HOME = '/coach';
+const HOME = '/app';
 
 function origin(): string {
   if (process.env.NODE_ENV === 'production') return SITE.url.replace(/\/+$/, '');
@@ -31,7 +31,7 @@ function origin(): string {
 
 const nextPath = (raw: unknown) => {
   const p = safeNextPath(typeof raw === 'string' ? raw : null);
-  return p && p.startsWith('/coach') ? p : HOME;
+  return p && (p.startsWith('/app') || p.startsWith('/coach')) ? p : HOME;
 };
 
 /** Supabase's messages, said plainly. */

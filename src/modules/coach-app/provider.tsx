@@ -38,25 +38,31 @@ export function useCoach(): Ctx {
   return c;
 }
 
-const pendingKey = (u: string) => `pea.coach.pending.${u}`;
+/** Unsaved work, per learner and paper. (Before 2026-12-08 there was one paper and no paper in the key.) */
+const pendingKey = (u: string, paperId: string) => `pea.coach.pending.${u}.${paperId}`;
+const legacyKey = (u: string) => `pea.coach.pending.${u}`;
 export const THEME_KEY = 'pea.coach.theme';
 
 interface Pending { data: Progress; base: number | null }
 
-function readPending(userId: string): Pending | null {
+function readPending(userId: string, paperId: string): Pending | null {
   try {
-    const raw = window.localStorage.getItem(pendingKey(userId));
+    let raw = window.localStorage.getItem(pendingKey(userId, paperId));
+    if (!raw) {
+      raw = window.localStorage.getItem(legacyKey(userId));
+      if (raw) window.localStorage.removeItem(legacyKey(userId));
+    }
     if (!raw) return null;
     const p = JSON.parse(raw) as Pending;
-    return isProgress(p.data) ? { ...p, data: upgrade(p.data) } : null;
+    return isProgress(p.data) && p.data.paperId === paperId ? { ...p, data: upgrade(p.data) } : null;
   } catch {
     return null;
   }
 }
-function writePending(userId: string, p: Pending | null) {
+function writePending(userId: string, paperId: string, p: Pending | null) {
   try {
-    if (p) window.localStorage.setItem(pendingKey(userId), JSON.stringify(p));
-    else window.localStorage.removeItem(pendingKey(userId));
+    if (p) window.localStorage.setItem(pendingKey(userId, paperId), JSON.stringify(p));
+    else window.localStorage.removeItem(pendingKey(userId, paperId));
   } catch {
     /* storage unavailable: saving still works online */
   }
@@ -75,8 +81,10 @@ export function applyTheme(theme: Theme) {
 }
 
 export function CoachProvider({
-  userId, email, name, initial, initialVersion, children,
+  paperId, userId, email, name, initial, initialVersion, children,
 }: {
+  /** The paper this progress is for ('3A2'). */
+  paperId: string;
   userId: string;
   email: string | null;
   name: string | null;
@@ -86,7 +94,7 @@ export function CoachProvider({
 }) {
   const router = useRouter();
   const [mounted, setMounted] = useState(false);
-  const [progress, setProgress] = useState<Progress>(() => (initial ? upgrade(initial) : newProgress(userId, Date.now())));
+  const [progress, setProgress] = useState<Progress>(() => (initial ? upgrade(initial) : newProgress(userId, Date.now(), paperId)));
   const [sync, setSyncState] = useState<SyncState>('saved');
   const syncRef = useRef<SyncState>('saved');
   const setSync = useCallback((s: SyncState) => { syncRef.current = s; setSyncState(s); }, []);
@@ -125,7 +133,7 @@ export function CoachProvider({
           retryDelay.current = 2000;
           authRetried.current = false;
           if (!dirty.current) {
-            writePending(userId, null);
+            writePending(userId, paperId, null);
             setSync('saved');
           }
           return;
@@ -137,7 +145,7 @@ export function CoachProvider({
           ref.current = merged;
           setProgress(merged);
           dirty.current = true;
-          writePending(userId, { data: merged, base: r.server.version });
+          writePending(userId, paperId, { data: merged, base: r.server.version });
           return;
         }
         if (r.reason === 'auth') {
@@ -169,7 +177,7 @@ export function CoachProvider({
       if (timer.current) clearTimeout(timer.current);
       timer.current = setTimeout(() => void flush(), 400);
     }
-  }, [router, userId, setSync]);
+  }, [router, userId, paperId, setSync]);
 
   const schedule = useCallback(() => {
     if (timer.current) clearTimeout(timer.current);
@@ -182,18 +190,18 @@ export function CoachProvider({
     ref.current = next;
     setProgress(next);
     dirty.current = true;
-    writePending(userId, { data: next, base: version.current });
+    writePending(userId, paperId, { data: next, base: version.current });
     schedule();
-  }, [schedule, userId]);
+  }, [schedule, userId, paperId]);
 
   const replace = useCallback((p: Progress, v: number | null) => {
     ref.current = p;
     version.current = v;
     dirty.current = false;
-    writePending(userId, null);
+    writePending(userId, paperId, null);
     setProgress(p);
     setSync('saved');
-  }, [userId, setSync]);
+  }, [userId, paperId, setSync]);
 
   const buzz = useCallback((kind: 'tap' | 'right' | 'wrong') => {
     if (!ref.current.prefs.haptics || typeof navigator === 'undefined' || !('vibrate' in navigator)) return;
@@ -206,7 +214,7 @@ export function CoachProvider({
 
   // First mount: adopt unsaved local work if it was based on what the server still has.
   useEffect(() => {
-    const pending = readPending(userId);
+    const pending = readPending(userId, paperId);
     if (pending && pending.base === initialVersion) {
       ref.current = pending.data;
       setProgress(pending.data);
@@ -218,7 +226,7 @@ export function CoachProvider({
       ref.current = merged;
       setProgress(merged);
       dirty.current = true;
-      writePending(userId, { data: merged, base: initialVersion });
+      writePending(userId, paperId, { data: merged, base: initialVersion });
       schedule();
     }
     setMounted(true);

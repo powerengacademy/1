@@ -13,7 +13,6 @@ import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { ArrowRight, BookOpen, Check, CheckCircle2, X, XCircle } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { AttemptContext, Card } from '@/coach/types';
-import { beatText, chapterLessons, chapterTitle, course, lessonById, lessonIntro, lessonOfBeat, questionText } from '../content';
 import {
   BAKE_GAPS, REREAD, baking, chapterExamInfo, dayKey, daysUntil, dueReviews, fmtDay, lessonPlan, lessonViews, minutesLabel,
   practiceQuestions, questionById, recordAnswer, redoOrder, type SessionLog,
@@ -23,6 +22,7 @@ import { useCoach } from '../provider';
 import { Prose, QuestionFigures, StepProse, lessonSteps } from '../prose';
 import { TextGate } from '../text-gate';
 import { Confirm, Sheet, ease, spring } from '../ui';
+import { useTo, usePaper } from '../paper-provider';
 
 export interface SessionScope { kind: 'lesson' | 'review' | 'practice'; lessonId?: string; chapterId?: string; beatId?: string }
 
@@ -62,7 +62,7 @@ function planFor(progress: Parameters<typeof lessonPlan>[0], scope: SessionScope
     ? redoOrder(dueReviews(progress, now, { chapterId: scope.chapterId, beatId: scope.beatId }))
     : practiceQuestions(progress, scope.chapterId ?? '');
   return ids.flatMap((id) => {
-    const q = questionById(id);
+    const q = questionById(progress.paperId, id);
     return q ? [{ type: scope.kind === 'review' ? 'trap' as const : 'recall' as const, beatId: q.beatId, questionId: id, seconds: q.expectedSeconds, reason: scope.kind }] : [];
   });
 }
@@ -83,6 +83,8 @@ export function Session({ scope }: { scope: SessionScope }) {
 }
 
 function SessionRun({ scope, startedAt, queue }: { scope: SessionScope; startedAt: number; queue: Card[] }) {
+  const { beatText, chapterTitle, course, lessonById, lessonOfBeat, questionText } = usePaper();
+  const to = useTo();
   const { progress, update, buzz, flush } = useCoach();
   const router = useRouter();
   const reduce = useReducedMotion();
@@ -122,7 +124,7 @@ function SessionRun({ scope, startedAt, queue }: { scope: SessionScope; startedA
   const card = queue[idx];
   const finished = idx >= queue.length;
   const qt = card?.questionId ? questionText(card.questionId) : undefined;
-  const q = card?.questionId ? questionById(card.questionId) : undefined;
+  const q = card?.questionId ? questionById(progress.paperId, card.questionId) : undefined;
   const bt = card ? beatText(card.beatId) : undefined;
   const chapterId = card ? course.beats.find((b) => b.id === card.beatId)?.chapterId ?? '' : '';
   // In a lesson, its introduction was on the opening screen, so steps start at the topic itself.
@@ -223,8 +225,8 @@ function SessionRun({ scope, startedAt, queue }: { scope: SessionScope; startedA
     return () => window.removeEventListener('keydown', onKey);
   }, [peek, quit, begun, finished, card, verdict, selected, qt, next, check, buzz]);
 
-  const home = scope.kind === 'review' ? '/coach/review'
-    : `/coach/chapters/${scope.kind === 'lesson' ? lessonById(scope.lessonId ?? '')?.chapterId ?? '' : scope.chapterId ?? ''}`;
+  const home = scope.kind === 'review' ? to('/review')
+    : to(`/chapters/${scope.kind === 'lesson' ? lessonById(scope.lessonId ?? '')?.chapterId ?? '' : scope.chapterId ?? ''}`);
   const leave = async () => {
     logSession();
     await flush();
@@ -363,6 +365,7 @@ function SessionRun({ scope, startedAt, queue }: { scope: SessionScope; startedA
 
 /** The opening of a lesson: what it is, its topics, and your place in it. */
 function LessonIntro({ lessonId, onStart, onExit }: { lessonId: string; onStart: () => void; onExit: () => void }) {
+  const { beatText, chapterLessons, chapterTitle, lessonById, lessonIntro } = usePaper();
   const { progress } = useCoach();
   const l = lessonById(lessonId);
   if (!l) return null;
@@ -414,6 +417,8 @@ function LessonIntro({ lessonId, onStart, onExit }: { lessonId: string; onStart:
 }
 
 function SessionEnd({ scope, tally, active, asked, home }: { scope: SessionScope; tally: { answered: number; right: number; learned: number }; active: () => number; asked: string[]; home: string }) {
+  const { lessonById } = usePaper();
+  const to = useTo();
   const { progress } = useCoach();
   const [seconds] = useState(() => Math.max(1, Math.round(active() / 1000)));
   const wrong = tally.answered - tally.right;
@@ -461,9 +466,9 @@ function SessionEnd({ scope, tally, active, asked, home }: { scope: SessionScope
       </main>
       <div className="focus-dock" style={{ display: 'grid', gap: 10 }}>
         {lesson && nextL ? (
-          <Link href={`/coach/session?lesson=${nextL.lesson.id}`} className="btn btn-primary btn-block">{nextL.state === 'part' ? 'Resume' : 'Next'}: Lesson {nextL.lesson.order} <ArrowRight size={19} /></Link>
+          <Link href={to(`/session?lesson=${nextL.lesson.id}`)} className="btn btn-primary btn-block">{nextL.state === 'part' ? 'Resume' : 'Next'}: Lesson {nextL.lesson.order} <ArrowRight size={19} /></Link>
         ) : lesson && examNext ? (
-          <Link href={`/coach/chapters/${lesson.chapterId}#exam`} className="btn btn-primary btn-block">Take the chapter exam <ArrowRight size={19} /></Link>
+          <Link href={to(`/chapters/${lesson.chapterId}#exam`)} className="btn btn-primary btn-block">Take the chapter exam <ArrowRight size={19} /></Link>
         ) : null}
         <Link href={home} className={`btn ${lesson && (nextL || examNext) ? 'btn-quiet' : 'btn-primary'} btn-block`}>{scope.kind === 'review' ? 'Done' : 'Back to the chapter'}</Link>
       </div>

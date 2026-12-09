@@ -13,6 +13,7 @@ import { useMemo } from 'react';
 import { PASS, bestGrade, chapterViews, examName, fmtDate, lockedIn } from '../model';
 import { useCoach } from '../provider';
 import { PageHead } from './shell';
+import { useTo } from '../paper-provider';
 
 function Bar({ pct, label, tone }: { pct: number; label: string; tone?: 'ok' }) {
   return (
@@ -23,6 +24,7 @@ function Bar({ pct, label, tone }: { pct: number; label: string; tone?: 'ok' }) 
 }
 
 export function Grades() {
+  const to = useTo();
   const { progress } = useCoach();
   const views = useMemo(() => chapterViews(progress), [progress]);
   const grade = useMemo(() => bestGrade(progress), [progress]);
@@ -59,7 +61,7 @@ export function Grades() {
               {exams.slice(0, 5).map((e) => {
                 const pass = (e.score ?? 0) >= PASS;
                 return (
-                  <Link key={e.id} href={`/coach/exams/${e.id}`} className="row" style={{ minHeight: 56 }}>
+                  <Link key={e.id} href={to(`/exams/${e.id}`)} className="row" style={{ minHeight: 56 }}>
                     <span className="num" style={{ font: '700 22px/1 var(--display)', width: 50 }}>{e.score}<span style={{ fontSize: 13, color: 'var(--ink-3)' }}>%</span></span>
                     <span className="grow"><span className="title" style={{ fontSize: 16 }}>{examName(progress, e)}</span><span className="sub">{fmtDate(e.finishedAt!)}</span></span>
                     <span className={`chip ${pass ? 'chip-ok' : 'chip-bad'}`}>{pass ? 'Pass' : `Below ${PASS}`}</span>
@@ -83,7 +85,7 @@ export function Grades() {
               const lp = v.facts ? Math.round((100 * v.factsLocked) / v.facts) : 0;
               const gp = g?.pct ?? null;
               return (
-                <Link key={v.id} href={`/coach/chapters/${v.id}`} className="row g-row">
+                <Link key={v.id} href={to(`/chapters/${v.id}`)} className="row g-row">
                   <span className="grow" style={{ display: 'grid', gap: 10 }}>
                     <span className="title" style={{ fontSize: 16 }}>{v.title}</span>
                     <span className="g-pair">

@@ -4,10 +4,11 @@ import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { ArrowLeft, BookOpen, ClipboardCheck, RefreshCcw } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
-import { PAPER_ID, bookTopics, daysUntil, fmtLong, startPace } from '../model';
+import { bookTopics, daysUntil, fmtLong, startPace } from '../model';
 import { useCoach } from '../provider';
 import { Mark, ease } from '../ui';
 import { ExamDatePicker, addMonths } from './plan-controls';
+import { useTo } from '../paper-provider';
 
 const STEPS = ['welcome', 'paper', 'date', 'plan'] as const;
 type Step = (typeof STEPS)[number];
@@ -20,6 +21,7 @@ const PAPERS = [
 ];
 
 export function Setup() {
+  const to = useTo();
   const { name, progress, update, flush } = useCoach();
   const router = useRouter();
   const reduce = useReducedMotion();
@@ -33,8 +35,8 @@ export function Setup() {
 
   // Already set up (e.g. a second device): nothing to do here.
   useEffect(() => {
-    if (progress.setupAt && !busy) router.replace('/coach');
-  }, [progress.setupAt, busy, router]);
+    if (progress.setupAt && !busy) router.replace(to());
+  }, [progress.setupAt, busy, router, to]);
 
   const go = (s: Step) => {
     setDir(STEPS.indexOf(s) > i ? 1 : -1);
@@ -42,22 +44,22 @@ export function Setup() {
     window.scrollTo({ top: 0 });
   };
 
-  const perDay = useMemo(() => startPace(examAt, now), [examAt, now]);
+  const perDay = useMemo(() => startPace(progress.paperId, examAt, now), [progress.paperId, examAt, now]);
 
-  const finish = async (to: '/coach') => {
+  const finish = async (dest: string) => {
     if (busy) return;
     setBusy(true);
     const t = Date.now();
     update((p) => ({ ...p, setupAt: t, settingsAt: t, examBooked: booked, state: { ...p.state, examAt } }));
     await flush();
-    router.replace(to);
+    router.replace(dest);
   };
 
   const primary: Record<Step, { label: string; onClick: () => void }> = {
     welcome: { label: 'Build my plan', onClick: () => go('paper') },
     paper: { label: 'Continue', onClick: () => go('date') },
     date: { label: 'See my plan', onClick: () => go('plan') },
-    plan: { label: 'Open my plan', onClick: () => void finish('/coach') },
+    plan: { label: 'Open my plan', onClick: () => void finish(to()) },
   };
 
   const slide = reduce ? { initial: { opacity: 0 }, animate: { opacity: 1 }, exit: { opacity: 0 } } : {
@@ -102,7 +104,7 @@ export function Setup() {
               <h1 className="t-hero">Which paper are you writing?</h1>
               <div className="stack" role="radiogroup" aria-label="Paper">
                 {PAPERS.map((p) => (
-                  <button key={p.id} type="button" role="radio" className="choice" aria-checked={p.id === PAPER_ID} disabled={!p.ready}>
+                  <button key={p.id} type="button" role="radio" className="choice" aria-checked={p.id === progress.paperId} disabled={!p.ready}>
                     <span className="radio" aria-hidden />
                     <span style={{ display: 'grid', gap: 2, flex: 1 }}>
                       <b style={{ font: '700 22px/1 var(--display)' }}>{p.id}</b>
@@ -134,7 +136,7 @@ export function Setup() {
                   </div>
                 ))}
               </div>
-              <p className="t-small">That covers all {bookTopics().toLocaleString('en-CA')} topics in the book with two weeks to spare for exams. Change your date any time in Account.</p>
+              <p className="t-small">That covers all {bookTopics(progress.paperId).toLocaleString('en-CA')} topics in the book with two weeks to spare for exams. Change your date any time in Account.</p>
             </>
           )}
         </motion.div>

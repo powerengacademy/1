@@ -12,16 +12,19 @@ import { BarChart3, ClipboardCheck, Gauge, RotateCcw, UserRound } from 'lucide-r
 import { daysUntil, dueReviews, fmtDate } from '../model';
 import { useCoach } from '../provider';
 import { Wordmark, spring } from '../ui';
+import { useTo } from '../paper-provider';
 
+/** Tabs, as paths inside the paper ('' = Today). */
 const TABS = [
-  { href: '/coach', label: 'Today', Icon: Gauge },
-  { href: '/coach/review', label: 'Review', Icon: RotateCcw },
-  { href: '/coach/exams', label: 'Exams', Icon: ClipboardCheck },
-  { href: '/coach/grades', label: 'Grades', Icon: BarChart3 },
+  { href: '', label: 'Today', Icon: Gauge },
+  { href: '/review', label: 'Review', Icon: RotateCcw },
+  { href: '/exams', label: 'Exams', Icon: ClipboardCheck },
+  { href: '/grades', label: 'Grades', Icon: BarChart3 },
 ] as const;
 
-function active(path: string, href: string): boolean {
-  if (href === '/coach') return path === '/coach' || path.startsWith('/coach/chapters');
+/** Is `href` (a full path) the current tab? `home` is the paper's Today. */
+function active(path: string, href: string, home: string): boolean {
+  if (href === home) return path === home || path.startsWith(`${home}/chapters`);
   return path === href || path.startsWith(`${href}/`);
 }
 
@@ -29,9 +32,10 @@ function active(path: string, href: string): boolean {
 export function SetupGate({ children }: { children: ReactNode }) {
   const { progress } = useCoach();
   const router = useRouter();
+  const to = useTo();
   useEffect(() => {
-    if (!progress.setupAt) router.replace('/coach/setup');
-  }, [progress.setupAt, router]);
+    if (!progress.setupAt) router.replace(to('/setup'));
+  }, [progress.setupAt, router, to]);
   return progress.setupAt ? <>{children}</> : null;
 }
 
@@ -50,8 +54,9 @@ export function SyncNote() {
 export function AvatarLink() {
   const { name, email } = useCoach();
   const initial = (name ?? email ?? '?').trim().charAt(0).toUpperCase();
+  const to = useTo();
   return (
-    <Link href="/coach/account" aria-label="Account and settings" className="avatar" style={{
+    <Link href={to('/account')} aria-label="Account and settings" className="avatar" style={{
       display: 'grid', placeItems: 'center', width: 40, height: 40, borderRadius: 20, textDecoration: 'none',
       background: 'var(--card)', boxShadow: 'inset 0 0 0 1px var(--hair), var(--shadow-1)', font: '700 16px/1 var(--display)', color: 'var(--ink)',
     }}>
@@ -61,28 +66,30 @@ export function AvatarLink() {
 }
 
 export function Shell({ children }: { children: ReactNode }) {
-  const path = usePathname() ?? '/coach';
+  const to = useTo();
+  const home = to();
+  const path = usePathname() ?? home;
   const { progress } = useCoach();
   const examAt = progress.state.examAt;
   const days = examAt ? daysUntil(examAt, Date.now()) : null;
   const toRedo = useMemo(() => dueReviews(progress, Date.now()).length, [progress]);
-  const badge = (href: string) => (href === '/coach/review' && toRedo ? <span className="badge" aria-label={`${toRedo} due for review`}>{toRedo > 99 ? '99+' : toRedo}</span> : null);
+  const badge = (href: string) => (href === '/review' && toRedo ? <span className="badge" aria-label={`${toRedo} due for review`}>{toRedo > 99 ? '99+' : toRedo}</span> : null);
   return (
     <div className="shell">
       <nav className="rail" aria-label="Main">
-        <Link href="/coach" className="brand" aria-label="Today"><Wordmark /></Link>
+        <Link href={home} className="brand" aria-label="Today"><Wordmark /></Link>
         {TABS.map(({ href, label, Icon }) => (
-          <Link key={href} href={href} className="rail-link" aria-current={active(path, href) ? 'page' : undefined}>
+          <Link key={href} href={to(href)} className="rail-link" aria-current={active(path, to(href), home) ? 'page' : undefined}>
             <Icon size={20} strokeWidth={1.9} aria-hidden /> {label}{badge(href)}
           </Link>
         ))}
-        <Link href="/coach/account" className="rail-link" aria-current={active(path, '/coach/account') ? 'page' : undefined}>
+        <Link href={to('/account')} className="rail-link" aria-current={active(path, to('/account'), home) ? 'page' : undefined}>
           <UserRound size={20} strokeWidth={1.9} aria-hidden /> Account
         </Link>
         <div className="foot">
           {examAt && days !== null ? (
             <div className="well" style={{ padding: 14, display: 'grid', gap: 4 }}>
-              <p className="t-label">{progress.examBooked ? '3A2 exam' : 'Target ready date'}</p>
+              <p className="t-label">{progress.examBooked ? `${progress.paperId} exam` : 'Target ready date'}</p>
               <p style={{ margin: 0, font: '700 26px/1 var(--display)' }}>{days > 0 ? `${days} days` : days === 0 ? 'Today' : 'Passed'}</p>
               <p className="t-small">{fmtDate(examAt)}</p>
             </div>
@@ -93,9 +100,9 @@ export function Shell({ children }: { children: ReactNode }) {
       <main id="main" style={{ minWidth: 0 }}>{children}</main>
       <nav className="tabbar" aria-label="Main">
         {TABS.map(({ href, label, Icon }) => {
-          const on = active(path, href);
+          const on = active(path, to(href), home);
           return (
-            <Link key={href} href={href} className="tab" aria-current={on ? 'page' : undefined}>
+            <Link key={href} href={to(href)} className="tab" aria-current={on ? 'page' : undefined}>
               {on ? <motion.span layoutId="tab-pip" className="pip" transition={spring} /> : null}
               <span className="tab-ico"><Icon size={23} strokeWidth={on ? 2.2 : 1.8} aria-hidden />{badge(href)}</span>
               {label}

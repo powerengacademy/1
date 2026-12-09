@@ -66,6 +66,13 @@ function clearAuthCookies(request: NextRequest, response: NextResponse): void {
 }
 
 export async function middleware(request: NextRequest): Promise<NextResponse> {
+  // The learner app moved from /coach (3A2 only) to /app/<paper> (2026-12-08). Sign-in stays put for now.
+  const moved = request.nextUrl.pathname.match(/^\/coach(\/.*)?$/);
+  if (moved && !moved[1]?.startsWith('/sign-in')) {
+    const url = request.nextUrl.clone();
+    url.pathname = `/app/3a2${moved[1] ?? ''}`;
+    return NextResponse.redirect(url, 307);
+  }
   let response = NextResponse.next({ request });
   if (!isSupabaseConfigured) return response;
 

@@ -7,12 +7,12 @@ import { useRouter } from 'next/navigation';
 import { motion, useReducedMotion } from 'framer-motion';
 import { ArrowLeft, ArrowRight, Flag, Grid3x3, X } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { correctOf, questionText } from '../content';
 import { finishExam, type Exam } from '../model';
 import { useCoach } from '../provider';
 import { QuestionFigures } from '../prose';
 import { TextGate } from '../text-gate';
 import { Confirm, Sheet, ease } from '../ui';
+import { useTo, usePaper } from '../paper-provider';
 
 function clock(ms: number): string {
   const s = Math.max(0, Math.ceil(ms / 1000));
@@ -30,6 +30,8 @@ export function ExamRun() {
 }
 
 function ExamRunBody() {
+  const { questionText } = usePaper();
+  const to = useTo();
   const { progress, update, buzz, flush } = useCoach();
   const router = useRouter();
   const reduce = useReducedMotion();
@@ -43,7 +45,7 @@ function ExamRunBody() {
   const submitted = useRef(false);
 
   useEffect(() => {
-    if (!exam && !submitted.current) router.replace('/coach/exams');
+    if (!exam && !submitted.current) router.replace(to('/exams'));
   }, [exam, router]);
 
   useEffect(() => {
@@ -78,7 +80,7 @@ function ExamRunBody() {
     const at = Date.now();
     update((p) => finishExam(p, exam.id, at));
     await flush();
-    router.replace(`/coach/exams/${exam.id}`);
+    router.replace(to(`/exams/${exam.id}`));
   }, [exam, bank, update, flush, router]);
 
   // Time's up: submit.
@@ -184,7 +186,7 @@ function ExamRunBody() {
         open={leaving} onOpenChange={setLeaving}
         title="Leave the exam for now?"
         body={`Your answers are saved, but the clock keeps running, as it would in the exam hall: ${clock(remaining)} left. Resume it from Exams.`}
-        confirm="Leave for now" cancel="Stay" onConfirm={() => { bank(); void flush().then(() => router.push('/coach/exams')); }}
+        confirm="Leave for now" cancel="Stay" onConfirm={() => { bank(); void flush().then(() => router.push(to('/exams'))); }}
       />
     </div>
   );

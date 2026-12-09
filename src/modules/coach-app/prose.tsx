@@ -4,7 +4,8 @@
  */
 import ReactMarkdown, { type Components } from 'react-markdown';
 import remarkGfm from 'remark-gfm';
-import { beatText, course, questionText, type BeatText } from './content';
+import { type BeatText } from './content';
+import { usePaper } from './paper-provider';
 
 type HastNode = { type: string; tagName?: string; value?: string; children?: HastNode[] };
 
@@ -159,6 +160,7 @@ export function lessonSteps(beat: BeatText, withIntro = false): string[] {
 
 /** The steps revealed so far; the newest slides in. The first step of an intro reads as a lead. */
 export function StepProse({ steps, shown, introFirst = false }: { steps: string[]; shown: number; introFirst?: boolean }) {
+  const { course } = usePaper();
   return (
     <div className="prose steps">
       {steps.slice(0, shown).map((md, i) => (
@@ -170,18 +172,17 @@ export function StepProse({ steps, shown, introFirst = false }: { steps: string[
   );
 }
 
-const qBeat = new Map(course.questions.map((q) => [q.id, q.beatId]));
-
 /**
  * The figures a question names ("According to Figure 2 ..."). In a daily session the lesson
  * comes first, but in a run, an exam or a review the question stands alone, so it carries its
  * own figure. Looked up in the question's topic first, then anywhere in the course.
  */
 export function QuestionFigures({ questionId }: { questionId: string }) {
+  const { beatText, course, questionById, questionText } = usePaper();
   const stem = questionText(questionId)?.stem ?? '';
   const nums = [...new Set([...stem.matchAll(/\bFig(?:ure|\.)\s*(\d+)/gi)].map((m) => m[1]!))];
   if (!nums.length) return null;
-  const own = beatText(qBeat.get(questionId) ?? '')?.figures ?? [];
+  const own = beatText(questionById(questionId)?.beatId ?? '')?.figures ?? [];
   const all = [own, ...course.beats.map((b) => beatText(b.id)?.figures ?? [])].flat();
   const figs = nums.flatMap((n) => {
     const f = all.find((x) => new RegExp(`^Figure\\s+${n}\\b`, 'i').test(x.caption));

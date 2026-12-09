@@ -8,11 +8,10 @@ import { type DayOf } from '@/coach/ladder';
 import { ENGINE_VERSION, applyAttempt, isCold, newLearner } from '@/coach/learner';
 import { apportion, buildMock } from '@/coach/mocks';
 import { EXAM_MODE_DAYS } from '@/coach/planner';
-import { PAGES_3A2, syntheticCourse } from '@/coach/sim';
 import type { Attempt, Card, Id, LearnerState, Question } from '@/coach/types';
-import { chapterLessons, correctOf, course, lessonById, type Lesson } from './content';
+import type { Lesson } from './content';
+import { paperContent } from './paper-content';
 
-export const PAPER_ID = '3A2';
 /**
  * The real 3A2 paper: 100 questions in 180 minutes, drawn across the chapters by the marks
  * each carries. A mock is exactly that paper (founder, 2026-12-07). Chapters not built yet
@@ -84,10 +83,11 @@ export interface Progress {
   prefs: { theme: Theme; haptics: boolean };
 }
 
-export function newProgress(userId: string, now: number): Progress {
+export function newProgress(userId: string, now: number, paperId: string): Progress {
+  const { course } = paperContent(paperId);
   return {
     v: 2,
-    paperId: PAPER_ID,
+    paperId,
     setupAt: null,
     settingsAt: now,
     examBooked: false,
@@ -193,6 +193,7 @@ export interface ChapterView {
 }
 
 export function chapterViews(p: Progress, _now?: number): ChapterView[] {
+  const { course } = paperContent(p.paperId);
   // Exam misses go to Review but never take learned facts out of "locked in" (founder 2026-12-08).
   const open = new Set(baking(p, {}, { exams: false }).map((b) => b.beatId));
   return [...course.chapters].sort((a, b) => a.order - b.order).map((ch) => {
@@ -217,18 +218,16 @@ export function lockedIn(views: ChapterView[]): { locked: number; facts: number 
 
 /* --------------------------------------------------------------- setup */
 
-let fullPaper: ReturnType<typeof syntheticCourse> | null = null;
-
-/** Topics in the whole 3A2 book (the model of it the workload check uses). */
-export function bookTopics(): number {
-  fullPaper ??= syntheticCourse({ pages: PAGES_3A2, seed: 7 });
-  return fullPaper.beats.length;
+/** Topics in the whole book: every chapter of the paper is built. */
+export function bookTopics(paperId: string): number {
+  return paperContent(paperId).course.beats.length;
 }
 
 /** Topics a day the whole book needs, from scratch, to be learned before the last two weeks. */
-export function startPace(examAt: number, now: number): number {
+export function startPace(paperId: string, examAt: number, now: number): number {
   const learnDays = daysUntil(examAt, now) - EXAM_MODE_DAYS;
-  return learnDays <= 0 ? bookTopics() : Math.ceil(bookTopics() / learnDays);
+  const topics = bookTopics(paperId);
+  return learnDays <= 0 ? topics : Math.ceil(topics / learnDays);
 }
 
 export interface TopicPace {
@@ -248,6 +247,7 @@ export interface TopicPace {
  * for practice and recall, so nothing new). Fixed for the day, so it counts down as you learn.
  */
 export function topicPace(p: Progress, now: number): TopicPace | null {
+  const { course } = paperContent(p.paperId);
   const examAt = p.state.examAt;
   if (!examAt) return null;
   const today = startOfDay(now);
@@ -260,7 +260,7 @@ export function topicPace(p: Progress, now: number): TopicPace | null {
   }
   const learnedToday = [...firstSeen.values()].filter((t) => t >= today).length;
   const learnedBefore = firstSeen.size - learnedToday;
-  const remaining = Math.max(0, bookTopics() - learnedBefore);
+  const remaining = Math.max(0, bookTopics(p.paperId) - learnedBefore);
   const days = daysUntil(examAt, now);
   const learnDays = days - EXAM_MODE_DAYS;
   const perDay = remaining === 0 ? 0 : learnDays <= 0 ? remaining : Math.ceil(remaining / learnDays);
@@ -296,6 +296,7 @@ export interface Bake extends Miss {
 interface ReviewEvent { questionId: Id; correct: boolean; at: number }
 
 function reviewEvents(p: Progress, exams: boolean): ReviewEvent[] {
+  const { correctOf } = paperContent(p.paperId);
   const out: ReviewEvent[] = p.attempts
     .filter((a) => a.context !== 'mock')
     .map((a) => ({ questionId: a.questionId, correct: a.correct, at: a.at }));
@@ -316,10 +317,12 @@ function reviewEvents(p: Progress, exams: boolean): ReviewEvent[] {
  * other, but they never count against course progress (founder 2026-12-08).
  */
 export function baking(p: Progress, scope: MissScope = {}, opts: { exams?: boolean } = {}): Bake[] {
+  const c = paperContent(p.paperId);
+  const course = c.course;
   const beatCh = new Map(course.beats.map((b) => [b.id, b.chapterId]));
   const live = new Map<Id, Bake>();
   for (const a of reviewEvents(p, opts.exams ?? true)) {
-    const q = qIndex.get(a.questionId);
+    const q = c.questionById(a.questionId);
     if (!q) continue;
     const day = localDay(a.at);
     const cur = live.get(q.id);
@@ -374,6 +377,7 @@ export function redoOrder(list: Miss[]): Id[] {
 
 /** Reviews due today, grouped for the narrowing controls: chapters and topics in book order. */
 export function reviewTree(p: Progress, now: number): { chapterId: Id; title: string; count: number; topics: { beatId: Id; count: number }[] }[] {
+  const { course } = paperContent(p.paperId);
   const list = dueReviews(p, now);
   return course.chapters
     .map((c) => {
@@ -394,6 +398,7 @@ export function canStartExam(p: Progress): boolean {
 
 /** A mock: the 100-question paper, every chapter at its share of the marks. */
 export function newExam(p: Progress, userId: string, now: number): Exam {
+  const { course } = paperContent(p.paperId);
   const number = p.exams.length + 1;
   const used = p.exams.flatMap((e) => e.questionIds);
   const mock = buildMock(course, p.state, { learnerKey: userId, number, length: PAPER_QUESTIONS, usedInMocks: used });
@@ -405,7 +410,8 @@ export function newExam(p: Progress, userId: string, now: number): Exam {
 }
 
 /** How the 100 questions fall across the chapters, and how many each built chapter supplies. */
-export function paperBlueprint(e: Exam): { chapterId: Id; title: string; share: number; supplied: number }[] {
+export function paperBlueprint(p: Progress, e: Exam): { chapterId: Id; title: string; share: number; supplied: number }[] {
+  const { course } = paperContent(p.paperId);
   const qBeat = new Map(course.questions.map((q) => [q.id, q.beatId]));
   const beatCh = new Map(course.beats.map((b) => [b.id, b.chapterId]));
   const supplied = new Map<Id, number>();
@@ -423,7 +429,7 @@ export function paperBlueprint(e: Exam): { chapterId: Id; title: string; share: 
  * the exam: they feed Review (wrong ones) and Grades, never course progress (founder 2026-12-08).
  */
 export function finishExam(p: Progress, examId: string, at: number): Progress {
-  return { ...p, exams: p.exams.map((e) => (e.id === examId && !e.finishedAt ? { ...e, finishedAt: at, score: examScore(e, correctOf) } : e)) };
+  return { ...p, exams: p.exams.map((e) => (e.id === examId && !e.finishedAt ? { ...e, finishedAt: at, score: examScore(e, paperContent(p.paperId).correctOf) } : e)) };
 }
 
 export function examScore(e: Exam, correctOf: (id: Id) => string | undefined): number {
@@ -435,6 +441,7 @@ export interface GradeRow { chapterId: Id; pct: number | null; tries: number }
 export interface Grade { pct: number | null; chapters: GradeRow[]; graded: number }
 
 export function bestGrade(p: Progress): Grade {
+  const { course } = paperContent(p.paperId);
   const chapters = course.chapters.map((c) => {
     const done = p.exams.filter((e) => e.kind === 'chapter' && e.finishedAt && e.chapterIds[0] === c.id && e.score !== null);
     return { chapterId: c.id, pct: done.length ? Math.max(...done.map((e) => e.score!)) : null, tries: done.length, weight: c.weight };
@@ -449,6 +456,7 @@ export function bestGrade(p: Progress): Grade {
 
 /** Questions on a topic, least recently seen first (never the exam-reserved ones). */
 function topicQuestions(p: Progress, beatId: Id): Question[] {
+  const { course } = paperContent(p.paperId);
   const sealed = new Set(p.state.sealed);
   return course.questions
     .filter((q) => q.beatId === beatId && !sealed.has(q.id))
@@ -467,7 +475,7 @@ export interface LessonView {
 }
 
 export function lessonViews(p: Progress, chapterId: Id): LessonView[] {
-  return chapterLessons(chapterId).map((lesson) => {
+  return paperContent(p.paperId).chapterLessons(chapterId).map((lesson) => {
     const learned = lesson.beatIds.filter((id) => p.state.memory[id]).length;
     const nextBeatId = lesson.beatIds.find((id) => !p.state.memory[id]) ?? null;
     return { lesson, total: lesson.beatIds.length, learned, nextBeatId, state: learned === 0 ? 'new' : learned < lesson.beatIds.length ? 'part' : 'done' };
@@ -481,6 +489,7 @@ export function currentLesson(p: Progress, chapterId: Id): LessonView | null {
 
 /** The next lesson in the whole book: the first unfinished one, in chapter order. */
 export function nextLesson(p: Progress): LessonView | null {
+  const { course } = paperContent(p.paperId);
   for (const ch of [...course.chapters].sort((a, b) => a.order - b.order)) {
     const l = currentLesson(p, ch.id);
     if (l) return l;
@@ -494,6 +503,7 @@ export function nextLesson(p: Progress): LessonView | null {
  * A finished lesson, opened again, goes through every topic again the same way.
  */
 export function lessonPlan(p: Progress, lessonId: Id): Card[] {
+  const { course, lessonById } = paperContent(p.paperId);
   const l = lessonById(lessonId);
   if (!l) return [];
   const beat = new Map(course.beats.map((b) => [b.id, b]));
@@ -510,6 +520,7 @@ export function lessonPlan(p: Progress, lessonId: Id): Card[] {
 
 /** Practice: every open question on the topics you've learned in a chapter, no topic twice in a row. */
 export function practiceQuestions(p: Progress, chapterId: Id): Id[] {
+  const { course } = paperContent(p.paperId);
   const sealed = new Set(p.state.sealed);
   const beatCh = new Map(course.beats.map((b) => [b.id, b.chapterId]));
   const list: Miss[] = course.questions
@@ -537,6 +548,7 @@ export interface ChapterExamInfo {
 }
 
 export function chapterExamInfo(p: Progress, chapterId: Id): ChapterExamInfo {
+  const { course } = paperContent(p.paperId);
   const beats = course.beats.filter((b) => b.chapterId === chapterId);
   const withQs = new Set(course.questions.map((q) => q.beatId));
   const questions = Math.min(CHAPTER_EXAM_MAX, beats.filter((b) => withQs.has(b.id)).length);
@@ -550,6 +562,7 @@ export function chapterExamInfo(p: Progress, chapterId: Id): ChapterExamInfo {
 }
 
 export function newChapterExam(p: Progress, userId: string, chapterId: Id, now: number): Exam {
+  const { course } = paperContent(p.paperId);
   const number = p.exams.length + 1;
   const used = p.exams.flatMap((e) => e.questionIds);
   const { questions } = chapterExamInfo(p, chapterId);
@@ -562,6 +575,7 @@ export function newChapterExam(p: Progress, userId: string, chapterId: Id, now: 
 
 /** "Valves chapter exam" / "Mock exam 2" (mocks numbered among mocks). */
 export function examName(p: Progress, e: Exam): string {
+  const { course } = paperContent(p.paperId);
   if (e.kind === 'chapter') return `${course.chapters.find((c) => c.id === e.chapterIds[0])?.title ?? 'Chapter'} chapter exam`;
   const n = p.exams.filter((x) => x.kind !== 'chapter' && x.number <= e.number).length;
   return `Mock exam ${n}`;
@@ -576,8 +590,7 @@ export function newToYou(p: Progress, e: Exam): number {
 
 /* --------------------------------------------------------------- answering & merging */
 
-const qIndex = new Map(course.questions.map((q) => [q.id, q]));
-export const questionById = (id: Id): Question | undefined => qIndex.get(id);
+export const questionById = (paperId: string, id: Id): Question | undefined => paperContent(paperId).questionById(id);
 
 /**
  * Only a lesson teaches a topic. A Review or practice answer on a topic no lesson has taught yet
@@ -588,7 +601,7 @@ const teaches = (state: LearnerState, q: Question, a: Attempt) => !!state.memory
 
 /** Record one answer: memory, exposure and traps move; the attempt is logged. */
 export function recordAnswer(p: Progress, a: Attempt): Progress {
-  const q = qIndex.get(a.questionId);
+  const q = paperContent(p.paperId).questionById(a.questionId);
   if (!q) return p;
   const cold = isCold(p.state, q.id, a.at);
   const state = teaches(p.state, q, a) ? applyAttempt(p.state, q, a, localDay) : p.state;
@@ -602,10 +615,11 @@ function blank(state: LearnerState): LearnerState {
 
 /** Rebuild memory from the attempt log (after a merge). Settings are kept. */
 export function rebuild(p: Progress): Progress {
+  const c = paperContent(p.paperId);
   let state: LearnerState = blank(p.state);
   const attempts: StoredAttempt[] = [];
   for (const a of [...p.attempts].sort((x, y) => x.at - y.at)) {
-    const q = qIndex.get(a.questionId);
+    const q = c.questionById(a.questionId);
     // Exam answers live in their exam, never in the learning log (founder 2026-12-08).
     if (!q || a.context === 'mock') continue;
     attempts.push({ ...a, cold: isCold(state, q.id, a.at) });

@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
-import { hasText, loadText, type TextNeed } from './content';
+import type { TextNeed } from './content';
+import { usePaper } from './paper-provider';
 
 export type TextState = 'loading' | 'ready' | 'error';
 
@@ -9,6 +10,7 @@ export type TextState = 'loading' | 'ready' | 'error';
  * 'error' if it couldn't be fetched, with retry() to try again.
  */
 export function useText(need: TextNeed): { state: TextState; retry: () => void } {
+  const { hasText, loadText } = usePaper();
   const key = JSON.stringify(need);
   const [state, setState] = useState<TextState>(() => (hasText(need) ? 'ready' : 'loading'));
   const [attempt, setAttempt] = useState(0);
@@ -22,6 +24,6 @@ export function useText(need: TextNeed): { state: TextState; retry: () => void }
       () => { if (live) setState('error'); },
     );
     return () => { live = false; };
-  }, [key, attempt]);
+  }, [key, attempt, hasText, loadText]);
   return { state, retry: () => setAttempt((a) => a + 1) };
 }

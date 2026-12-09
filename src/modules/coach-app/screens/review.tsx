@@ -8,14 +8,16 @@
 import Link from 'next/link';
 import { ArrowRight, CheckCircle2, ChevronDown } from 'lucide-react';
 import { useMemo, useState } from 'react';
-import { beatText } from '../content';
 import { fmtDay, reviewSummary, reviewTree } from '../model';
 import { useCoach } from '../provider';
 import { PageHead } from './shell';
+import { useTo, usePaper } from '../paper-provider';
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
 export function Review() {
+  const { beatText } = usePaper();
+  const to = useTo();
   const { progress } = useCoach();
   const [now] = useState(() => Date.now());
   const tree = useMemo(() => reviewTree(progress, now), [progress, now]);
@@ -29,9 +31,9 @@ export function Review() {
   const topic = chapter?.topics.find((t) => t.beatId === beatId) ?? null;
   const count = topic?.count ?? chapter?.count ?? total;
   const topicTitle = (id: string) => beatText(id)?.title ?? id;
-  const href = topic ? `/coach/session?review=due&topic=${topic.beatId}`
-    : chapter ? `/coach/session?review=due&chapter=${chapter.chapterId}`
-      : '/coach/session?review=due';
+  const href = topic ? to(`/session?review=due&topic=${topic.beatId}`)
+    : chapter ? to(`/session?review=due&chapter=${chapter.chapterId}`)
+      : to('/session?review=due');
   const waiting = summary.waiting
     ? `${summary.waiting} more ${summary.waiting === 1 ? 'is' : 'are'} being baked in, next back ${fmtDay(summary.nextAt!)}.`
     : null;

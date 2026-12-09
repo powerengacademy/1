@@ -4,13 +4,15 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { AlertCircle, ChevronRight, LogOut } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { coachSetPassword, coachSignOut, resetProgress } from '../actions';
-import { PAPER_ID, daysUntil, fmtDate, newProgress, type Theme } from '../model';
+import { daysUntil, fmtDate, newProgress, type Theme } from '../model';
 import { useCoach } from '../provider';
 import { Confirm, Segmented, Sheet, Switch } from '../ui';
 import { ExamDatePicker } from './plan-controls';
 import { PageHead, SyncNote } from './shell';
+import { useTo } from '../paper-provider';
 
 export function Account() {
+  const to = useTo();
   const { progress, update, name, email, userId, replace, toast, flush } = useCoach();
   const router = useRouter();
   const params = useSearchParams();
@@ -48,15 +50,15 @@ export function Account() {
     if (!r.ok) { setPwErr(r.error); return; }
     setSheet(null);
     toast('Password updated.');
-    if (params?.get('set-password')) router.replace('/coach/account');
+    if (params?.get('set-password')) router.replace(to('/account'));
   };
   const doReset = async () => {
     const t = Date.now();
-    const fresh = { ...newProgress(userId, t), resetAt: t };
-    const r = await resetProgress({ paperId: PAPER_ID, baseVersion: null, data: fresh }).catch(() => ({ ok: false as const }));
+    const fresh = { ...newProgress(userId, t, progress.paperId), resetAt: t };
+    const r = await resetProgress({ paperId: progress.paperId, baseVersion: null, data: fresh }).catch(() => ({ ok: false as const }));
     if (!r.ok) { toast('Couldn’t reset right now. Check your connection.'); return; }
     replace(fresh, r.version);
-    router.replace('/coach/setup');
+    router.replace(to('/setup'));
   };
   const signOut = async () => {
     await flush();

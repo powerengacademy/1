@@ -8,7 +8,6 @@ import { AlertCircle, ArrowLeft, Eye, EyeOff, MailCheck } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useFormStatus } from 'react-dom';
 import { coachEmailLink, coachGoogle, coachResetPassword, coachSignIn, coachSignUp, type AuthResult } from '../actions';
-import { course } from '../content';
 import { Mark, ease, spring } from '../ui';
 
 type Mode = 'signin' | 'create' | 'link' | 'reset';
@@ -21,10 +20,15 @@ const TITLES: Record<Mode, string> = {
   reset: 'Reset your password',
 };
 
+/** The chapters the illustration shows (3A2's): sign-in sits outside any one paper. */
+const HERO_CHAPTERS = ['Legislation & codes', 'ASME Sec I calcs', 'Fuels & combustion', 'Piping', 'Traps & insulation', 'Valves',
+  'DC machines', 'AC theory & machines', 'AC systems', 'Electrical calcs', 'Control loops', 'Instruments', 'DCS & logic',
+  'Safety management', 'Fire protection'].map((title, i) => ({ id: `ch${i + 1}`, order: i + 1, title }));
+
 /** A demonstration of the panel filling in (illustration, not anyone's data). */
 function HeroPanel() {
   const reduce = useReducedMotion();
-  const chapters = [...course.chapters].sort((a, b) => a.order - b.order);
+  const chapters = HERO_CHAPTERS;
   const [step, setStep] = useState(reduce ? 9 : 0);
   useEffect(() => {
     if (reduce) return;

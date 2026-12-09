@@ -1,14 +1,15 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { z } from 'zod';
 import { getCachedUser } from '@/lib/supabase/server';
-import { beatChapter, course, lessonById } from '@/modules/coach-app/content';
-import { CHAPTER_FILES } from '@/modules/coach-app/data/3A2/chapters';
+import { loadPaper } from '@/modules/coach-app/paper-content';
+import { TEXT_FILES } from '@/modules/coach-app/data/text-files';
 
 /**
  * The text of the topics, lesson introductions and questions a learner is about to see
- * (see coach-app/content). Signed-in learners only: it's the course itself.
+ * (see coach-app/paper-content). Signed-in learners only: it's the course itself.
  */
 const bodySchema = z.object({
+  paper: z.string().regex(/^[0-9][A-Z][0-9]?$/),
   beats: z.array(z.string().max(40)).max(300).default([]),
   questions: z.array(z.string().max(40)).max(300).default([]),
   lessons: z.array(z.string().max(40)).max(300).default([]),
@@ -20,21 +21,20 @@ interface ChapterText {
 }
 
 const loaded = new Map<string, Promise<ChapterText>>();
-function chapter(id: string): Promise<ChapterText> | null {
-  const f = CHAPTER_FILES[id];
+function chapter(paper: string, id: string): Promise<ChapterText> | null {
+  const f = TEXT_FILES[paper]?.[id];
   if (!f) return null;
-  let p = loaded.get(id);
+  const key = `${paper}/${id}`;
+  let p = loaded.get(key);
   if (!p) {
     p = Promise.all([f.lessons(), f.questions()]).then(([l, q]) => ({
       lessons: l.default as ChapterText['lessons'], questions: q.default as ChapterText['questions'],
     }));
-    p.catch(() => loaded.delete(id));
-    loaded.set(id, p);
+    p.catch(() => loaded.delete(key));
+    loaded.set(key, p);
   }
   return p;
 }
-
-const questionBeat = new Map(course.questions.map((q) => [q.id, q.beatId]));
 
 export async function POST(request: NextRequest): Promise<NextResponse> {
   if (!(await getCachedUser())) return NextResponse.json({ error: 'auth' }, { status: 401 });
@@ -44,20 +44,22 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   } catch {
     return NextResponse.json({ error: 'invalid' }, { status: 400 });
   }
+  if (!TEXT_FILES[need.paper]) return NextResponse.json({ error: 'unknown paper' }, { status: 404 });
+  const c = await loadPaper(need.paper);
   const out = { beats: {} as Record<string, string>, intros: {} as Record<string, string | null>, questions: {} as Record<string, unknown> };
   for (const id of need.beats) {
-    const t = await chapter(beatChapter(id));
+    const t = await chapter(need.paper, c.beatChapter(id));
     const body = t?.lessons.beats[id];
     if (body !== undefined) out.beats[id] = body;
   }
   for (const id of need.questions) {
-    const t = await chapter(beatChapter(questionBeat.get(id) ?? ''));
+    const t = await chapter(need.paper, c.beatChapter(c.questionById(id)?.beatId ?? ''));
     const q = t?.questions[id];
     if (q !== undefined) out.questions[id] = q;
   }
   for (const id of need.lessons) {
-    const l = lessonById(id);
-    const t = l ? await chapter(l.chapterId) : null;
+    const l = c.lessonById(id);
+    const t = l ? await chapter(need.paper, l.chapterId) : null;
     out.intros[id] = t?.lessons.intros[id] ?? null;
   }
   return NextResponse.json(out, { headers: { 'cache-control': 'private, no-store' } });

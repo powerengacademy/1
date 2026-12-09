@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { beatText, correctOf, course, lessons, questionText } from '../content';
+import { paper3A2 } from './setup-3a2';
 
+const { beatText, correctOf, course, lessons, questionText } = paper3A2;
 const DATA = join(__dirname, '../data/3A2');
 const index = JSON.parse(readFileSync(join(DATA, 'index.json'), 'utf8'));
 

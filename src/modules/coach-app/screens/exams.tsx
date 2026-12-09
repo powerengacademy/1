@@ -13,8 +13,10 @@ import { PAPER_MINUTES, PAPER_QUESTIONS, PASS, examMinutes, examName, fmtDate, n
 import { useCoach } from '../provider';
 import { Confirm } from '../ui';
 import { PageHead } from './shell';
+import { useTo } from '../paper-provider';
 
 export function Exams() {
+  const to = useTo();
   const { progress, update, userId, flush } = useCoach();
   const router = useRouter();
   const [confirm, setConfirm] = useState(false);
@@ -22,7 +24,7 @@ export function Exams() {
   const [now] = useState(() => Date.now());
   // The next exam, built exactly as Start will build it, so the copy can be honest about it.
   const preview = useMemo(() => newExam(progress, userId, now), [progress, userId, now]);
-  const blueprint = useMemo(() => paperBlueprint(preview), [preview]);
+  const blueprint = useMemo(() => paperBlueprint(progress, preview), [progress, preview]);
   const n = preview.questionIds.length;
   const minutes = examMinutes(n);
   const full = n >= PAPER_QUESTIONS;
@@ -37,7 +39,7 @@ export function Exams() {
     const e = newExam(progress, userId, Date.now());
     update((p) => ({ ...p, exams: [...p.exams, e] }));
     await flush();
-    router.push('/coach/exam');
+    router.push(to('/exam'));
   };
 
   const answered = active ? Object.values(active.answers).filter((a) => a.label).length : 0;
@@ -53,7 +55,7 @@ export function Exams() {
             <p className="t-label" style={{ color: 'var(--act)' }}>In progress</p>
             <h2 className="t-title">{examName(progress, active)}</h2>
             <p className="t-body">{answered} of {active.questionIds.length} answered · {left > 0 ? `${left} min left` : 'time is up'}</p>
-            <Link href="/coach/exam" className="btn btn-primary btn-block"><Play size={18} /> Resume exam</Link>
+            <Link href={to('/exam')} className="btn btn-primary btn-block"><Play size={18} /> Resume exam</Link>
           </section>
         ) : (
           <section className="card card-pad" style={{ display: 'grid', gap: 16 }} aria-labelledby="mock-h">
@@ -114,7 +116,7 @@ export function Exams() {
               {done.map((e) => {
                 const pass = (e.score ?? 0) >= PASS;
                 return (
-                  <Link key={e.id} href={`/coach/exams/${e.id}`} className="row">
+                  <Link key={e.id} href={to(`/exams/${e.id}`)} className="row">
                     <span className="num" style={{ font: '700 26px/1 var(--display)', width: 54 }}>{e.score}<span style={{ fontSize: 14, color: 'var(--ink-3)' }}>%</span></span>
                     <span className="grow"><span className="title">{examName(progress, e)}</span><span className="sub">{fmtDate(e.finishedAt!)} · {e.questionIds.length} questions</span></span>
                     <span className={`chip ${pass ? 'chip-ok' : 'chip-bad'}`}>{pass ? 'Pass' : `Below ${PASS}`}</span>

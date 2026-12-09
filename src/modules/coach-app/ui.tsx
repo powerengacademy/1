@@ -9,6 +9,7 @@ import { animate, motion, useMotionValue, useReducedMotion, useTransform } from 
 import { X } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
 import type { ChapterView } from './model';
+import { useTo } from './paper-provider';
 
 export const spring = { type: 'spring', stiffness: 460, damping: 38, mass: 0.9 } as const;
 export const ease = { duration: 0.24, ease: [0.2, 0.7, 0.2, 1] } as const;
@@ -156,6 +157,7 @@ const TONE_LABEL: Record<ChapterView['tone'], string> = { none: 'not started', p
 
 /** The whole paper: one window per chapter. */
 export function Annunciator({ chapters, nextId, linked = true, compact = false }: { chapters: ChapterView[]; nextId?: string | null; linked?: boolean; compact?: boolean }) {
+  const to = useTo();
   const reduce = useReducedMotion();
   return (
     <ol className={`annun ${compact ? 'compact' : ''}`} aria-label="Chapters of the 3A2 paper">
@@ -180,7 +182,7 @@ export function Annunciator({ chapters, nextId, linked = true, compact = false }
         return (
           <motion.li key={c.id} style={{ listStyle: 'none' }} {...motionProps}>
             {linked && c.hasContent ? (
-              <Link href={`/coach/chapters/${c.id}`} className={cls} aria-label={`Chapter ${c.order}, ${c.title}: ${status}`}>{inner}</Link>
+              <Link href={to(`/chapters/${c.id}`)} className={cls} aria-label={`Chapter ${c.order}, ${c.title}: ${status}`}>{inner}</Link>
             ) : (
               <div className={cls} aria-label={`Chapter ${c.order}, ${c.title}: ${status}`} role="img">{inner}</div>
             )}
