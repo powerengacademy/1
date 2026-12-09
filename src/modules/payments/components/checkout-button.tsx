@@ -51,6 +51,12 @@ export function CheckoutButton({
   }
 
   async function startCheckout() {
+    // The button stays live; without the box ticked it says what's missing (clearer than a greyed button).
+    if (!agreed) {
+      toast.error('Tick the box to agree to the Terms first.');
+      document.getElementById(`terms-${priceKey}`)?.focus();
+      return;
+    }
     setLoading(true);
     try {
       const res = await fetch('/api/stripe/checkout', {
@@ -88,7 +94,7 @@ export function CheckoutButton({
         variant={highlighted ? 'primary' : 'ghost'}
         fullWidth
         loading={loading}
-        disabled={!agreed || loading}
+        disabled={loading}
         onClick={startCheckout}
       >
         {label}

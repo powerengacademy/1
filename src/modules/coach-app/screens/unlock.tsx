@@ -6,7 +6,7 @@
  */
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { ArrowLeft, Check, Lock } from 'lucide-react';
 import { BANK_UPGRADE_CREDIT, PRICES_CAD, PRICE_KEYS, TERMS_VERSION } from '@/contracts';
 import { CLASS_LABEL, paperInfo } from '@/modules/papers';
@@ -23,6 +23,9 @@ export function Unlock() {
   const info = paperInfo(paper.paperId)!;
   const cancelled = useSearchParams()?.get('checkout') === 'cancelled';
   const [agreed, setAgreed] = useState(false);
+  // Buy buttons stay live; a click before the box is ticked says so and moves to the box.
+  const [askConsent, setAskConsent] = useState(false);
+  const consentBox = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState<Buy | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -33,7 +36,13 @@ export function Unlock() {
   const nQuestions = paper.course.questions.length.toLocaleString('en-CA');
 
   const buy = async (what: Buy) => {
-    if (!agreed || busy) return;
+    if (busy) return;
+    if (!agreed) {
+      setAskConsent(true);
+      consentBox.current?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      consentBox.current?.focus({ preventScroll: true });
+      return;
+    }
     setBusy(what);
     setError(null);
     try {
@@ -71,16 +80,25 @@ export function Unlock() {
       <div className="stack-lg">
         {cancelled ? <p className="format-note t-small" role="status">Checkout cancelled. Nothing was charged.</p> : null}
 
+        <div className={`consent-box ${askConsent && !agreed ? 'ask' : ''}`}>
+          <label className="consent">
+            <input ref={consentBox} type="checkbox" checked={agreed} onChange={(e) => { setAgreed(e.target.checked); if (e.target.checked) setAskConsent(false); }}
+              aria-describedby={askConsent && !agreed ? 'consent-ask' : undefined} />
+            <span>I agree to the <a href="/terms" target="_blank" rel="noopener noreferrer">Terms of Service</a> and <a href="/privacy" target="_blank" rel="noopener noreferrer">Privacy Policy</a>.</span>
+          </label>
+          {askConsent && !agreed ? <p id="consent-ask" className="t-small" role="alert" style={{ color: 'var(--bad)', margin: 0 }}>Tick the box to agree, then choose your plan again.</p> : null}
+        </div>
+
         {!access.bank ? (
           <section className="card card-pad unlock-card" aria-labelledby="bank-h">
             <p className="t-label">Exam bank</p>
             <h2 className="t-title" id="bank-h">Practise until the paper feels easy</h2>
             <ul className="unlock-list">{bankItems.map((t) => <li key={t}><Check size={17} aria-hidden /> {t}</li>)}</ul>
             <div className="unlock-buy">
-              <button type="button" className="btn btn-primary btn-block" disabled={!agreed || !!busy} onClick={() => void buy('practice_quarterly')}>
+              <button type="button" className="btn btn-primary btn-block" disabled={!!busy} onClick={() => void buy('practice_quarterly')}>
                 {busy === 'practice_quarterly' ? <span className="spin" /> : null}${PRICES_CAD.PRACTICE_QUARTERLY} for 3 months
               </button>
-              <button type="button" className="btn btn-quiet btn-block" disabled={!agreed || !!busy} onClick={() => void buy('practice_monthly')}>
+              <button type="button" className="btn btn-quiet btn-block" disabled={!!busy} onClick={() => void buy('practice_monthly')}>
                 {busy === 'practice_monthly' ? <span className="spin" /> : null}${PRICES_CAD.PRACTICE_MONTHLY} a month
               </button>
             </div>
@@ -92,7 +110,7 @@ export function Unlock() {
           <p className="t-label">Paper Pass</p>
           <h2 className="t-title" id="pass-h">The whole course for {paper.paperId}</h2>
           <ul className="unlock-list">{passItems.map((t) => <li key={t}><Check size={17} aria-hidden /> {t}</li>)}</ul>
-          <button type="button" className="btn btn-primary btn-block" disabled={!agreed || !!busy} onClick={() => void buy('paper_pass')}>
+          <button type="button" className="btn btn-primary btn-block" disabled={!!busy} onClick={() => void buy('paper_pass')}>
             {busy === 'paper_pass' ? <span className="spin" /> : null}${passPrice}, one time
           </button>
           <p className="t-small">
@@ -102,10 +120,6 @@ export function Unlock() {
           </p>
         </section>
 
-        <label className="consent">
-          <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} />
-          <span>I agree to the <a href="/terms" target="_blank" rel="noopener noreferrer">Terms of Service</a> and <a href="/privacy" target="_blank" rel="noopener noreferrer">Privacy Policy</a>.</span>
-        </label>
         {error ? <p className="t-small" role="alert" style={{ color: 'var(--bad)' }}>{error}</p> : null}
         <p className="t-small">Power Eng Academy is independent and not affiliated with any provincial authority or SOPEEC. Lessons and questions are drafts until a certified power engineer reviews them.</p>
       </div>

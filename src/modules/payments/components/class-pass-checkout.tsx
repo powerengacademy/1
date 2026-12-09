@@ -30,6 +30,12 @@ export function ClassPassCheckout({ highlighted = false }: { highlighted?: boole
   const { onKeyDown, tabIndex } = useRadioGroupKeys(CLASS_LEVELS, level, setLevel);
 
   async function startCheckout() {
+    // The button stays live; without the box ticked it says what's missing (clearer than a greyed button).
+    if (!agreed) {
+      toast.error('Tick the box to agree to the Terms first.');
+      document.getElementById('terms-class-pass')?.focus();
+      return;
+    }
     const priceKey = classPassPriceKey(level);
     if (!priceKey) return;
     setLoading(true);
@@ -92,7 +98,7 @@ export function ClassPassCheckout({ highlighted = false }: { highlighted?: boole
         variant={highlighted ? 'primary' : 'ghost'}
         fullWidth
         loading={loading}
-        disabled={!agreed || loading}
+        disabled={loading}
         onClick={startCheckout}
         className="whitespace-normal text-center"
       >

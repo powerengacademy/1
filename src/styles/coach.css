@@ -696,3 +696,5 @@ body:has(.cx[data-theme='dark']) { --cx-body: #11171e; }
 .cx .upsell-row { border-radius: var(--r-card); background: var(--act-wash, var(--card-2)); box-shadow: inset 0 0 0 1px var(--act-line, var(--hair)); }
 .cx .upsell-row .title { color: var(--act); }
 .cx .upsell-row svg { color: var(--act); flex: none; }
+.cx .consent-box { display: grid; gap: 8px; padding: 14px 16px; border-radius: var(--r-card); background: var(--card); box-shadow: inset 0 0 0 1px var(--hair), var(--shadow-1); }
+.cx .consent-box.ask { box-shadow: inset 0 0 0 2px var(--bad-fill), var(--shadow-1); }

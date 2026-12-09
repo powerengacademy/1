@@ -70,6 +70,12 @@ export function CheckoutWithPromo({
   }
 
   async function startCheckout() {
+    // The button stays live; without the box ticked it says what's missing (clearer than a greyed button).
+    if (!agreed) {
+      toast.error('Tick the box to agree to the Terms first.');
+      document.getElementById(`terms-promo-${priceKey}`)?.focus();
+      return;
+    }
     setLoading(true);
     try {
       const body: Record<string, unknown> = {
@@ -112,7 +118,7 @@ export function CheckoutWithPromo({
         variant={highlighted ? 'primary' : 'ghost'}
         fullWidth
         loading={loading}
-        disabled={!agreed || loading}
+        disabled={loading}
         onClick={startCheckout}
       >
         {label}
