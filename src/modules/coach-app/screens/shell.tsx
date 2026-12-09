@@ -1,32 +1,35 @@
 'use client';
 /**
- * The app frame. Phones: four tabs at the thumb (Today, Review, Exams, Grades; Review shows
- * how many wrong answers are due back today), the account
+ * The app frame. Phones: five tabs at the thumb (Today, Course, Exam bank, Review, Grades;
+ * Review shows how many wrong answers are due back today), the account
  * behind the avatar. Desktop: a side rail with the exam countdown and save status.
  */
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useMemo, type ReactNode } from 'react';
 import { motion } from 'framer-motion';
-import { BarChart3, ClipboardCheck, Gauge, RotateCcw, UserRound } from 'lucide-react';
+import { BarChart3, BookOpen, ClipboardCheck, Gauge, RotateCcw, UserRound } from 'lucide-react';
 import { daysUntil, dueReviews, fmtDate } from '../model';
 import { useCoach } from '../provider';
 import { Wordmark, spring } from '../ui';
 import { usePaper, useTo } from '../paper-provider';
 import { CLASS_LABEL, paperInfo } from '@/modules/papers';
 import { PaperSwitcher } from './paper-switcher';
+import { CheckoutReturn } from '../access-context';
 
 /** Tabs, as paths inside the paper ('' = Today). */
 const TABS = [
   { href: '', label: 'Today', Icon: Gauge },
+  { href: '/course', label: 'Course', Icon: BookOpen },
+  { href: '/exams', label: 'Exam bank', Icon: ClipboardCheck },
   { href: '/review', label: 'Review', Icon: RotateCcw },
-  { href: '/exams', label: 'Exams', Icon: ClipboardCheck },
   { href: '/grades', label: 'Grades', Icon: BarChart3 },
 ] as const;
 
 /** Is `href` (a full path) the current tab? `home` is the paper's Today. */
 function active(path: string, href: string, home: string): boolean {
-  if (href === home) return path === home || path.startsWith(`${home}/chapters`);
+  if (href === home) return path === home;
+  if (href === `${home}/course`) return path === href || path.startsWith(`${home}/chapters`);
   return path === href || path.startsWith(`${href}/`);
 }
 
@@ -103,6 +106,7 @@ export function Shell({ children }: { children: ReactNode }) {
         </div>
       </nav>
       <main id="main" style={{ minWidth: 0 }}>{children}</main>
+      <CheckoutReturn />
       <nav className="tabbar" aria-label="Main">
         {TABS.map(({ href, label, Icon }) => {
           const on = active(path, to(href), home);

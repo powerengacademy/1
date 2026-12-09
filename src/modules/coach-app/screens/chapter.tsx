@@ -9,25 +9,27 @@ import { useRouter } from 'next/navigation';
 import { ArrowLeft, ArrowRight, Check, ChevronRight, ClipboardCheck, Lock } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import {
-  PASS, chapterExamInfo, chapterViews, currentLesson, examName, fmtDay, lessonViews, newChapterExam, practiceQuestions, reviewSummary,
+  PASS, chapterExamInfo, chapterViews, examName, fmtDay, lessonViews, newChapterExam, practiceQuestions, reviewSummary,
 } from '../model';
 import { useCoach } from '../provider';
 import { Confirm } from '../ui';
 import { useTo, usePaper } from '../paper-provider';
+import { useAccess } from '../access-context';
 
 export function Chapter({ id }: { id: string }) {
   const { beatText } = usePaper();
   const to = useTo();
   const { progress, update, userId, flush } = useCoach();
+  const access = useAccess();
   const router = useRouter();
   const [now] = useState(() => Date.now());
   const [confirm, setConfirm] = useState(false);
   const [busy, setBusy] = useState(false);
   const view = useMemo(() => chapterViews(progress).find((c) => c.id === id), [progress, id]);
   const lessonList = useMemo(() => lessonViews(progress, id), [progress, id]);
-  const current = useMemo(() => currentLesson(progress, id), [progress, id]);
+  const current = useMemo(() => lessonList.find((x) => x.state !== 'done' && access.lesson(x.lesson.id)) ?? null, [lessonList, access]);
   const exam = useMemo(() => chapterExamInfo(progress, id), [progress, id]);
-  const practice = useMemo(() => practiceQuestions(progress, id).length, [progress, id]);
+  const practice = useMemo(() => practiceQuestions(progress, id, { open: access.question }).length, [progress, id, access]);
   const review = useMemo(() => reviewSummary(progress, now, { chapterId: id }), [progress, now, id]);
 
   if (!view) {
@@ -52,7 +54,7 @@ export function Chapter({ id }: { id: string }) {
 
   return (
     <div className="page">
-      <Link href={to()} className="btn-text" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, textDecoration: 'none', marginLeft: -6 }}><ArrowLeft size={18} /> Today</Link>
+      <Link href={to('/course')} className="btn-text" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, textDecoration: 'none', marginLeft: -6 }}><ArrowLeft size={18} /> Course</Link>
       <header style={{ display: 'grid', gap: 8, margin: '10px 0 22px' }}>
         <p className="t-label">Chapter {view.order}</p>
         <h1 className="t-hero">{view.title}</h1>
@@ -75,6 +77,20 @@ export function Chapter({ id }: { id: string }) {
             <ol className="path">
               {lessonList.map((lv) => {
                 const isCurrent = current?.lesson.id === lv.lesson.id;
+                if (!access.lesson(lv.lesson.id)) {
+                  return (
+                    <li key={lv.lesson.id} className="path-step new locked-lesson">
+                      <Link href={to('/unlock')} className="path-card" aria-label={`Lesson ${lv.lesson.order}, ${lv.lesson.title}: locked. See what unlocks it`}>
+                        <span className="path-node" aria-hidden><Lock size={15} /></span>
+                        <span className="grow">
+                          <span className="title">Lesson {lv.lesson.order} · {lv.lesson.title}</span>
+                          <span className="sub">{lv.total} topics · in the full course</span>
+                        </span>
+                        <ChevronRight className="chev" size={20} aria-hidden />
+                      </Link>
+                    </li>
+                  );
+                }
                 const sub = lv.state === 'new' ? `${lv.total} topics` : lv.state === 'part' ? `${lv.learned} of ${lv.total} topics` : `All ${lv.total} topics learned`;
                 const body = (
                   <>

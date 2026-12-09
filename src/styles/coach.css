@@ -141,7 +141,7 @@ body:has(.cx[data-theme='dark']) { --cx-body: #11171e; }
 
 .cx .tabbar {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 30;
-  display: grid; grid-template-columns: repeat(4, 1fr);
+  display: grid; grid-template-columns: repeat(5, 1fr);
   padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
   background: var(--glass); backdrop-filter: saturate(1.6) blur(18px); -webkit-backdrop-filter: saturate(1.6) blur(18px);
   box-shadow: 0 -1px 0 var(--hair);
@@ -682,3 +682,17 @@ body:has(.cx[data-theme='dark']) { --cx-body: #11171e; }
 .cx .rail .paper-switch { margin: -10px 10px 18px; justify-content: space-between; }
 .cx .row[aria-disabled="true"] { opacity: .62; }
 .cx .format-note { padding: 10px 14px; border-radius: 12px; background: var(--sunk); color: var(--ink-2); }
+
+/* unlock (2026-12-08): what buying adds, at the published prices */
+.cx .unlock-card { display: grid; gap: 12px; }
+.cx .unlock-list { list-style: none; margin: 4px 0; padding: 0; display: grid; gap: 8px; }
+.cx .unlock-list li { display: flex; gap: 10px; align-items: flex-start; font-size: 16px; color: var(--ink); }
+.cx .unlock-list svg { color: var(--ok); flex: none; margin-top: 3px; }
+.cx .unlock-buy { display: grid; gap: 8px; }
+.cx .consent { display: flex; gap: 10px; align-items: flex-start; font-size: 15px; color: var(--ink-2); cursor: pointer; }
+.cx .consent input { width: 20px; height: 20px; margin-top: 1px; accent-color: var(--act); flex: none; }
+.cx .consent a { color: var(--act); }
+.cx .path-step.locked-lesson .path-node { background: var(--sunk); color: var(--ink-3); }
+.cx .upsell-row { border-radius: var(--r-card); background: var(--act-wash, var(--card-2)); box-shadow: inset 0 0 0 1px var(--act-line, var(--hair)); }
+.cx .upsell-row .title { color: var(--act); }
+.cx .upsell-row svg { color: var(--act); flex: none; }

@@ -40,8 +40,9 @@ const bodySchema = z.object({
    *  a paid session without recorded consent. The version rides into the session metadata. */
   agreedToTerms: z.literal(true),
   termsVersion: z.string().max(20).optional(),
-  /** Where a cancelled checkout goes back to: the /start buy page keeps the choice. */
-  returnTo: z.literal('start').optional(),
+  /** Where checkout returns to: the /start buy page keeps the choice; 'app' returns to the
+   *  paper in the learner app (/app/<paper>), which waits there for the plan to open. */
+  returnTo: z.enum(['start', 'app']).optional(),
 });
 
 /**
@@ -199,11 +200,15 @@ export async function POST(req: NextRequest) {
       // Bank buyers land in the bank console; Academy buyers in the classroom.
       // Bank buyers land on /start/done, which waits for the webhook to grant
       // access before opening the bank (no bounce to the paywall mid-race).
-      successUrl: isBankPriceKey(priceKey)
-        ? `${origin}/start/done`
-        : `${origin}/learn?checkout=success`,
+      successUrl: parsed.returnTo === 'app' && parsed.paperCode
+        ? `${origin}/app/${parsed.paperCode.toLowerCase()}?checkout=success`
+        : isBankPriceKey(priceKey)
+          ? `${origin}/start/done`
+          : `${origin}/learn?checkout=success`,
       cancelUrl:
-        parsed.returnTo === 'start' && parsed.paperCode
+        parsed.returnTo === 'app' && parsed.paperCode
+          ? `${origin}/app/${parsed.paperCode.toLowerCase()}/unlock?checkout=cancelled`
+          : parsed.returnTo === 'start' && parsed.paperCode
           ? `${origin}/start?paper=${parsed.paperCode}&plan=${priceKey === PRICE_KEYS.PRACTICE_QUARTERLY ? 'season' : 'monthly'}&checkout=cancelled`
           : `${origin}/pricing?checkout=cancelled`,
       promoCode: validatedPromo?.code ?? null,

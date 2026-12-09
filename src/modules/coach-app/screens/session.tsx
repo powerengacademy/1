@@ -21,10 +21,15 @@ import { useActiveTime } from '../active-time';
 import { useCoach } from '../provider';
 import { Prose, QuestionFigures, StepProse, lessonSteps } from '../prose';
 import { TextGate } from '../text-gate';
+import { useAccess } from '../access-context';
+import { Locked } from './unlock';
 import { Confirm, Sheet, ease, spring } from '../ui';
 import { useTo, usePaper } from '../paper-provider';
 
-export interface SessionScope { kind: 'lesson' | 'review' | 'practice'; lessonId?: string; chapterId?: string; beatId?: string }
+export interface SessionScope { kind: 'lesson' | 'review' | 'practice'; lessonId?: string; chapterId?: string; beatId?: string; /** Exam-bank practice: any question in the chapter, a set at a time. */ all?: boolean }
+
+/** Questions in one exam-bank practice set. */
+export const BANK_SET = 20;
 
 interface Verdict { correct: boolean; picked: string; note: { tone: 'ok' | 'warn' | 'plain'; text: string } | null }
 
@@ -56,11 +61,11 @@ function Stem({ text }: { text: string }) {
   );
 }
 
-function planFor(progress: Parameters<typeof lessonPlan>[0], scope: SessionScope, now: number): Card[] {
+function planFor(progress: Parameters<typeof lessonPlan>[0], scope: SessionScope, now: number, open: (questionId: string) => boolean): Card[] {
   if (scope.kind === 'lesson') return lessonPlan(progress, scope.lessonId ?? '');
   const ids = scope.kind === 'review'
     ? redoOrder(dueReviews(progress, now, { chapterId: scope.chapterId, beatId: scope.beatId }))
-    : practiceQuestions(progress, scope.chapterId ?? '');
+    : practiceQuestions(progress, scope.chapterId ?? '', { all: scope.all, open }).slice(0, scope.all ? BANK_SET : undefined);
   return ids.flatMap((id) => {
     const q = questionById(progress.paperId, id);
     return q ? [{ type: scope.kind === 'review' ? 'trap' as const : 'recall' as const, beatId: q.beatId, questionId: id, seconds: q.expectedSeconds, reason: scope.kind }] : [];
@@ -68,23 +73,41 @@ function planFor(progress: Parameters<typeof lessonPlan>[0], scope: SessionScope
 }
 
 export function Session({ scope }: { scope: SessionScope }) {
+  const access = useAccess();
+  if (scope.kind === 'lesson' && !access.lesson(scope.lessonId ?? '')) return <LockedLesson />;
+  return <SessionPlan scope={scope} />;
+}
+
+function LockedLesson() {
+  const to = useTo();
+  return (
+    <div className="page" style={{ paddingTop: 40 }}>
+      <Locked title="This lesson is in the full course" body="The first lesson of every chapter is free. The rest of the course opens with a Paper Pass." />
+      <Link href={to()} className="btn-text" style={{ marginTop: 12, display: 'inline-flex' }}>Back to Today</Link>
+    </div>
+  );
+}
+
+function SessionPlan({ scope }: { scope: SessionScope }) {
   const { progress } = useCoach();
+  const access = useAccess();
   // The plan is fixed when the session opens; its text is fetched before it starts.
   const [plan] = useState(() => {
     const startedAt = Date.now();
-    return { startedAt, queue: planFor(progress, scope, startedAt) };
+    return { startedAt, queue: planFor(progress, scope, startedAt, access.question) };
   });
   const need = useMemo(() => ({
-    beats: plan.queue.map((c) => c.beatId),
+    beats: plan.queue.map((c) => c.beatId).filter(access.beat),
     questions: plan.queue.flatMap((c) => (c.questionId ? [c.questionId] : [])),
     lessons: scope.lessonId ? [scope.lessonId] : [],
-  }), [plan, scope.lessonId]);
+  }), [plan, scope.lessonId, access]);
   return <TextGate need={need} focus>{() => <SessionRun scope={scope} startedAt={plan.startedAt} queue={plan.queue} />}</TextGate>;
 }
 
 function SessionRun({ scope, startedAt, queue }: { scope: SessionScope; startedAt: number; queue: Card[] }) {
   const { beatText, chapterTitle, course, lessonById, lessonOfBeat, questionText } = usePaper();
   const to = useTo();
+  const access = useAccess();
   const { progress, update, buzz, flush } = useCoach();
   const router = useRouter();
   const reduce = useReducedMotion();
@@ -244,7 +267,7 @@ function SessionRun({ scope, startedAt, queue }: { scope: SessionScope; startedA
         <motion.i initial={false} animate={{ width: `${finished ? 100 : progressPct}%` }} transition={spring} />
       </div>
       <span className="meter-count">{Math.min(idx + 1, queue.length)} of {queue.length}</span>
-      {card && card.type !== 'learn' && !finished ? (
+      {card && card.type !== 'learn' && !finished && access.beat(card.beatId) ? (
         <button className="icon-btn" aria-label="Open the lesson for this question" onClick={() => { if (!verdict) peeked.current = true; setPeek(true); }}><BookOpen size={21} /></button>
       ) : <span style={{ width: 44 }} />}
     </div>
@@ -252,7 +275,7 @@ function SessionRun({ scope, startedAt, queue }: { scope: SessionScope; startedA
 
   if (!queue.length) {
     const [h, b] = scope.kind === 'review' ? ['Nothing due today', 'Wrong answers come back here the day after, then after 3 and 7 days.']
-      : scope.kind === 'practice' ? ['Nothing to practise yet', 'Learn a topic in a lesson and its questions open here.']
+      : scope.kind === 'practice' ? (scope.all ? ['Nothing to practise here', 'This chapter has no questions open to you yet.'] : ['Nothing to practise yet', 'Learn a topic in a lesson and its questions open here.'])
         : ['Nothing to learn here yet', 'This chapter’s lessons are still in production.'];
     return (
       <div className="focus">
@@ -327,9 +350,11 @@ function SessionRun({ scope, startedAt, queue }: { scope: SessionScope; startedA
                     <p><b>{verdict.correct ? 'Why' : `Why ${qt.correct.toUpperCase()}`}:</b> {qt.explanation}</p>
                     {qt.reference ? <p><b>Code book:</b> {qt.reference}</p> : null}
                     {verdict.note ? <div className="chips"><span className={`chip chip-${verdict.note.tone} chip-wrap`}>{verdict.note.text}</span></div> : null}
-                    <button type="button" className="btn-text" style={{ justifySelf: 'start', border: 0, padding: 0, minHeight: 32, display: 'inline-flex', gap: 6, alignItems: 'center' }} onClick={() => setPeek(true)}>
-                      <BookOpen size={17} /> Show me the lesson
-                    </button>
+                    {card && access.beat(card.beatId) ? (
+                      <button type="button" className="btn-text" style={{ justifySelf: 'start', border: 0, padding: 0, minHeight: 32, display: 'inline-flex', gap: 6, alignItems: 'center' }} onClick={() => setPeek(true)}>
+                        <BookOpen size={17} /> Show me the lesson
+                      </button>
+                    ) : null}
                   </motion.div>
                 ) : null}
               </AnimatePresence>

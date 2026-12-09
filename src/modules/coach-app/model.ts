@@ -11,6 +11,7 @@ import { EXAM_MODE_DAYS } from '@/coach/planner';
 import type { Attempt, Card, Id, LearnerState, Question } from '@/coach/types';
 import type { Lesson } from './content';
 import { paperContent } from './paper-content';
+import { sampleMockIds } from './access';
 
 /**
  * The real 3A2 paper: 100 questions in 180 minutes, drawn across the chapters by the marks
@@ -47,6 +48,8 @@ export interface Exam {
   id: string;
   /** A mock is the whole paper; a chapter exam closes a chapter (absent on older saves = mock). */
   kind?: 'mock' | 'chapter';
+  /** The free sample mock (coach-app/access): 20 fixed questions, taken once. */
+  sample?: boolean;
   number: number;
   chapterIds: Id[];
   questionIds: Id[];
@@ -396,6 +399,22 @@ export function canStartExam(p: Progress): boolean {
   return !p.exams.some((e) => e.finishedAt === null);
 }
 
+/** The free sample mock: the paper's fixed 20 questions (coach-app/access), at the real pace. */
+export function newSampleExam(p: Progress, now: number): Exam {
+  const c = paperContent(p.paperId);
+  const questionIds = sampleMockIds(c);
+  const chs = new Set(questionIds.map((id) => c.beatChapter(c.questionById(id)?.beatId ?? '')));
+  const number = p.exams.length + 1;
+  return {
+    id: `s${number}-${now.toString(36)}`, kind: 'mock', sample: true, number,
+    chapterIds: c.course.chapters.filter((ch) => chs.has(ch.id)).map((ch) => ch.id), questionIds,
+    startedAt: now, endsAt: now + examMinutes(questionIds.length) * 60_000, answers: {}, flagged: [], finishedAt: null, score: null,
+  };
+}
+
+/** Has the learner used the free sample mock (finished or not)? */
+export const tookSample = (p: Progress): boolean => p.exams.some((e) => e.sample);
+
 /** A mock: the 100-question paper, every chapter at its share of the marks. */
 export function newExam(p: Progress, userId: string, now: number): Exam {
   const { course } = paperContent(p.paperId);
@@ -487,11 +506,12 @@ export function currentLesson(p: Progress, chapterId: Id): LessonView | null {
   return lessonViews(p, chapterId).find((x) => x.state !== 'done') ?? null;
 }
 
-/** The next lesson in the whole book: the first unfinished one, in chapter order. */
-export function nextLesson(p: Progress): LessonView | null {
+/** The next lesson in the whole book: the first unfinished one, in chapter order, among
+ *  the lessons the learner's plan opens (all of them by default). */
+export function nextLesson(p: Progress, open: (lessonId: Id) => boolean = () => true): LessonView | null {
   const { course } = paperContent(p.paperId);
   for (const ch of [...course.chapters].sort((a, b) => a.order - b.order)) {
-    const l = currentLesson(p, ch.id);
+    const l = lessonViews(p, ch.id).find((x) => x.state !== 'done' && open(x.lesson.id));
     if (l) return l;
   }
   return null;
@@ -518,13 +538,17 @@ export function lessonPlan(p: Progress, lessonId: Id): Card[] {
   });
 }
 
-/** Practice: every open question on the topics you've learned in a chapter, no topic twice in a row. */
-export function practiceQuestions(p: Progress, chapterId: Id): Id[] {
+/**
+ * Practice, no topic twice in a row. In the course: the questions on the topics you've
+ * learned in a chapter. In the exam bank (`all`): every question in the chapter.
+ * `open` leaves out questions the learner's plan doesn't include.
+ */
+export function practiceQuestions(p: Progress, chapterId: Id, opts: { all?: boolean; open?: (questionId: Id) => boolean } = {}): Id[] {
   const { course } = paperContent(p.paperId);
   const sealed = new Set(p.state.sealed);
   const beatCh = new Map(course.beats.map((b) => [b.id, b.chapterId]));
   const list: Miss[] = course.questions
-    .filter((q) => beatCh.get(q.beatId) === chapterId && !sealed.has(q.id) && p.state.memory[q.beatId])
+    .filter((q) => beatCh.get(q.beatId) === chapterId && !sealed.has(q.id) && (opts.all || p.state.memory[q.beatId]) && (opts.open?.(q.id) ?? true))
     .map((q) => ({ questionId: q.id, beatId: q.beatId, chapterId, lastSeen: p.state.exposure[q.id]?.lastSeen ?? 0 }));
   return redoOrder(list);
 }
@@ -577,7 +601,8 @@ export function newChapterExam(p: Progress, userId: string, chapterId: Id, now: 
 export function examName(p: Progress, e: Exam): string {
   const { course } = paperContent(p.paperId);
   if (e.kind === 'chapter') return `${course.chapters.find((c) => c.id === e.chapterIds[0])?.title ?? 'Chapter'} chapter exam`;
-  const n = p.exams.filter((x) => x.kind !== 'chapter' && x.number <= e.number).length;
+  if (e.sample) return 'Sample mock';
+  const n = p.exams.filter((x) => x.kind !== 'chapter' && !x.sample && x.number <= e.number).length;
   return `Mock exam ${n}`;
 }
 

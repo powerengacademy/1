@@ -13,6 +13,7 @@ import { useCoach } from '../provider';
 import { Annunciator, ease } from '../ui';
 import { PageHead } from './shell';
 import { FormatNote, PaperSwitcher } from './paper-switcher';
+import { useAccess } from '../access-context';
 import { useTo, usePaper } from '../paper-provider';
 
 const topics = (n: number) => `${n.toLocaleString('en-CA')} topic${n === 1 ? '' : 's'}`;
@@ -21,16 +22,17 @@ export function Today() {
   const { chapterTitle, course } = usePaper();
   const to = useTo();
   const { progress, name } = useCoach();
+  const access = useAccess();
   const [now] = useState(() => Date.now());
   const v = useMemo(() => {
-    const lesson = nextLesson(progress);
+    const lesson = nextLesson(progress, access.lesson);
     // With every built lesson done, a chapter exam not yet passed is the next step.
     const examCh = lesson ? null : [...course.chapters].sort((a, b) => a.order - b.order).find((c) => {
       const e = chapterExamInfo(progress, c.id);
       return e.ready && (e.best === null || e.best < PASS);
     }) ?? null;
     return { lesson, examCh, chapters: chapterViews(progress), pace: topicPace(progress, now), minutes: studyMinutes(progress, now) };
-  }, [progress, now]);
+  }, [progress, now, access]);
   const { lesson, examCh, chapters, pace, minutes } = v;
 
   const examAt = progress.state.examAt!;
@@ -80,6 +82,15 @@ export function Today() {
             </div>
           ) : examCh ? (
             <Link href={to(`/chapters/${examCh.id}#exam`)} className="btn btn-primary btn-block">Take the {examCh.title} chapter exam <ArrowRight size={19} /></Link>
+          ) : null}
+          {!access.course ? (
+            <Link href={to('/unlock')} className="row upsell-row">
+              <span className="grow">
+                <span className="title">{lesson ? 'The first lesson of every chapter is free' : 'You’ve done every free lesson'}</span>
+                <span className="sub">Unlock all {course.chapters.length} chapters of {progress.paperId}</span>
+              </span>
+              <ArrowRight size={19} aria-hidden />
+            </Link>
           ) : null}
         </section>
 

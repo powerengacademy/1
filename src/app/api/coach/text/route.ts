@@ -3,10 +3,15 @@ import { z } from 'zod';
 import { getCachedUser } from '@/lib/supabase/server';
 import { loadPaper } from '@/modules/coach-app/paper-content';
 import { TEXT_FILES } from '@/modules/coach-app/data/text-files';
+import { loadPaperAccess } from '@/modules/coach-app/access-server';
+import { beatOpen, questionOpen } from '@/modules/coach-app/access';
+import { entitlementsUnavailableResponse } from '@/modules/payments/access';
 
 /**
  * The text of the topics, lesson introductions and questions a learner is about to see
- * (see coach-app/paper-content). Signed-in learners only: it's the course itself.
+ * (see coach-app/paper-content). Signed-in learners only, and only what their plan opens
+ * (coach-app/access): a locked topic or question is left out. Lesson introductions are
+ * open to all, as the course's preview.
  */
 const bodySchema = z.object({
   paper: z.string().regex(/^[0-9][A-Z][0-9]?$/),
@@ -45,14 +50,18 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     return NextResponse.json({ error: 'invalid' }, { status: 400 });
   }
   if (!TEXT_FILES[need.paper]) return NextResponse.json({ error: 'unknown paper' }, { status: 404 });
+  const access = await loadPaperAccess(need.paper);
+  if (access === 'unknown') return entitlementsUnavailableResponse();
   const c = await loadPaper(need.paper);
   const out = { beats: {} as Record<string, string>, intros: {} as Record<string, string | null>, questions: {} as Record<string, unknown> };
   for (const id of need.beats) {
+    if (!beatOpen(access, c, id)) continue;
     const t = await chapter(need.paper, c.beatChapter(id));
     const body = t?.lessons.beats[id];
     if (body !== undefined) out.beats[id] = body;
   }
   for (const id of need.questions) {
+    if (!questionOpen(access, c, id)) continue;
     const t = await chapter(need.paper, c.beatChapter(c.questionById(id)?.beatId ?? ''));
     const q = t?.questions[id];
     if (q !== undefined) out.questions[id] = q;
