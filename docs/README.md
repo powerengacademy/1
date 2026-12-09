@@ -2,6 +2,8 @@
 
 **Current direction (2026-12-05):** `BUSINESS_PLAN.md` (question bank first, course as upsell) and
 `ANTI_GAMING_DIRECTION.md` (randomization, honest "Cold Read" readiness, tagging scheme).
+`CONTENT_DESIGN.md` (2026-12-08, proposal): how every paper's content is designed from the exam in, the
+3A2 audit, and the per-paper execution plan.
 
 **Start here when resuming:** `PROJECT_STATE.md` (last state snapshot, from June), `FOUNDER_BLOCKERS.md`
 (items only the founder can clear), `LAUNCH_GATES.md`.
