@@ -29,9 +29,11 @@ const HERO_CHAPTERS = ['Legislation & codes', 'ASME Sec I calcs', 'Fuels & combu
 function HeroPanel() {
   const reduce = useReducedMotion();
   const chapters = HERO_CHAPTERS;
-  const [step, setStep] = useState(reduce ? 9 : 0);
+  // Starts at 0 on the server and the client alike (reduced motion is only known in the
+  // browser), then shows the still picture or starts the loop once mounted.
+  const [step, setStep] = useState(0);
   useEffect(() => {
-    if (reduce) return;
+    if (reduce) { setStep(9); return; }
     const t = setInterval(() => setStep((s) => (s >= 15 ? 0 : s + 1)), 900);
     return () => clearInterval(t);
   }, [reduce]);
@@ -76,7 +78,8 @@ function GoogleButton() {
   );
 }
 
-export function SignIn({ next, oauthError, create = false }: { next?: string; oauthError?: boolean; create?: boolean }) {
+/** `google`: offer Google only when it's switched on in Supabase (lib/supabase/providers). */
+export function SignIn({ next, oauthError, create = false, google = false }: { next?: string; oauthError?: boolean; create?: boolean; google?: boolean }) {
   const [mode, setMode] = useState<Mode>(create ? 'create' : 'signin');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -172,12 +175,14 @@ export function SignIn({ next, oauthError, create = false }: { next?: string; oa
               ) : (
                 <>
                   {mode === 'signin' || mode === 'create' ? (
-                    <>
-                      <form action={coachGoogle.bind(null, next)}>
-                        <GoogleButton />
-                      </form>
-                      <div className="or">or with email</div>
-                    </>
+                    google ? (
+                      <>
+                        <form action={coachGoogle.bind(null, next)}>
+                          <GoogleButton />
+                        </form>
+                        <div className="or">or with email</div>
+                      </>
+                    ) : null
                   ) : (
                     <p className="t-small" style={{ fontSize: 16 }}>
                       {mode === 'link' ? 'We’ll email you a link that signs you in on this device. No password needed.' : 'We’ll email you a link to choose a new password.'}
