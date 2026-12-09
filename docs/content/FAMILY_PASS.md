@@ -16,10 +16,7 @@ each push.
 2. **For each fact (`topic_inventory[i]`):**
    - `subpoint`: the blueprint id it serves, such as `"7.e"`.
    - `concept`: one of `component | cause | sequence | value | calc | comparison | figure | rule`.
-   - **Retire facts about the book itself**, such as "this chapter begins with…" or "the next section
-     covers…". SOPEEC never tests them. Remove the fact from the inventory and its tag from the lesson.
-     Questions that tested only those facts are deleted. Their ids simply stop existing, and the app
-     ignores old answers to missing questions.
+   - **Never remove content.** The pass only adds depth: do not delete chunks, lessons, facts or questions, and do not merge facts (founder, 2026-12-09). A question that is badly made is rewritten in place, keeping its id.
    - **Split a fact that bundles several testable points** into separate facts (new ids `I##`), each
      tagged in the lesson.
 3. **For each existing question** (keep its `id`, its key and the fact it tests):
