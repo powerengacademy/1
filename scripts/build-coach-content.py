@@ -44,8 +44,38 @@ CHAPTERS = [
 # PDF page where each chapter starts (the book's own bookmarks); a chunk belongs to the
 # chapter whose range holds its first page.
 CHAPTER_START = [6, 68, 108, 188, 262, 312, 364, 418, 484, 514, 578, 636, 676, 718, 774]
-# Pages per chapter in the 3A2 book: a stand-in for exam weight until SOPEEC weights are set.
+# Pages per chapter in the 3A2 book (used only to split a section that spans chapters).
 PAGES = [62, 40, 80, 74, 50, 52, 54, 66, 30, 64, 58, 40, 42, 56, 48]
+# Exam weight (founder 2026-12-08: mocks follow the exam, not the book). SOPEEC publishes no
+# per-section split (syllabus, sopeec.org and the TSSA guide checked), so these are the published
+# Power Engineering 101 counts for 3A2, which the founder's mocks use and a second vendor's
+# estimate corroborates. Unofficial: replace if SOPEEC publishes its own. A section that spans
+# chapters is split between them by page count.
+EXAM = [  # (category, questions on the 100-question paper, 1-based chapters)
+    ("Codes & Legislation", 8, [1, 2]),
+    ("Fuel & Combustion + Combustion & Flue Gas", 9 + 10, [3]),
+    ("Piping + Valves & Insulation", 7 + 7, [4, 5, 6]),
+    ("DC Theory", 7, [7]),
+    ("AC Theory", 7, [8]),
+    ("AC Systems", 7, [9]),
+    ("Electrical Calculations 1 + 2", 3 + 3, [10]),
+    ("Instrumentation & Controls", 13, [11, 12]),
+    ("DCS", 13, [13]),
+    ("Safety Programs", 5, [14]),
+    ("Fire Systems", 1, [15]),
+]
+
+
+def exam_weights() -> list[float]:
+    """Each chapter's share of the paper's questions (sums to 1)."""
+    w = [0.0] * len(CHAPTERS)
+    for _, n, chs in EXAM:
+        pages = sum(PAGES[c - 1] for c in chs)
+        for c in chs:
+            w[c - 1] = n * PAGES[c - 1] / pages
+    total = sum(n for _, n, _ in EXAM)
+    assert total == 100 and all(w), "every chapter needs an exam section, and the sections must sum to 100"
+    return [x / total for x in w]
 KIND = {
     "recall_mc": "recall", "fill_blank": "fill", "multi_select_numbered": "multi",
     "negative_except_false": "except", "calculation": "calc", "code_lookup": "lookup",
@@ -109,8 +139,8 @@ def main() -> None:
         raise SystemExit("No generated chunks found in course-content/_mastery/3A2/full-ch*. Generate them first, or pass --pilot.")
     titles = json.loads(TITLES.read_text(encoding="utf-8")) if TITLES.exists() else {}
 
-    total = sum(PAGES)
-    chapters = [{"id": f"ch{i + 1}", "title": t, "order": i + 1, "weight": PAGES[i] / total} for i, t in enumerate(CHAPTERS)]
+    weights = exam_weights()
+    chapters = [{"id": f"ch{i + 1}", "title": t, "order": i + 1, "weight": weights[i]} for i, t in enumerate(CHAPTERS)]
     beats, questions, objectives, lessons = [], [], [], []
     beat_titles, figures = {}, {}
     text: dict[str, dict] = {}  # chN -> {"beats": {}, "intros": {}, "questions": {}}

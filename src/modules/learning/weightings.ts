@@ -59,13 +59,13 @@ export const EXAM_WEIGHTINGS: Record<string, PaperWeighting> = {
   },
   '3A2': {
     total: 100,
-    sections: { '5': 8, '6': 4, '7': 15, '8': 14, '9': 21, '10': 6, '11': 26, '12': 6 },
+    sections: { '5': 5, '6': 3, '7': 19, '8': 14, '9': 21, '10': 6, '11': 26, '12': 6 },
     confidence: 'medium',
     sources: [
       'https://powerengineering101.com/power-engineering-exam-breakdowns/',
       'https://www.absa.ca/media/1144/ab-053_3rd_class_syllabus.pdf',
     ],
-    note: 'Control Instrumentation (11)=26 and Electrotechnology (9)=21 headline. Code Calculations (6)=4 is an estimated split.',
+    note: 'SOPEEC publishes no per-section split; these are the published Power Engineering 101 counts (Fuels 9 + Flue gas 10 = 19; Controls 13 + DCS 13 = 26). Codes & Legislation 8 is split 5/3 between legislation (5) and Section I calcs (6) by textbook pages: estimated.',
   },
   '3B1': {
     total: 100,
