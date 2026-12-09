@@ -2,7 +2,8 @@
 /** First run: welcome → paper → exam date → your plan. One question per screen. */
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { ArrowLeft, BookOpen, ClipboardCheck, RefreshCcw } from 'lucide-react';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { CLASSES, CLASS_LABEL, classInDevelopment, paperList, papersOfClass } from '@/modules/papers';
 import { useEffect, useMemo, useState } from 'react';
 import { bookTopics, daysUntil, fmtLong, startPace } from '../model';
 import { useCoach } from '../provider';
@@ -13,12 +14,6 @@ import { useTo } from '../paper-provider';
 const STEPS = ['welcome', 'paper', 'date', 'plan'] as const;
 type Step = (typeof STEPS)[number];
 
-const PAPERS = [
-  { id: '3A1', ready: false },
-  { id: '3A2', ready: true },
-  { id: '3B1', ready: false },
-  { id: '3B2', ready: false },
-];
 
 export function Setup() {
   const to = useTo();
@@ -26,7 +21,9 @@ export function Setup() {
   const router = useRouter();
   const reduce = useReducedMotion();
   const [now] = useState(() => Date.now());
-  const [step, setStep] = useState<Step>('welcome');
+  // Picking another paper opens that paper's setup at the date step (?step=date).
+  const asked = useSearchParams()?.get('step');
+  const [step, setStep] = useState<Step>(() => (STEPS as readonly string[]).includes(asked ?? '') ? asked as Step : 'welcome');
   const [dir, setDir] = useState(1);
   const [examAt, setExamAt] = useState(() => addMonths(now, 4));
   const [booked, setBooked] = useState(false);
@@ -103,18 +100,38 @@ export function Setup() {
             <>
               <h1 className="t-hero">Which paper are you writing?</h1>
               <div className="stack" role="radiogroup" aria-label="Paper">
-                {PAPERS.map((p) => (
-                  <button key={p.id} type="button" role="radio" className="choice" aria-checked={p.id === progress.paperId} disabled={!p.ready}>
-                    <span className="radio" aria-hidden />
+                {CLASSES.map((c) => classInDevelopment(c) ? (
+                  <div key={c} className="choice" aria-disabled="true" style={{ opacity: 0.62 }}>
                     <span style={{ display: 'grid', gap: 2, flex: 1 }}>
-                      <b style={{ font: '700 22px/1 var(--display)' }}>{p.id}</b>
-                      <span className="t-small">{p.ready ? 'Codes, piping, valves, electrical, controls, safety' : 'In production'}</span>
+                      <b style={{ font: '700 19px/1.1 var(--display)' }}>{CLASS_LABEL[c]}</b>
+                      <span className="t-small">{paperList(c)}: in development</span>
                     </span>
-                    {p.ready ? <span className="chip chip-act">Available</span> : <span className="chip chip-plain">Coming</span>}
-                  </button>
+                    <span className="chip chip-plain">Coming</span>
+                  </div>
+                ) : (
+                  <div key={c} style={{ display: 'grid', gap: 8 }}>
+                    <p className="t-label">{CLASS_LABEL[c]}</p>
+                    {papersOfClass(c).map((p) => {
+                      const live = p.status !== 'development';
+                      const here = p.code === progress.paperId;
+                      return (
+                        <button key={p.code} type="button" role="radio" className="choice" aria-checked={here} disabled={!live}
+                          onClick={() => { if (!here) router.replace(`/app/${p.code.toLowerCase()}/setup?step=date`); }}>
+                          <span className="radio" aria-hidden />
+                          <span style={{ display: 'grid', gap: 2, flex: 1 }}>
+                            <b style={{ font: '700 22px/1 var(--display)' }}>{p.code}</b>
+                            <span className="t-small">{p.subject ?? 'In development'}</span>
+                          </span>
+                          {!live ? <span className="chip chip-plain">Coming</span>
+                            : p.status === 'legacy' ? <span className="chip chip-plain">Older format</span>
+                              : <span className="chip chip-act">New</span>}
+                        </button>
+                      );
+                    })}
+                  </div>
                 ))}
               </div>
-              <p className="t-small">3A2 is open first. This pilot holds Chapter 6, Valves; the other chapters follow.</p>
+              <p className="t-small">Each paper keeps its own plan and progress. You can add another paper later.</p>
             </>
           ) : step === 'date' ? (
             <>
@@ -126,7 +143,7 @@ export function Setup() {
               <h1 className="t-hero">Your plan</h1>
               <div className="card" style={{ padding: 4 }}>
                 {[
-                  ['Paper', '3A2'],
+                  ['Paper', progress.paperId],
                   [booked ? 'Exam' : 'Target', `${fmtLong(examAt)} · ${daysUntil(examAt, now)} days`],
                   ['Each day', `Learn ${perDay} topic${perDay === 1 ? '' : 's'}`],
                 ].map(([k, v]) => (

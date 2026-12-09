@@ -61,7 +61,7 @@ export function Exams() {
           <section className="card card-pad" style={{ display: 'grid', gap: 16 }} aria-labelledby="mock-h">
             <div style={{ display: 'grid', gap: 4 }}>
               <p className="t-label">Mock exam {progress.exams.filter((e) => e.kind !== 'chapter').length + 1}</p>
-              <h2 className="t-title" id="mock-h">The 3A2 paper</h2>
+              <h2 className="t-title" id="mock-h">The {progress.paperId} paper</h2>
             </div>
 
             <div className="paper" role="img" aria-label={`The ${PAPER_QUESTIONS} questions by chapter: ${blueprint.map((c) => `${c.title} ${c.share}`).join(', ')}. Built so far: ${names(built)}.`}>

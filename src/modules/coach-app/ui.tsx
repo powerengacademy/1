@@ -27,13 +27,14 @@ export function Mark({ size = 30 }: { size?: number }) {
   );
 }
 
-export function Wordmark() {
+/** The brand, with the paper underneath when there is one ("3rd Class · 3A2"). */
+export function Wordmark({ sub }: { sub?: string }) {
   return (
     <span style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
       <Mark />
       <span className="brand-word">
         Power Eng Academy
-        <small>3rd Class · 3A2</small>
+        {sub ? <small>{sub}</small> : null}
       </span>
     </span>
   );
@@ -160,7 +161,7 @@ export function Annunciator({ chapters, nextId, linked = true, compact = false }
   const to = useTo();
   const reduce = useReducedMotion();
   return (
-    <ol className={`annun ${compact ? 'compact' : ''}`} aria-label="Chapters of the 3A2 paper">
+    <ol className={`annun ${compact ? 'compact' : ''}`} aria-label="Chapters of the paper">
       {chapters.map((c, i) => {
         const cls = `win ${c.tone === 'ok' ? 'ok' : c.tone === 'part' ? 'part' : ''} ${c.id === nextId ? 'next' : ''} ${!c.hasContent ? 'soon' : ''}`;
         const status = !c.hasContent ? 'content arrives in a later release' : `${TONE_LABEL[c.tone]}, ${c.learned} of ${c.total} topics learned`;

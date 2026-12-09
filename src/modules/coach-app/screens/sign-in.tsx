@@ -146,7 +146,7 @@ export function SignIn({ next, oauthError }: { next?: string; oauthError?: boole
           <span style={{ font: '700 17px/1 var(--display)', letterSpacing: '.02em' }}>Power Eng Academy</span>
         </div>
         <div style={{ display: 'grid', gap: 22 }}>
-          <h1 className="claim">Learn the whole 3A2 book. Keep it until exam day.</h1>
+          <h1 className="claim">Learn the whole book. Keep it until exam day.</h1>
           <p className="sub">Short lessons, a question straight after each one, and every topic brought back just before you’d forget it. Exams are built from questions you’ve never seen.</p>
           <HeroPanel />
         </div>

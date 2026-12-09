@@ -45,3 +45,10 @@ export const isLive = (p: PaperInfo): boolean => p.status !== 'development';
 
 export const CLASSES: readonly ClassLevel[] = ['4th', '3rd', '2nd', '1st'];
 export const papersOfClass = (c: ClassLevel): PaperInfo[] => PAPERS.filter((p) => p.classLevel === c);
+/** True when none of a class's papers have content yet (shown as one "in development" line). */
+export const classInDevelopment = (c: ClassLevel): boolean => papersOfClass(c).every((p) => p.status === 'development');
+/** "2A1, 2A2, 2A3, 2B1, 2B2 and 2B3" */
+export function paperList(c: ClassLevel): string {
+  const codes = papersOfClass(c).map((p) => p.code);
+  return codes.length > 1 ? `${codes.slice(0, -1).join(', ')} and ${codes[codes.length - 1]}` : codes.join('');
+}

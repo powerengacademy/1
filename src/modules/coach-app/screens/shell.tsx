@@ -12,7 +12,9 @@ import { BarChart3, ClipboardCheck, Gauge, RotateCcw, UserRound } from 'lucide-r
 import { daysUntil, dueReviews, fmtDate } from '../model';
 import { useCoach } from '../provider';
 import { Wordmark, spring } from '../ui';
-import { useTo } from '../paper-provider';
+import { usePaper, useTo } from '../paper-provider';
+import { CLASS_LABEL, paperInfo } from '@/modules/papers';
+import { PaperSwitcher } from './paper-switcher';
 
 /** Tabs, as paths inside the paper ('' = Today). */
 const TABS = [
@@ -67,6 +69,8 @@ export function AvatarLink() {
 
 export function Shell({ children }: { children: ReactNode }) {
   const to = useTo();
+  const { paperId } = usePaper();
+  const info = paperInfo(paperId);
   const home = to();
   const path = usePathname() ?? home;
   const { progress } = useCoach();
@@ -77,7 +81,8 @@ export function Shell({ children }: { children: ReactNode }) {
   return (
     <div className="shell">
       <nav className="rail" aria-label="Main">
-        <Link href={home} className="brand" aria-label="Today"><Wordmark /></Link>
+        <Link href={home} className="brand" aria-label="Today"><Wordmark sub={info ? CLASS_LABEL[info.classLevel] : undefined} /></Link>
+        <PaperSwitcher />
         {TABS.map(({ href, label, Icon }) => (
           <Link key={href} href={to(href)} className="rail-link" aria-current={active(path, to(href), home) ? 'page' : undefined}>
             <Icon size={20} strokeWidth={1.9} aria-hidden /> {label}{badge(href)}

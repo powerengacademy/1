@@ -84,7 +84,7 @@ export function Account() {
         </section>
 
         <section style={{ display: 'grid', gap: 10 }} aria-labelledby="plan-h">
-          <h2 className="t-label" id="plan-h">Your plan · 3A2</h2>
+          <h2 className="t-label" id="plan-h">Your plan · {progress.paperId}</h2>
           <div className="card rows" style={{ overflow: 'hidden' }}>
             <Row label={progress.examBooked ? 'Exam' : 'Target date'} value={`${fmtDate(exam)} · ${daysUntil(exam, now)} days`} onClick={() => setSheet('date')} />
           </div>
@@ -116,7 +116,7 @@ export function Account() {
         <section style={{ display: 'grid', gap: 10 }} aria-labelledby="data-h">
           <h2 className="t-label" id="data-h">Progress</h2>
           <div className="card card-pad" style={{ display: 'grid', gap: 12 }}>
-            <p className="t-small" style={{ fontSize: 15 }}>Start 3A2 from zero: every answer, exam and setting for this paper is erased on all your devices.</p>
+            <p className="t-small" style={{ fontSize: 15 }}>Start {progress.paperId} from zero: every answer, exam and setting for this paper is erased on all your devices.</p>
             <button type="button" className="btn btn-quiet" style={{ color: 'var(--bad)', justifySelf: 'start' }} onClick={() => setConfirmReset(true)}>Reset my progress</button>
           </div>
           <p className="t-small" style={{ fontSize: 13 }}>Lessons and questions in this pilot are drafts awaiting review by a certified power engineer. Power Eng Academy is independent and not affiliated with SOPEEC or any provincial authority.</p>
@@ -138,8 +138,8 @@ export function Account() {
         </form>
       </Sheet>
       <Confirm
-        open={confirmReset} onOpenChange={setConfirmReset} danger title="Reset 3A2 progress?"
-        body="Every answer, exam result and setting for 3A2 is erased on all your devices. This can’t be undone."
+        open={confirmReset} onOpenChange={setConfirmReset} danger title={`Reset ${progress.paperId} progress?`}
+        body={`Every answer, exam result and setting for ${progress.paperId} is erased on all your devices. This can’t be undone.`}
         confirm="Erase and start over" onConfirm={() => void doReset()}
       />
     </div>

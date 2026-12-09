@@ -12,6 +12,7 @@ import { PASS, chapterExamInfo, chapterViews, daysUntil, fmtDate, fmtLong, greet
 import { useCoach } from '../provider';
 import { Annunciator, ease } from '../ui';
 import { PageHead } from './shell';
+import { FormatNote, PaperSwitcher } from './paper-switcher';
 import { useTo, usePaper } from '../paper-provider';
 
 const topics = (n: number) => `${n.toLocaleString('en-CA')} topic${n === 1 ? '' : 's'}`;
@@ -41,7 +42,8 @@ export function Today() {
 
   return (
     <div className="page page-wide">
-      <PageHead label={fmtLong(now)} title={`${greeting(now)}${name ? `, ${name}` : ''}.`} />
+      <PageHead label={fmtLong(now)} title={`${greeting(now)}${name ? `, ${name}` : ''}.`} right={<span className="mobile-only"><PaperSwitcher compact /></span>} />
+      <FormatNote />
       <div className="today-grid">
         <section className="card today-panel" aria-labelledby="pace-h">
           <div className="tp-head">
