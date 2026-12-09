@@ -1,6 +1,7 @@
 # Content design: from zero knowledge to exam-ready, for every paper
 
-**Status:** proposal for founder approval, 2026-12-08. Content deepening stays paused until approved.
+**Status:** proposal for founder approval, 2026-12-08 (revised the same day: every tested concept is
+required, at depth; no optional tiers). Content deepening stays paused until approved.
 **Scope:** how every paper's lessons and questions are designed, checked and sequenced, and how we
 know a learner is ready. It applies to all papers; 3A2 is the pilot because it is the paper built in
 the new style.
@@ -9,8 +10,10 @@ the new style.
 and a question. The exam is built from the syllabus in, to a fixed blueprint and a recognisable house
 style. So our bank is deep where the book has many pages, thin where the exam has many questions, and
 written in a different style. The fix is to build from the exam in. Each paper gets a blueprint of every
-syllabus sub-point and its exam weight. Every concept is taught, then proven on exam-style questions the
-learner hasn't seen before, under exam conditions. A learner counts as ready only on that proof.
+syllabus sub-point and its exam weight, and **every concept that can be tested is required, at depth**:
+taught, then proven from every angle the exam can ask it, on questions the learner hasn't seen, on
+separate days, under exam conditions. Exam weight decides how much practice a section gets, never whether
+a concept is learned. A learner counts as ready only on that proof. The goal is 95–100% on the real paper.
 
 ---
 
@@ -159,38 +162,53 @@ This is a data file, `blueprint.json`, the spine everything else hangs from:
   section counts, split by sub-point.
 - **Concepts:** under each sub-point, the testable concepts, taken from the textbook. This reuses our
   2,547 facts: twins are merged and each concept is classified. Each concept carries:
-  - **type:** term, purpose/function, cause → effect, comparison, sequence/procedure, value/limit,
-    calculation, or figure ID
-  - **tier:**
-    - **core:** the exam is likely to test it, because it is a function, cause, comparison or procedure
-      named by the sub-point
-    - **support:** needed to understand a core concept
-    - **minor:** a clause number, a standard's title, a list member, history
+  - **type:** component/term, purpose/function, cause → effect, comparison, sequence/procedure,
+    value/limit, calculation, or figure
+  - **angles:** the ways the exam can ask it (§4.2)
   - **source pages** in the book
   - **allowed reference**, if the exam room has one that answers it (steam tables, formula handbook,
     ASME I, CSA B51 or B52, Act and Regs)
-- **Budget:** questions per sub-point = exam weight × the bank size. At about 2,500 questions per paper,
-  3A2 gets:
+**Every concept is required.** "Testable" means anything the syllabus sub-point or the standard text
+covers for it. That includes code purposes, standard titles, list members and history where the syllabus
+names them (3A2 5.b asks for the purpose and content of each code; 4B objective 28 asks for steam-engine
+history). There are no optional tiers.
 
-  | Section | Target | Today | Change |
-  |---|---|---|---|
-  | Controls | 650 | 222 | +428 |
-  | Electrotechnology | 525 | 324 | +201 |
-  | Fuels | 475 | 350 | +125 |
-  | Piping | 350 | 649 | demote ~300 to minor |
-  | Codes | 200 | 642 | demote ~440 to minor |
-  | Electrical calcs | 150 | 152 | unchanged |
-  | Safety | 150 | 175 | unchanged |
+**What the weights decide:**
+- how many mock questions a section gets
+- how much practice and review it gets
+- the writing order (heaviest first)
 
-**Nothing is deleted.** Minor items stay available in chapter practice. They just don't count toward
-readiness or the mock budget.
+They never decide whether a concept is learned.
 
-### 4.2 What every concept gets
+**Fixing the balance means raising the thin sections, not cutting the full ones.** Controls (26% of the
+exam, 222 questions today), electrotechnology and fuels get the concepts the book covers thinly. The
+extra concepts come from the Academic Supplement and the ASME extract wherever the syllabus asks for more
+than the book gives. Codes and piping keep everything they have.
+
+**Size, an estimate to be replaced by the step-1 count:**
+- The 2,547 facts merge to roughly 2,000–2,500 concepts, plus the new ones for the thin sub-points.
+- Each concept needs at least 3 questions (§4.2).
+- So 3A2 ends at about 6,000–7,500 questions, against 2,514 today.
+
+### 4.2 What "deeply" means, and what every concept gets
+Knowing a concept deeply means answering it **from any angle the exam can take**, not only the way the
+lesson put it. The angles depend on the concept's type:
+
+| Type | Angles the family must cover |
+|---|---|
+| Component / term | name it from its description; describe it from its name; its purpose; where it sits and what it connects to; how it differs from its look-alike; what the operator sees when it fails |
+| Cause → effect | cause to effect; effect back to cause; how it is prevented; the symptom on the plant floor |
+| Sequence / procedure | the first step; the next step; why a step is there; what goes wrong if the order changes |
+| Value / limit | find it in the allowed reference; the reverse look-up; use it in a decision |
+| Calculation | fresh numbers from a template; solve for a different variable; the unit and gauge/absolute traps; what the answer means |
+| Comparison | advantages and disadvantages both ways; which suits a given service |
+| Figure | label it; trace the flow; recognise it from the sketch |
+
 - **Teach:** one short lesson chunk (we have these). Calculation concepts get a worked example, then a
   faded example, then a solo problem.
-- **An item family**, a set of questions that each test the concept from a different angle: forward,
-  reverse, applied scenario, or from a figure. Core concepts get at least 3, support concepts 2, minor
-  concepts 1. One family member is reserved as the **proof item** (§4.4).
+- **An item family** for every concept, covering every angle its type has: **at least 3 questions**
+  (one for the lesson, two for proof), more where the type has more angles. A share of each section's
+  families is held back for mocks, so every mock is unseen.
 - **Calculation concepts get a template:** a verified formula and value ranges. The answer is computed,
   and each distractor is a named mistake (gauge vs absolute, missed power factor, inverted ratio, ×1000
   unit slip, wrong steam-table column, rounding). Every practice question is then new, and memorising is
@@ -211,7 +229,7 @@ readiness or the mock budget.
 - **S6** Every calculation distractor has its mistake named in `why`.
 - **S7** Stems: a completion stem where it reads naturally (aim for 40–60% of a paper), and 160
   characters or fewer except scenarios and calculations.
-- **S8** Every item has a concept, sub-point, tier and family id.
+- **S8** Every item has a concept, sub-point, angle and family id.
 - **Display rule (in the app, not the content):** mocks and chapter checks show options in exam order,
   ascending numbers or shortest first, as the ABSA samples do 82% of the time. Practice still shuffles
   on every showing, so position can't be memorised.
@@ -229,9 +247,12 @@ readiness or the mock budget.
    - **Next lesson**, in course order so prerequisites come first (DC before AC). The blueprint sets how
      many questions and how much review time each topic gets, not the order of the lessons.
    - **Review**: your rule, only wrong answers, repeated until they stick.
-   - **Proof:** 3–5 questions the learner hasn't seen, on concepts taught two or more days ago.
-     - Right: the concept is **proven**.
-     - Wrong: it goes to Review like any miss.
+   - **Proof:** questions the learner hasn't seen, on concepts taught two or more days ago.
+     - A concept is **proven** when it has been answered right from **two different angles on two
+       different days** after its lesson.
+     - Wrong: it goes to Review like any miss, and its proof starts again.
+     - **Keep-alive:** in the last three weeks before the exam date, any concept proven more than four
+       weeks earlier gets one more unseen check, so it is fresh on exam day.
 
    Proof is the only new mechanic. It is how "right once after the lesson" becomes "known" (G6).
 4. **Mocks**, once most chapters are done:
@@ -240,16 +261,19 @@ readiness or the mock budget.
    - 3 hours, in exam style and exam order, with your references beside you
    - they never move chapter grades (your rule)
 5. **Ready** means two things:
-   - every **core** concept is proven
-   - **two mocks in a row at 90% or more**, each on questions not seen before and under time
+   - **every** concept in the blueprint is proven
+   - **two mocks in a row at 95% or more**, each on questions not seen before and under time
 
-### 4.5 Why the bar is 90%, not 100%
-No one can promise 100% on the real paper: SOPEEC itself tells candidates some questions may have two
-defensible answers and asks them to comment. What we can engineer is every syllabus concept proven on
-questions the learner hasn't seen, under exam conditions. A 90% bar on unseen, timed mocks leaves 25
-points of margin over the 65% pass mark. Pass reports from real exams then show how our mock scores map
-to real scores, and the bar moves with that evidence. That is also the only honest basis for any score
-claim in marketing.
+### 4.5 The bar, and what it costs the learner
+**The bar.** The goal is 95–100% on the real paper, so the ready bar is 95% on unseen, timed mocks with
+every concept proven. We still don't promise 100% publicly: SOPEEC itself tells candidates some questions
+may have two defensible answers. Pass reports from real exams then show how our mock scores map to real
+scores, and that is the only honest basis for any score claim in marketing.
+
+**The cost, an estimate.** Each concept takes about 4 answers: the lesson question, two proofs, and some
+review. For about 2,000–2,500 concepts that is 8,000–10,000 answers per paper. At about 35 seconds each,
+plus the lessons, it comes to roughly 90–110 hours per paper: about 1.5 hours a day for 10 weeks. The pace
+tracker should be set from this, so a learner's exam date is realistic from the first day.
 
 ### 4.6 Measuring the content itself
 Once there is enough traffic, each item is tracked for:
@@ -267,11 +291,11 @@ verifies it.
 
 | # | Step | Output | Done when |
 |---|---|---|---|
-| 1 | **Blueprint** | `blueprint.json`: sub-points, weights, concepts (facts merged and tiered), budget | Every sub-point has at least 1 concept, and every existing question maps to a concept |
+| 1 | **Blueprint** | `blueprint.json`: sub-points, weights, concepts (facts merged, typed, angles listed) | Every sub-point has its concepts, every existing question maps to a concept and an angle, and the concept count is known |
 | 2 | **Weights switch** (code) | Mocks and chapter checks sample by blueprint weights, not pages | A 3A2 mock's section counts match the blueprint ±1 |
 | 3 | **Restyle pass** on existing items | Rewrites to the house style: stems, length tells, combos, "textbook" wording. Keys and facts unchanged, diff-reviewed | Lint S1–S8 pass across the paper |
-| 4 | **Fill the gaps**, in weight order | New lessons and items for thin sub-points (3A2: controls, electrotechnology, fuels; then the G3 list) | Every sub-point is at its budget ±10% |
-| 5 | **Item families** | 3 or more items for every core concept, one reserved for proof | Family coverage report: 100% of core concepts |
+| 4 | **Fill the gaps**, in weight order | New concepts, lessons and items wherever the syllabus asks more than the bank has (3A2: controls, electrotechnology, fuels; then the G3 list), from the book, the Academic Supplement and the ASME extract | No sub-point is thin: every concept the sub-point and its sources support is in the blueprint |
+| 5 | **Item families** | Every concept's family covers every angle its type has, with at least 3 items; mock reserve set aside | Family coverage report: 100% of concepts, 100% of their angles |
 | 6 | **Calculation templates** | One template per calculation sub-point, with named-error distractors | Engineer has signed off each template |
 | 7 | **Look-up drills** | Items tagged with their reference, plus where-to-find text | Every value/limit concept with an allowed reference has a drill |
 | 8 | **Gates** | Lint at 0 BLOCK, the page fact-check, the "Checked" label, a blueprint coverage report | The paper's report is green |
@@ -283,8 +307,8 @@ verifies it.
 - Then 3B1, resuming the paused deepening under this design, so it never needs a second pass.
 - Then 3A1, 3B2, 4A and 4B.
 - Steps 1, 3 and 8 are mostly automated. Steps 4–7 are the writing.
-- For 3A2 the writing comes to about 750 new questions to fix the balance, plus families for core
-  concepts.
+- For 3A2 the writing comes to roughly 3,500–5,000 new questions. The real number comes from step 1.
+  The heaviest sections are written first, so each push adds the most exam value.
 
 **Rules that carry over unchanged:**
 - Additive drafts with book and page provenance.
@@ -310,12 +334,13 @@ verifies it.
 ## 7. Decisions needed from the founder
 1. **Blueprint weights:** adopt the section counts your own mocks use as the single weighting for mocks
    and the question budget, replacing page counts. Recommended: yes, and ship it first.
-2. **Proof slot:** add the daily Proof (unseen questions on concepts taught two or more days ago). It is
-   the one addition to teach → recall → review misses → pace. Recommended: yes.
+2. **Proof slot:** add the daily Proof (unseen questions on concepts taught two or more days ago; proven
+   = two angles on two days, plus the keep-alive check before the exam). It is the one addition to teach
+   → recall → review misses → pace. Recommended: yes.
 3. **Mock misses:** should mock misses go to Review? Mocks would still never move chapter grades.
    Recommended: yes.
-4. **Ready bar:** every core concept proven, plus two unseen timed mocks at 90% or more. Or set your own
-   number.
+4. **Ready bar:** every concept proven, plus two unseen timed mocks at 95% or more. (Updated after your
+   note that 95–100 comes from knowing everything tested, deeply.)
 5. **Go:** approve the order: 3A2 pilot (steps 1–9), then resume 3B1 under this design.
 
 ---
