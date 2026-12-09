@@ -76,8 +76,8 @@ function GoogleButton() {
   );
 }
 
-export function SignIn({ next, oauthError }: { next?: string; oauthError?: boolean }) {
-  const [mode, setMode] = useState<Mode>('signin');
+export function SignIn({ next, oauthError, create = false }: { next?: string; oauthError?: boolean; create?: boolean }) {
+  const [mode, setMode] = useState<Mode>(create ? 'create' : 'signin');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -118,7 +118,7 @@ export function SignIn({ next, oauthError }: { next?: string; oauthError?: boole
       let r: AuthResult | undefined;
       try {
         if (mode === 'signin') r = await coachSignIn({ email, password, next });
-        else if (mode === 'create') r = await coachSignUp({ name, email, password });
+        else if (mode === 'create') r = await coachSignUp({ name, email, password, next });
         else if (mode === 'link') r = await coachEmailLink({ email });
         else r = await coachResetPassword({ email });
       } catch {

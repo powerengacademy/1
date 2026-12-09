@@ -217,7 +217,8 @@ describe('createAccountSchema (end-of-funnel account)', () => {
     firstName: 'Jordan',
     persona: 'retaking',
     targetClass: '4th',
-    targetDate: '2026-12-01',
+    // Always in the future: a fixed date went stale on 2026-12-01 and the schema rejects past dates.
+    targetDate: new Date(Date.now() + 90 * 86_400_000).toISOString().slice(0, 10),
     pace: 'sustainable',
     diagnostic: '[]',
     consent: 'true',

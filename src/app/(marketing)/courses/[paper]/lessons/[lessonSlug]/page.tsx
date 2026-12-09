@@ -27,11 +27,11 @@ import { EmptyState } from '@/modules/catalog/components/empty-state';
 export const dynamic = 'force-dynamic';
 
 interface PageProps {
-  params: { slug: string; lessonSlug: string };
+  params: { paper: string; lessonSlug: string };
 }
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
-  const course = await getPublishedCourseBySlug(params.slug);
+  const course = await getPublishedCourseBySlug(params.paper);
   if (!course) return { title: 'Lesson not found' };
   const found = await getPublishedLessonBySlug(course.id, params.lessonSlug);
   if (!found) return { title: 'Lesson not found' };
@@ -51,7 +51,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 }
 
 export default async function LessonPage({ params }: PageProps) {
-  const course = await getPublishedCourseBySlug(params.slug);
+  const course = await getPublishedCourseBySlug(params.paper);
   if (!course) notFound();
 
   const found = await getPublishedLessonBySlug(course.id, params.lessonSlug);
@@ -66,7 +66,7 @@ export default async function LessonPage({ params }: PageProps) {
       <Breadcrumb
         items={[
           { label: 'All courses', href: '/courses' },
-          { label: classLevelLabel(course.classLevel), href: `/courses/${course.slug}` },
+          { label: classLevelLabel(course.classLevel), href: `/courses#${course.slug}` },
           { label: lesson.title },
         ]}
       />

@@ -1,11 +1,11 @@
 import type { MetadataRoute } from 'next';
 import { getAllPosts } from '@/modules/marketing/blog';
 import { absoluteUrl } from '@/modules/marketing/seo';
-import { listPublishedCourses, listPreviewLessonPaths } from '@/modules/catalog';
+import { listPreviewLessonPaths } from '@/modules/catalog';
+import { PAPERS } from '@/modules/papers';
 
 /**
- * XML sitemap for SEO. Lists the core public routes, every published per-class
- * course page, the free preview lessons (one per course, anon-readable), and
+ * XML sitemap for SEO. Lists the core public routes, every live paper's page, the free preview lessons (one per course, anon-readable), and
  * every published blog post. Reads request-bound (anon) Supabase data, so it
  * renders per request and degrades to the static routes if content is empty.
  */
@@ -25,19 +25,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: absoluteUrl('/privacy'), lastModified: now, changeFrequency: 'yearly', priority: 0.3 },
   ];
 
-  // Per-class course pages (anon-readable today). Degrade to [] if unavailable.
-  let courses: MetadataRoute.Sitemap = [];
-  try {
-    const all = await listPublishedCourses();
-    courses = all.map((c) => ({
-      url: absoluteUrl(`/courses/${c.slug}`),
-      lastModified: now,
-      changeFrequency: 'weekly' as const,
-      priority: 0.8,
-    }));
-  } catch {
-    courses = [];
-  }
+  // One page per paper with content (the per-class pages now redirect to the catalog).
+  const courses: MetadataRoute.Sitemap = PAPERS.filter((p) => p.status !== 'development').map((p) => ({
+    url: absoluteUrl(`/courses/${p.code.toLowerCase()}`),
+    lastModified: now,
+    changeFrequency: 'weekly' as const,
+    priority: 0.8,
+  }));
 
   // Free preview lessons (one per course) — the indexable "try a lesson" pages.
   let lessons: MetadataRoute.Sitemap = [];

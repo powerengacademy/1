@@ -1,0 +1,149 @@
+/*
+ * POWER ENG ACADEMY — the public site in the Control Room theme (spec 2026-12-08 §5).
+ * Same tokens and type as the learner app (coach.css), with more room: big signage type,
+ * the paper board (an annunciator, one window per paper) as the hero picture, real counts.
+ * Scoped under .cx; every class here starts with site-, board, or a page prefix.
+ */
+
+.cx .site-wrap { width: 100%; max-width: 1160px; margin: 0 auto; padding: 0 var(--pad); }
+@media (min-width: 900px) { .cx .site-wrap { padding: 0 32px; } }
+.cx .site-main { display: block; }
+.cx .site-main:focus { outline: none; }
+.cx a:focus-visible, .cx button:focus-visible, .cx summary:focus-visible { outline: 3px solid var(--act); outline-offset: 2px; border-radius: 6px; }
+
+/* header */
+.cx .site-head { position: sticky; top: 0; z-index: 40; background: var(--glass); backdrop-filter: saturate(1.6) blur(18px); -webkit-backdrop-filter: saturate(1.6) blur(18px); box-shadow: 0 1px 0 var(--hair); }
+.cx .site-head-in { display: flex; align-items: center; gap: 18px; min-height: 64px; }
+.cx .site-brand { display: inline-flex; align-items: center; gap: 10px; font: 700 18px/1 var(--display); letter-spacing: .02em; color: var(--ink); text-decoration: none; white-space: nowrap; }
+.cx .site-brand span { display: none; }
+@media (min-width: 560px) { .cx .site-brand span { display: inline; } }
+.cx .site-nav { display: flex; gap: 4px; margin-left: 6px; }
+.cx .site-nav a { padding: 10px 10px; border-radius: 10px; font: 600 16px/1 var(--body); color: var(--ink-2); text-decoration: none; }
+.cx .site-nav a:hover { color: var(--ink); background: var(--card-2); }
+.cx .site-acts { margin-left: auto; display: flex; align-items: center; gap: 6px; }
+.cx .wide-only { display: none !important; }
+@media (min-width: 720px) { .cx .wide-only { display: inline-flex !important; } }
+
+/* footer */
+.cx .site-foot { margin-top: 96px; padding: 48px 0 calc(40px + env(safe-area-inset-bottom)); background: var(--bg-2); box-shadow: 0 -1px 0 var(--hair); }
+.cx .site-foot-grid { display: grid; gap: 28px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.cx .site-foot-grid > :first-child { grid-column: 1 / -1; }
+@media (min-width: 820px) { .cx .site-foot-grid { grid-template-columns: 2fr 1fr 1fr 1fr; } .cx .site-foot-grid > :first-child { grid-column: auto; } }
+.cx .site-foot-col { display: grid; gap: 10px; align-content: start; }
+.cx .site-foot-col a { color: var(--ink-2); text-decoration: none; font-size: 16px; }
+.cx .site-foot-col a:hover { color: var(--act); }
+.cx .site-legal { margin-top: 36px; padding-top: 20px; box-shadow: 0 -1px 0 var(--hair-2); max-width: 760px; }
+
+/* type */
+.cx .site-eyebrow { font: 600 13px/1.2 var(--data); letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3); margin: 0; }
+.cx .site-h1 { font: 700 clamp(44px, 8.2vw, 88px)/.92 var(--display); letter-spacing: -.02em; margin: 0; text-wrap: balance; }
+.cx .site-h2 { font: 700 clamp(32px, 4.6vw, 48px)/1 var(--display); letter-spacing: -.012em; margin: 0; text-wrap: balance; }
+.cx .site-h3 { font: 700 26px/1.08 var(--display); margin: 0; }
+.cx .site-lede { font-size: clamp(18px, 2vw, 21px); line-height: 1.5; color: var(--ink-2); margin: 0; max-width: 34em; }
+.cx .site-sec { padding-top: 88px; }
+.cx .site-sec-head { display: grid; gap: 12px; margin-bottom: 28px; max-width: 760px; }
+
+/* hero */
+.cx .site-hero { padding-top: 48px; display: grid; gap: 40px; align-items: center; }
+@media (min-width: 980px) { .cx .site-hero { grid-template-columns: 1.05fr 1fr; padding-top: 72px; gap: 56px; } }
+.cx .site-hero-copy { display: grid; gap: 22px; }
+.cx .site-ctas { display: flex; flex-wrap: wrap; gap: 10px; }
+.cx .site-ctas .btn { flex: 1 1 200px; }
+@media (min-width: 560px) { .cx .site-ctas .btn { flex: 0 0 auto; } }
+
+/* the paper board */
+.cx .board {
+  display: grid; gap: 12px; padding: 16px; border-radius: 18px;
+  background: linear-gradient(180deg, var(--housing), var(--housing-2));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .06), 0 1px 0 rgb(255 255 255 / .5), var(--shadow-3);
+}
+.cx .board-row { display: grid; gap: 7px; }
+.cx .board-class { margin: 0; font: 600 11.5px/1 var(--data); letter-spacing: .08em; text-transform: uppercase; color: #8a949e; }
+.cx .board-wins { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
+.cx .board-win { height: 62px; padding: 7px 8px; }
+.cx .board-win .n { font: 700 15px/1 var(--display); opacity: 1; letter-spacing: .02em; }
+.cx .board-win .v { font: 500 11px/1 var(--data); opacity: .75; justify-content: flex-start; gap: 3px; }
+/* A lit window is a lamp: bright in both themes, so open versus in development reads at a glance. */
+.cx .board a.win { background: #e8ecef; color: #1d2328; box-shadow: inset 0 1px 0 rgb(255 255 255 / .7), 0 0 16px -6px rgb(232 236 239 / .55); }
+.cx .board-new { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #2b5a86; flex: none; align-self: center; }
+.cx .board-q { display: inline; }
+@media (max-width: 420px) { .cx .board-q { display: none; } }
+@media (max-width: 420px) { .cx .board { padding: 12px; } .cx .board-wins { gap: 4px; } .cx .board-win { height: 54px; padding: 6px; } .cx .board-win .n { font-size: 13.5px; } }
+/* Lamp test on arrival: every lit window flashes once, in order, the way a panel proves its lamps. */
+@media (prefers-reduced-motion: no-preference) {
+  .cx .board a.win { animation: lamp .9s ease-out both; animation-delay: calc(var(--i, 0) * 70ms + 250ms); }
+  @keyframes lamp { 0% { filter: brightness(.35); } 35% { filter: brightness(1.35); } 100% { filter: none; } }
+}
+.cx .board-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font: 500 13px/1.2 var(--body); color: var(--ink-3); margin: 12px 2px 0; }
+.cx .board-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.cx .board-legend i { width: 11px; height: 11px; border-radius: 3px; display: inline-block; }
+
+/* two products */
+.cx .site-duo { display: grid; gap: 16px; }
+@media (min-width: 860px) { .cx .site-duo { grid-template-columns: 1fr 1fr; } }
+.cx .prod { display: grid; gap: 16px; align-content: start; padding: 24px; }
+.cx .prod-price { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.cx .prod-price b { font: 700 44px/1 var(--display); letter-spacing: -.01em; }
+.cx .prod-price span { color: var(--ink-3); font-size: 16px; }
+.cx .prod .unlock-list { margin: 0; }
+.cx .prod-foot { display: grid; gap: 10px; margin-top: auto; }
+
+/* try a question */
+.cx .site-try { display: grid; gap: 28px; align-items: start; }
+@media (min-width: 900px) { .cx .site-try { grid-template-columns: .8fr 1.2fr; } }
+.cx .try-q { display: grid; gap: 14px; }
+.cx .try-q .opts { margin-top: 0; }
+.cx .try-stem { font: 700 21px/1.25 var(--body); margin: 0; }
+.cx .try-why { display: grid; gap: 12px; }
+
+/* the mock */
+.cx .site-mock { display: grid; gap: 18px; padding: 24px; }
+.cx .site-mock .paper { height: 18px; border-radius: 6px; }
+.cx .site-facts { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); margin: 0; }
+.cx .site-facts div { display: grid; gap: 4px; }
+.cx .site-facts dt { font: 700 30px/1 var(--display); }
+.cx .site-facts dd { margin: 0; color: var(--ink-2); font-size: 15.5px; }
+
+/* FAQ */
+.cx .faq { display: grid; }
+.cx .faq details { box-shadow: 0 -1px 0 var(--hair-2) inset; }
+.cx .faq summary { list-style: none; cursor: pointer; display: flex; justify-content: space-between; gap: 16px; align-items: center; padding: 18px 2px; font: 600 18px/1.3 var(--body); }
+.cx .faq summary::-webkit-details-marker { display: none; }
+.cx .faq summary svg { flex: none; color: var(--ink-3); transition: transform .2s ease; }
+.cx .faq details[open] summary svg { transform: rotate(180deg); }
+.cx .faq details p { margin: 0 0 18px; color: var(--ink-2); max-width: 46em; }
+
+/* catalog */
+.cx .cat-class { display: grid; gap: 12px; scroll-margin-top: 88px; }
+.cx .cat-class + .cat-class { margin-top: 44px; }
+.cx .cat-papers { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+.cx .cat-paper { display: grid; gap: 10px; padding: 18px; text-decoration: none; color: inherit; align-content: start; transition: box-shadow .15s ease; }
+.cx a.cat-paper:hover { box-shadow: inset 0 0 0 1.5px var(--act-line), var(--shadow-2); }
+.cx .cat-code { font: 700 34px/1 var(--display); letter-spacing: .01em; }
+.cx .cat-meta { font: 500 13.5px/1.3 var(--data); color: var(--ink-3); }
+.cx .cat-dev { padding: 18px; display: grid; gap: 12px; }
+.cx .notify { display: flex; gap: 8px; flex-wrap: wrap; }
+.cx .notify input { flex: 1 1 220px; min-height: 48px; padding: 0 14px; border-radius: var(--r-ctl); border: 0; background: var(--card); box-shadow: inset 0 0 0 1px var(--hair); font: 400 16px/1 var(--body); color: var(--ink); }
+.cx .notify input:focus-visible { outline: 3px solid var(--act); outline-offset: 1px; }
+.cx .notify .btn { min-height: 48px; }
+
+/* paper page */
+.cx .pp-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 0; }
+@media (min-width: 720px) { .cx .pp-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.cx .pp-stats div { padding: 16px; display: grid; gap: 6px; }
+.cx .pp-stats dt { font: 700 34px/1 var(--display); }
+.cx .pp-stats dd { margin: 0; font-size: 14.5px; color: var(--ink-3); }
+.cx .pp-ch { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; gap: 6px 12px; align-items: center; padding: 14px 16px; }
+.cx .pp-ch + .pp-ch { box-shadow: 0 -1px 0 var(--hair-2); }
+.cx .pp-ch .num { font: 600 13px/1 var(--data); color: var(--ink-3); }
+.cx .pp-ch .t { font: 600 17px/1.25 var(--body); }
+.cx .pp-ch .w { font: 700 18px/1 var(--display); text-align: right; }
+.cx .pp-ch .bar { grid-column: 2 / -1; height: 6px; border-radius: 3px; background: var(--sunk); overflow: hidden; }
+.cx .pp-ch .bar i { display: block; height: 100%; background: var(--act); border-radius: 3px; }
+.cx .pp-ch .sub { grid-column: 2 / -1; font-size: 14px; color: var(--ink-3); }
+
+/* pricing */
+.cx .price-table { width: 100%; border-collapse: collapse; font-size: 16px; }
+.cx .price-table th, .cx .price-table td { padding: 12px 14px; text-align: left; box-shadow: 0 -1px 0 var(--hair-2) inset; }
+.cx .price-table th { font: 600 12px/1 var(--data); letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3); }
+.cx .price-table td.num { font: 700 20px/1 var(--display); }

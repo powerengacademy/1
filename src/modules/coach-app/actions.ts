@@ -65,7 +65,7 @@ export async function coachSignIn(input: { email: string; password: string; next
   redirect(nextPath(input.next));
 }
 
-export async function coachSignUp(input: { name: string; email: string; password: string }): Promise<AuthResult> {
+export async function coachSignUp(input: { name: string; email: string; password: string; next?: string }): Promise<AuthResult> {
   if (!isSupabaseConfigured) return { ok: false, error: 'Sign-up is not configured on this server.' };
   const name = z.string().trim().min(1).max(120).safeParse(input.name);
   if (!name.success) return { ok: false, field: 'name', error: 'Tell us your name' };
@@ -78,13 +78,13 @@ export async function coachSignUp(input: { name: string; email: string; password
   const { data, error } = await supabase.auth.signUp({
     email: email.data,
     password: pw.data,
-    options: { data: { full_name: name.data }, emailRedirectTo: `${origin()}/auth/callback?next=${HOME}` },
+    options: { data: { full_name: name.data }, emailRedirectTo: `${origin()}/auth/callback?next=${encodeURIComponent(nextPath(input.next))}` },
   });
   if (error) return { ok: false, error: plain(error.message) };
   await captureServerEvent({ event: 'signup_completed', userId: data.user?.id ?? null });
   if (!data.session) return { ok: true, message: `We sent a confirmation link to ${email.data}. Open it on this device and you’ll land straight in your plan.` };
   revalidatePath('/', 'layout');
-  redirect(HOME);
+  redirect(nextPath(input.next));
 }
 
 export async function coachEmailLink(input: { email: string }): Promise<AuthResult> {
